@@ -92,3 +92,12 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
   reported "No tests were executed". Moving work directories to the system temp folder fixed it
   (re-run: `analyzed`, 4 killed, 1 survived). **Lesson for Phase 1 work directories:** keep them
   outside any other project tree.
+
+### Q4. GitHub Actions versions (CI run #2 warnings)
+
+- CI warned that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node 20
+  runtime. Latest majors are v7 for both (`git ls-remote --tags`); both `action.yml` files declare
+  `using: node24`. setup-node's breaking changes since v4 (default caching, `always-auth` removed,
+  no dummy `NODE_AUTH_TOKEN`) do not touch this workflow, which sets `cache: npm` and no registry.
+  Upgraded both. Runner pinned to `ubuntu-24.04`, since `ubuntu-latest` moves to Ubuntu 26 from
+  2026-10-19. Confidence: high.
