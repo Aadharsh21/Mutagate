@@ -39,6 +39,6 @@ jobs:
         run: |
           set -o pipefail
           python -m pip install pyarrow==26.0.1
-          python -B -m unittest discover -s study/scripts -v 2>&1 | tee unittest.log
+          python -B -m unittest discover -s study/scripts -v 2>&1 | tee "$RUNNER_TEMP/unittest.log"
           # A skipped test proves nothing; fail CI if any study test is skipped.
-          if grep -q "skipped" unittest.log; then echo "::error::study tests were skipped"; exit 1; fi
+          if grep -qE "\.\.\. skipped|skipped=[0-9]+" "$RUNNER_TEMP/unittest.log"; then echo "::error::study tests were skipped"; exit 1; fi
