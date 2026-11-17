@@ -1,0 +1,145 @@
+# Phase 0 study protocol: do merged agent pull requests have test gaps?
+
+Written 2026-11-17, **before any data was fetched or inspected**, and committed first, as plan
+section 10 (Phase 0) and section 15.3 require. Any later change to this file is listed in the
+change log at the bottom with its reason and date, and must not be made after seeing results
+unless the reason is a mechanical problem (for example a field name that does not exist).
+
+## 1. Question
+
+In merged pull requests written by coding agents, on the lines the pull request changed, do
+existing tests miss behavior changes that a reasonable reviewer would want caught?
+
+This is a feasibility check with about 20 pull requests, not the Phase 6 study. It decides go or
+no-go for building the product.
+
+## 2. Sampling frame
+
+- **Dataset:** AIDev ([hao-li/AIDev](https://huggingface.co/datasets/hao-li/AIDev)), release v5
+  (cutoff 2026-03-31), the **AIDev-pop** subset (repositories with more than 100 stars), tables
+  `pull_request` and `repository`. The exact Hugging Face revision (commit hash), download date,
+  licence text and a SHA-256 of every downloaded file are recorded in
+  `study/data/MANIFEST.md`. Raw data is never committed; `study/scripts/` fetches it.
+- **Why AIDev-pop:** popular repositories are more likely to have a working test suite and a
+  reproducible build, and the result is more relevant to teams that would adopt the tool.
+  This biases the sample toward better-tested projects; the write-up must say so.
+
+## 3. Eligibility (applied in this order, every exclusion counted by reason)
+
+1. The pull request is merged (`merged_at` is not null).
+2. The repository's primary language is JavaScript, TypeScript or Java.
+3. The repository is still clonable over `git` and the pull request head ref
+   `refs/pull/<number>/head` can be fetched.
+4. The pull request diff (see section 4) changes at least one **non-test source file** with
+   extension `.js .jsx .mjs .cjs .ts .tsx .mts .cts` or `.java`. A file counts as a test file if
+   its path contains a directory named `test`, `tests`, `__tests__`, `spec` or `e2e`, or its name
+   matches `*.test.*`, `*.spec.*`, `*Test.java`, `*Tests.java` or `*IT.java`. Generated and vendored
+   paths (`dist/`, `build/`, `vendor/`, `node_modules/`, `*.min.js`, `*.d.ts`) do not count.
+5. The changed non-test source lines total **at most 400 added or modified lines** across the
+   pull request. Reason: mutation cost grows with changed lines and Phase 0 has a fixed compute
+   budget. This excludes large pull requests; the count of such exclusions is reported.
+6. The repository at the pull request head has a test suite: for JS/TS a `test` script in the
+   relevant `package.json` that is not npm's default `echo "Error: no test specified"`; for Java a
+   `pom.xml` or `build.gradle(.kts)` with at least one file under `src/test/java`.
+
+## 4. What is measured, per pull request
+
+- **Commit under test:** the pull request head (`refs/pull/<n>/head`), not the merge commit.
+  Reason: merge commits of merged pull requests are not exposed as refs, and finding them needs
+  the GitHub API, which this environment cannot reach. The head is what the agent submitted and
+  what reviewers saw. This deviates from plan section 10 (Phase 0, task 3) and is noted there.
+- **Base:** `git merge-base <head> <default-branch tip at fetch time>`; if that fails, the first
+  parent of the earliest pull request commit. The diff is
+  `git diff --unified=0 --no-color --find-renames <base> <head>`, keeping only the `+` side of
+  each hunk (plan section 6.1).
+- **Baseline:** install dependencies with the repository's lockfile (`npm ci`, `pnpm install
+--frozen-lockfile`, `yarn install --immutable`, `mvn -q -DskipTests install` or
+  `./gradlew assemble`), then run the test suite **twice**. If any test fails both times the pull
+  request is recorded as `baseline-failing` and not analyzed. Tests that pass once and fail once
+  are recorded as flaky and excluded from killing.
+- **Mutation:** StrykerJS 10.x for JS/TS with `mutate` set to the changed line ranges of the
+  non-test source files (documented `file:start-end` syntax), using the repository's test runner
+  (Vitest, Jest or Mocha runner, otherwise the command runner). PIT (latest release) for Java with
+  `targetClasses` set to the classes in the changed files; the XML report is then filtered to
+  mutants on changed lines. Default operator sets, no custom operators, no AI mutants in Phase 0.
+- **Budget:** 60 minutes wall time per pull request for install + baseline + mutation. A pull
+  request that exceeds it is recorded as `timeout` with whatever partial results exist.
+- **Recorded per pull request:** repository, number, agent, head SHA, base SHA, changed source
+  lines, mutant counts by status (Killed, Survived, NoCoverage, Timeout, CompileError,
+  RuntimeError), wall time, and the outcome (`analyzed` or the failure reason).
+
+## 5. Labelling survivors
+
+Every mutant with status **Survived** or **NoCoverage** on a changed line gets exactly one label:
+
+| Label        | Definition                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `real-gap`   | The mutant changes observable behavior that the pull request introduced or modified, a reviewer would reasonably expect a test to notice, and a test could check it through a public interface without unreasonable setup.     |
+| `equivalent` | No input can tell the mutant from the original (or only through undefined or implementation-private behavior).                                                                                                                 |
+| `arid`       | The mutated code is logging, metrics, tracing, debug output, the text of an error message, comments-as-strings, or pure styling (CSS class strings, colors). Matches plan section 6.2.                                         |
+| `noise`      | Behavior changes, but a test for it would be low-value: timing or tuning constants, defensive branches that are unreachable from public entry points, performance-only caching, or code that only runs in development tooling. |
+
+For each `real-gap` the rater also records `killable`: `yes` if they can sketch a killing test in
+a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `no` otherwise.
+
+- **Rater:** the builder (an AI agent, Claude) labels all survivors in this phase, from the
+  diff and the surrounding code, before reading the pull request title, description or review
+  comments, to avoid being anchored by the stated intent. The agent label is visible in the data
+  and cannot be fully hidden.
+- **Check:** the owner reviews every `real-gap` label in the three worked examples and at least
+  five other randomly chosen labels (seed below). Disagreements are reported, not overwritten.
+- Phase 0 has a single rater, so no agreement statistic is computed. Two raters and Cohen's kappa
+  are required in Phase 6.
+
+## 6. Sampling and stop rule
+
+1. Build the eligible list from steps 1 and 2 of section 3 using the downloaded tables only.
+2. Shuffle it with Python's `random.Random(20261117).shuffle`, after sorting by
+   `(repo_url, number)` so the order is reproducible.
+3. Walk the shuffled list in order, applying steps 3 to 6 and then the measurement. Every
+   attempted pull request is logged with its outcome, including every failure reason
+   ("could not build" is data).
+4. At most **two pull requests per repository** are analyzed, so one large project cannot
+   dominate.
+5. **Stop** when 20 pull requests are `analyzed`, or 120 candidates have been attempted, or
+   24 hours of total compute have been used, whichever comes first. If the stop is reached with
+   fewer than 20 analyzed, report the number reached; do not change the rules to reach 20.
+6. Do not stratify by agent or language in Phase 0. Report the agent and language mix as found.
+
+## 7. Outcomes and decision rule (fixed in advance)
+
+- **Primary outcome:** the share of analyzed pull requests with **at least one `real-gap`
+  survivor**.
+- **Secondary:** survivors per pull request by label; mutation score on changed lines
+  (`(Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage)`); share of survivors that
+  are `NoCoverage`; share of `real-gap` survivors marked `killable: yes`; build failure rate and
+  reasons; runtime per pull request.
+- **Go:** at least 25% of analyzed pull requests (5 of 20) have a `real-gap` survivor
+  _and_ at least half of all `real-gap` survivors are `killable: yes`. The second condition
+  guards the product's core promise, which is to hand over a proven test.
+- **No-go:** fewer than 25% have a `real-gap` survivor. Then stop and rethink scope with the
+  owner (plan section 10, Phase 0 acceptance).
+- **Rethink:** at least 25% have a gap but fewer than half of the gaps are `killable: yes`. The
+  problem is real but the test-generation promise is weak; discuss with the owner before Phase 1.
+- With 20 pull requests the estimate is rough (a 95% interval on 5 of 20 spans about 9% to 49%).
+  Report the interval and do not overstate it.
+
+## 8. Outputs
+
+- `study/data/MANIFEST.md`: dataset revision, download date, licence, file hashes.
+- `study/data/phase0-attempts.csv`: one row per attempted pull request with its outcome.
+- `study/data/phase0-survivors.csv`: one row per labelled survivor.
+- `study/findings/phase0.md`: the table, three worked examples (one survivor each, with the diff,
+  the mutant, the label and a sketched killing test), limits, and the written go or no-go.
+
+## 9. Limits known in advance
+
+- AIDev-pop and the 400-line cap bias toward popular projects and small pull requests.
+- The commit under test is the pull request head, not the merge commit.
+- A single AI rater labels survivors. The owner check in section 5 is the only human review.
+- Default Stryker and PIT operators only; findings say nothing about AI-written mutants yet.
+- Repositories that fail to build are excluded, which may bias toward healthier projects.
+
+## Change log
+
+- 2026-11-17: first version, written before data access.
