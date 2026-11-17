@@ -4,16 +4,16 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (not started)
-- **Last session:** none yet
-- **Tests:** no code yet
-- **Blocked on:** nothing
+- **Phase:** 0 (in progress: protocol written, scripts built and validated, data not yet fetched)
+- **Last session:** 2026-11-17, session 1, branch `session-1/bootstrap`
+- **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 5 study script tests). CI not yet run: no pull request open.
+- **Blocked on:** the AIDev-pop tables (Hugging Face is unreachable from the build workspace) and a pull request so CI runs.
 
 ## Phase checklist
 
-- [ ] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
-- [ ] "To verify before relying" items confirmed (plan section 21)
-- [ ] Repo skeleton and CI green
+- [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
+- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
+- [ ] Repo skeleton and CI green (skeleton done and green locally; CI not yet observed)
 - [ ] Phase 0: hand study, written go or no-go
 - [ ] Phase 1: core pipeline, rule mutants, JS/TS
 - [ ] Phase 2: AI-written mutants
@@ -29,11 +29,35 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
-### YYYY-MM-DD
+### 2026-11-17 (session 1)
 
 - **Done:**
+  - Prior-art gate: Mutahunter is unmaintained (last commit 2025-04-17) and removed its test generator in March 2025. **Reapr** (reapr-corp/reapr, first commit 2026-11-02) is the new closest competitor: diff-scoped StrykerJS and cargo-mutants, a GitHub Action, and agent skills where the agent writes one test per survivor. It has no AI mutants and no tool-side proof, and MCP and Java are only planned. LLMutantKiller (2026 paper) is the key reading for Phase 3. Details in `docs/research-log.md`.
+  - Verified the section 21 items and corrected the plan where sources disagreed: Node 22.12+ (ADR 0001), TypeScript 6.0, web-tree-sitter for Java, AIDev v5 numbers, Reapr row.
+  - Skeleton: npm workspaces with `@mutagate/core`, strict TS, ESLint (strictTypeChecked), Prettier, Vitest, CI on Node 22 and 24. Only `core` exists. The other packages in plan section 8 get created in the phase that needs them.
+  - Phase 0: `study/protocol.md` committed before any data (commit 825a7bc). Then pre-data mechanical amendments, all in its change log. Scripts: `phase0_sample.py`, `phase0_run.py`, `phase0_batch.py`, `netless.py`.
 - **Verified (command and result):**
+  - `npm run check`: prettier "All matched files use Prettier code style!", eslint clean, `tsc -b && tsc -p packages/core/test` clean, Vitest "Tests 2 passed (2)", unittest "Ran 5 tests ... OK".
+  - Test-the-test: setting `TOOL_VERSION` to 0.0.1 made the version test fail. Changing the hunk-count default made `test_counts_defaults_and_deletions` fail.
+  - `unshare -rn python3 study/scripts/netless.py ...`: loopback connect works, `curl https://registry.npmjs.org` fails (no network).
+  - Runner validation on a non-sample PR: `python3 -I study/scripts/phase0_run.py --repo-url https://github.com/unjs/ufo --pr 335 ...` gave `{"outcome": "analyzed", "totals": {"Survived": 1, "Killed": 4}, "score": 0.8}`. The survivor was the regex `/^\/+/` changed to `/\/+/` on `src/utils.ts:333`. Source files were restored afterwards (`git status` showed only package.json, the lockfile, the reports folder and the config).
+  - web-tree-sitter 0.27.2 parses Java on Node 22.23.4. Native tree-sitter 0.25.1 with tree-sitter-java 0.23.5 fails with ERESOLVE.
 - **Not verified / assumptions:**
+  - CI on GitHub has not run (no PR; `gh` token invalid and `api.github.com` refused here).
+  - The AIDev column names come from the dataset card read through a summarizer. `phase0_sample.py` checks them and stops with the real column list if they differ.
+  - The Jest and Mocha runner paths and the yarn paths in `phase0_run.py` are untested. Only pnpm + Vitest is exercised so far.
+  - The GitHub comment limit of 65,536 characters comes from community reports, not official docs.
 - **Decisions made (link ADR if any):**
+  - ADR 0001: Node 22.12+ and TypeScript 6.0.
+  - Full scope kept after the prior-art gate (gap 1 open, gap 2 partly covered by Reapr).
+  - Phase 0 measures the PR head, not the merge commit. Java is deferred out of Phase 0 because Maven Central is blocked here (protocol change log).
+  - Untrusted repo code runs only without network: installs with scripts off, tests and Stryker in a loopback-only namespace.
 - **Next:**
+  1. Get `pull_request` and `repository` parquet for AIDev-pop onto a connected folder, then `python3 -I study/scripts/phase0_sample.py --pull-request ... --repository ... --revision <hf commit> --out study/data/phase0-candidates.csv`.
+  2. `python3 -I study/scripts/phase0_batch.py`, then label `study/data/phase0-survivors.csv`, then write `study/findings/phase0.md` with the go or no-go.
+  3. Open the PR for `session-1/bootstrap` and confirm CI is green.
 - **Open questions for the owner:**
+  1. Reapr overlaps heavily. Keep full scope (my recommendation), or narrow to gaps 3 to 5?
+  2. OK to defer Java out of Phase 0 (Maven Central unreachable from the build workspace)?
+  3. Licence: MIT or Apache-2.0? Needed before the repo goes public.
+  4. Commits are authored as "Claude" with a co-author line. Do you want them authored under your name instead?
