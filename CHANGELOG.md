@@ -11,3 +11,5 @@ versions follow semantic versioning.
   Prettier, Vitest, GitHub Actions CI on Node 22 and 24.
 - `docs/research-log.md` with the prior-art gate and the plan's "verify before relying" checks.
 - Phase 0 study protocol (`study/protocol.md`).
+- Phase 0 study scripts: sampler, per-PR StrykerJS runner with network isolation, resumable batch
+  driver with the protocol's stop rule.

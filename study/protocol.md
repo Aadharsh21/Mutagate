@@ -161,3 +161,7 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   - Validated the runner on one public, non-sample pull request (unjs/ufo#335, not from AIDev):
     `analyzed`, 5 mutants on 4 changed lines, 4 killed, 1 survived. This is a tool check, not a
     data point.
+- 2026-11-17, still before any AIDev data was fetched or seen: the candidates file keeps the
+  first 1,000 shuffled rows (the stop rule needs at most 120); the manifest records the full
+  count. Checkouts live outside this repository, after a validation run showed a nested checkout
+  picking up this repository's own Vitest config and running zero tests.

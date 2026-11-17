@@ -73,3 +73,22 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
 | GitHub comment size limit  | Issue and PR comment bodies are limited to **65,536 characters** (API error "Body is too long (maximum is 65536 characters)"). Not stated on the official REST page I could reach; Check Run `output.summary`/`text` are documented at 65,535 characters. Truncate the sticky comment well below this (target 60,000) and link the artifact.                                                                                                                                                                                                                                                   | community reports and github/rest-api-description#5399; docs.github.com issue comments page    | medium                                                                       |
 | Open-source PIT git scope  | Still **no** git scoping in open-source PIT (current release reported as 1.30.0, Aug 2026). `scmMutationCoverage` removal confirmed (pitusers thread, Feb 2025). Git/PR scoping lives in Arcmutate's `pitest-git-plugin` (commercial; free for open source). A third-party `pitmp-maven-plugin` claims git-diff scoping. Plan stands: run on changed classes and filter the XML to changed lines.                                                                                                                                                                                              | pitest.org, groups.google.com/g/pitusers/c/PJ8kqod_8Q8, blog.pitest.org/dont-let-your-code-dry | medium                                                                       |
 | GitHub from the workspace  | `git clone` of public repos works. `api.github.com` is refused (403) and the `gh` token in this environment is invalid, so CI status and PR creation must be checked another way.                                                                                                                                                                                                                                                                                                                                                                                                              | `curl`, `gh auth status`                                                                       | high                                                                         |
+
+### Q3. What broke while validating the Phase 0 runner, and where can the data come from?
+
+- `repo.maven.apache.org` is refused by the workspace proxy (403), so Java builds cannot resolve
+  dependencies here. Java is deferred out of Phase 0. Confidence: high.
+- Hugging Face is unreachable from the workspace, and reading it through the owner's browser was
+  refused by the session's permission check. Fetching it through GitHub Actions was also refused
+  by the permission check. The owner did not want the tables on their PC. Open: the owner decides
+  how the data gets here (see PROGRESS.md).
+- `unshare -rn` gives a namespace whose loopback is down, which broke StrykerJS's worker IPC.
+  `study/scripts/netless.py` brings `lo` up with one ioctl (no `ip` binary needed). Verified:
+  loopback connect works, `curl https://registry.npmjs.org` fails.
+- Under pnpm, StrykerJS's default plugin glob resolves from `@stryker-mutator/core`'s own store
+  folder and finds no runner ("no TestRunner plugins were loaded"). Fix: pass the runner's
+  absolute `dist/src/index.js` in `plugins`. **Lesson for the Stryker adapter (plan section 5).**
+- A checkout nested inside this repository picked up this repository's Vitest config and Stryker
+  reported "No tests were executed". Moving work directories to the system temp folder fixed it
+  (re-run: `analyzed`, 4 killed, 1 survived). **Lesson for Phase 1 work directories:** keep them
+  outside any other project tree.

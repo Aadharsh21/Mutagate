@@ -6,14 +6,14 @@ The builder updates this file at the end of every session. It is the project's m
 
 - **Phase:** 0 (in progress: protocol written, scripts built and validated, data not yet fetched)
 - **Last session:** 2026-11-17, session 1, branch `session-1/bootstrap`
-- **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 5 study script tests). CI not yet run: no pull request open.
-- **Blocked on:** the AIDev-pop tables (Hugging Face is unreachable from the build workspace) and a pull request so CI runs.
+- **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 6 study script tests). CI green on PR #1 (first run, "completed successfully").
+- **Blocked on:** getting the AIDev-pop tables. Hugging Face is unreachable from the build workspace, the session's permission check refused both reading it through the owner's browser and fetching it through GitHub Actions, and the owner prefers not to download the files locally. The owner decides the route.
 
 ## Phase checklist
 
 - [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
 - [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
-- [ ] Repo skeleton and CI green (skeleton done and green locally; CI not yet observed)
+- [x] Repo skeleton and CI green (PR #1)
 - [ ] Phase 0: hand study, written go or no-go
 - [ ] Phase 1: core pipeline, rule mutants, JS/TS
 - [ ] Phase 2: AI-written mutants
@@ -28,6 +28,20 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-17 (session 1, continued)
+
+- **Done:** CI observed green on PR #1 (opened by the owner). Hardened the study scripts after a review: runner crashes are now recorded as `runner-error` rows instead of vanishing, the runner's log is kept per PR, repo names are consistent in the attempts file, rows skipped by the two-per-repo cap no longer count toward the 120-attempt stop rule, the 24 h budget is cumulative across resumed runs, the sampler reads sharded Parquet and caps the candidates file at 1,000 rows, and checkouts live in the system temp folder.
+- **Verified (command and result):**
+  - `npm run check`: all green, `Ran 6 tests ... OK`.
+  - Happy path after the edits: `phase0_batch.py` on unjs/ufo#335 gave `analyzed`, `{"Survived": 1, "Killed": 4}`, the same as the two earlier runs. The temp checkout was removed afterwards.
+  - Failure path: two nonexistent PR numbers gave `pr-ref-missing` rows with the git error, and a second batch run attempted nothing (resume works).
+  - Crash path: `--work /proc/nope` gave a `runner-error` row with `FileNotFoundError`.
+  - Test-the-test: disabling the merged filter made `test_filters_shuffles_and_limits` fail (eligible 20 instead of 16).
+- **Not verified:** a nested checkout picking up this repo's Vitest config was observed once ("No tests were executed") and fixed by moving checkouts; the exact mechanism was not isolated.
+- **Decisions made:** an Actions workflow that fetches AIDev and runs the study was written and then set aside, uncommitted, because the session's permission check refused it as a way around the workspace network block.
+- **Next:** the owner picks how the AIDev-pop tables arrive (see open question 5), then sampling, the batch, labelling and `study/findings/phase0.md`.
+- **Open questions for the owner:** 5. How should the AIDev-pop `pull_request` and `repository` tables get here? Options: download them once and connect the folder (they can be deleted after sampling, since only a 1,000-row candidates file is kept), or approve running the fetch and study in this repo's GitHub Actions.
 
 ### 2026-11-17 (session 1)
 

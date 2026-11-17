@@ -31,13 +31,17 @@ def main() -> int:
     ap.add_argument("--attempts", type=Path, default=Path("study/data/phase0-attempts.csv"))
     ap.add_argument("--runs", type=Path, default=Path("study/data/runs"))
     ap.add_argument("--survivors", type=Path, default=Path("study/data/phase0-survivors.csv"))
+    ap.add_argument("--max-minutes", type=float, default=MAX_HOURS * 60,
+                    help="stop this invocation after N minutes (resume later); the 24 h total still applies")
     args = ap.parse_args()
 
     done: dict[tuple[str, str], str] = {}
+    used_before = 0.0  # compute seconds spent in earlier invocations
     if args.attempts.exists():
         with args.attempts.open() as f:
             for row in csv.DictReader(f):
                 done[(row["repo"].removeprefix("https://github.com/"), row["pr"])] = row["outcome"]
+                used_before += float(row["wall_seconds"] or 0)
     analyzed_per_repo: dict[str, int] = {}
     for (repo, _), outcome in done.items():
         if outcome == "analyzed":
@@ -52,11 +56,16 @@ def main() -> int:
         if analyzed >= TARGET_ANALYZED:
             print(f"stop: {analyzed} analyzed")
             break
-        if len(done) >= MAX_ATTEMPTS:
-            print(f"stop: {len(done)} attempts")
+        attempted = sum(1 for o in done.values() if o != "repo-cap")
+        if attempted >= MAX_ATTEMPTS:
+            print(f"stop: {attempted} attempts")
             break
-        if time.monotonic() - start > MAX_HOURS * 3600:
-            print("stop: compute budget")
+        elapsed_min = (time.monotonic() - start) / 60
+        if used_before / 3600 + elapsed_min / 60 > MAX_HOURS:
+            print(f"stop: {MAX_HOURS} h compute budget used")
+            break
+        if elapsed_min > args.max_minutes - 5:
+            print("pause: this invocation's time is up; re-run to resume")
             break
         if (repo, c["number"]) in done:
             continue
@@ -67,8 +76,12 @@ def main() -> int:
             continue
         r = subprocess.run([sys.executable, "-I", str(HERE / "phase0_run.py"), "--repo-url",
                             f"https://github.com/{repo}", "--pr", c["number"], "--agent", c["agent"],
-                            "--attempts", str(args.attempts), "--out", str(args.runs)],
+                            "--attempts", str(args.attempts), "--out", str(args.runs),
+                            "--budget-min", str(min(60.0, args.max_minutes - elapsed_min - 2))],
                            capture_output=True, text=True)
+        slug = repo.replace("/", "__") + f"__{c['number']}"
+        (args.runs / slug).mkdir(parents=True, exist_ok=True)
+        (args.runs / slug / "runner.log").write_text(r.stderr)
         line = (r.stdout.strip().splitlines() or ["{}"])[-1]
         print(f"[{len(done) + 1}] {repo}#{c['number']}: {line}", flush=True)
         outcome = json.loads(line).get("outcome", "runner-crashed") if line.startswith("{") else "runner-crashed"

@@ -33,6 +33,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -398,22 +399,27 @@ def main() -> int:
     ap.add_argument("--repo-url", required=True)
     ap.add_argument("--pr", type=int, required=True)
     ap.add_argument("--agent", default="")
-    ap.add_argument("--work", type=Path, default=Path("study/work"))
+    ap.add_argument("--work", type=Path, default=Path(tempfile.gettempdir()) / "mutagate-phase0-work",
+                    help="checkouts go outside this repo so its own configs cannot leak into them")
     ap.add_argument("--out", type=Path, default=Path("study/data/runs"))
     ap.add_argument("--attempts", type=Path, default=Path("study/data/phase0-attempts.csv"))
     ap.add_argument("--budget-min", type=float, default=60)
     ap.add_argument("--keep-work", action="store_true", help="keep the checkout for hand review")
     args = ap.parse_args()
 
+    owner_repo = re.sub(r"^https://github\.com/", "", args.repo_url.rstrip("/")).removesuffix(".git")
     t0 = time.monotonic()
     try:
         summary = measure(args)
     except Outcome as o:
-        summary = {"repo": args.repo_url, "pr": args.pr, "agent": args.agent,
+        summary = {"repo": owner_repo, "pr": args.pr, "agent": args.agent,
                    "outcome": o.outcome, "detail": o.detail[-1500:]}
     except subprocess.TimeoutExpired as e:
-        summary = {"repo": args.repo_url, "pr": args.pr, "agent": args.agent,
+        summary = {"repo": owner_repo, "pr": args.pr, "agent": args.agent,
                    "outcome": "timeout", "detail": str(e.cmd)[:300]}
+    except Exception as e:  # noqa: BLE001 - recorded as data, never swallowed silently
+        summary = {"repo": owner_repo, "pr": args.pr, "agent": args.agent,
+                   "outcome": "runner-error", "detail": f"{type(e).__name__}: {e}"[-1500:]}
     summary["wall_seconds"] = round(time.monotonic() - t0, 1)
 
     slug = re.sub(r"^https://github\.com/", "", args.repo_url.rstrip("/")).removesuffix(".git")

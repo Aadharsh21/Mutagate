@@ -27,7 +27,7 @@ import random
 import sys
 from pathlib import Path
 
-import pyarrow.parquet as pq
+import pyarrow.dataset as ds
 
 SEED = 20261117
 LANGUAGES = {"JavaScript", "TypeScript"}  # Java deferred, see protocol change log.
@@ -43,6 +43,10 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def files_of(path: Path) -> list[Path]:
+    return sorted(path.rglob("*.parquet")) if path.is_dir() else [path]
 
 
 def pick(columns: list[str], candidates: list[str], table: str) -> str:
@@ -63,18 +67,22 @@ def main() -> int:
     ap.add_argument("--revision", required=True, help="Hugging Face dataset commit hash")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--manifest", type=Path, default=Path("study/data/MANIFEST.md"))
+    ap.add_argument("--limit", type=int, default=1000,
+                    help="write only the first N shuffled candidates (the stop rule needs at most 120)")
     args = ap.parse_args()
 
-    pr_cols = pq.read_schema(args.pull_request).names
+    pr_ds = ds.dataset([str(f) for f in files_of(args.pull_request)], format="parquet")
+    repo_ds = ds.dataset([str(f) for f in files_of(args.repository)], format="parquet")
+    pr_cols = pr_ds.schema.names
     missing = [c for c in PR_REQUIRED if c not in pr_cols]
     if missing:
         sys.exit(f"error: pull_request table lacks {missing}. Columns found: {sorted(pr_cols)}")
-    repo_cols = pq.read_schema(args.repository).names
+    repo_cols = repo_ds.schema.names
     repo_id_col = pick(repo_cols, REPO_ID_CANDIDATES, "repository")
     lang_col = pick(repo_cols, REPO_LANG_CANDIDATES, "repository")
 
-    prs = pq.read_table(args.pull_request, columns=PR_REQUIRED).to_pylist()
-    repos = pq.read_table(args.repository, columns=[repo_id_col, lang_col]).to_pylist()
+    prs = pr_ds.to_table(columns=PR_REQUIRED).to_pylist()
+    repos = repo_ds.to_table(columns=[repo_id_col, lang_col]).to_pylist()
     lang_by_repo = {r[repo_id_col]: r[lang_col] for r in repos}
 
     counts = {"total": len(prs), "not_merged": 0, "language_out_of_scope": 0, "no_repo_row": 0}
@@ -100,7 +108,7 @@ def main() -> int:
     with args.out.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
-        for i, r in enumerate(eligible, 1):
+        for i, r in enumerate(eligible[: args.limit], 1):
             w.writerow({k: (i if k == "order" else r[k]) for k in fields})
 
     today = dt.date.today().isoformat()
@@ -111,8 +119,9 @@ def main() -> int:
         f"- Dataset: hao-li/AIDev (AIDev-pop subset), revision `{args.revision}`\n"
         "- Licence: CC-BY-4.0 (dataset card); source repositories keep their own licences\n"
         f"- Sampled on: {today}, seed {SEED}\n"
-        f"- `{args.pull_request.name}`: sha256 `{sha256(args.pull_request)}`\n"
-        f"- `{args.repository.name}`: sha256 `{sha256(args.repository)}`\n"
+        + "".join(f"- `{f.name}`: sha256 `{sha256(f)}`\n"
+                  for f in [*files_of(args.pull_request), *files_of(args.repository)])
+        + f"- Candidates file keeps the first {min(args.limit, len(eligible))} of {len(eligible)} shuffled\n"
         f"- Repository id column `{repo_id_col}`, language column `{lang_col}`\n\n"
         "## Filter counts\n\n"
         + "".join(f"- {k}: {v}\n" for k, v in counts.items())
