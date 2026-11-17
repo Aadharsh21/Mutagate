@@ -1,0 +1,9 @@
+dist/
+node_modules/
+package-lock.json
+study/data/
+study/work/
+fixtures/
+# Owner-written planning docs keep their original formatting.
+PROJECT_PLAN.md
+CLAUDE.md

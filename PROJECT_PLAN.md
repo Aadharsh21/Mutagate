@@ -1,6 +1,6 @@
 # Mutagate: project plan and build spec (v2)
 
-Working name: **Mutagate** (rename freely). Version 2 of this plan, 2026-11-17.
+Working name: **Mutagate** (rename freely). Version 2 of this plan, 2026-11-17 (updated in session 1 the same day where sources disagreed; see `docs/research-log.md`).
 
 This file is the single source of truth for the project. It is written so a person or an AI coding agent can pick it up cold and build phase by phase.
 
@@ -46,7 +46,7 @@ A line can be executed by a test and still be unchecked. Google's example: a fun
 - In 77% of tasks in a leading coding benchmark, a deliberately buggy patch still passed every test. Model-written mutants exposed test gaps in 76% of tasks against 10% for classic rule-based mutants ([Li et al.](https://arxiv.org/html/2604.01518v1)).
 - About half of AI patches that pass an automated grader would not be merged by the project's maintainers ([METR](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
 - Coding agents claim success on 84.3% of runs they actually failed ([Turing](https://www.turing.com/blog/terminal-bench-3-confident-failure)).
-- Agent pull requests are now a mass phenomenon: one public dataset alone holds 932,791 of them across 116,211 repositories ([AIDev](https://arxiv.org/html/2602.09185v1)).
+- Agent pull requests are now a mass phenomenon: one public dataset alone holds 7,685,281 of them across 961,168 repositories in its v5 release, cutoff 2026-03-31 ([AIDev dataset card](https://huggingface.co/datasets/hao-li/AIDev); the [paper](https://arxiv.org/html/2602.09185v1) describes an earlier 932,791-PR version).
 
 "Tests pass" is the signal everyone uses to accept AI code. Mutagate measures how much that signal is worth, per pull request.
 
@@ -58,13 +58,15 @@ A line can be executed by a test and still be unchecked. Google's example: a fun
 
 ## 2. Prior art and where this project differs
 
-Mutation testing is decades old and AI-assisted mutation is active research. Say so in the README. Checked on 2026-11-16 and 2026-11-17:
+Mutation testing is decades old and AI-assisted mutation is active research. Say so in the README. Checked on 2026-11-16 and 2026-11-17 (re-checked in session 1, details in `docs/research-log.md`):
 
 | Existing work | What it does | What it leaves open |
 |---|---|---|
 | [StrykerJS](https://stryker-mutator.io/docs/stryker-js/incremental/) | Rule-based mutation for JS/TS. Mutates exact line ranges (`--mutate "src/app.js:5-11"`), has incremental mode. | An engine. No AI mutants, no generated tests, no pull request product. |
 | [PIT](https://pitest.org/quickstart/maven) | Rule-based mutation on Java bytecode. | Git and pull request integration is in the commercial arcmutate add-on (free licences for open source). The open-source `scmMutationCoverage` goal [was removed](https://groups.google.com/g/pitusers/c/PJ8kqod_8Q8). |
-| [Mutahunter](https://github.com/codeintegrity-ai/mutahunter) | Open source Python CLI. AI-written mutants, diff-based runs, takes a test command, reports killed and survived. About 300 stars, no releases listed. | Closest competitor. Its page does not describe generating or verifying tests for survivors. Maintenance status unclear. |
+| [Mutahunter](https://github.com/codeintegrity-ai/mutahunter) | Open source Python CLI. AI-written mutants, diff-based runs, takes a test command, reports killed and survived. About 300 stars, no releases listed. | Had an LLM test generator (July 2024) and removed it in March 2025. Last commit 2025-04-17: unmaintained. |
+| [Reapr](https://github.com/reapr-corp/reapr) | New (first commit 2026-11-02). Rust CLI wrapping StrykerJS and cargo-mutants on changed lines, GitHub Action, Claude Code skills where the agent writes one test per survivor and re-runs. | Closest competitor now. No AI mutants, the tool does not prove tests itself, MCP and PIT only planned, FSL licence, telemetry on by default. |
+| [LLMutantKiller](https://doi.org/10.1145/3832098) | Research tool (Tip group, 2026): feedback-directed LLM tests for StrykerJS survivors, valid kills for up to 95.3% of 815 non-equivalent survivors. | Research artifact, not a PR product. Read before Phase 3. |
 | [LLMorpheus](https://github.com/githubnext/llmorpheus/blob/main/README.md) | GitHub Next research tool. AI suggests JS mutants, a modified Stryker runs them. | Research prototype. Shows stock engines cannot run arbitrary AI edits. |
 | [Meta ACH](https://arxiv.org/abs/2501.12862) | Internal Meta system. AI writes mutants, an AI agent filters equivalent ones, AI writes tests that kill the rest. | Not available outside Meta. Proves the full loop works in industry. |
 | Google's mutation service ([paper](https://arxiv.org/pdf/2102.11378)) | Mutants shown during code review on changed lines only, used by 24,000+ developers. | Internal to Google, rule-based. The best published playbook for making this usable (see section 3). |
@@ -72,7 +74,7 @@ Mutation testing is decades old and AI-assisted mutation is active research. Say
 
 **The engine is not the product.** Gaps this project targets:
 
-1. **Proof-carrying tests.** Each suggested test ships with evidence: passes on the original, fails on the mutant.
+1. **Proof-carrying tests.** Each suggested test ships with evidence: passes on the original, fails on the mutant. The tool does the proving, not an agent following instructions (the difference from Reapr's skill-based loop).
 2. **Built for agent workflows.** An MCP server so a coding agent runs the gate on its own diff before it says "done".
 3. **JS/TS and Java in one tool.**
 4. **A public study** with data, on real agent pull requests.
@@ -388,8 +390,8 @@ OUTPUT (JSON only)
 
 ## 8. Tech stack and repo layout
 
-- **Language:** TypeScript (strict) on Node.js 20+. GitHub Actions run JS natively, Stryker is a Node tool, the MCP SDK is TypeScript.
-- **Parsing:** `ts-morph` or `@babel/parser` for JS/TS. `tree-sitter` with the Java grammar for Java.
+- **Language:** TypeScript 6.0 (strict) on Node.js 22.12+ (StrykerJS 10 and Vitest 5 require Node 22; typescript-eslint does not support TypeScript 7 yet; see ADR 0001). GitHub Actions run JS natively, Stryker is a Node tool, the MCP SDK is TypeScript.
+- **Parsing:** `ts-morph` or `@babel/parser` for JS/TS. `web-tree-sitter` (WASM) with the `tree-sitter-java` grammar's `.wasm` for Java (the native `tree-sitter` package conflicts with the grammar's peer dependency; WASM verified working on Node 22).
 - **Git:** shell out to `git`.
 - **Sandbox:** Docker with `--network none` by default.
 - **AI:** one provider interface, real providers behind it, plus a fake provider for tests.
@@ -451,7 +453,7 @@ Each phase has a goal, tasks, the best way to do the hard parts, and acceptance 
 Tasks:
 1. Write `study/protocol.md` first: the sampling rule, what counts as a "real gap", and the stop rule.
 2. Sample from the [AIDev dataset](https://huggingface.co/datasets/hao-li/AIDev), which already labels pull requests by agent (Codex, Devin, Copilot, Cursor, Claude Code). Filter to merged pull requests in JS/TS and Java repos that have a test suite and a change to non-test source. Draw about 20 at random with a fixed seed. Check the dataset's licence and record the dataset version.
-3. For each: check out the merge commit, confirm tests pass, run StrykerJS or PIT on the changed files, keep results on changed lines.
+3. For each: check out the merge commit (session 1: `study/protocol.md` uses the pull request head ref instead, because merge commits need the GitHub API), confirm tests pass, run StrykerJS or PIT on the changed files, keep results on changed lines.
 4. Read every survivor and label it: real gap, equivalent, arid or noise. Note which you could write a killing test for.
 5. Write `study/findings/phase0.md` with a table and three worked examples.
 
@@ -630,7 +632,7 @@ For whoever builds this, human or AI:
 
 | Resource | What it is | Use here |
 |---|---|---|
-| [AIDev](https://huggingface.co/datasets/hao-li/AIDev) ([paper](https://arxiv.org/html/2602.09185v1)) | 932,791 agent-authored pull requests across 116,211 repos, labelled by agent. Has a curated subset of popular repos. | Sampling frame for Phase 0 and Phase 6. |
+| [AIDev](https://huggingface.co/datasets/hao-li/AIDev) ([paper](https://arxiv.org/html/2602.09185v1)) | v5 (cutoff 2026-03-31): 7,685,281 agent-authored pull requests across 961,168 repos, labelled by agent (Codex, Copilot, Claude Code, Cursor, Jules, Devin). CC-BY-4.0. Curated subset AIDev-pop for repos with more than 100 stars. | Sampling frame for Phase 0 and Phase 6. |
 | [GitBug-Java](https://github.com/gitbugactions/gitbug-java) | 199 reproducible Java bugs from 2023 commit history, with environments. | Real-bug validation for Java (section 15.2). |
 | [GHRB](https://arxiv.org/pdf/2310.13229.pdf) | 76 real Java bugs gathered after a model training cut-off. | Lower contamination risk check. |
 | [BugsJS](https://portal.fis.tum.de/en/publications/bugsjs-a-benchmark-of-javascript-bugs/) | 453 validated JavaScript bugs from 10 server-side projects. | Real-bug validation for JS. Older (2019), so check that projects still build. |
@@ -781,7 +783,7 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 - **Shared blind spots.** A model may fail to imagine the same bugs the coding agent failed to avoid. Mitigated by the rule-based floor and by allowing a different model.
 - **Build diversity.** Many real repos have slow or unusual test setups. Document supported setups and fail helpfully elsewhere.
 - **Equivalence is undecidable.** Suspected gaps will always include some false alarms. Keep that list short and suppressible.
-- **To verify before relying:** AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments and annotations, whether open-source PIT has regained git scoping.
+- **To verify before relying:** checked in session 1 (2026-11-17), results in `docs/research-log.md`: AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments (65,536 characters, medium confidence), whether open-source PIT has regained git scoping (it has not). Still open: GitHub API limits for annotations (check in Phase 4).
 
 ## 22. Instructions for the AI agent building this
 

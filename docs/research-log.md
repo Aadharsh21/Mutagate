@@ -1,0 +1,75 @@
+# Research log
+
+One entry per question: what was asked, what was found, the link, the date, and how confident.
+Newest first. Wrong turns go in too.
+
+---
+
+## 2026-11-17 · Session 1
+
+### Q1. Prior-art gate (plan section 2): have gaps 1 and 2 closed?
+
+**Asked:** Is there a maintained tool that already ships (1) proof-carrying kill tests and (2) an
+agent workflow (MCP or similar) for diff-scoped mutation on pull requests?
+
+**Found:**
+
+- **Mutahunter** (codeintegrity-ai/mutahunter). Cloned the repo and read `git log`. Last commit
+  2025-04-17 ("Bump version to 1.3.2"), 126 commits in total. It _did_ have an LLM unit-test
+  generator (added 2024-07-21, `feat: add unit test generator using line cov and mutation cov`),
+  and **removed it** on 2025-03-05 (commit 5fbbcbb, "Remove deprecated unit test generation and
+  analysis modules"). No commits in the 19 months since. Treat as unmaintained.
+  Confidence: high (read from the repo history directly).
+- **Reapr** (reapr-corp/reapr, reapr.dev). **New and closest competitor.** Cloned the repo: first
+  commit 2026-11-02, 27 commits, latest 2026-11-03. Rust CLI `rpr` that wraps StrykerJS and
+  cargo-mutants, scopes to lines changed in `<base>...HEAD`, has a GitHub Action
+  (`reapr-corp/run@v1`), JSON verdict output, and Claude Code agent skills. Its `mutation-audit`
+  skill has the _agent_ write one test per survivor and re-run Reapr to confirm the kill.
+  Positioning line: "Mutation testing for your AI agents."
+  What it does not do (from its README, Roadmap section, read 2026-11-17):
+  - no AI-written mutants (engine wrappers only);
+  - the tool itself does not prove tests (no pass-on-original N of N, no assertion-vs-error
+    check, no new-file-only rule); proof is left to the agent following a skill;
+  - MCP server listed as "Planned, not built";
+  - PIT/Java listed as planned;
+  - Linux only; licence FSL-1.1-ALv2 for the core (not OSI open source), MIT for adapters/skills;
+  - sends anonymous telemetry by default (opt-out).
+    Confidence: high for what exists today (read from source), unknown for how fast it moves.
+- **test-trust** (rrudy9/test-trust, listed on glama.ai): MCP server that scores how well tests
+  catch regressions in changed code using mutmut, StrykerJS, gremlins, cargo-mutants. The listing
+  does not mention generating tests. Could not clone (`git clone` asked for credentials, so the
+  repo is private, renamed or gone). Confidence: low.
+- **Chaos-MCP**, **mutmut-mcp**, **@clinetools/mutation-test**: MCP wrappers for mutation runs.
+  None describe proven kill tests. Confidence: medium (directory listings only).
+- **LLMutantKiller** (Khalili, Domondon, Garg, Tip; Proc. ACM Softw. Eng., published
+  2026-10-01, doi 10.1145/3832098). Research tool: feedback-directed LLM test generation for
+  StrykerJS survivors; reports valid killing tests for up to 95.3% of 815 non-equivalent survivors
+  across 13 packages. Research artifact, not a PR product. **Read before Phase 3**: it is the best
+  published evidence for the kill-test loop on JS/TS. Confidence: high (paper abstract and preprint
+  at franktip.org).
+- **Arcmutate** (commercial PIT add-on): still the route for git/PR scoping on PIT. No sign of
+  kill-test generation. Confidence: medium.
+- Many repos now carry "kill surviving mutants" PRs written by agents (e.g. leynos/mriya#63,
+  Ryan-Carloso/post-engineer#126, ddmd72/alekbot-core#254). Evidence that the workflow is real and
+  currently hand-rolled. Confidence: high.
+
+**Conclusion:** Gap 1 (tool-verified, proof-carrying tests) is **not** covered by a maintained
+tool. Gap 2 (agent workflow) is **partly** covered by Reapr's skills; nobody ships an MCP server
+with proven tests. Gaps 3 to 5 are open. Decision: keep full scope, add Reapr to the plan's
+prior-art table, and raise it with the owner (PROGRESS.md open questions). Differentiation to
+stress: AI-written mutants, proof done by the tool not the agent, OSI licence, Java, the study.
+
+### Q2. "To verify before relying" (plan section 21)
+
+| Item                       | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Source                                                                                         | Confidence                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| AIDev licence and fields   | Dataset card: `cc-by-4.0`; source repos keep their own licences. Now **v5** (cutoff 2026-03-31): 7,685,281 PRs across 961,168 repos. Earlier versions are git tags (v4 = AIDev-2.7M, v3). Tables include `all_pull_request` (fields `id`, `number`, `title`, `user`, `state`, `created_at`, `closed_at`, `merged_at`, `repo_url`, `repo_id`, `html_url`, `body`, `agent`), `all_repository`, `pr_commits`, `pr_commit_details`. Six agents: OpenAI Codex, Copilot, Claude Code, Cursor, Google Jules, Devin. AIDev-pop = repos with more than 100 stars. Exact stored agent strings not shown. | https://huggingface.co/datasets/hao-li/AIDev (read via WebFetch)                               | medium: card read through a summarizer; re-check field names on the raw rows |
+| AIDev reachable from here  | **No.** `huggingface.co` is refused by this workspace's network proxy (CONNECT 403). Full data is only on Hugging Face; the GitHub repo SAILResearch/AI_Teammates_in_SE3 holds notebooks, not the data.                                                                                                                                                                                                                                                                                                                                                                                        | `curl` from the workspace; repo README                                                         | high                                                                         |
+| Package names and versions | All exist on npm today: `@stryker-mutator/core` 10.1.1 (**engines: node >=22.0.0**), `@stryker-mutator/vitest-runner` and `jest-runner` 10.1.1, `ts-morph` 28.0.0, `@babel/parser` 8.1.2, `web-tree-sitter` 0.27.2, `tree-sitter` 0.25.1, `tree-sitter-java` 0.23.5, `vitest` 5.1.0 (node ^22.12 or ^24 or >=26), `fast-check` 4.10.2, `zod` 4.6.7, `ajv` 8.20.0, `@modelcontextprotocol/sdk` 1.32.2, `mutation-testing-report-schema` 3.9.0, `esbuild` 0.28.2, `terser` 5.51.2, `typescript` 7.0.2 (latest), `typescript-eslint` 8.73.0 (**peer typescript >=4.8.4 <6.1.0**).                 | `npm view` in the workspace                                                                    | high                                                                         |
+| Node version               | Plan says Node 20+. **Changed to Node 22.12+**: StrykerJS 10 and Vitest 5 both require 22, and Node 20 reached end of life in April 2026. See ADR 0001.                                                                                                                                                                                                                                                                                                                                                                                                                                        | `npm view ... engines`                                                                         | high                                                                         |
+| TypeScript version         | Using **6.0.3**, not 7.0.2, because typescript-eslint 8.73 supports only `<6.1.0`. Revisit when typescript-eslint supports 7.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `npm view typescript-eslint peerDependencies`                                                  | high                                                                         |
+| tree-sitter Java on Node   | Native `tree-sitter@0.25.1` + `tree-sitter-java@0.23.5` **fail to install together** (peer dep `tree-sitter@^0.21.1`, ERESOLVE). `web-tree-sitter@0.27.2` with the `tree-sitter-java.wasm` that ships in `tree-sitter-java@0.23.5` **works on Node 22.23.4**: parsed `class A{int f(){return 1+2;}}` into a correct tree. Use the WASM path in Phase 5 (no native build step either).                                                                                                                                                                                                          | ran it in `/tmp/tstest`                                                                        | high                                                                         |
+| StrykerJS line ranges      | Confirmed: `mutate` accepts `file:startLine[:startColumn]-endLine[:endColumn]`, e.g. `"src/app.js:1-11"`; ranges cannot be combined with a glob on the same entry. Incremental mode stores results in `reports/stryker-incremental.json`.                                                                                                                                                                                                                                                                                                                                                      | https://stryker-mutator.io/docs/stryker-js/configuration/                                      | high                                                                         |
+| GitHub comment size limit  | Issue and PR comment bodies are limited to **65,536 characters** (API error "Body is too long (maximum is 65536 characters)"). Not stated on the official REST page I could reach; Check Run `output.summary`/`text` are documented at 65,535 characters. Truncate the sticky comment well below this (target 60,000) and link the artifact.                                                                                                                                                                                                                                                   | community reports and github/rest-api-description#5399; docs.github.com issue comments page    | medium                                                                       |
+| Open-source PIT git scope  | Still **no** git scoping in open-source PIT (current release reported as 1.30.0, Aug 2026). `scmMutationCoverage` removal confirmed (pitusers thread, Feb 2025). Git/PR scoping lives in Arcmutate's `pitest-git-plugin` (commercial; free for open source). A third-party `pitmp-maven-plugin` claims git-diff scoping. Plan stands: run on changed classes and filter the XML to changed lines.                                                                                                                                                                                              | pitest.org, groups.google.com/g/pitusers/c/PJ8kqod_8Q8, blog.pitest.org/dont-let-your-code-dry | medium                                                                       |
+| GitHub from the workspace  | `git clone` of public repos works. `api.github.com` is refused (403) and the `gh` token in this environment is invalid, so CI status and PR creation must be checked another way.                                                                                                                                                                                                                                                                                                                                                                                                              | `curl`, `gh auth status`                                                                       | high                                                                         |
