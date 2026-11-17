@@ -27,7 +27,7 @@ no-go for building the product.
 ## 3. Eligibility (applied in this order, every exclusion counted by reason)
 
 1. The pull request is merged (`merged_at` is not null).
-2. The repository's primary language is JavaScript, TypeScript or Java.
+2. The repository's primary language is JavaScript or TypeScript. (Java is deferred: see the change log.)
 3. The repository is still clonable over `git` and the pull request head ref
    `refs/pull/<number>/head` can be fetched.
 4. The pull request diff (see section 4) changes at least one **non-test source file** with
@@ -48,15 +48,21 @@ no-go for building the product.
   Reason: merge commits of merged pull requests are not exposed as refs, and finding them needs
   the GitHub API, which this environment cannot reach. The head is what the agent submitted and
   what reviewers saw. This deviates from plan section 10 (Phase 0, task 3) and is noted there.
-- **Base:** `git merge-base <head> <default-branch tip at fetch time>`; if that fails, the first
-  parent of the earliest pull request commit. The diff is
+- **Base:** if the head is already on the default branch (merged with a merge commit), the base
+  is `git merge-base M^1 <head>` where `M` is the merge commit whose second parent is the head;
+  otherwise (squash or rebase merges) it is `git merge-base <head> <default-branch tip at fetch
+time>`. If neither works the pull request is recorded as `base-not-found`. The diff is
   `git diff --unified=0 --no-color --find-renames <base> <head>`, keeping only the `+` side of
   each hunk (plan section 6.1).
 - **Baseline:** install dependencies with the repository's lockfile (`npm ci`, `pnpm install
 --frozen-lockfile`, `yarn install --immutable`, `mvn -q -DskipTests install` or
   `./gradlew assemble`), then run the test suite **twice**. If any test fails both times the pull
-  request is recorded as `baseline-failing` and not analyzed. Tests that pass once and fail once
-  are recorded as flaky and excluded from killing.
+  request is recorded as `baseline-failing` and not analyzed. If the suite passes once and fails
+  once it is recorded as `baseline-flaky` and not analyzed (the suite-level exit code cannot say
+  which test is flaky, so it cannot be excluded from killing).
+- **Isolation:** dependencies install with install scripts disabled while the network is on. The
+  baseline and StrykerJS run inside a fresh network namespace (`unshare -rn`) with only loopback
+  up (`study/scripts/netless.py`), so repository code never runs with network access.
 - **Mutation:** StrykerJS 10.x for JS/TS with `mutate` set to the changed line ranges of the
   non-test source files (documented `file:start-end` syntax), using the repository's test runner
   (Vitest, Jest or Mocha runner, otherwise the command runner). PIT (latest release) for Java with
@@ -143,3 +149,15 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
 ## Change log
 
 - 2026-11-17: first version, written before data access.
+- 2026-11-17, still before any AIDev data was fetched or seen (mechanical reasons only):
+  - Java removed from Phase 0 scope. Maven Central (`repo.maven.apache.org`) is blocked by this
+    workspace's network policy, so no Java build can resolve dependencies here. Java PRs would
+    all fail for an environmental reason, which says nothing about the repositories. The Java
+    half runs in Phase 5 or Phase 6 on a machine with Maven access. The owner is asked to confirm.
+  - Base selection made precise for merge-commit merges (the plain merge-base of a merged head is
+    the head itself, which gives an empty diff).
+  - Suite-level flaky baselines are recorded as `baseline-flaky` and not analyzed.
+  - Isolation method recorded (install scripts off; tests and mutation run without network).
+  - Validated the runner on one public, non-sample pull request (unjs/ufo#335, not from AIDev):
+    `analyzed`, 5 mutants on 4 changed lines, 4 killed, 1 survived. This is a tool check, not a
+    data point.

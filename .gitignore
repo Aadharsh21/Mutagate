@@ -14,3 +14,4 @@ study/work/
 mutagate-report.json
 mutation-report.json
 .mutagate-cache/
+__pycache__/

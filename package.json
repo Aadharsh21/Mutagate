@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
+    "test:study": "python3 -B -m unittest discover -s study/scripts",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:study"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
