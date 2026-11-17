@@ -173,3 +173,11 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   package. (2) StrykerJS's in-place backup lived inside the package, and Jest ran the backup's
   test files too. The temp folder now lives outside the checkout. The batch restarts from
   candidate 1.
+- 2026-11-17, during the batch (environment fix, no rule change): Automattic/wp-calypso#108482
+  failed to install because Corepack downloads Yarn 2+ from `repo.yarnpkg.com`, which the study
+  workspace blocks. The runner now sets `COREPACK_NPM_REGISTRY` so Corepack takes Yarn from the
+  npm package `@yarnpkg/cli-dist` (supported in Corepack 0.36, checked in its source). That row was
+  removed and the pull request re-queued; no other attempt used Yarn 2+. Failures caused by the
+  study environment rather than the repository (for example stellar/js-stellar-base#941, whose
+  suite also launches headless Firefox, absent here) stay in the data with their recorded outcome
+  and are reported separately in the findings.

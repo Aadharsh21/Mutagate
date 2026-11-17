@@ -82,7 +82,9 @@ def run(cmd: list[str], cwd: Path, timeout: float, *, net: bool, env: dict[str, 
     """Run a command; kill its whole process group on timeout. net=False isolates the network."""
     full = cmd if net else ["unshare", "-rn", sys.executable, "-I", str(NETLESS), *cmd]
     e = {**os.environ, "CI": "true", "FORCE_COLOR": "0", "NO_COLOR": "1",
-         "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0", "HUSKY": "0", **(env or {})}
+         "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+         # Fetch Yarn 2+ from the npm registry (@yarnpkg/cli-dist) instead of repo.yarnpkg.com.
+         "COREPACK_NPM_REGISTRY": "https://registry.npmjs.org", "HUSKY": "0", **(env or {})}
     if not net:
         for k in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
             e.pop(k, None)
