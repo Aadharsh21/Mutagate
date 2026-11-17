@@ -91,16 +91,16 @@ def main() -> int:
 
     with args.survivors.open("w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["repo", "pr", "file", "line", "mutator", "replacement", "status", "original_line",
-                    "label", "killable", "note"])
+        w.writerow(["repo", "pr", "file", "line", "column", "mutator", "original", "replacement", "status",
+                    "original_line", "label", "killable", "note"])
         for summary_path in sorted(args.runs.glob("*/summary.json")):
             s = json.loads(summary_path.read_text())
             if s.get("outcome") != "analyzed":
                 continue
             for m in json.loads((summary_path.parent / "mutants.json").read_text()):
                 if m["status"] in ("Survived", "NoCoverage"):
-                    w.writerow([s["repo"], s["pr"], m["file"], m["line"], m["mutator"], m["replacement"],
-                                m["status"], m["original_line"], "", "", ""])
+                    w.writerow([s["repo"], s["pr"], m["file"], m["line"], m.get("column", ""), m["mutator"],
+                                m.get("original", ""), m["replacement"], m["status"], m["original_line"], "", "", ""])
     print(f"wrote {args.survivors}")
     return 0
 

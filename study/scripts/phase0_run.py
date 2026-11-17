@@ -402,8 +402,16 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
                 loc = m["location"]
                 if loc["start"]["line"] not in lines:
                     continue
-                orig_line = src[loc["start"]["line"] - 1] if loc["start"]["line"] <= len(src) else ""
-                mutants.append({"file": rel_repo, "line": loc["start"]["line"], "mutator": m["mutatorName"],
+                start, end = loc["start"], loc["end"]
+                orig_line = src[start["line"] - 1] if start["line"] <= len(src) else ""
+                # Exact mutated fragment (Stryker columns are 1-based); several mutants often share
+                # a line and mutator, so the line alone cannot tell them apart when labelling.
+                if start["line"] == end["line"]:
+                    original = orig_line[start["column"] - 1:end["column"] - 1]
+                else:
+                    original = orig_line[start["column"] - 1:] + " ..."
+                mutants.append({"file": rel_repo, "line": start["line"], "column": start["column"],
+                                "mutator": m["mutatorName"], "original": original,
                                 "replacement": m.get("replacement"), "status": m["status"],
                                 "original_line": orig_line.strip(), "package": rel})
 
