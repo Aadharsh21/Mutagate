@@ -37,6 +37,7 @@ jobs:
           python-version: "3.12"
       - name: Study script tests
         run: |
+          set -o pipefail
           python -m pip install pyarrow==26.0.1
           python -B -m unittest discover -s study/scripts -v 2>&1 | tee unittest.log
           # A skipped test proves nothing; fail CI if any study test is skipped.
