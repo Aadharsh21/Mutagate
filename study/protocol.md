@@ -165,3 +165,11 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   first 1,000 shuffled rows (the stop rule needs at most 120); the manifest records the full
   count. Checkouts live outside this repository, after a validation run showed a nested checkout
   picking up this repository's own Vitest config and running zero tests.
+- 2026-11-17, after sampling, during the first batch run (tool fixes, no rule changes): the run was
+  stopped after 2 attempts and both results were discarded, because inspection showed runner bugs,
+  not repository properties. (1) Dependencies were installed only at the repository root, so a
+  package with its own lockfile (Metaculus/metaculus#4257, `front_end/`) had no `jest` and was
+  wrongly recorded `baseline-failing`. Installs now run from the nearest lockfile at or above each
+  package. (2) StrykerJS's in-place backup lived inside the package, and Jest ran the backup's
+  test files too. The temp folder now lives outside the checkout. The batch restarts from
+  candidate 1.

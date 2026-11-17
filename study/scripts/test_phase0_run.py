@@ -2,7 +2,10 @@
 
 import unittest
 
-from phase0_run import is_test_or_skipped, parse_added_ranges
+import tempfile
+from pathlib import Path
+
+from phase0_run import install_root, is_test_or_skipped, parse_added_ranges
 
 DIFF = """\
 diff --git a/src/a.ts b/src/a.ts
@@ -54,6 +57,36 @@ class TestFileDetection(unittest.TestCase):
     def test_sources_are_kept(self) -> None:
         for p in ["src/a.ts", "lib/contest.js", "packages/core/src/testing-utils.ts", "index.mjs"]:
             self.assertFalse(is_test_or_skipped(p), p)
+
+
+class InstallRoot(unittest.TestCase):
+    def layout(self, files: list[str]) -> Path:
+        root = Path(tempfile.mkdtemp())
+        for f in files:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / f).write_text("{}")
+        return root
+
+    def test_nested_app_with_own_lockfile(self) -> None:
+        # No package.json at the top; the app lives in front_end/ with its own lockfile.
+        r = self.layout(["front_end/package.json", "front_end/bun.lock"])
+        self.assertEqual(install_root(r, r / "front_end"), r / "front_end")
+
+    def test_workspace_package_uses_root_lockfile(self) -> None:
+        r = self.layout(["package.json", "pnpm-lock.yaml", "packages/core/package.json"])
+        self.assertEqual(install_root(r, r / "packages/core"), r)
+
+    def test_nearest_lockfile_wins(self) -> None:
+        r = self.layout(["package-lock.json", "apps/web/package.json", "apps/web/yarn.lock"])
+        self.assertEqual(install_root(r, r / "apps/web"), r / "apps/web")
+
+    def test_no_lockfile_installs_in_the_package(self) -> None:
+        r = self.layout(["package.json", "sub/package.json"])
+        self.assertEqual(install_root(r, r / "sub"), r / "sub")
+
+    def test_lockfile_below_the_package_is_ignored(self) -> None:
+        r = self.layout(["package.json", "deep/inner/package-lock.json"])
+        self.assertEqual(install_root(r, r), r)
 
 
 if __name__ == "__main__":

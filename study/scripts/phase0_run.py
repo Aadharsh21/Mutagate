@@ -172,6 +172,22 @@ def nearest_package(repo: Path, rel: str) -> Path | None:
         d = d.parent
 
 
+LOCKFILES = ("pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json",
+             "bun.lock", "bun.lockb")
+
+
+def install_root(repo: Path, pkg: Path) -> Path:
+    """Directory to install dependencies from: the nearest lockfile at or above the package,
+    never above the repository; the package itself when there is no lockfile."""
+    d = pkg
+    while True:
+        if any((d / lf).exists() for lf in LOCKFILES):
+            return d
+        if d == repo:
+            return pkg
+        d = d.parent
+
+
 def package_manager(repo: Path) -> tuple[list[str], list[str]]:
     """(install command, run-script prefix) for the repo's lockfile."""
     if (repo / "pnpm-lock.yaml").exists():
@@ -185,7 +201,7 @@ def package_manager(repo: Path) -> tuple[list[str], list[str]]:
                 ["corepack", "yarn", "run"])
     if (repo / "bun.lockb").exists() or (repo / "bun.lock").exists():
         raise Outcome("install-failed", "bun lockfile: package manager not supported in Phase 0")
-    if (repo / "package-lock.json").exists():
+    if (repo / "package-lock.json").exists() or (repo / "npm-shrinkwrap.json").exists():
         return (["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], ["npm", "run"])
     return (["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund"], ["npm", "run"])
 
@@ -219,7 +235,9 @@ def stryker_config(pkg: Path, repo: Path, ranges: dict[str, list[tuple[int, int]
         "concurrency": 2,
         "reporters": ["json", "clear-text"],
         "jsonReporter": {"fileName": "reports/mutagate-phase0/mutation.json"},
-        "tempDirName": ".stryker-tmp-mutagate",
+        # Outside the checkout: in-place mode keeps a source backup here, and test runners that
+        # scan the package (Jest) would otherwise pick up the backup's test files as well.
+        "tempDirName": tempfile.mkdtemp(prefix="mutagate-stryker-"),
         "cleanTempDir": "always",
         "disableTypeChecks": True,
         "logLevel": "info",
@@ -299,15 +317,26 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
         raise Outcome("no-test-suite", "no package.json with a real test script above the changed files")
     summary["packages"] = [os.path.relpath(p, repo) for p in by_pkg]
 
-    install, run_prefix = package_manager(repo)
-    r = run(install, repo, budget.need("install"), net=True, log_to=out_dir / "install.log")
-    if r.returncode != 0:
-        raise Outcome("install-failed", r.stdout[-1500:])
-
     mutants: list[dict[str, object]] = []
     pkg_results = []
+    installed: dict[Path, str] = {}  # install root -> "ok" or failure detail
     for pkg, pranges in by_pkg.items():
         rel = os.path.relpath(pkg, repo)
+        root = install_root(repo, pkg)
+        entry: dict[str, object] = {"package": rel, "install_root": os.path.relpath(root, repo)}
+        pkg_results.append(entry)
+        try:
+            install, run_prefix = package_manager(root)
+        except Outcome as o:
+            entry.update(outcome=o.outcome, detail=o.detail)
+            continue
+        if root not in installed:
+            log_name = f"install-{os.path.relpath(root, repo).replace('/', '_')}.log"
+            r = run(install, root, budget.need("install"), net=True, log_to=out_dir / log_name)
+            installed[root] = "ok" if r.returncode == 0 else r.stdout[-1500:]
+        if installed[root] != "ok":
+            entry.update(outcome="install-failed", detail=installed[root])
+            continue
         baseline = []
         for i in (1, 2):
             t0 = time.monotonic()
@@ -318,8 +347,7 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
             except subprocess.TimeoutExpired:
                 baseline.append({"exit": "timeout", "seconds": round(time.monotonic() - t0, 1)})
         passes = [b["exit"] == 0 for b in baseline]
-        entry: dict[str, object] = {"package": rel, "baseline": baseline}
-        pkg_results.append(entry)
+        entry["baseline"] = baseline
         if not any(passes):
             entry["outcome"] = "baseline-failing"
             continue
@@ -327,14 +355,14 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
             entry["outcome"] = "baseline-flaky"
             continue
 
-        runner = detect_runner(pkg, repo)
+        runner = detect_runner(pkg, root)
         try:
-            add_stryker(repo, pkg, runner)
+            add_stryker(root, pkg, runner)
         except Outcome:
             if runner == "command":
                 raise
             runner = "command"
-            add_stryker(repo, pkg, runner)
+            add_stryker(root, pkg, runner)
         entry["runner"] = runner
         cfg_path = pkg / "stryker.mutagate-phase0.json"
         report = pkg / "reports/mutagate-phase0/mutation.json"

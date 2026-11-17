@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (in progress: protocol written, scripts built and validated, data not yet fetched)
+- **Phase:** 0 (in progress: candidates sampled and committed; batch run paused for the owner after fixing two runner bugs)
 - **Last session:** 2026-11-17, session 1, branch `session-1/bootstrap`
 - **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 6 study script tests). CI green on PR #1 (first run, "completed successfully").
-- **Blocked on:** getting the AIDev-pop tables. Hugging Face is unreachable from the build workspace, the session's permission check refused both reading it through the owner's browser and fetching it through GitHub Actions, and the owner prefers not to download the files locally. The owner decides the route.
+- **Blocked on:** nothing. Paused at the owner's request.
 
 ## Phase checklist
 
@@ -28,6 +28,23 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-17 (session 1, data and first batch)
+
+- **Done:** The owner downloaded `pull_request.parquet` (362 MB) and `repository.parquet` (1.5 MB) from AIDev; staged and checked (min stars 101, PRs up to 2026-03-31, six agents). Sampled: 75,586 eligible of 361,296; first 1,000 committed with the manifest (a159fb0). Started the batch, stopped it after 2 attempts when the first result looked wrong, found and fixed two runner bugs (see protocol change log), discarded both attempts.
+- **Verified (command and result):**
+  - Sampler re-run produced a byte-identical `phase0-candidates.csv` (`cmp`), sha256 `5cff405d...`.
+  - `install_root` tests (5 new) failed before the fix (ImportError) and pass after; `npm run check`: `Ran 11 tests ... OK`.
+  - unjs/ufo#335 after the fixes: still `analyzed`, 4 killed, 1 survived.
+  - Metaculus/metaculus#4257 after the fixes: baseline passes twice (exit 0), Stryker command runner `analyzed`, 48 mutants, all 48 Survived, 4 min 42 s.
+- **Not verified:**
+  - Whether Metaculus's 48/48 survivors are real. The command runner cannot report NoCoverage, so mutants no test reaches show as Survived. The baseline ran 4 test suites; none may touch the slider files. Check this before labelling (look for tests importing `multi_slider`/`thumb`).
+  - Why Stryker's Jest runner reports "No tests were executed" on Metaculus (likely its Next.js Jest config). It falls back to the command runner, which works but is slower and loses NoCoverage.
+- **Next:**
+  1. Resume: `python3 -I study/scripts/phase0_batch.py --max-minutes 1400` from the repo root (starts at candidate 1; attempts file is empty).
+  2. Consider reporting `Survived` from the command runner as "Survived or NoCoverage" in the findings, since the two cannot be told apart there.
+  3. Label survivors, write `study/findings/phase0.md` with the go or no-go.
+- **Open questions for the owner:** unchanged (Java deferral, licence, commit author). The data question is settled.
 
 ### 2026-11-17 (session 1, continued)
 
