@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (in progress: candidates sampled and committed; batch run paused for the owner after fixing two runner bugs)
-- **Last session:** 2026-11-17, session 1, branch `session-1/bootstrap`
-- **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 6 study script tests). CI green on PR #1 (first run, "completed successfully").
-- **Blocked on:** nothing. Paused at the owner's request.
+- **Phase:** 0 (in progress: batch running, 2 of 20 analyzed, 212 survivors labelled)
+- **Last session:** 2026-11-21, session 1, branches `session-1/bootstrap` and `session-1/site`
+- **Tests:** `npm run check` green locally (format, lint, type-check, 12 Vitest tests, 11 study script tests).
+- **Blocked on:** nothing.
 
 ## Phase checklist
 
@@ -28,6 +28,22 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-21 (session 1, study site)
+
+- **Done:**
+  - At the owner's request, built `site/`: a static Vite + React site in the "standard dev tool" direction he picked from four rendered previews. Sections: hero with an example pull request comment, a pinned six-stage scroll story of the builder's-guide example (static on phones and with reduced motion), the Phase 0 board (log-scale funnel, stop-rule meters, go/no-go with a Wilson 95% interval against the 25% line and the killable condition, every attempt), the survivor explorer (label and repository filters, search, j/k keys, `#s-<id>` deep links, filters kept in localStorage), and a "what this does not prove" section. Dark and light follow the system setting.
+  - `site/scripts/study-data.ts` (pure, tested) and `build-data.ts` turn `study/data` into `site/src/data/study.json`. ADR 0002 records the choice.
+  - Root `typecheck` now includes `tsc -p site`; Vitest includes `site/test`; ESLint knows browser globals for `site/src`; CI generates site data before lint and builds the site after tests.
+  - The Phase 0 batch kept running in the background during the build.
+- **Verified (command and result):**
+  - `npm run check`: format, lint, type-check, 12 Vitest tests, 11 study script tests, all green.
+  - Test the test: changing the Wilson z to 1.645 fails "matches the known 95% interval for 5 of 20"; counting any non-noise label as a gap fails "counts PRs with at least one real gap". Both restored.
+  - `npm run build -w site`: built; Playwright with Chrome rendered desktop dark, desktop light, 390 px mobile and reduced motion with no console errors. Six scroll positions of the pinned story each show the expected stage. Fixes made after looking: pinned grid lost its container width, layer rows stretched, mobile explorer overflowed, noise segment invisible in dark, `>` strike-through unreadable.
+- **Not verified:** real-device touch scrolling; Safari; screen reader pass (only semantic markup and labels were checked).
+- **Assumptions:** the site audience is recruiters and developers (the owner did not answer that question).
+- **Next:** keep the Phase 0 batch going, spot-check outcomes, label new survivors.
+- **Open questions for the owner:** whether to deploy the site anywhere public.
 
 ### 2026-11-21 (session 1, authorship and licence)
 

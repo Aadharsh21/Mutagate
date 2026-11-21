@@ -14,3 +14,4 @@ versions follow semantic versioning.
 - Phase 0 study scripts: sampler, per-PR StrykerJS runner with network isolation, resumable batch
   driver with the protocol's stop rule.
 - Licence: FSL-1.1-ALv2 (`LICENSE.md`).
+- Study and demo site (`site/`): how Mutagate works, the live Phase 0 board and a survivor explorer.

@@ -7,3 +7,5 @@ fixtures/
 # Owner-written planning docs keep their original formatting.
 PROJECT_PLAN.md
 CLAUDE.md
+site/dist
+site/src/data
