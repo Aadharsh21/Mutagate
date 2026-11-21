@@ -153,8 +153,14 @@ def find_base(repo: Path, head: str) -> tuple[str, str]:
                 base = git(["merge-base", f"{shas[0]}^1", head], repo).strip()
                 return base, "merge-commit"
         raise Outcome("base-not-found", "head is on the default branch but no merge commit has it as second parent")
-    base = git(["merge-base", head, default], repo).strip()
-    return base, "merge-base"
+    mb = run(["git", "merge-base", head, default], repo, 600, net=True)
+    if mb.returncode == 1 and not mb.stdout.strip():
+        # git merge-base exits 1 when the histories share no commit, e.g. the default branch
+        # was rewritten after the pull request. Protocol section 4 calls that base-not-found.
+        raise Outcome("base-not-found", f"head shares no commit with {default}")
+    if mb.returncode != 0:
+        raise RuntimeError(f"git merge-base {head} {default} failed ({mb.returncode}): {mb.stdout[-2000:]}")
+    return mb.stdout.strip(), "merge-base"
 
 
 def nearest_package(repo: Path, rel: str) -> Path | None:

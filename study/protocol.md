@@ -187,3 +187,14 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   and section 4 calls a pull request over budget `timeout`. Classification moved into
   `baseline_outcome()` (unit-tested); any baseline timeout is now `timeout`. The wp-calypso row
   was reclassified from its recorded exits by that function, not re-run.
+- 2026-11-21, labelling clarification (no rule change): StrykerJS mutates every expression on a
+  changed line, including parts of the line the pull request did not modify. The `real-gap`
+  definition already requires behavior the pull request introduced or modified, so such mutants
+  are never `real-gap`. They are labelled `noise` with a note starting `outside-pr-change:` so they
+  can be counted and reported separately. This can only lower the real-gap share.
+- 2026-11-21, during the batch (tool fix, no rule change): accomplish-ai/accomplish#166 and
+  Kha-kis/arr-dashboard#136 and #112 were recorded as `runner-error` because `git merge-base`
+  exited 1: the pull request head shares no commit with today's default branch, whose history
+  was rewritten after the pull request. Section 4 already calls this `base-not-found`. The runner now records
+  it that way (fixture-tested), and the three rows were reclassified after reproducing the exit by
+  hand, not re-run.
