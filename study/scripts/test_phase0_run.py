@@ -5,7 +5,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from phase0_run import Outcome, baseline_outcome, find_base, install_root, is_test_or_skipped, parse_added_ranges
+from phase0_run import Outcome, baseline_outcome, error_outcome, package_manager, pnpm_cmd, find_base, install_root, is_test_or_skipped, parse_added_ranges
 
 DIFF = """\
 diff --git a/src/a.ts b/src/a.ts
@@ -147,3 +147,42 @@ class FindBase(unittest.TestCase):
             with self.assertRaises(Outcome) as cm:
                 find_base(repo, head)
             self.assertEqual(cm.exception.outcome, "base-not-found")
+
+
+class ErrorOutcome(unittest.TestCase):
+    def test_full_disk_is_its_own_outcome(self) -> None:
+        import errno
+        self.assertEqual(error_outcome(OSError(errno.ENOSPC, "No space left on device")), "disk-full")
+        self.assertEqual(error_outcome(RuntimeError("git checkout failed (128): fatal: No space left on device")), "disk-full")
+
+    def test_anything_else_is_a_runner_error(self) -> None:
+        self.assertEqual(error_outcome(KeyError("x")), "runner-error")
+
+
+class PackageManager(unittest.TestCase):
+    def write(self, root: Path, files: dict[str, str]) -> Path:
+        for name, text in files.items():
+            (root / name).write_text(text)
+        return root
+
+    def test_pinned_pnpm_is_left_to_corepack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.write(Path(tmp), {"package.json": '{"packageManager": "pnpm@8.6.0"}',
+                                          "pnpm-lock.yaml": "lockfileVersion: '6.0'\n"})
+            self.assertEqual(pnpm_cmd(root), ["corepack", "pnpm"])
+
+    def test_unpinned_pnpm_follows_the_lockfile_version(self) -> None:
+        cases = {"'6.0'": "pnpm@8.15.9", "'9.0'": "pnpm@10.28.0", "5.4": "pnpm@7.33.7", "5.3": "pnpm@6.35.1"}
+        for lock, want in cases.items():
+            with tempfile.TemporaryDirectory() as tmp:
+                root = self.write(Path(tmp), {"package.json": "{}", "pnpm-lock.yaml": f"lockfileVersion: {lock}\n"})
+                self.assertEqual(pnpm_cmd(root), ["corepack", want], lock)
+
+    def test_bun_lockfile_installs_with_bun_and_scripts_off(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.write(Path(tmp), {"package.json": "{}", "bun.lock": "{}"})
+            install, run_prefix = package_manager(root)
+            self.assertTrue(install[0].endswith("bun"))
+            self.assertIn("--ignore-scripts", install)
+            self.assertIn("--frozen-lockfile", install)
+            self.assertEqual(run_prefix[1:], ["run"])

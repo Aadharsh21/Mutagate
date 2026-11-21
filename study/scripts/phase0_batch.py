@@ -16,6 +16,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import tempfile
+import shutil
 import subprocess
 import sys
 import time
@@ -23,6 +25,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TARGET_ANALYZED, MAX_ATTEMPTS, MAX_HOURS, PER_REPO = 20, 120, 24, 2
+PM_CACHES = [Path.home() / ".local/share/pnpm/store", Path.home() / ".cache/yarn", Path.home() / ".yarn/berry/cache"]
+MIN_FREE_GB = 3  # pause rather than fill the disk: one checkout plus install can need several GB
 
 
 def main() -> int:
@@ -69,6 +73,16 @@ def main() -> int:
             break
         if (repo, c["number"]) in done:
             continue
+        free_gb = shutil.disk_usage(tempfile.gettempdir()).free / 1e9
+        if free_gb < MIN_FREE_GB + 5:
+            # Package-manager caches grow with every repository; they are only caches.
+            for cache in PM_CACHES:
+                shutil.rmtree(cache, ignore_errors=True)
+            free_gb = shutil.disk_usage(tempfile.gettempdir()).free / 1e9
+            print(f"cleared package-manager caches, {free_gb:.1f} GB free", flush=True)
+        if free_gb < MIN_FREE_GB:
+            print(f"pause: only {free_gb:.1f} GB free in the temp folder; free space and re-run to resume")
+            break
         if analyzed_per_repo.get(repo, 0) >= PER_REPO:
             with args.attempts.open("a", newline="") as af:
                 csv.writer(af).writerow([repo, c["number"], c["agent"], "repo-cap", "", "{}", "", 0, ""])
@@ -81,7 +95,10 @@ def main() -> int:
                            capture_output=True, text=True)
         slug = repo.replace("/", "__") + f"__{c['number']}"
         (args.runs / slug).mkdir(parents=True, exist_ok=True)
-        (args.runs / slug / "runner.log").write_text(r.stderr)
+        try:
+            (args.runs / slug / "runner.log").write_text(r.stderr)
+        except OSError as e:
+            print(f"could not write runner.log for {slug}: {e}", flush=True)
         line = (r.stdout.strip().splitlines() or ["{}"])[-1]
         print(f"[{len(done) + 1}] {repo}#{c['number']}: {line}", flush=True)
         outcome = json.loads(line).get("outcome", "runner-crashed") if line.startswith("{") else "runner-crashed"
