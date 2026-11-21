@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "site/src/data/**",
+      "site/dist-artifact/**",
       "**/node_modules/**",
       "study/data/**",
       "fixtures/**",

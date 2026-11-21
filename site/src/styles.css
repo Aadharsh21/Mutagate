@@ -1,6 +1,4 @@
 /* Mutagate site. Tokens first; every colour is a token so both themes stay in step. */
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
 
 :root {
   --bg: #0a0a0b;
@@ -23,8 +21,8 @@
   --nav-bg: color-mix(in oklab, var(--bg) 72%, transparent);
   --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -20px rgb(0 0 0 / 0.6);
 
-  --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
