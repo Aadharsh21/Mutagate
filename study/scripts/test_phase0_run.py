@@ -5,7 +5,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from phase0_run import Outcome, baseline_outcome, error_outcome, package_manager, pnpm_cmd, find_base, install_root, is_test_or_skipped, parse_added_ranges
+from phase0_run import Outcome, baseline_outcome, error_outcome, package_manager, pnpm_cmd, stryker_add_cmd, find_base, install_root, is_test_or_skipped, parse_added_ranges
 
 DIFF = """\
 diff --git a/src/a.ts b/src/a.ts
@@ -186,3 +186,27 @@ class PackageManager(unittest.TestCase):
             self.assertIn("--ignore-scripts", install)
             self.assertIn("--frozen-lockfile", install)
             self.assertEqual(run_prefix[1:], ["run"])
+
+
+class StrykerAddCmd(unittest.TestCase):
+    def cmd(self, files: dict[str, str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, text in files.items():
+                (root / name).write_text(text)
+            return stryker_add_cmd(root, root, ["@stryker-mutator/core@x"])
+
+    def test_no_package_manager_runs_install_scripts(self) -> None:
+        cases = [
+            {"package.json": "{}", "yarn.lock": "", ".yarnrc.yml": ""},
+            {"package.json": "{}", "yarn.lock": ""},
+            {"package.json": "{}", "pnpm-lock.yaml": "lockfileVersion: '9.0'"},
+            {"package.json": "{}", "bun.lock": "{}"},
+            {"package.json": "{}", "package-lock.json": "{}"},
+        ]
+        for files in cases:
+            cmd = self.cmd(files)
+            self.assertTrue("--ignore-scripts" in cmd or "--mode=skip-build" in cmd, cmd)
+
+    def test_yarn_berry_skips_builds(self) -> None:
+        self.assertIn("--mode=skip-build", self.cmd({"package.json": "{}", "yarn.lock": "", ".yarnrc.yml": ""}))
