@@ -181,3 +181,9 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   study environment rather than the repository (for example stellar/js-stellar-base#941, whose
   suite also launches headless Firefox, absent here) stay in the data with their recorded outcome
   and are reported separately in the findings.
+- 2026-11-21, during the batch (tool fix, no rule change): Automattic/wp-calypso#108482 ran its
+  whole suite at the repository root and both baseline runs hit the runner's 900-second limit. The
+  runner recorded that as `baseline-failing`, which is wrong: a run that times out has not failed,
+  and section 4 calls a pull request over budget `timeout`. Classification moved into
+  `baseline_outcome()` (unit-tested); any baseline timeout is now `timeout`. The wp-calypso row
+  was reclassified from its recorded exits by that function, not re-run.

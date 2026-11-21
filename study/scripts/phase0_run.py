@@ -223,6 +223,23 @@ def detect_runner(pkg: Path, repo: Path) -> str:
     return "command"
 
 
+def baseline_outcome(baseline: list[dict[str, object]]) -> str | None:
+    """Protocol section 4: None when every baseline run passed, else the reason not to analyze.
+
+    A run that hit its time limit says nothing about pass or fail, and a suite that slow cannot
+    be mutated inside the 60-minute budget, so any timeout is the protocol's `timeout` outcome,
+    never `baseline-failing`.
+    """
+    if any(b["exit"] == "timeout" for b in baseline):
+        return "timeout"
+    passes = [b["exit"] == 0 for b in baseline]
+    if not any(passes):
+        return "baseline-failing"
+    if not all(passes):
+        return "baseline-flaky"
+    return None
+
+
 def stryker_config(pkg: Path, repo: Path, ranges: dict[str, list[tuple[int, int]]], runner: str,
                    run_prefix: list[str]) -> dict[str, object]:
     mutate = []
@@ -348,13 +365,10 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
                 baseline.append({"exit": br.returncode, "seconds": round(time.monotonic() - t0, 1)})
             except subprocess.TimeoutExpired:
                 baseline.append({"exit": "timeout", "seconds": round(time.monotonic() - t0, 1)})
-        passes = [b["exit"] == 0 for b in baseline]
         entry["baseline"] = baseline
-        if not any(passes):
-            entry["outcome"] = "baseline-failing"
-            continue
-        if not all(passes):
-            entry["outcome"] = "baseline-flaky"
+        verdict = baseline_outcome(baseline)
+        if verdict:
+            entry["outcome"] = verdict
             continue
 
         runner = detect_runner(pkg, root)
