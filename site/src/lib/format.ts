@@ -22,6 +22,7 @@ export const OUTCOME_TEXT: Record<string, string> = {
   "stryker-install-failed": "Stryker install failed",
   "stryker-failed": "Stryker failed",
   "runner-crashed": "Runner crashed",
+  "disk-full": "Workspace disk full",
   timeout: "Timed out",
   "repo-cap": "Repo cap reached",
 };
