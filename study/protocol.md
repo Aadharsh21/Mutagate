@@ -198,3 +198,17 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   was rewritten after the pull request. Section 4 already calls this `base-not-found`. The runner now records
   it that way (fixture-tested), and the three rows were reclassified after reproducing the exit by
   hand, not re-run.
+- 2026-11-21, during the batch (tool fix, no rule change): adcontextprotocol/adcp#382's checkout
+  alone (about 11 GB, mostly a committed `dist/`) filled the study workspace's disk, which crashed
+  the batch before a row was written. A retry then failed in `git clone` for the same reason and
+  was reclassified from `clone-failed`. The runner now frees the checkout before writing results
+  and records a full disk as `disk-full`, an environment-caused outcome (unit-tested). The batch
+  pauses when less than 3 GB is free instead of starting another pull request.
+- 2026-11-21, during the batch (tool fixes, no rule change): (1) Bun lockfiles were refused by the
+  runner, so four pull requests were recorded `install-failed` for a runner limitation. Bun is
+  now installed like the others (`bun install --frozen-lockfile --ignore-scripts`). (2) Without a
+  `packageManager` pin, Corepack ran the newest pnpm, which rejects older lockfiles and ignores
+  the package.json `pnpm` field; two pull requests failed for that. The runner now picks the pnpm
+  version that writes the repository's lockfile version (unit-tested). (3) kortix-ai/suna#2657
+  was recorded `runner-error` because the builder stopped the batch while it ran (broken pipe).
+  These seven rows were removed and the pull requests re-queued, as was done for wp-calypso.

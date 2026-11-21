@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import errno
 import csv
 import json
 import os
@@ -196,11 +197,41 @@ def install_root(repo: Path, pkg: Path) -> Path:
         d = d.parent
 
 
+# pnpm major that writes each lockfile version (pnpm.io docs: 7 -> 5.4, 8 -> 6.0, 9 and 10 -> 9.0).
+# Used only when package.json does not pin a version through `packageManager`; Corepack's own
+# default is the newest pnpm, which refuses old lockfiles and ignores the package.json "pnpm" field.
+PNPM_FOR_LOCKFILE = (("5.4", "7.33.7"), ("5.", "6.35.1"), ("6.", "8.15.9"), ("9.", "10.28.0"))
+
+
+def pnpm_cmd(root: Path) -> list[str]:
+    """Corepack invocation for the pnpm version this repository was locked with."""
+    try:
+        pm = json.loads((root / "package.json").read_text()).get("packageManager", "")
+    except (OSError, json.JSONDecodeError):
+        pm = ""
+    if isinstance(pm, str) and pm.startswith("pnpm@"):
+        return ["corepack", "pnpm"]  # Corepack honours the pinned version itself
+    try:
+        head = (root / "pnpm-lock.yaml").read_text()[:200]
+    except OSError:
+        head = ""
+    m = re.search(r"lockfileVersion:\s*'?([0-9.]+)", head)
+    if m:
+        for prefix, version in PNPM_FOR_LOCKFILE:
+            if m.group(1).startswith(prefix):
+                return ["corepack", f"pnpm@{version}"]
+    return ["corepack", "pnpm"]
+
+
+def bun_path() -> str:
+    return shutil.which("bun") or str(Path.home() / ".bun/bin/bun")
+
+
 def package_manager(repo: Path) -> tuple[list[str], list[str]]:
     """(install command, run-script prefix) for the repo's lockfile."""
     if (repo / "pnpm-lock.yaml").exists():
-        return (["corepack", "pnpm", "install", "--frozen-lockfile", "--ignore-scripts"],
-                ["corepack", "pnpm", "run"])
+        pnpm = pnpm_cmd(repo)
+        return ([*pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], [*pnpm, "run"])
     if (repo / "yarn.lock").exists():
         if (repo / ".yarnrc.yml").exists():
             return (["corepack", "yarn", "install", "--immutable", "--mode=skip-build"],
@@ -208,7 +239,8 @@ def package_manager(repo: Path) -> tuple[list[str], list[str]]:
         return (["corepack", "yarn", "install", "--frozen-lockfile", "--ignore-scripts"],
                 ["corepack", "yarn", "run"])
     if (repo / "bun.lockb").exists() or (repo / "bun.lock").exists():
-        raise Outcome("install-failed", "bun lockfile: package manager not supported in Phase 0")
+        bun = bun_path()
+        return ([bun, "install", "--frozen-lockfile", "--ignore-scripts"], [bun, "run"])
     if (repo / "package-lock.json").exists() or (repo / "npm-shrinkwrap.json").exists():
         return (["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], ["npm", "run"])
     return (["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund"], ["npm", "run"])
@@ -282,11 +314,14 @@ def add_stryker(repo: Path, pkg: Path, runner: str) -> None:
     if runner != "command":
         pkgs.append(f"@stryker-mutator/{runner}-runner@{STRYKER_VERSION}")
     if (repo / "pnpm-lock.yaml").exists():
-        cmd = ["corepack", "pnpm", "add", "-D", "--ignore-scripts", *pkgs]
+        pnpm = pnpm_cmd(repo)
+        cmd = [*pnpm, "add", "-D", "--ignore-scripts", *pkgs]
         if pkg == repo and (repo / "pnpm-workspace.yaml").exists():
-            cmd.insert(3, "-w")
+            cmd.insert(len(pnpm) + 1, "-w")
     elif (repo / "yarn.lock").exists():
         cmd = ["corepack", "yarn", "add", "-D", *pkgs]
+    elif (repo / "bun.lockb").exists() or (repo / "bun.lock").exists():
+        cmd = [bun_path(), "add", "-d", "--ignore-scripts", *pkgs]
     else:
         cmd = ["npm", "install", "--no-save", "--ignore-scripts", "--no-audit", "--no-fund", *pkgs]
     r = run(cmd, pkg, 900, net=True)
@@ -310,6 +345,8 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
     r = run(["git", "clone", "--filter=blob:none", "--no-tags", "-q",
              f"https://github.com/{owner_repo}.git", str(repo)], repo.parent, 900, net=True)
     if r.returncode != 0:
+        if "No space left on device" in r.stdout:
+            raise Outcome("disk-full", "clone ran out of disk: " + r.stdout[-400:])
         raise Outcome("clone-failed", r.stdout[-500:])
     r = run(["git", "fetch", "-q", "origin", f"refs/pull/{args.pr}/head:refs/mutagate/pr"],
             repo, 600, net=True)
@@ -452,6 +489,15 @@ def measure(args: argparse.Namespace) -> dict[str, object]:
     return summary
 
 
+def error_outcome(e: BaseException) -> str:
+    """Outcome for an unexpected error. A full disk is a property of the study workspace, not of
+    the repository or the runner, so it gets its own outcome and is reported with the other
+    environment-caused failures."""
+    if (isinstance(e, OSError) and e.errno == errno.ENOSPC) or "No space left on device" in str(e):
+        return "disk-full"
+    return "runner-error"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo-url", required=True)
@@ -477,11 +523,14 @@ def main() -> int:
                    "outcome": "timeout", "detail": str(e.cmd)[:300]}
     except Exception as e:  # noqa: BLE001 - recorded as data, never swallowed silently
         summary = {"repo": owner_repo, "pr": args.pr, "agent": args.agent,
-                   "outcome": "runner-error", "detail": f"{type(e).__name__}: {e}"[-1500:]}
+                   "outcome": error_outcome(e), "detail": f"{type(e).__name__}: {e}"[-1500:]}
     summary["wall_seconds"] = round(time.monotonic() - t0, 1)
 
     slug = re.sub(r"^https://github\.com/", "", args.repo_url.rstrip("/")).removesuffix(".git")
     slug = slug.replace("/", "__") + f"__{args.pr}"
+    # Free the checkout before writing results: a run that filled the disk must still be recorded.
+    if not args.keep_work:
+        shutil.rmtree(args.work / slug, ignore_errors=True)
     (args.out / slug).mkdir(parents=True, exist_ok=True)
     (args.out / slug / "summary.json").write_text(json.dumps(summary, indent=2))
 
@@ -496,8 +545,6 @@ def main() -> int:
                     summary.get("changed_source_lines", ""), json.dumps(summary.get("totals", {})),
                     summary.get("score", ""), summary["wall_seconds"],
                     str(summary.get("detail", ""))[:300].replace("\n", " ")])
-    if not args.keep_work:
-        shutil.rmtree(args.work / slug, ignore_errors=True)
     print(json.dumps({k: summary.get(k) for k in ("repo", "pr", "outcome", "totals", "score", "wall_seconds")}))
     return 0
 
