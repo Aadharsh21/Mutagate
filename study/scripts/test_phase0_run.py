@@ -5,7 +5,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from phase0_run import baseline_outcome, install_root, is_test_or_skipped, parse_added_ranges
+from phase0_run import Outcome, baseline_outcome, find_base, install_root, is_test_or_skipped, parse_added_ranges
 
 DIFF = """\
 diff --git a/src/a.ts b/src/a.ts
@@ -106,3 +106,44 @@ class BaselineOutcome(unittest.TestCase):
     def test_any_timeout_is_a_timeout_not_a_failure(self) -> None:
         self.assertEqual(baseline_outcome([{"exit": "timeout"}, {"exit": "timeout"}]), "timeout")
         self.assertEqual(baseline_outcome([{"exit": 0}, {"exit": "timeout"}]), "timeout")
+
+
+class FindBase(unittest.TestCase):
+    def git(self, repo: Path, *args: str) -> str:
+        import subprocess
+        env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+               "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": str(repo)}
+        return subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def repo(self, tmp: str) -> tuple[Path, str]:
+        repo = Path(tmp)
+        self.git(repo, "init", "-q", "-b", "main")
+        self.git(repo, "commit", "-q", "--allow-empty", "-m", "root")
+        self.git(repo, "checkout", "-q", "-b", "feature")
+        self.git(repo, "commit", "-q", "--allow-empty", "-m", "pr work")
+        head = self.git(repo, "rev-parse", "HEAD")
+        return repo, head
+
+    def point_origin_main(self, repo: Path, sha: str) -> None:
+        self.git(repo, "update-ref", "refs/remotes/origin/main", sha)
+        self.git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+    def test_squash_merged_head_uses_merge_base(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, head = self.repo(tmp)
+            root = self.git(repo, "rev-parse", "main")
+            self.git(repo, "checkout", "-q", "main")
+            self.git(repo, "commit", "-q", "--allow-empty", "-m", "squashed")
+            self.point_origin_main(repo, self.git(repo, "rev-parse", "HEAD"))
+            self.assertEqual(find_base(repo, head), (root, "merge-base"))
+
+    def test_rewritten_default_branch_is_base_not_found(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, head = self.repo(tmp)
+            self.git(repo, "checkout", "-q", "--orphan", "fresh")
+            self.git(repo, "commit", "-q", "--allow-empty", "-m", "history replaced")
+            self.point_origin_main(repo, self.git(repo, "rev-parse", "HEAD"))
+            with self.assertRaises(Outcome) as cm:
+                find_base(repo, head)
+            self.assertEqual(cm.exception.outcome, "base-not-found")
