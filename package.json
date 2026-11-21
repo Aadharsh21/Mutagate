@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Mutation gate for pull requests: plants small bugs in changed lines and proves which ones the tests miss.",
+  "license": "FSL-1.1-ALv2",
   "type": "module",
   "workspaces": [
     "packages/*"

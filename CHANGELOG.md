@@ -13,3 +13,4 @@ versions follow semantic versioning.
 - Phase 0 study protocol (`study/protocol.md`).
 - Phase 0 study scripts: sampler, per-PR StrykerJS runner with network isolation, resumable batch
   driver with the protocol's stop rule.
+- Licence: FSL-1.1-ALv2 (`LICENSE.md`).

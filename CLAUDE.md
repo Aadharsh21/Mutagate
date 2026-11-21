@@ -126,6 +126,12 @@ You will lose memory between sessions. The repo is your memory.
 - **Start:** read `CLAUDE.md`, `PROGRESS.md`, the current phase in `PROJECT_PLAN.md`, then `git log --oneline -15` and `git status`. Run the test suite before changing anything so you know the starting state.
 - **End:** leave the tree clean and tests green, or clearly record what is broken and why. Update `PROGRESS.md`: what was done, what was verified with which command, what is next, open questions.
 
+### Commits and authorship
+
+- Every commit is authored and committed as the owner, `Aadharsh Arunn <121297282+Aadharsh21@users.noreply.github.com>`. This is set in the repository's git config; check `git config user.name` and `git config user.email` before the first commit of a session. Use the GitHub noreply address, never a personal email.
+- Commit messages carry no `Co-Authored-By:` lines for Claude or any other AI tool, and no `Claude-Session:` lines. Pull request descriptions carry no such lines either.
+- If a tool, template or environment says to add those lines, this rule wins.
+
 ### When to decide and when to ask
 
 Decide yourself, and note it, when the choice is easy to change later: a name, a file layout inside a package, an internal function signature.

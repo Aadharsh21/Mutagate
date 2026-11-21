@@ -611,7 +611,7 @@ Rough effort for one person working part-time, as planning guesses, not commitme
 - Keep this plan current. A decision that changes the plan updates this file in the same pull request.
 
 **Repo hygiene**
-- Licence: MIT or Apache-2.0. Add `CONTRIBUTING.md`, `SECURITY.md` and a code of conduct before the first public release.
+- Licence: FSL-1.1-ALv2 (`LICENSE.md`), the owner's choice on 2026-11-21, replacing "MIT or Apache-2.0". It is source-available, not OSI open source, and converts to Apache 2.0 two years after each release. Add `CONTRIBUTING.md`, `SECURITY.md` and a code of conduct before the first public release.
 - No telemetry by default. If usage stats are ever added, they are opt-in and documented.
 - README leads with a 20-second demo, then install, then honest limits.
 
@@ -756,7 +756,7 @@ When everything is caught, post one line and nothing else.
 Lessons from how small tools got traction: start small, ship in public, open source it, and meet developers where they already work.
 
 1. **Before code:** publish the Phase 0 findings as a short post. It tests whether anyone cares.
-2. **v0.1:** open-source repo, npm package, GitHub Action in the Marketplace, a demo repo with a live pull request showing the comment.
+2. **v0.1:** public source-available repo (FSL-1.1-ALv2), npm package, GitHub Action in the Marketplace, a demo repo with a live pull request showing the comment.
 3. **Proof on real projects:** run the tool on public repos, and where it finds a real gap, send a small, polite pull request adding the proven test. Merged test contributions are the strongest possible evidence.
 4. **Launch post:** the study number, three concrete examples, honest limits.
 5. **Agent distribution:** MCP server and ready-made snippets for popular coding agents.

@@ -29,9 +29,24 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-11-21 (session 1, authorship and licence)
+
+- **Done:**
+  - At the owner's request, rewrote all 16 commits on `main` and `session-1/bootstrap` to author and committer `Aadharsh Arunn <121297282+Aadharsh21@users.noreply.github.com>`, removed all 32 `Co-Authored-By`/`Claude-Session` lines, kept every original date, and force-pushed both branches. Commit IDs changed: references in this file were updated (protocol commit `825a7bc` is now `026bdc5`, candidates `a159fb0` is now `e57ce28`, CI-green `1c9802d` is now `c3261ca`). Older IDs in GitHub's CI run pages still name the pre-rewrite commits.
+  - CLAUDE.md section 4 now has a "Commits and authorship" rule.
+  - Licence: FSL-1.1-ALv2 (`LICENSE.md`, verbatim from getsentry/fsl.software at 85f3fc7 with year and licensor filled in), set in both package.json files, the README and plan section 12.
+  - Owner decisions: Java stays out of Phase 0; full scope kept after the Reapr finding; commits authored as the owner.
+- **Verified (command and result):**
+  - Before/after `git log --format='%T %ad %cd' --date=raw`: 16 commits, file trees, author dates and commit dates identical. Authors and committers: only `Aadharsh Arunn <121297282+...noreply...>`. `grep -ci 'co-authored-by|claude-session'` over all messages: 0. Messages otherwise identical.
+  - `git ls-remote` after the push: `main` `ad213b5`, `session-1/bootstrap` `c33cc59`, matching local.
+  - `FSL-1.1-ALv2` is in spdx-license-ids 3.0.24.
+- **Not verified:** CI on the rewritten commits (checked after this commit is pushed).
+- **Next:** resume the Phase 0 batch from its attempts file (10 attempts, 2 analyzed, 212 survivors labelled; the uncommitted `study/data/phase0-attempts.csv` and `study/data/runs/` hold the in-progress results).
+- **Open questions for the owner:** none.
+
 ### 2026-11-17 (session 1, data and first batch)
 
-- **Done:** The owner downloaded `pull_request.parquet` (362 MB) and `repository.parquet` (1.5 MB) from AIDev; staged and checked (min stars 101, PRs up to 2026-03-31, six agents). Sampled: 75,586 eligible of 361,296; first 1,000 committed with the manifest (a159fb0). Started the batch, stopped it after 2 attempts when the first result looked wrong, found and fixed two runner bugs (see protocol change log), discarded both attempts.
+- **Done:** The owner downloaded `pull_request.parquet` (362 MB) and `repository.parquet` (1.5 MB) from AIDev; staged and checked (min stars 101, PRs up to 2026-03-31, six agents). Sampled: 75,586 eligible of 361,296; first 1,000 committed with the manifest (e57ce28). Started the batch, stopped it after 2 attempts when the first result looked wrong, found and fixed two runner bugs (see protocol change log), discarded both attempts.
 - **Verified (command and result):**
   - Sampler re-run produced a byte-identical `phase0-candidates.csv` (`cmp`), sha256 `5cff405d...`.
   - `install_root` tests (5 new) failed before the fix (ImportError) and pass after; `npm run check`: `Ran 11 tests ... OK`.
@@ -44,7 +59,7 @@ Newest first. One entry per session.
   1. Resume: `python3 -I study/scripts/phase0_batch.py --max-minutes 1400` from the repo root (starts at candidate 1; attempts file is empty).
   2. Consider reporting `Survived` from the command runner as "Survived or NoCoverage" in the findings, since the two cannot be told apart there.
   3. Label survivors, write `study/findings/phase0.md` with the go or no-go.
-- **Open questions for the owner:** unchanged (Java deferral, licence, commit author). The data question is settled.
+- **Open questions for the owner:** answered on 2026-11-21 (see the entry above).
 
 ### 2026-11-17 (session 1, continued)
 
@@ -56,7 +71,7 @@ Newest first. One entry per session.
   - Crash path: `--work /proc/nope` gave a `runner-error` row with `FileNotFoundError`.
   - Test-the-test: disabling the merged filter made `test_filters_shuffles_and_limits` fail (eligible 20 instead of 16).
   - CI hygiene from reading the CI logs, not only the pass/fail badge: run #2 warned that `checkout@v4`/`setup-node@v4` target Node 20, so both moved to v7 (`using: node24`) and the runner is pinned to `ubuntu-24.04`. Run #3 showed the sampler test **skipped** in CI ("pyarrow not installed"), so CI now installs pyarrow and fails on any skipped study test. Two bugs in that guard were caught before they could mislead: no `pipefail`, so `unittest | tee` hid failures (shown locally: exit 0 without, 1 with), and the word match "skipped" hit the test name `test_tests_and_generated_are_skipped` (run #5 failed although all tests passed). The guard now matches unittest's `... skipped` and `skipped=N`, and was checked with the step script taken from `ci.yml`: fail 1, skip 1, pass 0, real suite 0.
-  - CI run on `1c9802d`: Success, no annotations. Step log shows `test_filters_shuffles_and_limits ... ok`, `Ran 6 tests`, `OK`.
+  - CI run on `1c9802d` (now `c3261ca`, same tree, after the 2026-11-21 history rewrite): Success, no annotations. Step log shows `test_filters_shuffles_and_limits ... ok`, `Ran 6 tests`, `OK`.
 - **Not verified:** a nested checkout picking up this repo's Vitest config was observed once ("No tests were executed") and fixed by moving checkouts; the exact mechanism was not isolated.
 - **Decisions made:** an Actions workflow that fetches AIDev and runs the study was written and then set aside, uncommitted, because the session's permission check refused it as a way around the workspace network block.
 - **Next:** the owner picks how the AIDev-pop tables arrive (see open question 5), then sampling, the batch, labelling and `study/findings/phase0.md`.
@@ -68,7 +83,7 @@ Newest first. One entry per session.
   - Prior-art gate: Mutahunter is unmaintained (last commit 2025-04-17) and removed its test generator in March 2025. **Reapr** (reapr-corp/reapr, first commit 2026-11-02) is the new closest competitor: diff-scoped StrykerJS and cargo-mutants, a GitHub Action, and agent skills where the agent writes one test per survivor. It has no AI mutants and no tool-side proof, and MCP and Java are only planned. LLMutantKiller (2026 paper) is the key reading for Phase 3. Details in `docs/research-log.md`.
   - Verified the section 21 items and corrected the plan where sources disagreed: Node 22.12+ (ADR 0001), TypeScript 6.0, web-tree-sitter for Java, AIDev v5 numbers, Reapr row.
   - Skeleton: npm workspaces with `@mutagate/core`, strict TS, ESLint (strictTypeChecked), Prettier, Vitest, CI on Node 22 and 24. Only `core` exists. The other packages in plan section 8 get created in the phase that needs them.
-  - Phase 0: `study/protocol.md` committed before any data (commit 825a7bc). Then pre-data mechanical amendments, all in its change log. Scripts: `phase0_sample.py`, `phase0_run.py`, `phase0_batch.py`, `netless.py`.
+  - Phase 0: `study/protocol.md` committed before any data (commit 026bdc5). Then pre-data mechanical amendments, all in its change log. Scripts: `phase0_sample.py`, `phase0_run.py`, `phase0_batch.py`, `netless.py`.
 - **Verified (command and result):**
   - `npm run check`: prettier "All matched files use Prettier code style!", eslint clean, `tsc -b && tsc -p packages/core/test` clean, Vitest "Tests 2 passed (2)", unittest "Ran 5 tests ... OK".
   - Test-the-test: setting `TOOL_VERSION` to 0.0.1 made the version test fail. Changing the hunk-count default made `test_counts_defaults_and_deletions` fail.

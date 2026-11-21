@@ -22,6 +22,12 @@ StrykerJS, PIT, Google's and Meta's published work, LLMorpheus and others, and o
 tools such as Mutahunter and Reapr. See [plan section 2](PROJECT_PLAN.md#2-prior-art-and-where-this-project-differs)
 and [`docs/research-log.md`](docs/research-log.md) for what each does and where Mutagate differs.
 
+## Licence
+
+[Functional Source License 1.1, Apache 2.0 future licence](LICENSE.md) (FSL-1.1-ALv2). You can use,
+modify and share the code for any purpose except a competing commercial product; each release
+becomes Apache 2.0 two years after it is published.
+
 ## Developing
 
 Requires Node.js 22.12 or later.

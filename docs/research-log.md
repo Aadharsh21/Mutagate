@@ -101,3 +101,13 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
   no dummy `NODE_AUTH_TOKEN`) do not touch this workflow, which sets `cache: npm` and no registry.
   Upgraded both. Runner pinned to `ubuntu-24.04`, since `ubuntu-latest` moves to Ubuntu 26 from
   2026-10-19. Confidence: high.
+
+### Q5. Licence (2026-11-21)
+
+- Owner chose FSL. Took `FSL-1.1-ALv2.template.md` verbatim from github.com/getsentry/fsl.software
+  (commit 85f3fc7, 2026-05-29); only `${year}` and `${licensor name}` were filled in. The repo also
+  has an MIT-future variant (FSL-1.1-MIT); ALv2 was picked for Apache 2.0's patent grant.
+  `FSL-1.1-ALv2` is a valid SPDX id (spdx-license-ids 3.0.24). Confidence: high.
+- Consequence for positioning: Reapr's core uses the same licence family, so "OSI licence" from
+  Q1 is no longer a differentiator. The remaining ones are AI-written mutants, proof done by the
+  tool, Java, and the study.
