@@ -40,7 +40,8 @@ Newest first. One entry per session.
   - Before/after `git log --format='%T %ad %cd' --date=raw`: 16 commits, file trees, author dates and commit dates identical. Authors and committers: only `Aadharsh Arunn <121297282+...noreply...>`. `grep -ci 'co-authored-by|claude-session'` over all messages: 0. Messages otherwise identical.
   - `git ls-remote` after the push: `main` `ad213b5`, `session-1/bootstrap` `c33cc59`, matching local.
   - `FSL-1.1-ALv2` is in spdx-license-ids 3.0.24.
-- **Not verified:** CI on the rewritten commits (checked after this commit is pushed).
+- **Repository recreated (owner's choice):** to remove every trace of the pre-rewrite history (old CI runs, the old PR's force-push entries, old commit pages), the owner deleted the GitHub repository and recreated it empty as `Aadharsh21/Mutagate`. Both branches were pushed unchanged (`main` `ad213b5`, `session-1/bootstrap` `f208107`) and a fresh PR #1 was opened. CI runs from before the recreation no longer exist; earlier "CI green" notes in this file refer to them. The current evidence is CI run 44950435470 on `f208107`: Success, 2 jobs, no annotations, 34 s.
+- **Not verified:** nothing outstanding from this step.
 - **Next:** resume the Phase 0 batch from its attempts file (10 attempts, 2 analyzed, 212 survivors labelled; the uncommitted `study/data/phase0-attempts.csv` and `study/data/runs/` hold the in-progress results).
 - **Open questions for the owner:** none.
 
