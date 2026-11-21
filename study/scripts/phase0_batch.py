@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TARGET_ANALYZED, MAX_ATTEMPTS, MAX_HOURS, PER_REPO = 20, 120, 24, 2
-PM_CACHES = [Path.home() / ".local/share/pnpm/store", Path.home() / ".cache/yarn", Path.home() / ".yarn/berry/cache"]
+PM_CACHES = [Path.home() / p for p in (".local/share/pnpm/store", ".cache/pnpm", ".cache/yarn", ".yarn/berry/cache", ".bun/install/cache")]
 MIN_FREE_GB = 3  # pause rather than fill the disk: one checkout plus install can need several GB
 
 

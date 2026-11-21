@@ -309,22 +309,29 @@ def stryker_config(pkg: Path, repo: Path, ranges: dict[str, list[tuple[int, int]
     return cfg
 
 
-def add_stryker(repo: Path, pkg: Path, runner: str) -> None:
-    pkgs = [f"@stryker-mutator/core@{STRYKER_VERSION}"]
-    if runner != "command":
-        pkgs.append(f"@stryker-mutator/{runner}-runner@{STRYKER_VERSION}")
+def stryker_add_cmd(repo: Path, pkg: Path, pkgs: list[str]) -> list[str]:
+    """Command that adds the Stryker packages with the repository's package manager, never
+    running install scripts (Yarn 2+: --mode=skip-build, the equivalent of --ignore-scripts)."""
     if (repo / "pnpm-lock.yaml").exists():
         pnpm = pnpm_cmd(repo)
         cmd = [*pnpm, "add", "-D", "--ignore-scripts", *pkgs]
         if pkg == repo and (repo / "pnpm-workspace.yaml").exists():
             cmd.insert(len(pnpm) + 1, "-w")
-    elif (repo / "yarn.lock").exists():
-        cmd = ["corepack", "yarn", "add", "-D", *pkgs]
-    elif (repo / "bun.lockb").exists() or (repo / "bun.lock").exists():
-        cmd = [bun_path(), "add", "-d", "--ignore-scripts", *pkgs]
-    else:
-        cmd = ["npm", "install", "--no-save", "--ignore-scripts", "--no-audit", "--no-fund", *pkgs]
-    r = run(cmd, pkg, 900, net=True)
+        return cmd
+    if (repo / "yarn.lock").exists():
+        if (repo / ".yarnrc.yml").exists():
+            return ["corepack", "yarn", "add", "-D", "--mode=skip-build", *pkgs]
+        return ["corepack", "yarn", "add", "-D", "--ignore-scripts", *pkgs]
+    if (repo / "bun.lockb").exists() or (repo / "bun.lock").exists():
+        return [bun_path(), "add", "-d", "--ignore-scripts", *pkgs]
+    return ["npm", "install", "--no-save", "--ignore-scripts", "--no-audit", "--no-fund", *pkgs]
+
+
+def add_stryker(repo: Path, pkg: Path, runner: str) -> None:
+    pkgs = [f"@stryker-mutator/core@{STRYKER_VERSION}"]
+    if runner != "command":
+        pkgs.append(f"@stryker-mutator/{runner}-runner@{STRYKER_VERSION}")
+    r = run(stryker_add_cmd(repo, pkg, pkgs), pkg, 900, net=True)
     if r.returncode != 0:
         raise Outcome("stryker-install-failed", r.stdout[-1500:])
 

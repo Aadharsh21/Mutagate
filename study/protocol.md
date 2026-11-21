@@ -212,3 +212,8 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   version that writes the repository's lockfile version (unit-tested). (3) kortix-ai/suna#2657
   was recorded `runner-error` because the builder stopped the batch while it ran (broken pipe).
   These seven rows were removed and the pull requests re-queued, as was done for wp-calypso.
+- 2026-11-21, during the batch (tool fix, no rule change): adding StrykerJS with Yarn ran the
+  dependencies' build scripts (Yarn 2+) or install scripts (Yarn 1) with the network on, which
+  the isolation rule forbids; expo/expo#42963 failed when one of those scripts tried a download.
+  Stryker is now added with `--mode=skip-build` or `--ignore-scripts` for every package manager
+  (unit-tested). No analyzed pull request had used Yarn for this step. expo was re-queued.
