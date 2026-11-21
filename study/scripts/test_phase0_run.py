@@ -5,7 +5,7 @@ import unittest
 import tempfile
 from pathlib import Path
 
-from phase0_run import install_root, is_test_or_skipped, parse_added_ranges
+from phase0_run import baseline_outcome, install_root, is_test_or_skipped, parse_added_ranges
 
 DIFF = """\
 diff --git a/src/a.ts b/src/a.ts
@@ -91,3 +91,18 @@ class InstallRoot(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BaselineOutcome(unittest.TestCase):
+    def test_two_passes_mean_analyze(self) -> None:
+        self.assertIsNone(baseline_outcome([{"exit": 0}, {"exit": 0}]))
+
+    def test_two_failures_mean_failing(self) -> None:
+        self.assertEqual(baseline_outcome([{"exit": 1}, {"exit": 1}]), "baseline-failing")
+
+    def test_mixed_means_flaky(self) -> None:
+        self.assertEqual(baseline_outcome([{"exit": 0}, {"exit": 1}]), "baseline-flaky")
+
+    def test_any_timeout_is_a_timeout_not_a_failure(self) -> None:
+        self.assertEqual(baseline_outcome([{"exit": "timeout"}, {"exit": "timeout"}]), "timeout")
+        self.assertEqual(baseline_outcome([{"exit": 0}, {"exit": "timeout"}]), "timeout")
