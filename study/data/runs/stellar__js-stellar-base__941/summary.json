@@ -1,0 +1,40 @@
+{
+  "repo": "stellar/js-stellar-base",
+  "pr": 941,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "fb4361bedc73c9fb328b04d17dfa8e5e3db587a1",
+  "base": "c872f7541fd22e423ef3d39501235546dc4740cd",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/fee_bump_transaction.js",
+    "src/memo.js",
+    "src/transaction.js",
+    "src/transaction_base.js"
+  ],
+  "changed_source_lines": 19,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 32.0
+        },
+        {
+          "exit": 1,
+          "seconds": 24.5
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 79.6
+}

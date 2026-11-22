@@ -1,0 +1,8 @@
+{
+  "repo": "mattlewis92/angular-calendar",
+  "pr": 1783,
+  "agent": "Copilot",
+  "outcome": "too-large",
+  "detail": "585 changed source lines > 400",
+  "wall_seconds": 3.2
+}

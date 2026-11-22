@@ -1,0 +1,397 @@
+diff --git a/apps/cli/package.json b/apps/cli/package.json
+index f98d1d52..21d2a467 100644
+--- a/apps/cli/package.json
++++ b/apps/cli/package.json
+@@ -35 +35 @@
+-		"build": "bun build src/bin/cli.ts --outdir dist --target bun",
++		"build": "bun build src/bin/cli.ts --outdir dist --target node",
+@@ -50,0 +51 @@
++		"@types/node": "^22",
+diff --git a/apps/cli/src/bin/cli.ts b/apps/cli/src/bin/cli.ts
+index 847cf661..56d8afb6 100755
+--- a/apps/cli/src/bin/cli.ts
++++ b/apps/cli/src/bin/cli.ts
+@@ -1 +1 @@
+-#!/usr/bin/env bun
++#!/usr/bin/env node
+diff --git a/apps/cli/src/commands/login.ts b/apps/cli/src/commands/login.ts
+index 490e86c3..8c8bfd9d 100644
+--- a/apps/cli/src/commands/login.ts
++++ b/apps/cli/src/commands/login.ts
+@@ -0,0 +1 @@
++import { spawn } from "node:child_process";
+@@ -1,0 +3,6 @@ import { randomBytes } from "node:crypto";
++import {
++	createServer,
++	type IncomingMessage,
++	type ServerResponse,
++} from "node:http";
++import type { AddressInfo } from "node:net";
+@@ -33,32 +40,16 @@ async function runLogin(flags: {
+-	const server = Bun.serve({
+-		port: 0,
+-		hostname: "127.0.0.1",
+-		fetch(request) {
+-			const url = new URL(request.url);
+-			if (url.pathname !== "/callback") {
+-				return new Response("Not found", { status: 404 });
+-			}
+-
+-			const receivedToken = url.searchParams.get("token");
+-			const receivedState = url.searchParams.get("state");
+-
+-			if (receivedState !== state) {
+-				rejectCallback(new Error("State mismatch — possible CSRF attack"));
+-				return new Response(
+-					"<html><body><h1>Login failed</h1><p>State mismatch. Please try again.</p></body></html>",
+-					{ headers: { "Content-Type": "text/html" } },
+-				);
+-			}
+-
+-			if (!receivedToken) {
+-				rejectCallback(new Error("No token received"));
+-				return new Response(
+-					"<html><body><h1>Login failed</h1><p>No token received.</p></body></html>",
+-					{ headers: { "Content-Type": "text/html" } },
+-				);
+-			}
+-
+-			resolveCallback(receivedToken);
+-			return new Response(
+-				"<html><body><h1>Login successful!</h1><p>You can close this tab and return to the terminal.</p></body></html>",
+-				{ headers: { "Content-Type": "text/html" } },
++	const server = createServer((req: IncomingMessage, res: ServerResponse) => {
++		const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
++		if (url.pathname !== "/callback") {
++			res.writeHead(404, { "Content-Type": "text/plain" });
++			res.end("Not found");
++			return;
++		}
++
++		const receivedToken = url.searchParams.get("token");
++		const receivedState = url.searchParams.get("state");
++
++		if (receivedState !== state) {
++			rejectCallback(new Error("State mismatch — possible CSRF attack"));
++			res.writeHead(200, { "Content-Type": "text/html" });
++			res.end(
++				"<html><body><h1>Login failed</h1><p>State mismatch. Please try again.</p></body></html>",
+@@ -66 +57,17 @@ async function runLogin(flags: {
+-		},
++			return;
++		}
++
++		if (!receivedToken) {
++			rejectCallback(new Error("No token received"));
++			res.writeHead(200, { "Content-Type": "text/html" });
++			res.end(
++				"<html><body><h1>Login failed</h1><p>No token received.</p></body></html>",
++			);
++			return;
++		}
++
++		resolveCallback(receivedToken);
++		res.writeHead(200, { "Content-Type": "text/html" });
++		res.end(
++			"<html><body><h1>Login successful!</h1><p>You can close this tab and return to the terminal.</p></body></html>",
++		);
+@@ -69 +76,6 @@ async function runLogin(flags: {
+-	const callbackUrl = `http://127.0.0.1:${server.port}/callback`;
++	await new Promise<void>((resolve) => {
++		server.listen(0, "127.0.0.1", resolve);
++	});
++
++	const port = (server.address() as AddressInfo).port;
++	const callbackUrl = `http://127.0.0.1:${port}/callback`;
+@@ -77,3 +89,3 @@ async function runLogin(flags: {
+-			Bun.spawn(["cmd", "/c", "start", "", loginUrl], {
+-				stdout: "ignore",
+-				stderr: "ignore",
++			const child = spawn("cmd", ["/c", "start", "", loginUrl], {
++				detached: true,
++				stdio: "ignore",
+@@ -80,0 +93 @@ async function runLogin(flags: {
++			child.unref();
+@@ -83 +96,5 @@ async function runLogin(flags: {
+-			Bun.spawn([opener, loginUrl], { stdout: "ignore", stderr: "ignore" });
++			const child = spawn(opener, [loginUrl], {
++				detached: true,
++				stdio: "ignore",
++			});
++			child.unref();
+@@ -100 +117 @@ async function runLogin(flags: {
+-		server.stop();
++		server.close();
+@@ -107 +124 @@ async function runLogin(flags: {
+-	server.stop();
++	server.close();
+diff --git a/apps/cli/src/lib/classifier.ts b/apps/cli/src/lib/classifier.ts
+index c478e35f..83cf9629 100644
+--- a/apps/cli/src/lib/classifier.ts
++++ b/apps/cli/src/lib/classifier.ts
+@@ -1 +1 @@
+-import { mkdir, unlink } from "node:fs/promises";
++import { mkdir, unlink, writeFile } from "node:fs/promises";
+@@ -3,0 +4 @@ import { join } from "node:path";
++import { exec } from "./exec.js";
+@@ -32 +33 @@ export async function classifySession(
+-		await Bun.write(
++		await writeFile(
+@@ -41,11 +42,4 @@ export async function classifySession(
+-		const proc = Bun.spawn(
+-			[
+-				"sh",
+-				"-c",
+-				`echo '${escapedPrompt}' | claude --output-format text --print --model haiku --no-session-persistence --dangerously-skip-permissions --system-prompt '${escapedSystemPrompt}'`,
+-			],
+-			{ stdout: "pipe", stderr: "pipe" },
+-		);
+-
+-		const exitCode = await proc.exited;
+-		const stdout = await new Response(proc.stdout).text();
++		const result = await exec("sh", [
++			"-c",
++			`echo '${escapedPrompt}' | claude --output-format text --print --model haiku --no-session-persistence --dangerously-skip-permissions --system-prompt '${escapedSystemPrompt}'`,
++		]);
+@@ -53 +47 @@ export async function classifySession(
+-		if (exitCode !== 0) {
++		if (result.exitCode !== 0) {
+@@ -57 +51 @@ export async function classifySession(
+-		const output = stdout.trim().toLowerCase();
++		const output = result.stdout.trim().toLowerCase();
+diff --git a/apps/cli/src/lib/exec.ts b/apps/cli/src/lib/exec.ts
+new file mode 100644
+index 00000000..defbb5c1
+--- /dev/null
++++ b/apps/cli/src/lib/exec.ts
+@@ -0,0 +1,19 @@
++import { execFile } from "node:child_process";
++
++interface ExecResult {
++	exitCode: number;
++	stdout: string;
++	stderr: string;
++}
++
++export function exec(cmd: string, args: string[]): Promise<ExecResult> {
++	return new Promise((resolve) => {
++		execFile(cmd, args, { encoding: "utf8" }, (error, stdout, stderr) => {
++			resolve({
++				exitCode: error ? ((error as { code?: number }).code ?? 1) : 0,
++				stdout,
++				stderr,
++			});
++		});
++	});
++}
+diff --git a/apps/cli/src/lib/failed-uploads.ts b/apps/cli/src/lib/failed-uploads.ts
+index 3b5e25d4..36cbd7f1 100644
+--- a/apps/cli/src/lib/failed-uploads.ts
++++ b/apps/cli/src/lib/failed-uploads.ts
+@@ -0,0 +1,2 @@
++import { existsSync, readFileSync } from "node:fs";
++import { mkdir, writeFile } from "node:fs/promises";
+@@ -2 +4 @@ import { homedir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+@@ -30,3 +32,4 @@ export async function loadFailedUploads(): Promise<FailedUpload[]> {
+-		const file = Bun.file(FAILED_UPLOADS_PATH);
+-		if (!(await file.exists())) return [];
+-		const data = (await file.json()) as FailedUploadsData;
++		if (!existsSync(FAILED_UPLOADS_PATH)) return [];
++		const data = JSON.parse(
++			readFileSync(FAILED_UPLOADS_PATH, "utf-8"),
++		) as FailedUploadsData;
+@@ -44,2 +46,0 @@ async function saveFailedUploads(failures: FailedUpload[]): Promise<void> {
+-		const { mkdir } = await import("node:fs/promises");
+-		const { dirname } = await import("node:path");
+@@ -48 +49 @@ async function saveFailedUploads(failures: FailedUpload[]): Promise<void> {
+-		await Bun.write(FAILED_UPLOADS_PATH, JSON.stringify(data, null, 2));
++		await writeFile(FAILED_UPLOADS_PATH, JSON.stringify(data, null, 2));
+diff --git a/apps/cli/src/lib/git-info.ts b/apps/cli/src/lib/git-info.ts
+index 2a8fb259..ca468cab 100644
+--- a/apps/cli/src/lib/git-info.ts
++++ b/apps/cli/src/lib/git-info.ts
+@@ -0,0 +1 @@
++import { existsSync, readFileSync } from "node:fs";
+@@ -2 +3 @@ import { join } from "node:path";
+-import { $ } from "bun";
++import { exec } from "./exec.js";
+@@ -51,4 +52,7 @@ async function getPackageInfo(cwd: string): Promise<PackageInfo | null> {
+-		const gitRootResult =
+-			await $`git -C ${cwd} rev-parse --show-toplevel`.quiet();
+-		const root =
+-			gitRootResult.exitCode === 0 ? gitRootResult.text().trim() : cwd;
++		const result = await exec("git", [
++			"-C",
++			cwd,
++			"rev-parse",
++			"--show-toplevel",
++		]);
++		const root = result.exitCode === 0 ? result.stdout.trim() : cwd;
+@@ -57,4 +61,4 @@ async function getPackageInfo(cwd: string): Promise<PackageInfo | null> {
+-			(await getNodePackage(root)) ??
+-			(await getPythonPackage(root)) ??
+-			(await getRustPackage(root)) ??
+-			(await getGoModule(root))
++			getNodePackage(root) ??
++			getPythonPackage(root) ??
++			getRustPackage(root) ??
++			getGoModule(root)
+@@ -67 +71 @@ async function getPackageInfo(cwd: string): Promise<PackageInfo | null> {
+-async function getNodePackage(root: string): Promise<PackageInfo | null> {
++function getNodePackage(root: string): PackageInfo | null {
+@@ -69,3 +73,3 @@ async function getNodePackage(root: string): Promise<PackageInfo | null> {
+-		const file = Bun.file(join(root, "package.json"));
+-		if (!(await file.exists())) return null;
+-		const pkg = await file.json();
++		const filePath = join(root, "package.json");
++		if (!existsSync(filePath)) return null;
++		const pkg = JSON.parse(readFileSync(filePath, "utf-8"));
+@@ -78 +82 @@ async function getNodePackage(root: string): Promise<PackageInfo | null> {
+-async function getPythonPackage(root: string): Promise<PackageInfo | null> {
++function getPythonPackage(root: string): PackageInfo | null {
+@@ -80,3 +84,3 @@ async function getPythonPackage(root: string): Promise<PackageInfo | null> {
+-		const file = Bun.file(join(root, "pyproject.toml"));
+-		if (!(await file.exists())) return null;
+-		const content = await file.text();
++		const filePath = join(root, "pyproject.toml");
++		if (!existsSync(filePath)) return null;
++		const content = readFileSync(filePath, "utf-8");
+@@ -90 +94 @@ async function getPythonPackage(root: string): Promise<PackageInfo | null> {
+-async function getRustPackage(root: string): Promise<PackageInfo | null> {
++function getRustPackage(root: string): PackageInfo | null {
+@@ -92,3 +96,3 @@ async function getRustPackage(root: string): Promise<PackageInfo | null> {
+-		const file = Bun.file(join(root, "Cargo.toml"));
+-		if (!(await file.exists())) return null;
+-		const content = await file.text();
++		const filePath = join(root, "Cargo.toml");
++		if (!existsSync(filePath)) return null;
++		const content = readFileSync(filePath, "utf-8");
+@@ -102 +106 @@ async function getRustPackage(root: string): Promise<PackageInfo | null> {
+-async function getGoModule(root: string): Promise<PackageInfo | null> {
++function getGoModule(root: string): PackageInfo | null {
+@@ -104,3 +108,3 @@ async function getGoModule(root: string): Promise<PackageInfo | null> {
+-		const file = Bun.file(join(root, "go.mod"));
+-		if (!(await file.exists())) return null;
+-		const content = await file.text();
++		const filePath = join(root, "go.mod");
++		if (!existsSync(filePath)) return null;
++		const content = readFileSync(filePath, "utf-8");
+@@ -116 +120,7 @@ export async function getGitRemoteUrl(cwd: string): Promise<string | null> {
+-		const result = await $`git -C ${cwd} remote get-url origin`.quiet();
++		const result = await exec("git", [
++			"-C",
++			cwd,
++			"remote",
++			"get-url",
++			"origin",
++		]);
+@@ -118 +128 @@ export async function getGitRemoteUrl(cwd: string): Promise<string | null> {
+-		return result.text().trim() || null;
++		return result.stdout.trim() || null;
+@@ -126 +136,7 @@ async function getGitBranch(cwd: string): Promise<string | null> {
+-		const result = await $`git -C ${cwd} rev-parse --abbrev-ref HEAD`.quiet();
++		const result = await exec("git", [
++			"-C",
++			cwd,
++			"rev-parse",
++			"--abbrev-ref",
++			"HEAD",
++		]);
+@@ -128 +144 @@ async function getGitBranch(cwd: string): Promise<string | null> {
+-		return result.text().trim();
++		return result.stdout.trim();
+@@ -136 +152 @@ async function getGitSha(cwd: string): Promise<string | null> {
+-		const result = await $`git -C ${cwd} rev-parse HEAD`.quiet();
++		const result = await exec("git", ["-C", cwd, "rev-parse", "HEAD"]);
+@@ -138 +154 @@ async function getGitSha(cwd: string): Promise<string | null> {
+-		return result.text().trim();
++		return result.stdout.trim();
+diff --git a/apps/cli/src/lib/project-config.ts b/apps/cli/src/lib/project-config.ts
+index 6056631d..1b424778 100644
+--- a/apps/cli/src/lib/project-config.ts
++++ b/apps/cli/src/lib/project-config.ts
+@@ -4 +4 @@ import { join } from "node:path";
+-import { $ } from "bun";
++import { exec } from "./exec.js";
+@@ -42 +42,7 @@ async function getProjectKey(cwd: string): Promise<string> {
+-		const result = await $`git -C ${cwd} remote get-url origin`.quiet();
++		const result = await exec("git", [
++			"-C",
++			cwd,
++			"remote",
++			"get-url",
++			"origin",
++		]);
+@@ -44 +50 @@ async function getProjectKey(cwd: string): Promise<string> {
+-			const url = result.text().trim();
++			const url = result.stdout.trim();
+@@ -57 +63,6 @@ async function getProjectKey(cwd: string): Promise<string> {
+-		const result = await $`git -C ${cwd} rev-parse --show-toplevel`.quiet();
++		const result = await exec("git", [
++			"-C",
++			cwd,
++			"rev-parse",
++			"--show-toplevel",
++		]);
+@@ -59 +70 @@ async function getProjectKey(cwd: string): Promise<string> {
+-			return result.text().trim();
++			return result.stdout.trim();
+diff --git a/apps/cli/src/lib/remote-cache.ts b/apps/cli/src/lib/remote-cache.ts
+index a818c86b..9b464ff4 100644
+--- a/apps/cli/src/lib/remote-cache.ts
++++ b/apps/cli/src/lib/remote-cache.ts
+@@ -0,0 +1,2 @@
++import { existsSync, readFileSync } from "node:fs";
++import { mkdir, writeFile } from "node:fs/promises";
+@@ -2 +4 @@ import { homedir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+@@ -10,3 +12,2 @@ export async function getRemoteCache(): Promise<RemoteCacheData> {
+-		const file = Bun.file(CACHE_PATH);
+-		if (!(await file.exists())) return {};
+-		return (await file.json()) as RemoteCacheData;
++		if (!existsSync(CACHE_PATH)) return {};
++		return JSON.parse(readFileSync(CACHE_PATH, "utf-8")) as RemoteCacheData;
+@@ -35,2 +35,0 @@ export async function cacheRemotes(cache: RemoteCacheData): Promise<void> {
+-		const { mkdir } = await import("node:fs/promises");
+-		const { dirname } = await import("node:path");
+@@ -38 +37 @@ export async function cacheRemotes(cache: RemoteCacheData): Promise<void> {
+-		await Bun.write(CACHE_PATH, JSON.stringify(cache));
++		await writeFile(CACHE_PATH, JSON.stringify(cache));
+diff --git a/apps/cli/src/lib/stdin.ts b/apps/cli/src/lib/stdin.ts
+index 888e64c8..a7d82100 100644
+--- a/apps/cli/src/lib/stdin.ts
++++ b/apps/cli/src/lib/stdin.ts
+@@ -19,2 +19,2 @@ export async function readStdin(): Promise<string> {
+-	if (process.platform === "win32") {
+-		const chunks: Buffer[] = [];
++	const chunks: Buffer[] = [];
++	try {
+@@ -24,8 +23,0 @@ export async function readStdin(): Promise<string> {
+-		return Buffer.concat(chunks).toString("utf8");
+-	}
+-
+-	const chunks: Uint8Array[] = [];
+-	try {
+-		for await (const chunk of Bun.stdin.stream()) {
+-			chunks.push(chunk);
+-		}
+diff --git a/apps/cli/tsconfig.json b/apps/cli/tsconfig.json
+index 5e029671..9141743f 100644
+--- a/apps/cli/tsconfig.json
++++ b/apps/cli/tsconfig.json
+@@ -6 +6 @@
+-		"types": ["bun-types"]
++		"types": ["@types/node"]
+@@ -8 +8,2 @@
+-	"include": ["src"]
++	"include": ["src"],
++	"exclude": ["src/__tests__"]
+diff --git a/bun.lock b/bun.lock
+index a70758cc..2f228978 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -56,0 +57 @@
++        "@types/node": "^22",

@@ -1,0 +1,37 @@
+{
+  "repo": "storybookjs/storybook",
+  "pr": 32878,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "372dbc836000522751fa3c9051519abf605cbc7b",
+  "base": "a9bb0661f9575328b2eaf8d38e553500d26c1d7c",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "code/core/src/cli/eslintPlugin.ts"
+  ],
+  "changed_source_lines": 42,
+  "packages": [
+    "code"
+  ],
+  "package_results": [
+    {
+      "package": "code",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 2.2
+        },
+        {
+          "exit": 1,
+          "seconds": 2.0
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 103.1
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "convex/maintenance.ts:1834-1869",
+    "convex/search.ts:12-12",
+    "convex/search.ts:14-14",
+    "convex/search.ts:24-24",
+    "convex/search.ts:231-231",
+    "convex/search.ts:256-260",
+    "convex/search.ts:267-267",
+    "convex/search.ts:289-293",
+    "convex/search.ts:325-327",
+    "convex/search.ts:335-335",
+    "convex/search.ts:340-342",
+    "convex/search.ts:348-348",
+    "convex/skills.ts:326-335",
+    "convex/skills.ts:1128-1128",
+    "convex/skills.ts:2644-2645",
+    "convex/skills.ts:2650-2658",
+    "convex/skills.ts:2662-2663",
+    "convex/skills.ts:2666-2677"
+  ],
+  "testRunner": "vitest",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-1g84bqg5",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "plugins": [
+    "/tmp/mutagate-phase0-work/openclaw__clawhub__872/node_modules/.bun/@stryker-mutator+vitest-runner@10.1.1+4cd68988f2e332f8/node_modules/@stryker-mutator/vitest-runner/dist/src/index.js"
+  ]
+}

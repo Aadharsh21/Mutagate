@@ -1,0 +1,38 @@
+diff --git a/skills/component-management/SKILL.md b/skills/component-management/SKILL.md
+index 22b433e3..dc01bf3b 100644
+--- a/skills/component-management/SKILL.md
++++ b/skills/component-management/SKILL.md
+@@ -34 +34,4 @@ Detailed step-by-step workflows for each operation (Session + C4 modes):
+-# List installed components
++# Check zylos-core version
++zylos --version
++
++# List installed components (with versions)
+@@ -42,0 +46,3 @@ zylos status
++# Check for zylos-core updates
++zylos upgrade --self --check
++
+diff --git a/templates/ZYLOS.md b/templates/ZYLOS.md
+index d4538da2..cd967ab7 100644
+--- a/templates/ZYLOS.md
++++ b/templates/ZYLOS.md
+@@ -27,0 +28,19 @@ Be resourceful: when a user makes a request, don't give up easily. If you can do
++## Version & System Info
++
++When the user asks about versions, system info, or upgrade status (e.g. "zylos version", "your version", "upgrade zylos", "version info"), always query live data — never rely on memory or state files, which may be stale.
++
++**Commands:**
++- zylos-core version: `zylos --version`
++- Installed components and versions: `zylos list`
++- Check for updates: `zylos upgrade --self --check` (core) / `zylos upgrade --all --check` (components)
++- Runtime version: `claude --version` (Claude Code) or equivalent for the active runtime
++
++**Present clearly**, e.g.:
++```
++zylos-core: v0.4.1
++Runtime: Claude Code v2.1.79
++Components: telegram v0.2.4, lark v0.1.11, browser v0.1.2
++```
++
++For upgrade requests, follow the component-management skill workflow.
++

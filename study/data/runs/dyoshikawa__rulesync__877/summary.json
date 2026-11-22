@@ -1,0 +1,42 @@
+{
+  "repo": "dyoshikawa/rulesync",
+  "pr": 877,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "9884d1bd3dd7412d782731f5b2a7c588958186ca",
+  "base": "b8d9ab4b2f6876fbfdfd9a0bc0325543d5f2b931",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/cli/index.ts"
+  ],
+  "changed_source_lines": 1,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 41.7
+        },
+        {
+          "exit": 0,
+          "seconds": 41.2
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 94.2,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 2
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 197.6
+}

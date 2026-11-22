@@ -1,0 +1,335 @@
+diff --git a/src/core/agents/offSecAgent/offensiveSecurityAgent.ts b/src/core/agents/offSecAgent/offensiveSecurityAgent.ts
+index 93732157..ea38f653 100644
+--- a/src/core/agents/offSecAgent/offensiveSecurityAgent.ts
++++ b/src/core/agents/offSecAgent/offensiveSecurityAgent.ts
+@@ -209,8 +209,11 @@ export class OffensiveSecurityAgent<TResult = void> {
+-    const initialMessages: ModelMessage[] = input.messages
+-      ? [...input.messages]
+-      : [
+-          {
+-            role: "user" as const,
+-            content: [{ type: "text", text: input.prompt }],
+-          },
+-        ];
++    // Mutable so that summarization can clear stale history.
++    const initialMessagesRef: { current: ModelMessage[] } = {
++      current: input.messages
++        ? [...input.messages]
++        : [
++            {
++              role: "user" as const,
++              content: [{ type: "text", text: input.prompt }],
++            },
++          ],
++    };
+@@ -232 +235,4 @@ export class OffensiveSecurityAgent<TResult = void> {
+-          const allMessages = [...initialMessages, ...event.response.messages];
++          const allMessages = [
++            ...initialMessagesRef.current,
++            ...event.response.messages,
++          ];
+@@ -238,0 +245,5 @@ export class OffensiveSecurityAgent<TResult = void> {
++      onSummarized: () => {
++        // Context was reset by summarization — discard the old history so
++        // subsequent onStepFinish writes only persist post-summary messages.
++        initialMessagesRef.current = [];
++      },
+diff --git a/src/core/agents/offSecAgent/tools/httpRequest.ts b/src/core/agents/offSecAgent/tools/httpRequest.ts
+index fbe72ab7..ac50d400 100644
+--- a/src/core/agents/offSecAgent/tools/httpRequest.ts
++++ b/src/core/agents/offSecAgent/tools/httpRequest.ts
+@@ -2,0 +3,2 @@ import { z } from "zod";
++import { join } from "path";
++import { writeFileSync, mkdirSync, existsSync } from "fs";
+@@ -4,0 +7,2 @@ import type { ToolContext } from "./types";
++const MAX_INLINE_BODY = 5_000;
++
+@@ -44,0 +49,33 @@ export type HttpRequestResult = {
++/**
++ * If `body` exceeds the inline limit, save the full text to a file under
++ * `{session.logsPath}/http-responses/` and return truncated text + file path.
++ */
++function maybeSaveBody(
++  body: string,
++  ctx: ToolContext,
++): { text: string; file?: string } {
++  if (body.length <= MAX_INLINE_BODY) return { text: body };
++
++  const outputDir = join(ctx.session.logsPath, "http-responses");
++  if (!existsSync(outputDir)) {
++    mkdirSync(outputDir, { recursive: true });
++  }
++
++  const ts = new Date().toISOString().replace(/[:.]/g, "-");
++  const filename = `response-${ts}.txt`;
++  const filePath = join(outputDir, filename);
++
++  try {
++    writeFileSync(filePath, body);
++  } catch {
++    return {
++      text: `${body.substring(0, MAX_INLINE_BODY)}...\n\n(truncated — failed to save full response to file)`,
++    };
++  }
++
++  return {
++    text: `${body.substring(0, MAX_INLINE_BODY)}...\n\n(truncated — full response saved to ${filePath}). Use read_file or grep to analyze.`,
++    file: filePath,
++  };
++}
++
+@@ -147,0 +185,2 @@ COMMON TESTING PATTERNS:
++        const { text: truncatedBody } = maybeSaveBody(responseBody, ctx);
++
+@@ -153,4 +192 @@ COMMON TESTING PATTERNS:
+-          body:
+-            responseBody.length > 5000
+-              ? `${responseBody.substring(0, 5000)}...\n\n(truncated) use execute_command with grep / tail to paginate the response`
+-              : responseBody,
++          body: truncatedBody,
+@@ -260,0 +297,2 @@ async function executeSandboxHttpRequest(
++    const { text: truncatedBody } = maybeSaveBody(responseBody, ctx);
++
+@@ -266,4 +304 @@ async function executeSandboxHttpRequest(
+-      body:
+-        responseBody.length > 5000
+-          ? `${responseBody.substring(0, 5000)}...\n\n(truncated) use execute_command with grep / tail to paginate the response`
+-          : responseBody,
++      body: truncatedBody,
+diff --git a/src/core/ai/ai.ts b/src/core/ai/ai.ts
+index c1e5826f..c2c0c09e 100644
+--- a/src/core/ai/ai.ts
++++ b/src/core/ai/ai.ts
+@@ -259,0 +260,7 @@ export interface StreamResponseOpts {
++  /**
++   * Called when the context window overflows and the conversation is
++   * summarized. Callers should use this to discard stale message history
++   * so that subsequent persistence writes only include the summary +
++   * new messages (not the full pre-summarization history).
++   */
++  onSummarized?: (summary: string) => void;
+diff --git a/src/core/ai/utils.ts b/src/core/ai/utils.ts
+index 014f56e4..7006d62e 100644
+--- a/src/core/ai/utils.ts
++++ b/src/core/ai/utils.ts
+@@ -342,0 +343,4 @@ export async function summarizeConversation(
++
++  // Notify callers that context was reset so they can discard stale history.
++  opts.onSummarized?.(summary);
++
+diff --git a/src/core/session/index.ts b/src/core/session/index.ts
+index 015eb4f2..8cc73a08 100644
+--- a/src/core/session/index.ts
++++ b/src/core/session/index.ts
+@@ -660,0 +661,46 @@ export function hasOperatorState(session: SessionInfo): boolean {
++/**
++ * Maximum number of model messages to pass to the AI when resuming a session.
++ *
++ * Keeps enough context for the agent to continue effectively without hitting
++ * the model's context window and triggering an immediate summarization cycle.
++ * The value is conservative; tool-heavy conversations can produce many messages
++ * per logical "turn" (assistant → tool × N), so 200 messages ≈ 20–50 turns.
++ */
++const MAX_RESUME_MESSAGES = 200;
++
++/**
++ * Return the tail subset of model messages suitable for resuming an agent.
++ *
++ * The full message array may be very long after an extended session. Feeding
++ * it all back to the model on resume would immediately exceed the context
++ * window and force an expensive summarization pass. Instead we keep only the
++ * most recent messages, cutting at a clean "user" message boundary so that no
++ * tool-call / tool-result pairs are orphaned.
++ */
++export function getResumeMessages(
++  messages: ModelMessage[],
++  limit: number = MAX_RESUME_MESSAGES,
++): ModelMessage[] {
++  if (messages.length <= limit) return messages;
++
++  // Walk backward from `limit` positions before the end to find the nearest
++  // "user" message — that is a safe boundary because every tool-call /
++  // tool-result exchange that follows it will be complete.
++  let cutIndex = messages.length - limit;
++
++  // Search forward from the rough cut point for the next user message.
++  // This guarantees we don't start mid-turn (e.g. on an orphaned tool
++  // result whose assistant tool-call was trimmed).
++  while (cutIndex < messages.length) {
++    if (messages[cutIndex].role === "user") break;
++    cutIndex++;
++  }
++
++  // If we couldn't find a user message (unlikely), fall back to the raw cut.
++  if (cutIndex >= messages.length) {
++    cutIndex = messages.length - limit;
++  }
++
++  return messages.slice(cutIndex);
++}
++
+@@ -757,0 +804 @@ export const sessions = {
++  getResumeMessages,
+diff --git a/src/core/session/persistence.test.ts b/src/core/session/persistence.test.ts
+index e5387703..cc1c787a 100644
+--- a/src/core/session/persistence.test.ts
++++ b/src/core/session/persistence.test.ts
+@@ -21,0 +22 @@ import {
++import { getResumeMessages } from "./index";
+@@ -559,0 +561,96 @@ describe("convertModelMessagesToUI", () => {
++
++// ---------------------------------------------------------------------------
++// getResumeMessages
++// ---------------------------------------------------------------------------
++
++describe("getResumeMessages", () => {
++  it("returns all messages when under the limit", () => {
++    const msgs: ModelMessage[] = [
++      makeMsg("user", "hello"),
++      makeMsg("assistant", "hi"),
++      makeMsg("user", "scan"),
++      makeMsg("assistant", "scanning..."),
++    ];
++    expect(getResumeMessages(msgs, 10)).toEqual(msgs);
++  });
++
++  it("returns all messages when exactly at the limit", () => {
++    const msgs: ModelMessage[] = Array.from({ length: 5 }, (_, i) =>
++      makeMsg(i % 2 === 0 ? "user" : "assistant", `msg-${i}`),
++    );
++    expect(getResumeMessages(msgs, 5)).toEqual(msgs);
++  });
++
++  it("trims to the limit and cuts at a user message boundary", () => {
++    // 10 messages: u a u a u a u a u a
++    const msgs: ModelMessage[] = Array.from({ length: 10 }, (_, i) =>
++      makeMsg(i % 2 === 0 ? "user" : "assistant", `msg-${i}`),
++    );
++
++    const result = getResumeMessages(msgs, 5);
++    // Cut should start at index 5 (rough cut) or later at a user boundary.
++    // Index 5 is assistant, so it should advance to index 6 which is user.
++    expect(result.length).toBeLessThanOrEqual(5);
++    expect(result[0].role).toBe("user");
++  });
++
++  it("preserves tool-call / tool-result pairs by cutting at user boundary", () => {
++    const msgs: ModelMessage[] = [
++      makeMsg("user", "start"),
++      makeMsg("assistant", [
++        { type: "text", text: "I'll scan" },
++        {
++          type: "tool-call",
++          toolCallId: "tc-1",
++          toolName: "cmd",
++          args: { cmd: "ls" },
++        },
++      ]),
++      makeMsg("tool", [
++        {
++          type: "tool-result",
++          toolCallId: "tc-1",
++          toolName: "cmd",
++          result: "ok",
++        },
++      ]),
++      makeMsg("assistant", "done with first"),
++      makeMsg("user", "next step"),
++      makeMsg("assistant", "doing next"),
++    ];
++
++    // Limit 3 → rough cut at index 3 ("done with first"), then advance
++    // to index 4 ("next step" user msg) for a clean boundary.
++    const result = getResumeMessages(msgs, 3);
++    expect(result[0].role).toBe("user");
++    expect((result[0] as { content: string }).content).toBe("next step");
++    expect(result.length).toBe(2);
++  });
++
++  it("handles conversations with no user messages after cut point", () => {
++    // All assistant messages except the first
++    const msgs: ModelMessage[] = [
++      makeMsg("user", "go"),
++      ...Array.from({ length: 20 }, (_, i) =>
++        makeMsg("assistant", `step-${i}`),
++      ),
++    ];
++
++    // Limit 5 → rough cut at index 16, no user message after that → fallback
++    const result = getResumeMessages(msgs, 5);
++    expect(result.length).toBe(5);
++  });
++
++  it("returns empty array for empty input", () => {
++    expect(getResumeMessages([], 10)).toEqual([]);
++  });
++
++  it("works with default limit (does not throw)", () => {
++    const msgs: ModelMessage[] = [
++      makeMsg("user", "hello"),
++      makeMsg("assistant", "hi"),
++    ];
++    expect(() => getResumeMessages(msgs)).not.toThrow();
++    expect(getResumeMessages(msgs)).toEqual(msgs);
++  });
++});
+diff --git a/src/tui/components/operator-dashboard/index.tsx b/src/tui/components/operator-dashboard/index.tsx
+index f89e600f..8c7836f6 100644
+--- a/src/tui/components/operator-dashboard/index.tsx
++++ b/src/tui/components/operator-dashboard/index.tsx
+@@ -243 +243,4 @@ export default function OperatorDashboard({
+-                conversationRef.current = modelMsgs;
++
++                // Only pass a recent subset to the AI to avoid immediately
++                // blowing the context window and triggering summarization.
++                conversationRef.current = sessions.getResumeMessages(modelMsgs);
+@@ -835,8 +838,29 @@ export default function OperatorDashboard({
+-        // Persist full conversation for next turn
+-        try {
+-          const response = await agentResult.streamResult.response;
+-          if (gen === generationRef.current && response.messages) {
+-            conversationRef.current = [
+-              ...nextMessages,
+-              ...response.messages,
+-            ] as ModelMessage[];
++        // Sync conversationRef from the agent's persisted state.
++        // messages.json is the single source of truth — after summarization
++        // the agent discards stale history, so reading back avoids
++        // re-accumulating old messages that would overflow the context.
++        if (gen === generationRef.current) {
++          try {
++            const rootPath = agentResult.session.rootPath;
++            const mp = join(rootPath, "messages.json");
++            if (existsSync(mp)) {
++              const raw = JSON.parse(readFileSync(mp, "utf-8"));
++              if (Array.isArray(raw) && raw.length > 0) {
++                conversationRef.current = sessions.getResumeMessages(
++                  raw as ModelMessage[],
++                );
++              }
++            }
++          } catch {
++            // Best effort — fall back to stream response
++            try {
++              const response = await agentResult.streamResult.response;
++              if (response.messages) {
++                conversationRef.current = [
++                  ...nextMessages,
++                  ...response.messages,
++                ] as ModelMessage[];
++              }
++            } catch {
++              // conversation stays as-is
++            }
+@@ -844,2 +867,0 @@ export default function OperatorDashboard({
+-        } catch {
+-          // Stream may have been aborted; conversation stays as-is
+@@ -1040 +1062,2 @@ export default function OperatorDashboard({
+-    // Read back persisted messages so the next run has full context
++    // Read back persisted messages so the next run has full context.
++    // Only keep a recent subset to avoid blowing the context window.
+@@ -1047 +1070,3 @@ export default function OperatorDashboard({
+-            conversationRef.current = raw as ModelMessage[];
++            conversationRef.current = sessions.getResumeMessages(
++              raw as ModelMessage[],
++            );

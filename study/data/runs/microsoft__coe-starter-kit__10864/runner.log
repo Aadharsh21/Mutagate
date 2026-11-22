@@ -1,0 +1,8 @@
+[phase0 13:58:20] $ git clone --filter=blob:none --no-tags -q https://github.com/microsoft/coe-starter-kit.git /tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 13:58:36] $ git fetch -q origin refs/pull/10864/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)
+[phase0 13:58:37] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)
+[phase0 13:58:37] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)
+[phase0 13:58:37] $ git merge-base --is-ancestor cf1920dbfbc76994c0c53b9af61667784ee64064 origin/main  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=120s)
+[phase0 13:58:37] $ git -c core.quotePath=false merge-base cf1920dbfbc76994c0c53b9af61667784ee64064 origin/main  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)
+[phase0 13:58:37] $ git -c core.quotePath=false checkout -q --detach cf1920dbfbc76994c0c53b9af61667784ee64064  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)
+[phase0 13:58:38] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames cc21f37f99d6812aedc5832cbd85bcace781facc cf1920dbfbc76994c0c53b9af61667784ee64064  (cwd=/tmp/mutagate-phase0-work/microsoft__coe-starter-kit__10864, net=on, timeout=600s)

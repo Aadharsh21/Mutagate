@@ -1,0 +1,8 @@
+{
+  "repo": "iris-cat-dev/mintcat",
+  "pr": 83,
+  "agent": "Cursor",
+  "outcome": "too-large",
+  "detail": "1390 changed source lines > 400",
+  "wall_seconds": 4.6
+}

@@ -1,0 +1,251 @@
+diff --git a/.beads/issues.jsonl b/.beads/issues.jsonl
+index 9a323a3..94da777 100644
+--- a/.beads/issues.jsonl
++++ b/.beads/issues.jsonl
+@@ -174 +174 @@
+-{"id":"UI-761","title":"View switching shows stuck Loading indicator","description":"## Problem\nWhen switching between views (Issues → Board → Epics), the Loading indicator in the header often stays visible indefinitely, even after data has loaded or when there's no data to load.\n\n## Observed Behavior\n- Loading spinner appears immediately on view switch (correct)\n- Spinner often doesn't clear after subscriptions complete\n- Sometimes clears after 2+ seconds, sometimes never clears\n- Affects both workspace switching and view switching\n- Same behavior on both `main` and `feature/multi-project-workspace` branches\n\n## Technical Context\nThe Loading indicator is managed by `app/utils/activity-indicator.js`:\n- Uses a `pending_count` that increments on request start and decrements on completion\n- The `wrapSend()` function wraps WebSocket sends to track activity\n- If a request hangs or doesn't properly complete, the counter never decrements\n\nBoard view subscribes to 4 separate lists:\n- `tab:board:blocked` (blocked-issues)\n- `tab:board:ready` (ready-issues)  \n- `tab:board:in-progress` (in-progress-issues)\n- `tab:board:closed` (closed-issues)\n\nEach spawns a separate `bd` command via `fetchListForSubscription()`.\n\n## Potential Causes\n1. Race condition in subscription acknowledgment\n2. WebSocket message handling not calling `done()` in all code paths\n3. Error responses not properly decrementing the counter\n4. Subscription refresh not properly tracked by activity indicator\n\n## Files to Investigate\n- `app/utils/activity-indicator.js` - Activity tracking logic\n- `app/main.js` - `ensureTabSubscriptions()` and `clearAndResubscribe()`\n- `server/ws.js` - Subscription handling and response sending\n- `app/data/subscriptions.js` - Client-side subscription management\n\n## Reproduction Steps\n1. Start bdui server: `./bin/bdui.js start`\n2. Open http://127.0.0.1:3000/#/issues\n3. Click on \"Board\" tab\n4. Observe Loading indicator - it may stay visible indefinitely\n5. Try switching workspaces and views multiple times","status":"open","priority":2,"issue_type":"bug","created_at":"2025-12-30T19:18:04.005284977-05:00","created_by":"shaal","updated_at":"2025-12-30T19:18:04.005284977-05:00"}
++{"id":"UI-761","title":"View switching shows stuck Loading indicator","description":"## Problem\nWhen switching between views (Issues → Board → Epics), the Loading indicator in the header often stays visible indefinitely, even after data has loaded or when there's no data to load.\n\n## Observed Behavior\n- Loading spinner appears immediately on view switch (correct)\n- Spinner often doesn't clear after subscriptions complete\n- Sometimes clears after 2+ seconds, sometimes never clears\n- Affects both workspace switching and view switching\n- Same behavior on both `main` and `feature/multi-project-workspace` branches\n\n## Technical Context\nThe Loading indicator is managed by `app/utils/activity-indicator.js`:\n- Uses a `pending_count` that increments on request start and decrements on completion\n- The `wrapSend()` function wraps WebSocket sends to track activity\n- If a request hangs or doesn't properly complete, the counter never decrements\n\nBoard view subscribes to 4 separate lists:\n- `tab:board:blocked` (blocked-issues)\n- `tab:board:ready` (ready-issues)  \n- `tab:board:in-progress` (in-progress-issues)\n- `tab:board:closed` (closed-issues)\n\nEach spawns a separate `bd` command via `fetchListForSubscription()`.\n\n## Potential Causes\n1. Race condition in subscription acknowledgment\n2. WebSocket message handling not calling `done()` in all code paths\n3. Error responses not properly decrementing the counter\n4. Subscription refresh not properly tracked by activity indicator\n\n## Files to Investigate\n- `app/utils/activity-indicator.js` - Activity tracking logic\n- `app/main.js` - `ensureTabSubscriptions()` and `clearAndResubscribe()`\n- `server/ws.js` - Subscription handling and response sending\n- `app/data/subscriptions.js` - Client-side subscription management\n\n## Reproduction Steps\n1. Start bdui server: `./bin/bdui.js start`\n2. Open http://127.0.0.1:3000/#/issues\n3. Click on \"Board\" tab\n4. Observe Loading indicator - it may stay visible indefinitely\n5. Try switching workspaces and views multiple times","status":"closed","priority":2,"issue_type":"bug","created_at":"2025-12-30T19:18:04.005284977-05:00","created_by":"shaal","updated_at":"2025-12-30T20:01:28.762702005-05:00","closed_at":"2025-12-30T20:01:28.762702005-05:00","close_reason":"Fixed loading indicator stuck issue by: 1) Fixed server-side lock race condition in withKeyLock(), 2) Added client-side pending_subscriptions tracking to prevent duplicates, 3) Added 30-second safety timeout to activity indicator"}
+@@ -200 +199,0 @@
+-{"id":"UI-ca19","title":"Drag n drop test","status":"closed","priority":3,"issue_type":"chore","created_at":"2026-01-02T09:28:43.066456+01:00","created_by":"max","updated_at":"2026-01-02T09:37:38.95808+01:00","closed_at":"2026-01-02T09:37:38.958084+01:00"}
+diff --git a/app/main.js b/app/main.js
+index cd3a98e..2fd9c25 100644
+--- a/app/main.js
++++ b/app/main.js
+@@ -661,0 +662,12 @@ export function bootstrap(root_element) {
++    // Track in-flight subscriptions to prevent duplicates during rapid view switching
++    /** @type {Set<string>} */
++    const pending_subscriptions = new Set();
++
++    // Expose activity debug info globally for diagnostics
++    // @ts-ignore
++    window.__bdui_debug = {
++      getPendingSubscriptions: () => Array.from(pending_subscriptions),
++      getActivityCount: () => activity.getCount(),
++      getActiveRequests: () => activity.getActiveRequests()
++    };
++
+@@ -701,2 +713,7 @@ export function bootstrap(root_element) {
+-        // Only (re)subscribe if not yet subscribed or the spec changed
+-        if (!unsub_issues_tab || key !== last_issues_spec_key) {
++        // Only (re)subscribe if not yet subscribed, spec changed, and not already in-flight
++        const issues_sub_key = `tab:issues:${key}`;
++        if (
++          (!unsub_issues_tab || key !== last_issues_spec_key) &&
++          !pending_subscriptions.has(issues_sub_key)
++        ) {
++          pending_subscriptions.add(issues_sub_key);
+@@ -711,0 +729,3 @@ export function bootstrap(root_element) {
++            })
++            .finally(() => {
++              pending_subscriptions.delete(issues_sub_key);
+@@ -733,9 +753,16 @@ export function bootstrap(root_element) {
+-        void subscriptions
+-          .subscribeList('tab:epics', { type: 'epics' })
+-          .then((unsub) => {
+-            unsub_epics_tab = unsub;
+-          })
+-          .catch((err) => {
+-            log('subscribe epics failed: %o', err);
+-            showFatalFromError(err, 'epics');
+-          });
++        // Only subscribe if not already subscribed and not in-flight
++        if (!unsub_epics_tab && !pending_subscriptions.has('tab:epics')) {
++          pending_subscriptions.add('tab:epics');
++          void subscriptions
++            .subscribeList('tab:epics', { type: 'epics' })
++            .then((unsub) => {
++              unsub_epics_tab = unsub;
++            })
++            .catch((err) => {
++              log('subscribe epics failed: %o', err);
++              showFatalFromError(err, 'epics');
++            })
++            .finally(() => {
++              pending_subscriptions.delete('tab:epics');
++            });
++        }
+@@ -754 +781,5 @@ export function bootstrap(root_element) {
+-        if (!unsub_board_ready) {
++        // Ready column
++        if (
++          !unsub_board_ready &&
++          !pending_subscriptions.has('tab:board:ready')
++        ) {
+@@ -761,0 +793 @@ export function bootstrap(root_element) {
++          pending_subscriptions.add('tab:board:ready');
+@@ -767,0 +800,3 @@ export function bootstrap(root_element) {
++            })
++            .finally(() => {
++              pending_subscriptions.delete('tab:board:ready');
+@@ -770 +805,5 @@ export function bootstrap(root_element) {
+-        if (!unsub_board_in_progress) {
++        // In Progress column
++        if (
++          !unsub_board_in_progress &&
++          !pending_subscriptions.has('tab:board:in-progress')
++        ) {
+@@ -777,0 +817 @@ export function bootstrap(root_element) {
++          pending_subscriptions.add('tab:board:in-progress');
+@@ -785,0 +826,3 @@ export function bootstrap(root_element) {
++            })
++            .finally(() => {
++              pending_subscriptions.delete('tab:board:in-progress');
+@@ -788 +831,5 @@ export function bootstrap(root_element) {
+-        if (!unsub_board_closed) {
++        // Closed column
++        if (
++          !unsub_board_closed &&
++          !pending_subscriptions.has('tab:board:closed')
++        ) {
+@@ -795,0 +843 @@ export function bootstrap(root_element) {
++          pending_subscriptions.add('tab:board:closed');
+@@ -801,0 +850,3 @@ export function bootstrap(root_element) {
++            })
++            .finally(() => {
++              pending_subscriptions.delete('tab:board:closed');
+@@ -804 +855,5 @@ export function bootstrap(root_element) {
+-        if (!unsub_board_blocked) {
++        // Blocked column
++        if (
++          !unsub_board_blocked &&
++          !pending_subscriptions.has('tab:board:blocked')
++        ) {
+@@ -811,0 +867 @@ export function bootstrap(root_element) {
++          pending_subscriptions.add('tab:board:blocked');
+@@ -817,0 +874,3 @@ export function bootstrap(root_element) {
++            })
++            .finally(() => {
++              pending_subscriptions.delete('tab:board:blocked');
+diff --git a/app/utils/activity-indicator.js b/app/utils/activity-indicator.js
+index d347c72..7b270d5 100644
+--- a/app/utils/activity-indicator.js
++++ b/app/utils/activity-indicator.js
+@@ -3,0 +4 @@
++import { debug } from './logging.js';
+@@ -9 +10 @@
+- * @returns {{ wrapSend: (fn: (type: MessageType, payload?: unknown) => Promise<unknown>) => (type: MessageType, payload?: unknown) => Promise<unknown>, start: () => void, done: () => void, getCount: () => number }}
++ * @returns {{ wrapSend: (fn: (type: MessageType, payload?: unknown) => Promise<unknown>) => (type: MessageType, payload?: unknown) => Promise<unknown>, start: () => void, done: () => void, getCount: () => number, getActiveRequests: () => Array<{ id: number, type: string, elapsed_ms: number }> }}
+@@ -11,0 +13 @@ export function createActivityIndicator(mount_element) {
++  const log = debug('activity');
+@@ -13,0 +16,4 @@ export function createActivityIndicator(mount_element) {
++  /** @type {Map<number, { type: string, start_ts: number }>} */
++  const active_requests = new Map();
++  /** @type {number} */
++  let next_request_id = 1;
+@@ -25,0 +32 @@ export function createActivityIndicator(mount_element) {
++    log('start count=%d', pending_count);
+@@ -29,0 +37 @@ export function createActivityIndicator(mount_element) {
++    const prev = pending_count;
+@@ -30,0 +39,5 @@ export function createActivityIndicator(mount_element) {
++    if (prev <= 0) {
++      log('done called but count was already %d', prev);
++    } else {
++      log('done count=%d→%d', prev, pending_count);
++    }
+@@ -35,0 +49,2 @@ export function createActivityIndicator(mount_element) {
++   * Includes a safety timeout to prevent the loading indicator from getting stuck
++   * if a request hangs due to network issues or server problems.
+@@ -40,0 +56,3 @@ export function createActivityIndicator(mount_element) {
++    // Safety timeout: if a request takes longer than this, force decrement the counter
++    const SAFETY_TIMEOUT_MS = 30000; // 30 seconds
++
+@@ -41,0 +60,9 @@ export function createActivityIndicator(mount_element) {
++      const req_id = next_request_id++;
++      const start_ts = Date.now();
++      active_requests.set(req_id, { type, start_ts });
++      log(
++        'request start id=%d type=%s count=%d',
++        req_id,
++        type,
++        pending_count + 1
++      );
+@@ -42,0 +70,24 @@ export function createActivityIndicator(mount_element) {
++
++      // Track if we've already called done() for this request
++      let completed = false;
++      const markComplete = () => {
++        if (!completed) {
++          completed = true;
++          active_requests.delete(req_id);
++          done();
++        }
++      };
++
++      // Safety timeout: force decrement if request takes too long
++      const timeout_id = setTimeout(() => {
++        if (!completed) {
++          log(
++            'request TIMEOUT id=%d type=%s elapsed=%dms',
++            req_id,
++            type,
++            Date.now() - start_ts
++          );
++          markComplete();
++        }
++      }, SAFETY_TIMEOUT_MS);
++
+@@ -44 +95,14 @@ export function createActivityIndicator(mount_element) {
+-        return await send_fn(type, payload);
++        const result = await send_fn(type, payload);
++        const elapsed = Date.now() - start_ts;
++        log('request done id=%d type=%s elapsed=%dms', req_id, type, elapsed);
++        return result;
++      } catch (err) {
++        const elapsed = Date.now() - start_ts;
++        log(
++          'request error id=%d type=%s elapsed=%dms err=%o',
++          req_id,
++          type,
++          elapsed,
++          err
++        );
++        throw err;
+@@ -46 +110,2 @@ export function createActivityIndicator(mount_element) {
+-        done();
++        clearTimeout(timeout_id);
++        markComplete();
+@@ -57 +122,14 @@ export function createActivityIndicator(mount_element) {
+-    getCount: () => pending_count
++    getCount: () => pending_count,
++    /**
++     * Get details about active requests (for debugging stuck indicators).
++     *
++     * @returns {Array<{ id: number, type: string, elapsed_ms: number }>}
++     */
++    getActiveRequests: () => {
++      const now = Date.now();
++      return Array.from(active_requests.entries()).map(([id, info]) => ({
++        id,
++        type: info.type,
++        elapsed_ms: now - info.start_ts
++      }));
++    }
+diff --git a/server/subscriptions.js b/server/subscriptions.js
+index eff8a1e..49caddf 100644
+--- a/server/subscriptions.js
++++ b/server/subscriptions.js
+@@ -32,2 +32 @@
+- *   lock: Promise<void>,
+- *   lockTail: () => void
++ *   lock: Promise<void>
+@@ -46,2 +45 @@ function createEntry() {
+-    lock: Promise.resolve(),
+-    lockTail: () => {}
++    lock: Promise.resolve()
+@@ -232,0 +231,2 @@ export class SubscriptionRegistry {
++    // Create our own release function and store it locally (not in shared state)
++    // to avoid race conditions when multiple operations queue concurrently
+@@ -235 +235 @@ export class SubscriptionRegistry {
+-    entry.lock = new Promise((resolve) => {
++    const our_lock = new Promise((resolve) => {
+@@ -238 +238,2 @@ export class SubscriptionRegistry {
+-    entry.lockTail = release;
++    // Update the entry's lock to our lock so the next operation waits on us
++    entry.lock = our_lock;
+@@ -245 +246,2 @@ export class SubscriptionRegistry {
+-      // Release lock for next queued op
++      // Release our lock for the next queued operation
++      // Use the locally-captured release function, not entry.lockTail
+@@ -247 +249 @@ export class SubscriptionRegistry {
+-        entry.lockTail();
++        release();

@@ -217,3 +217,7 @@ a few lines, `hard` if it needs heavy setup (network, UI rendering, database), `
   the isolation rule forbids; expo/expo#42963 failed when one of those scripts tried a download.
   Stryker is now added with `--mode=skip-build` or `--ignore-scripts` for every package manager
   (unit-tested). No analyzed pull request had used Yarn for this step. expo was re-queued.
+- 2026-11-21, after the stop rule was reached (tool fix, no rule change): gsd-build/gsd-2#1745 had
+  been recorded `runner-error` (broken pipe) because the builder stopped the batch while it ran,
+  like kortix-ai/suna#2657. It was re-run on its own with the same runner and replaced by its real
+  outcome. The attempt count stays at 120.

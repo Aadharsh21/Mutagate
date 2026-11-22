@@ -1,0 +1,6 @@
+[phase0 15:19:52] $ git clone --filter=blob:none --no-tags -q https://github.com/accomplish-ai/accomplish.git /tmp/mutagate-phase0-work/accomplish-ai__accomplish__166  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:19:53] $ git fetch -q origin refs/pull/166/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/accomplish-ai__accomplish__166, net=on, timeout=600s)
+[phase0 15:19:54] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/accomplish-ai__accomplish__166, net=on, timeout=600s)
+[phase0 15:19:54] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/accomplish-ai__accomplish__166, net=on, timeout=600s)
+[phase0 15:19:54] $ git merge-base --is-ancestor 8d7b78e9ab2913686e04fcdf048b9079c0e31b0b origin/main  (cwd=/tmp/mutagate-phase0-work/accomplish-ai__accomplish__166, net=on, timeout=120s)
+[phase0 15:19:54] $ git -c core.quotePath=false merge-base 8d7b78e9ab2913686e04fcdf048b9079c0e31b0b origin/main  (cwd=/tmp/mutagate-phase0-work/accomplish-ai__accomplish__166, net=on, timeout=600s)

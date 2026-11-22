@@ -1,0 +1,9 @@
+diff --git a/src/packages/frontend/file-clipboard/quick-actions.tsx b/src/packages/frontend/file-clipboard/quick-actions.tsx
+index 4f0e881b5f..2006fe2b49 100644
+--- a/src/packages/frontend/file-clipboard/quick-actions.tsx
++++ b/src/packages/frontend/file-clipboard/quick-actions.tsx
+@@ -95 +94,0 @@ export const QuickActionButtons: React.FC<QuickActionButtonsProps> = React.memo(
+-    if (IS_MOBILE) return null;
+@@ -201,0 +201,2 @@ export const QuickActionButtons: React.FC<QuickActionButtonsProps> = React.memo(
++    if (IS_MOBILE) return null;
++

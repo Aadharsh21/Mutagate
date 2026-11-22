@@ -1,0 +1,39 @@
+{
+  "repo": "Dave-London/Pare",
+  "pr": 472,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "15f865acbf76c7c20a219ad3248c7ccf1ce3f565",
+  "base": "c2474af3659a57685c1324e621be7c4fdbab64bc",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/server-security/src/tools/gitleaks.ts",
+    "packages/server-security/src/tools/semgrep.ts",
+    "packages/server-security/src/tools/trivy.ts"
+  ],
+  "changed_source_lines": 227,
+  "packages": [
+    "packages/server-security"
+  ],
+  "package_results": [
+    {
+      "package": "packages/server-security",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 1.6
+        },
+        {
+          "exit": 1,
+          "seconds": 1.6
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 13.0
+}

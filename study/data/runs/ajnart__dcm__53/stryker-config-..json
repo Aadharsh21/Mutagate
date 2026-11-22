@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "tools/media.ts:481-541"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-ogxy764j",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "/root/.bun/bin/bun run test"
+  }
+}

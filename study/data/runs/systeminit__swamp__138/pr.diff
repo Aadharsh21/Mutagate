@@ -1,0 +1,1082 @@
+diff --git a/src/cli/commands/data.ts b/src/cli/commands/data.ts
+new file mode 100644
+index 00000000..64f5d64f
+--- /dev/null
++++ b/src/cli/commands/data.ts
+@@ -0,0 +1,14 @@
++import { Command } from "@cliffy/command";
++import { dataGetCommand } from "./data_get.ts";
++import { dataListCommand } from "./data_list.ts";
++import { dataVersionsCommand } from "./data_versions.ts";
++
++export const dataCommand = new Command()
++  .name("data")
++  .description("Manage model data")
++  .action(function () {
++    this.showHelp();
++  })
++  .command("get", dataGetCommand)
++  .command("list", dataListCommand)
++  .command("versions", dataVersionsCommand);
+diff --git a/src/cli/commands/data_get.ts b/src/cli/commands/data_get.ts
+new file mode 100644
+index 00000000..9e53c2dd
+--- /dev/null
++++ b/src/cli/commands/data_get.ts
+@@ -0,0 +1,94 @@
++import { Command } from "@cliffy/command";
++import {
++  type DataGetData,
++  renderDataGet,
++} from "../../presentation/output/data_get_output.tsx";
++import { createContext, type GlobalOptions } from "../context.ts";
++import { YamlDefinitionRepository } from "../../infrastructure/persistence/yaml_definition_repository.ts";
++import { FileSystemUnifiedDataRepository } from "../../infrastructure/persistence/unified_data_repository.ts";
++import { findDefinitionByIdOrName } from "../../domain/models/model_lookup.ts";
++import { UserError } from "../../domain/errors.ts";
++
++// deno-lint-ignore no-explicit-any
++type AnyOptions = any;
++
++export const dataGetCommand = new Command()
++  .name("get")
++  .description("Get data by model and name")
++  .arguments("<model_id_or_name:model_name> <data_name:string>")
++  .option("--repo-dir <dir:string>", "Repository directory", { default: "." })
++  .option("--version <version:number>", "Specific version (defaults to latest)")
++  .action(
++    // @ts-expect-error - Cliffy custom type returns unknown instead of string
++    async function (
++      options: AnyOptions,
++      modelIdOrName: string,
++      dataName: string,
++    ) {
++      const ctx = createContext(options as GlobalOptions, "data-get");
++      ctx.logger.debug`Getting data: model=${modelIdOrName}, name=${dataName}`;
++
++      const repoDir = options.repoDir ?? ".";
++      const definitionRepo = new YamlDefinitionRepository(repoDir);
++      const dataRepo = new FileSystemUnifiedDataRepository(repoDir);
++
++      // Look up the model definition
++      ctx.logger.debug`Looking up model: ${modelIdOrName}`;
++      const result = await findDefinitionByIdOrName(
++        definitionRepo,
++        modelIdOrName,
++      );
++      if (!result) {
++        throw new UserError(`Model not found: ${modelIdOrName}`);
++      }
++      const { definition, type: modelType } = result;
++
++      ctx.logger
++        .debug`Found model: id=${definition.id}, type=${modelType.normalized}`;
++
++      // Get the data
++      const version = options.version as number | undefined;
++      const data = await dataRepo.findByName(
++        modelType,
++        definition.id,
++        dataName,
++        version,
++      );
++
++      if (!data) {
++        const versionInfo = version ? ` (version ${version})` : "";
++        throw new UserError(
++          `Data "${dataName}" not found for model "${modelIdOrName}"${versionInfo}`,
++        );
++      }
++
++      const contentPath = dataRepo.getContentPath(
++        modelType,
++        definition.id,
++        dataName,
++        data.version,
++      );
++
++      const output: DataGetData = {
++        id: data.id,
++        name: data.name,
++        modelId: definition.id,
++        modelName: definition.name,
++        modelType: modelType.normalized,
++        version: data.version,
++        contentType: data.contentType,
++        lifetime: data.lifetime,
++        garbageCollection: data.garbageCollection,
++        streaming: data.streaming,
++        tags: data.tags,
++        ownerDefinition: data.ownerDefinition,
++        createdAt: data.createdAt.toISOString(),
++        size: data.size,
++        checksum: data.checksum,
++        contentPath,
++      };
++
++      renderDataGet(output, ctx.outputMode);
++      ctx.logger.debug("Data get command completed");
++    },
++  );
+diff --git a/src/cli/commands/data_get_test.ts b/src/cli/commands/data_get_test.ts
+new file mode 100644
+index 00000000..1aa0e2b7
+--- /dev/null
++++ b/src/cli/commands/data_get_test.ts
+@@ -0,0 +1,28 @@
++import { assertEquals } from "@std/assert";
++import { initializeLogging } from "../../infrastructure/logging/logger.ts";
++
++// Import models barrel to trigger self-registration
++import "../../domain/models/models.ts";
++
++// Initialize logging for tests
++await initializeLogging({ debugLogs: false });
++
++Deno.test("dataGetCommand module loads", async () => {
++  const { dataGetCommand } = await import("./data_get.ts");
++  assertEquals(dataGetCommand.getName(), "get");
++});
++
++Deno.test("dataGetCommand has correct description", async () => {
++  const { dataGetCommand } = await import("./data_get.ts");
++  assertEquals(
++    dataGetCommand.getDescription(),
++    "Get data by model and name",
++  );
++});
++
++Deno.test("dataGetCommand is registered as subcommand of dataCommand", async () => {
++  const { dataCommand } = await import("./data.ts");
++  const commands = dataCommand.getCommands();
++  const getCmd = commands.find((c) => c.getName() === "get");
++  assertEquals(getCmd !== undefined, true);
++});
+diff --git a/src/cli/commands/data_list.ts b/src/cli/commands/data_list.ts
+new file mode 100644
+index 00000000..fdbc5954
+--- /dev/null
++++ b/src/cli/commands/data_list.ts
+@@ -0,0 +1,114 @@
++import { Command } from "@cliffy/command";
++import {
++  type DataGroupedByType,
++  type DataListData,
++  type DataListItem,
++  renderDataList,
++} from "../../presentation/output/data_list_output.tsx";
++import { createContext, type GlobalOptions } from "../context.ts";
++import { YamlDefinitionRepository } from "../../infrastructure/persistence/yaml_definition_repository.ts";
++import { FileSystemUnifiedDataRepository } from "../../infrastructure/persistence/unified_data_repository.ts";
++import { findDefinitionByIdOrName } from "../../domain/models/model_lookup.ts";
++import { UserError } from "../../domain/errors.ts";
++
++// deno-lint-ignore no-explicit-any
++type AnyOptions = any;
++
++export const dataListCommand = new Command()
++  .name("list")
++  .description("List all data for a model, grouped by type")
++  .arguments("<model_id_or_name:model_name>")
++  .option("--repo-dir <dir:string>", "Repository directory", { default: "." })
++  .option(
++    "--type <type:string>",
++    "Filter by data type (log, file, resource, data)",
++  )
++  // @ts-expect-error - Cliffy custom type returns unknown instead of string
++  .action(async function (options: AnyOptions, modelIdOrName: string) {
++    const ctx = createContext(options as GlobalOptions, "data-list");
++    ctx.logger.debug`Listing data for model: ${modelIdOrName}`;
++
++    const repoDir = options.repoDir ?? ".";
++    const definitionRepo = new YamlDefinitionRepository(repoDir);
++    const dataRepo = new FileSystemUnifiedDataRepository(repoDir);
++
++    // Look up the model definition
++    ctx.logger.debug`Looking up model: ${modelIdOrName}`;
++    const result = await findDefinitionByIdOrName(
++      definitionRepo,
++      modelIdOrName,
++    );
++    if (!result) {
++      throw new UserError(`Model not found: ${modelIdOrName}`);
++    }
++    const { definition, type: modelType } = result;
++
++    ctx.logger
++      .debug`Found model: id=${definition.id}, type=${modelType.normalized}`;
++
++    // Get all data for the model
++    const allData = await dataRepo.findAllForModel(modelType, definition.id);
++
++    // Filter by type if specified
++    const typeFilter = options.type as string | undefined;
++    const filteredData = typeFilter
++      ? allData.filter((d) => d.type === typeFilter)
++      : allData;
++
++    // Group by type tag
++    const groupedByType = new Map<string, DataListItem[]>();
++
++    for (const data of filteredData) {
++      const typeTag = data.type;
++      if (!groupedByType.has(typeTag)) {
++        groupedByType.set(typeTag, []);
++      }
++      groupedByType.get(typeTag)!.push({
++        id: data.id,
++        name: data.name,
++        version: data.version,
++        contentType: data.contentType,
++        type: typeTag,
++        streaming: data.streaming,
++        size: data.size,
++        createdAt: data.createdAt.toISOString(),
++      });
++    }
++
++    // Sort groups by type name, with standard types first
++    const standardTypes = ["log", "file", "resource", "data"];
++    const groups: DataGroupedByType[] = [];
++
++    // Add standard types first (in order)
++    for (const type of standardTypes) {
++      const items = groupedByType.get(type);
++      if (items) {
++        groups.push({
++          type,
++          items: items.sort((a, b) => a.name.localeCompare(b.name)),
++        });
++        groupedByType.delete(type);
++      }
++    }
++
++    // Add remaining custom types
++    const customTypes = Array.from(groupedByType.keys()).sort();
++    for (const type of customTypes) {
++      const items = groupedByType.get(type)!;
++      groups.push({
++        type,
++        items: items.sort((a, b) => a.name.localeCompare(b.name)),
++      });
++    }
++
++    const output: DataListData = {
++      modelId: definition.id,
++      modelName: definition.name,
++      modelType: modelType.normalized,
++      groups,
++      total: filteredData.length,
++    };
++
++    renderDataList(output, ctx.outputMode);
++    ctx.logger.debug("Data list command completed");
++  });
+diff --git a/src/cli/commands/data_list_test.ts b/src/cli/commands/data_list_test.ts
+new file mode 100644
+index 00000000..bb941321
+--- /dev/null
++++ b/src/cli/commands/data_list_test.ts
+@@ -0,0 +1,28 @@
++import { assertEquals } from "@std/assert";
++import { initializeLogging } from "../../infrastructure/logging/logger.ts";
++
++// Import models barrel to trigger self-registration
++import "../../domain/models/models.ts";
++
++// Initialize logging for tests
++await initializeLogging({ debugLogs: false });
++
++Deno.test("dataListCommand module loads", async () => {
++  const { dataListCommand } = await import("./data_list.ts");
++  assertEquals(dataListCommand.getName(), "list");
++});
++
++Deno.test("dataListCommand has correct description", async () => {
++  const { dataListCommand } = await import("./data_list.ts");
++  assertEquals(
++    dataListCommand.getDescription(),
++    "List all data for a model, grouped by type",
++  );
++});
++
++Deno.test("dataListCommand is registered as subcommand of dataCommand", async () => {
++  const { dataCommand } = await import("./data.ts");
++  const commands = dataCommand.getCommands();
++  const listCmd = commands.find((c) => c.getName() === "list");
++  assertEquals(listCmd !== undefined, true);
++});
+diff --git a/src/cli/commands/data_test.ts b/src/cli/commands/data_test.ts
+new file mode 100644
+index 00000000..165c8bd9
+--- /dev/null
++++ b/src/cli/commands/data_test.ts
+@@ -0,0 +1,35 @@
++import { assertEquals } from "@std/assert";
++import { initializeLogging } from "../../infrastructure/logging/logger.ts";
++
++// Import models barrel to trigger self-registration
++import "../../domain/models/models.ts";
++
++// Initialize logging for tests
++await initializeLogging({ debugLogs: false });
++
++Deno.test("dataCommand module loads", async () => {
++  const { dataCommand } = await import("./data.ts");
++  assertEquals(dataCommand.getName(), "data");
++});
++
++Deno.test("dataCommand has correct description", async () => {
++  const { dataCommand } = await import("./data.ts");
++  assertEquals(dataCommand.getDescription(), "Manage model data");
++});
++
++Deno.test("dataCommand has all subcommands registered", async () => {
++  const { dataCommand } = await import("./data.ts");
++  const commands = dataCommand.getCommands();
++  const commandNames = commands.map((c) => c.getName());
++
++  assertEquals(commandNames.includes("get"), true);
++  assertEquals(commandNames.includes("list"), true);
++  assertEquals(commandNames.includes("versions"), true);
++});
++
++Deno.test("dataCommand is registered in CLI mod", async () => {
++  // This imports the CLI module to verify dataCommand is registered
++  const mod = await import("../mod.ts");
++  // If module loads without error, command is registered
++  assertEquals(typeof mod.runCli, "function");
++});
+diff --git a/src/cli/commands/data_versions.ts b/src/cli/commands/data_versions.ts
+new file mode 100644
+index 00000000..902f8d5f
+--- /dev/null
++++ b/src/cli/commands/data_versions.ts
+@@ -0,0 +1,100 @@
++import { Command } from "@cliffy/command";
++import {
++  type DataVersionInfo,
++  type DataVersionsData,
++  renderDataVersions,
++} from "../../presentation/output/data_versions_output.tsx";
++import { createContext, type GlobalOptions } from "../context.ts";
++import { YamlDefinitionRepository } from "../../infrastructure/persistence/yaml_definition_repository.ts";
++import { FileSystemUnifiedDataRepository } from "../../infrastructure/persistence/unified_data_repository.ts";
++import { findDefinitionByIdOrName } from "../../domain/models/model_lookup.ts";
++import { UserError } from "../../domain/errors.ts";
++
++// deno-lint-ignore no-explicit-any
++type AnyOptions = any;
++
++export const dataVersionsCommand = new Command()
++  .name("versions")
++  .description("List all versions of specific data")
++  .arguments("<model_id_or_name:model_name> <data_name:string>")
++  .option("--repo-dir <dir:string>", "Repository directory", { default: "." })
++  .action(
++    // @ts-expect-error - Cliffy custom type returns unknown instead of string
++    async function (
++      options: AnyOptions,
++      modelIdOrName: string,
++      dataName: string,
++    ) {
++      const ctx = createContext(options as GlobalOptions, "data-versions");
++      ctx.logger
++        .debug`Listing versions: model=${modelIdOrName}, name=${dataName}`;
++
++      const repoDir = options.repoDir ?? ".";
++      const definitionRepo = new YamlDefinitionRepository(repoDir);
++      const dataRepo = new FileSystemUnifiedDataRepository(repoDir);
++
++      // Look up the model definition
++      ctx.logger.debug`Looking up model: ${modelIdOrName}`;
++      const result = await findDefinitionByIdOrName(
++        definitionRepo,
++        modelIdOrName,
++      );
++      if (!result) {
++        throw new UserError(`Model not found: ${modelIdOrName}`);
++      }
++      const { definition, type: modelType } = result;
++
++      ctx.logger
++        .debug`Found model: id=${definition.id}, type=${modelType.normalized}`;
++
++      // Get all versions
++      const versionNumbers = await dataRepo.listVersions(
++        modelType,
++        definition.id,
++        dataName,
++      );
++
++      if (versionNumbers.length === 0) {
++        throw new UserError(
++          `Data "${dataName}" not found for model "${modelIdOrName}"`,
++        );
++      }
++
++      // Get metadata for each version
++      const versions: DataVersionInfo[] = [];
++      const latestVersion = Math.max(...versionNumbers);
++
++      for (const version of versionNumbers) {
++        const data = await dataRepo.findByName(
++          modelType,
++          definition.id,
++          dataName,
++          version,
++        );
++        if (data) {
++          versions.push({
++            version: data.version,
++            createdAt: data.createdAt.toISOString(),
++            size: data.size,
++            checksum: data.checksum,
++            isLatest: version === latestVersion,
++          });
++        }
++      }
++
++      // Sort versions descending (newest first)
++      versions.sort((a, b) => b.version - a.version);
++
++      const output: DataVersionsData = {
++        dataName,
++        modelId: definition.id,
++        modelName: definition.name,
++        modelType: modelType.normalized,
++        versions,
++        total: versions.length,
++      };
++
++      renderDataVersions(output, ctx.outputMode);
++      ctx.logger.debug("Data versions command completed");
++    },
++  );
+diff --git a/src/cli/commands/data_versions_test.ts b/src/cli/commands/data_versions_test.ts
+new file mode 100644
+index 00000000..5298b747
+--- /dev/null
++++ b/src/cli/commands/data_versions_test.ts
+@@ -0,0 +1,28 @@
++import { assertEquals } from "@std/assert";
++import { initializeLogging } from "../../infrastructure/logging/logger.ts";
++
++// Import models barrel to trigger self-registration
++import "../../domain/models/models.ts";
++
++// Initialize logging for tests
++await initializeLogging({ debugLogs: false });
++
++Deno.test("dataVersionsCommand module loads", async () => {
++  const { dataVersionsCommand } = await import("./data_versions.ts");
++  assertEquals(dataVersionsCommand.getName(), "versions");
++});
++
++Deno.test("dataVersionsCommand has correct description", async () => {
++  const { dataVersionsCommand } = await import("./data_versions.ts");
++  assertEquals(
++    dataVersionsCommand.getDescription(),
++    "List all versions of specific data",
++  );
++});
++
++Deno.test("dataVersionsCommand is registered as subcommand of dataCommand", async () => {
++  const { dataCommand } = await import("./data.ts");
++  const commands = dataCommand.getCommands();
++  const versionsCmd = commands.find((c) => c.getName() === "versions");
++  assertEquals(versionsCmd !== undefined, true);
++});
+diff --git a/src/cli/commands/model_output_data.ts b/src/cli/commands/model_output_data.ts
+index 8ec8f5be..e8dab17a 100644
+--- a/src/cli/commands/model_output_data.ts
++++ b/src/cli/commands/model_output_data.ts
+@@ -4,2 +4,2 @@ import { YamlOutputRepository } from "../../infrastructure/persistence/yaml_outp
+-import { YamlDataRepository } from "../../infrastructure/persistence/yaml_data_repository.ts";
+-import { createModelDataId } from "../../domain/models/model_data.ts";
++import { YamlDefinitionRepository } from "../../infrastructure/persistence/yaml_definition_repository.ts";
++import { FileSystemUnifiedDataRepository } from "../../infrastructure/persistence/unified_data_repository.ts";
+@@ -10,0 +11,4 @@ import {
++import {
++  createDefinitionId,
++  type DefinitionId,
++} from "../../domain/definitions/definition.ts";
+@@ -20,0 +25,8 @@ export const modelOutputDataCommand = new Command()
++  .option(
++    "--version <version:number>",
++    "Specific data version (defaults to artifact version)",
++  )
++  .option(
++    "--name <name:string>",
++    "Data name to retrieve (if output has multiple artifacts)",
++  )
+@@ -27 +39,2 @@ export const modelOutputDataCommand = new Command()
+-    const dataRepo = new YamlDataRepository(repoDir);
++    const definitionRepo = new YamlDefinitionRepository(repoDir);
++    const dataRepo = new FileSystemUnifiedDataRepository(repoDir);
+@@ -57,6 +70,23 @@ export const modelOutputDataCommand = new Command()
+-    // Get data ID from artifacts (find first data artifact with type "data")
+-    const dataArtifact = output.artifacts.dataArtifacts.find(
+-      (a) => a.tags.type === "data",
+-    );
+-    const dataId = dataArtifact?.dataId;
+-    if (!dataId) {
++    // Find the data artifact - either by name if specified, or first with type "data"
++    let dataArtifact;
++    if (options.name) {
++      dataArtifact = output.artifacts.dataArtifacts.find(
++        (a) => a.name === options.name,
++      );
++      if (!dataArtifact) {
++        const availableNames = output.artifacts.dataArtifacts
++          .map((a) => a.name)
++          .join(", ");
++        throw new UserError(
++          `Data artifact "${options.name}" not found. ` +
++            `Available: ${availableNames || "(none)"}`,
++        );
++      }
++    } else {
++      // Default to first data artifact with type "data", or just first artifact
++      dataArtifact = output.artifacts.dataArtifacts.find(
++        (a) => a.tags.type === "data",
++      ) ?? output.artifacts.dataArtifacts[0];
++    }
++
++    if (!dataArtifact) {
+@@ -64 +94 @@ export const modelOutputDataCommand = new Command()
+-        `Output ${output.id} has no data artifact. ` +
++        `Output ${output.id} has no data artifacts. ` +
+@@ -69,2 +99,23 @@ export const modelOutputDataCommand = new Command()
+-    // Fetch the data artifact
+-    const data = await dataRepo.findById(type, createModelDataId(dataId));
++    // Get the definition to find model ID
++    const definitionId = createDefinitionId(
++      output.definitionId,
++    ) as DefinitionId;
++    const definition = await definitionRepo.findById(type, definitionId);
++    if (!definition) {
++      throw new UserError(
++        `Definition ${output.definitionId} not found for output ${output.id}`,
++      );
++    }
++
++    // Get the version (from option, artifact, or latest)
++    const version = options.version as number | undefined ??
++      dataArtifact.version;
++
++    // Find the data using the unified repository
++    const data = await dataRepo.findByName(
++      type,
++      definition.id,
++      dataArtifact.name,
++      version,
++    );
++
+@@ -73 +124,15 @@ export const modelOutputDataCommand = new Command()
+-        `Data artifact ${dataId} not found for output ${output.id}`,
++        `Data "${dataArtifact.name}" (v${version}) not found for model "${definition.name}"`,
++      );
++    }
++
++    // Get the raw content
++    const content = await dataRepo.getContent(
++      type,
++      definition.id,
++      dataArtifact.name,
++      version,
++    );
++
++    if (!content) {
++      throw new UserError(
++        `Data content not found for "${dataArtifact.name}" (v${version})`,
+@@ -77,2 +142,3 @@ export const modelOutputDataCommand = new Command()
+-    // Get the attributes to display
+-    let displayData: unknown = data.attributes;
++    // Try to parse as JSON if content type is JSON
++    let displayData: unknown;
++    const isJson = data.contentType === "application/json";
+@@ -80 +146,14 @@ export const modelOutputDataCommand = new Command()
+-    // If a specific field is requested, extract it
++    if (isJson) {
++      try {
++        const text = new TextDecoder().decode(content);
++        displayData = JSON.parse(text);
++      } catch {
++        // Not valid JSON despite content type, show as text
++        displayData = new TextDecoder().decode(content);
++      }
++    } else {
++      // Non-JSON content, decode as text
++      displayData = new TextDecoder().decode(content);
++    }
++
++    // If a specific field is requested, extract it (only works for JSON)
+@@ -82 +161,7 @@ export const modelOutputDataCommand = new Command()
+-      const fieldValue = data.attributes[options.field];
++      if (typeof displayData !== "object" || displayData === null) {
++        throw new UserError(
++          `Cannot extract field "${options.field}": data is not a JSON object`,
++        );
++      }
++      const fieldValue =
++        (displayData as Record<string, unknown>)[options.field];
+@@ -84 +169 @@ export const modelOutputDataCommand = new Command()
+-        const availableFields = Object.keys(data.attributes).join(", ");
++        const availableFields = Object.keys(displayData as object).join(", ");
+@@ -99 +184,4 @@ export const modelOutputDataCommand = new Command()
+-            dataId,
++            dataId: data.id,
++            dataName: data.name,
++            version: data.version,
++            contentType: data.contentType,
+diff --git a/src/cli/mod.ts b/src/cli/mod.ts
+index e454a910..581aa912 100644
+--- a/src/cli/mod.ts
++++ b/src/cli/mod.ts
+@@ -10,0 +11 @@ import { vaultCommand } from "./commands/vault.ts";
++import { dataCommand } from "./commands/data.ts";
+@@ -111,0 +113 @@ export async function runCli(args: string[]): Promise<void> {
++    .command("data", dataCommand)
+diff --git a/src/presentation/output/data_get_output.tsx b/src/presentation/output/data_get_output.tsx
+new file mode 100644
+index 00000000..08126bc5
+--- /dev/null
++++ b/src/presentation/output/data_get_output.tsx
+@@ -0,0 +1,181 @@
++// deno-lint-ignore verbatim-module-syntax
++import React from "react";
++import { Box, render, Text } from "ink";
++import type { OutputMode } from "./output.tsx";
++
++/**
++ * Data structure for the data get output.
++ */
++export interface DataGetData {
++  id: string;
++  name: string;
++  modelId: string;
++  modelName: string;
++  modelType: string;
++  version: number;
++  contentType: string;
++  lifetime: string;
++  garbageCollection: string | number;
++  streaming: boolean;
++  tags: Record<string, string>;
++  ownerDefinition: {
++    definitionHash: string;
++    ownerType: string;
++    ownerRef: string;
++    workflowId?: string;
++    workflowRunId?: string;
++  };
++  createdAt: string;
++  size?: number;
++  checksum?: string;
++  contentPath: string;
++}
++
++/**
++ * Renders the data get output in either interactive or JSON mode.
++ */
++export function renderDataGet(data: DataGetData, mode: OutputMode): void {
++  if (mode === "json") {
++    console.log(JSON.stringify(data, null, 2));
++  } else {
++    renderInteractiveDataGet(data);
++  }
++}
++
++function renderInteractiveDataGet(data: DataGetData): void {
++  const instance = render(<DataGetDisplay data={data} />);
++  instance.unmount();
++}
++
++interface DataGetDisplayProps {
++  data: DataGetData;
++}
++
++/**
++ * Component to display a section with a header.
++ */
++function Section({
++  title,
++  children,
++}: {
++  title: string;
++  children: React.ReactNode;
++}): React.ReactElement {
++  return (
++    <Box flexDirection="column" marginTop={1}>
++      <Text color="cyan" bold>
++        ## {title}
++      </Text>
++      <Box marginTop={1} marginLeft={2} flexDirection="column">
++        {children}
++      </Box>
++    </Box>
++  );
++}
++
++/**
++ * Component to display a key-value pair.
++ */
++function KeyValue({
++  label,
++  value,
++}: {
++  label: string;
++  value: string;
++}): React.ReactElement {
++  return (
++    <Text>
++      <Text color="cyan">{`${label}: `}</Text>
++      <Text>{value}</Text>
++    </Text>
++  );
++}
++
++/**
++ * Formats bytes into human-readable size.
++ */
++function formatBytes(bytes: number): string {
++  if (bytes === 0) return "0 B";
++  const units = ["B", "KB", "MB", "GB", "TB"];
++  const i = Math.floor(Math.log(bytes) / Math.log(1024));
++  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
++}
++
++/**
++ * Interactive display component for data get.
++ */
++export function DataGetDisplay(props: DataGetDisplayProps): React.ReactElement {
++  const { data } = props;
++  const hasTags = Object.keys(data.tags).length > 0;
++
++  return (
++    <Box flexDirection="column">
++      {/* Header */}
++      <Text color="green" bold>
++        # {data.name} (v{data.version})
++      </Text>
++
++      {/* Basic Info */}
++      <Section title="Data Info">
++        <KeyValue label="ID" value={data.id} />
++        <KeyValue label="Version" value={String(data.version)} />
++        <KeyValue label="Content Type" value={data.contentType} />
++        <KeyValue label="Streaming" value={data.streaming ? "yes" : "no"} />
++        {data.size !== undefined && (
++          <KeyValue label="Size" value={formatBytes(data.size)} />
++        )}
++        {data.checksum && <KeyValue label="Checksum" value={data.checksum} />}
++        <KeyValue label="Created At" value={data.createdAt} />
++      </Section>
++
++      {/* Model Info */}
++      <Section title="Model">
++        <KeyValue label="Model Name" value={data.modelName} />
++        <KeyValue label="Model ID" value={data.modelId} />
++        <KeyValue label="Model Type" value={data.modelType} />
++      </Section>
++
++      {/* Lifecycle */}
++      <Section title="Lifecycle">
++        <KeyValue label="Lifetime" value={data.lifetime} />
++        <KeyValue
++          label="Garbage Collection"
++          value={String(data.garbageCollection)}
++        />
++      </Section>
++
++      {/* Tags */}
++      {hasTags && (
++        <Section title="Tags">
++          {Object.entries(data.tags).map(([key, value]) => (
++            <KeyValue key={key} label={key} value={value} />
++          ))}
++        </Section>
++      )}
++
++      {/* Owner */}
++      <Section title="Owner">
++        <KeyValue label="Type" value={data.ownerDefinition.ownerType} />
++        <KeyValue label="Reference" value={data.ownerDefinition.ownerRef} />
++        <KeyValue label="Hash" value={data.ownerDefinition.definitionHash} />
++        {data.ownerDefinition.workflowId && (
++          <KeyValue
++            label="Workflow ID"
++            value={data.ownerDefinition.workflowId}
++          />
++        )}
++        {data.ownerDefinition.workflowRunId && (
++          <KeyValue
++            label="Workflow Run ID"
++            value={data.ownerDefinition.workflowRunId}
++          />
++        )}
++      </Section>
++
++      {/* Path */}
++      <Section title="Content">
++        <KeyValue label="Path" value={data.contentPath} />
++      </Section>
++    </Box>
++  );
++}
+diff --git a/src/presentation/output/data_list_output.tsx b/src/presentation/output/data_list_output.tsx
+new file mode 100644
+index 00000000..2b91260f
+--- /dev/null
++++ b/src/presentation/output/data_list_output.tsx
+@@ -0,0 +1,124 @@
++// deno-lint-ignore verbatim-module-syntax
++import React from "react";
++import { Box, render, Text } from "ink";
++import type { OutputMode } from "./output.tsx";
++
++/**
++ * Data item in the list.
++ */
++export interface DataListItem {
++  id: string;
++  name: string;
++  version: number;
++  contentType: string;
++  type: string; // The type tag value
++  streaming: boolean;
++  size?: number;
++  createdAt: string;
++}
++
++/**
++ * Data grouped by tag type.
++ */
++export interface DataGroupedByType {
++  type: string;
++  items: DataListItem[];
++}
++
++/**
++ * Data structure for the data list output.
++ */
++export interface DataListData {
++  modelId: string;
++  modelName: string;
++  modelType: string;
++  groups: DataGroupedByType[];
++  total: number;
++}
++
++/**
++ * Renders the data list output in either interactive or JSON mode.
++ */
++export function renderDataList(data: DataListData, mode: OutputMode): void {
++  if (mode === "json") {
++    console.log(JSON.stringify(data, null, 2));
++  } else {
++    renderInteractiveDataList(data);
++  }
++}
++
++function renderInteractiveDataList(data: DataListData): void {
++  const instance = render(<DataListDisplay data={data} />);
++  instance.unmount();
++}
++
++interface DataListDisplayProps {
++  data: DataListData;
++}
++
++/**
++ * Formats bytes into human-readable size.
++ */
++function formatBytes(bytes: number): string {
++  if (bytes === 0) return "0 B";
++  const units = ["B", "KB", "MB", "GB", "TB"];
++  const i = Math.floor(Math.log(bytes) / Math.log(1024));
++  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
++}
++
++/**
++ * Interactive display component for data list.
++ */
++export function DataListDisplay(
++  props: DataListDisplayProps,
++): React.ReactElement {
++  const { data } = props;
++
++  return (
++    <Box flexDirection="column">
++      {/* Header */}
++      <Text color="green" bold>
++        # Data for {data.modelName}
++      </Text>
++      <Box marginLeft={2}>
++        <Text dimColor>Model Type: {data.modelType}</Text>
++      </Box>
++      <Box marginLeft={2}>
++        <Text dimColor>Total: {data.total} data items</Text>
++      </Box>
++
++      {/* Groups */}
++      {data.groups.map((group) => (
++        <Box key={group.type} flexDirection="column" marginTop={1}>
++          <Text color="cyan" bold>
++            ## {group.type} ({group.items.length})
++          </Text>
++          <Box marginTop={1} marginLeft={2} flexDirection="column">
++            {group.items.map((item) => (
++              <Box key={item.id} flexDirection="column" marginBottom={1}>
++                <Text>
++                  <Text color="yellow">{item.name}</Text>
++                  <Text dimColor>v{item.version}</Text>
++                  {item.streaming && <Text color="blue">[streaming]</Text>}
++                </Text>
++                <Box marginLeft={2}>
++                  <Text dimColor>
++                    {item.contentType}
++                    {item.size !== undefined && ` • ${formatBytes(item.size)}`}
++                  </Text>
++                </Box>
++              </Box>
++            ))}
++          </Box>
++        </Box>
++      ))}
++
++      {/* Empty state */}
++      {data.total === 0 && (
++        <Box marginTop={1}>
++          <Text dimColor>(no data found)</Text>
++        </Box>
++      )}
++    </Box>
++  );
++}
+diff --git a/src/presentation/output/data_versions_output.tsx b/src/presentation/output/data_versions_output.tsx
+new file mode 100644
+index 00000000..15da3f6e
+--- /dev/null
++++ b/src/presentation/output/data_versions_output.tsx
+@@ -0,0 +1,119 @@
++// deno-lint-ignore verbatim-module-syntax
++import React from "react";
++import { Box, render, Text } from "ink";
++import type { OutputMode } from "./output.tsx";
++
++/**
++ * Version information for data.
++ */
++export interface DataVersionInfo {
++  version: number;
++  createdAt: string;
++  size?: number;
++  checksum?: string;
++  isLatest: boolean;
++}
++
++/**
++ * Data structure for the data versions output.
++ */
++export interface DataVersionsData {
++  dataName: string;
++  modelId: string;
++  modelName: string;
++  modelType: string;
++  versions: DataVersionInfo[];
++  total: number;
++}
++
++/**
++ * Renders the data versions output in either interactive or JSON mode.
++ */
++export function renderDataVersions(
++  data: DataVersionsData,
++  mode: OutputMode,
++): void {
++  if (mode === "json") {
++    console.log(JSON.stringify(data, null, 2));
++  } else {
++    renderInteractiveDataVersions(data);
++  }
++}
++
++function renderInteractiveDataVersions(data: DataVersionsData): void {
++  const instance = render(<DataVersionsDisplay data={data} />);
++  instance.unmount();
++}
++
++interface DataVersionsDisplayProps {
++  data: DataVersionsData;
++}
++
++/**
++ * Formats bytes into human-readable size.
++ */
++function formatBytes(bytes: number): string {
++  if (bytes === 0) return "0 B";
++  const units = ["B", "KB", "MB", "GB", "TB"];
++  const i = Math.floor(Math.log(bytes) / Math.log(1024));
++  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
++}
++
++/**
++ * Interactive display component for data versions.
++ */
++export function DataVersionsDisplay(
++  props: DataVersionsDisplayProps,
++): React.ReactElement {
++  const { data } = props;
++
++  return (
++    <Box flexDirection="column">
++      {/* Header */}
++      <Text color="green" bold>
++        # Versions of {data.dataName}
++      </Text>
++      <Box marginLeft={2}>
++        <Text dimColor>Model: {data.modelName} ({data.modelType})</Text>
++      </Box>
++      <Box marginLeft={2}>
++        <Text dimColor>Total versions: {data.total}</Text>
++      </Box>
++
++      {/* Versions list */}
++      <Box marginTop={1} flexDirection="column">
++        <Text color="cyan" bold>
++          ## Versions
++        </Text>
++        <Box marginTop={1} marginLeft={2} flexDirection="column">
++          {data.versions.map((version) => (
++            <Box key={version.version} marginBottom={1}>
++              <Text>
++                <Text color="yellow">v{version.version}</Text>
++                {version.isLatest && (
++                  <Text color="green" bold>
++                    {" "}
++                    (latest)
++                  </Text>
++                )}
++              </Text>
++              <Text dimColor>
++                {" "}
++                • {version.createdAt}
++                {version.size !== undefined &&
++                  ` • ${formatBytes(version.size)}`}
++              </Text>
++            </Box>
++          ))}
++        </Box>
++      </Box>
++
++      {/* Empty state */}
++      {data.total === 0 && (
++        <Box marginTop={1}>
++          <Text dimColor>(no versions found)</Text>
++        </Box>
++      )}
++    </Box>
++  );
++}

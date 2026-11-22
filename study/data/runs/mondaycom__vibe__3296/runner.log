@@ -1,0 +1,8 @@
+[phase0 15:46:27] $ git clone --filter=blob:none --no-tags -q https://github.com/mondaycom/vibe.git /tmp/mutagate-phase0-work/mondaycom__vibe__3296  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:46:32] $ git fetch -q origin refs/pull/3296/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)
+[phase0 15:46:34] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)
+[phase0 15:46:34] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)
+[phase0 15:46:34] $ git merge-base --is-ancestor 92ed4d6ed3fe12c63a83bbed762a2dbf6bb41b39 origin/master  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=120s)
+[phase0 15:46:34] $ git merge-base 92ed4d6ed3fe12c63a83bbed762a2dbf6bb41b39 origin/master  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)
+[phase0 15:46:34] $ git -c core.quotePath=false checkout -q --detach 92ed4d6ed3fe12c63a83bbed762a2dbf6bb41b39  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)
+[phase0 15:46:35] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 6aaf70505958e6627681a1f19d4a320c0343a7d6 92ed4d6ed3fe12c63a83bbed762a2dbf6bb41b39  (cwd=/tmp/mutagate-phase0-work/mondaycom__vibe__3296, net=on, timeout=600s)

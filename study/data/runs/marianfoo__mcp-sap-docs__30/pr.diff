@@ -1,0 +1,142 @@
+diff --git a/package.json b/package.json
+index be08ff9..a234930 100644
+--- a/package.json
++++ b/package.json
+@@ -16 +16 @@
+-    "test:url-generation": "npm run build:tsc && npx vitest run test/comprehensive-url-generation.test.ts",
++    "test:url-generation": "npm run build:tsc && npx vitest run test/comprehensive-url-generation.test.ts test/prompts.test.ts",
+diff --git a/src/lib/BaseServerHandler.ts b/src/lib/BaseServerHandler.ts
+index 703b66d..f8d7fe1 100644
+--- a/src/lib/BaseServerHandler.ts
++++ b/src/lib/BaseServerHandler.ts
+@@ -183 +183,5 @@ export class BaseServerHandler {
+-    // this.setupPromptHandlers(srv); // Temporarily disabled to fix session init
++
++    const capabilities = (srv as unknown as { _capabilities?: { prompts?: object } })._capabilities;
++    if (capabilities?.prompts) {
++      this.setupPromptHandlers(srv);
++    }
+@@ -698 +702 @@ ChatGPT COMPATIBLE:
+-            displayName: "SAP Documentation Search Helper",
++            title: "SAP Documentation Search Helper",
+@@ -715 +719 @@ ChatGPT COMPATIBLE:
+-            displayName: "SAP Issue Troubleshooting Guide",
++            title: "SAP Issue Troubleshooting Guide",
+diff --git a/src/server.ts b/src/server.ts
+index de93072..4b1714f 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -45 +45 @@ async function main() {
+-  console.error("📚 MCP server ready (stdio) with Resources and Tools support.");
++  console.error("📚 MCP server ready (stdio) with Tools and Prompts support.");
+diff --git a/test/prompts.test.ts b/test/prompts.test.ts
+new file mode 100644
+index 0000000..f6c86c7
+--- /dev/null
++++ b/test/prompts.test.ts
+@@ -0,0 +1,105 @@
++import { describe, expect, it } from 'vitest';
++import { Server } from '@modelcontextprotocol/sdk/server/index.js';
++import {
++  GetPromptRequestSchema,
++  GetPromptResultSchema,
++  ListPromptsRequestSchema,
++  ListPromptsResultSchema
++} from '@modelcontextprotocol/sdk/types.js';
++import { BaseServerHandler } from '../src/lib/BaseServerHandler.js';
++
++type RequestHandler = (request: unknown, extra?: unknown) => unknown;
++
++function createTestServer() {
++  const server = new Server({
++    name: 'Test Server',
++    version: '1.0.0'
++  }, {
++    capabilities: {
++      tools: {},
++      prompts: {}
++    }
++  });
++
++  BaseServerHandler.configureServer(server);
++
++  return server;
++}
++
++function getHandler(server: Server, method: string): RequestHandler {
++  const handlers: Map<string, RequestHandler> = (server as unknown as { _requestHandlers: Map<string, RequestHandler> })._requestHandlers;
++  const handler = handlers.get(method);
++  if (!handler) {
++    throw new Error(`Handler not registered for method: ${method}`);
++  }
++  return handler;
++}
++
++describe('Prompt handlers', () => {
++  it('lists prompts with schema-compliant metadata', async () => {
++    const server = createTestServer();
++    const handler = getHandler(server, 'prompts/list');
++
++    const request = ListPromptsRequestSchema.parse({ method: 'prompts/list' });
++    const result = await handler(request);
++    const parsed = ListPromptsResultSchema.safeParse(result);
++
++    expect(parsed.success).toBe(true);
++    if (!parsed.success) return;
++
++    const prompts = parsed.data.prompts;
++    expect(prompts.length).toBeGreaterThan(0);
++
++    const searchPrompt = prompts.find(prompt => prompt.name === 'sap_search_help');
++    expect(searchPrompt).toBeDefined();
++    expect(searchPrompt?.title).toBe('SAP Documentation Search Helper');
++    expect(searchPrompt?.arguments?.some(arg => arg.name === 'domain')).toBe(true);
++  });
++
++  it('returns templated prompt content for sap_search_help', async () => {
++    const server = createTestServer();
++    const handler = getHandler(server, 'prompts/get');
++
++    const request = GetPromptRequestSchema.parse({
++      method: 'prompts/get',
++      params: {
++        name: 'sap_search_help',
++        arguments: {
++          domain: 'SAPUI5',
++          context: 'routing features'
++        }
++      }
++    });
++
++    const result = await handler(request);
++    const parsed = GetPromptResultSchema.parse(result);
++
++    expect(parsed.messages.length).toBeGreaterThan(0);
++    const [message] = parsed.messages;
++    expect(message.role).toBe('user');
++    expect(message.content.type).toBe('text');
++    expect(message.content.text).toContain('SAPUI5');
++    expect(message.content.text).toContain('routing features');
++  });
++
++  it('returns default guidance when optional arguments omitted', async () => {
++    const server = createTestServer();
++    const handler = getHandler(server, 'prompts/get');
++
++    const request = GetPromptRequestSchema.parse({
++      method: 'prompts/get',
++      params: {
++        name: 'sap_troubleshoot'
++      }
++    });
++
++    const result = await handler(request);
++    const parsed = GetPromptResultSchema.parse(result);
++
++    expect(parsed.description).toBe('Troubleshooting guide for SAP');
++    const [message] = parsed.messages;
++    expect(message.role).toBe('user');
++    expect(message.content.type).toBe('text');
++    expect(message.content.text).toContain("I'm experiencing an issue with SAP");
++  });
++});

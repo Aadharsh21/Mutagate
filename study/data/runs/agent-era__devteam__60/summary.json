@@ -1,0 +1,8 @@
+{
+  "repo": "agent-era/devteam",
+  "pr": 60,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "560 changed source lines > 400",
+  "wall_seconds": 4.3
+}

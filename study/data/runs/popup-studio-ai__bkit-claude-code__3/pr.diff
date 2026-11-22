@@ -1,0 +1,53 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 06aa19a..fd0484e 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -4 +4 @@
+-  "version": "1.0.0",
++  "version": "1.0.1",
+@@ -15 +15 @@
+-      "version": "1.0.0",
++      "version": "1.0.1",
+diff --git a/.claude-plugin/plugin.json b/.claude-plugin/plugin.json
+index 7b3e1ce..f25792d 100644
+--- a/.claude-plugin/plugin.json
++++ b/.claude-plugin/plugin.json
+@@ -3 +3 @@
+-  "version": "1.0.0",
++  "version": "1.0.1",
+diff --git a/.claude/hooks/stop-hook.sh b/.claude/hooks/stop-hook.sh
+index e026ce9..15b0f2e 100755
+--- a/.claude/hooks/stop-hook.sh
++++ b/.claude/hooks/stop-hook.sh
+@@ -17,8 +17,5 @@ reason="Task evaluation complete"
+-# If transcript exists, check for incomplete todos
+-if [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
+-    # Check if there are in_progress todos in the last few messages
+-    if tail -100 "$transcript_path" 2>/dev/null | grep -q '"status":"in_progress"'; then
+-        decision="block"
+-        reason="There are still in-progress tasks in the todo list. Please complete them before stopping."
+-    fi
+-fi
++# TODO: Implement proper todo state tracking
++# For now, always approve to allow normal conversation flow
++# The transcript-based detection has false positives from explanatory text
++#
++# Future improvement: Use a dedicated state file instead of parsing transcript
+diff --git a/hooks/stop-hook.sh b/hooks/stop-hook.sh
+index e026ce9..15b0f2e 100755
+--- a/hooks/stop-hook.sh
++++ b/hooks/stop-hook.sh
+@@ -17,8 +17,5 @@ reason="Task evaluation complete"
+-# If transcript exists, check for incomplete todos
+-if [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
+-    # Check if there are in_progress todos in the last few messages
+-    if tail -100 "$transcript_path" 2>/dev/null | grep -q '"status":"in_progress"'; then
+-        decision="block"
+-        reason="There are still in-progress tasks in the todo list. Please complete them before stopping."
+-    fi
+-fi
++# TODO: Implement proper todo state tracking
++# For now, always approve to allow normal conversation flow
++# The transcript-based detection has false positives from explanatory text
++#
++# Future improvement: Use a dedicated state file instead of parsing transcript

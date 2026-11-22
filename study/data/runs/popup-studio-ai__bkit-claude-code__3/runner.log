@@ -1,0 +1,8 @@
+[phase0 15:51:31] $ git clone --filter=blob:none --no-tags -q https://github.com/popup-studio-ai/bkit-claude-code.git /tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:51:34] $ git fetch -q origin refs/pull/3/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)
+[phase0 15:51:35] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)
+[phase0 15:51:35] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)
+[phase0 15:51:35] $ git merge-base --is-ancestor 0879f9691abbcf0e0bdac2be68c0c0dc837ae2ec origin/main  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=120s)
+[phase0 15:51:35] $ git merge-base 0879f9691abbcf0e0bdac2be68c0c0dc837ae2ec origin/main  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)
+[phase0 15:51:35] $ git -c core.quotePath=false checkout -q --detach 0879f9691abbcf0e0bdac2be68c0c0dc837ae2ec  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)
+[phase0 15:51:36] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 5dac42eeab4dc4b64629a1e2d84e3014167f74b1 0879f9691abbcf0e0bdac2be68c0c0dc837ae2ec  (cwd=/tmp/mutagate-phase0-work/popup-studio-ai__bkit-claude-code__3, net=on, timeout=600s)

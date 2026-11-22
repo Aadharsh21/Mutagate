@@ -1,0 +1,30 @@
+{
+  "repo": "SwitchbackTech/compass",
+  "pr": 1165,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "454014499891fafe16419f6ee5a34498d0193ae2",
+  "base": "8393ee39d85d57600f9a4a797a6728c88053ed34",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/web/src/views/Calendar/components/Draft/hooks/actions/useDraftActions.ts",
+    "packages/web/src/views/Calendar/components/Draft/hooks/state/useDraftConfirmation.ts",
+    "packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.tsx"
+  ],
+  "changed_source_lines": 21,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "yarn install v1.22.22\n[1/5] Validating package.json...\nerror compass@1.0.0: The engine \"node\" is incompatible with this module. Expected version \">=24.0.0\". Got \"22.23.4\"\nerror Found incompatible module.\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 9.1
+}

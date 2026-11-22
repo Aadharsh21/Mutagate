@@ -1,0 +1,8 @@
+[phase0 15:51:00] $ git clone --filter=blob:none --no-tags -q https://github.com/lobehub/lobehub.git /tmp/mutagate-phase0-work/lobehub__lobehub__10987  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:51:24] $ git fetch -q origin refs/pull/10987/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)
+[phase0 15:51:26] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)
+[phase0 15:51:26] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)
+[phase0 15:51:26] $ git merge-base --is-ancestor e30127e9f1e6d508be33fc8877a2d1dc1173b1b9 origin/canary  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=120s)
+[phase0 15:51:26] $ git merge-base e30127e9f1e6d508be33fc8877a2d1dc1173b1b9 origin/canary  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)
+[phase0 15:51:26] $ git -c core.quotePath=false checkout -q --detach e30127e9f1e6d508be33fc8877a2d1dc1173b1b9  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)
+[phase0 15:51:31] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames c00dbebc2ca4bc1eed6954735874ae948bf4ad74 e30127e9f1e6d508be33fc8877a2d1dc1173b1b9  (cwd=/tmp/mutagate-phase0-work/lobehub__lobehub__10987, net=on, timeout=600s)

@@ -1,0 +1,147 @@
+diff --git a/.changeset/fix-admin-checks-mobile-pane.md b/.changeset/fix-admin-checks-mobile-pane.md
+new file mode 100644
+index 000000000..8c994eaea
+--- /dev/null
++++ b/.changeset/fix-admin-checks-mobile-pane.md
+@@ -0,0 +1,4 @@
++---
++---
++
++No protocol changes - internal admin check consistency fix and mobile CSS improvement.
+diff --git a/server/src/addie/bolt-app.ts b/server/src/addie/bolt-app.ts
+index 5aa2468a0..359d2cddf 100644
+--- a/server/src/addie/bolt-app.ts
++++ b/server/src/addie/bolt-app.ts
+@@ -47 +46,0 @@ import {
+-  isAdmin,
+@@ -464 +463,2 @@ async function createUserScopedTools(
+-  const userIsAdmin = isAdmin(memberContext);
++  // Check if user is AAO admin (based on aao-admin working group membership)
++  const userIsAdmin = slackUserId ? await isSlackUserAdmin(slackUserId) : false;
+diff --git a/server/src/addie/email-handler.ts b/server/src/addie/email-handler.ts
+index 31d63f3a1..3e9308ac0 100644
+--- a/server/src/addie/email-handler.ts
++++ b/server/src/addie/email-handler.ts
+@@ -16 +16 @@ import { getWebMemberContext, formatMemberContextForPrompt, type MemberContext }
+-import { isAdmin, ADMIN_TOOLS, createAdminToolHandlers } from './mcp/admin-tools.js';
++import { isWebUserAdmin, ADMIN_TOOLS, createAdminToolHandlers } from './mcp/admin-tools.js';
+@@ -216 +216,2 @@ export async function handleEmailInvocation(
+-      isUserAdmin = isAdmin(memberContext);
++      // Check if user is AAO admin (based on aao-admin working group membership)
++      isUserAdmin = await isWebUserAdmin(senderWorkosUserId);
+diff --git a/server/src/addie/handler.ts b/server/src/addie/handler.ts
+index 8ab25ba6a..ada04591b 100644
+--- a/server/src/addie/handler.ts
++++ b/server/src/addie/handler.ts
+@@ -31 +30,0 @@ import {
+-  isAdmin,
+@@ -195 +194,2 @@ async function createUserScopedTools(
+-  const userIsAdmin = isAdmin(memberContext);
++  // Check if user is AAO admin (based on aao-admin working group membership)
++  const userIsAdmin = slackUserId ? await isSlackUserAdmin(slackUserId) : false;
+diff --git a/server/src/addie/home/html-renderer.ts b/server/src/addie/home/html-renderer.ts
+index cc77fb384..ac8ff5cae 100644
+--- a/server/src/addie/home/html-renderer.ts
++++ b/server/src/addie/home/html-renderer.ts
+@@ -278,0 +279,2 @@ export const ADDIE_HOME_CSS = `
++  padding: 0 16px;
++  box-sizing: border-box;
+diff --git a/server/src/addie/home/web-home-service.ts b/server/src/addie/home/web-home-service.ts
+index 27d787d6e..f10bbb21d 100644
+--- a/server/src/addie/home/web-home-service.ts
++++ b/server/src/addie/home/web-home-service.ts
+@@ -10 +10 @@ import { getWebMemberContext, type MemberContext } from '../member-context.js';
+-import { isAdmin } from '../mcp/admin-tools.js';
++import { isWebUserAdmin } from '../mcp/admin-tools.js';
+@@ -27,2 +27,2 @@ export async function getWebHomeContent(workosUserId: string): Promise<HomeConte
+-  // Check if user is admin (based on org membership role)
+-  const userIsAdmin = isAdmin(memberContext);
++  // Check if user is AAO admin (based on aao-admin working group membership)
++  const userIsAdmin = await isWebUserAdmin(workosUserId);
+diff --git a/server/src/addie/mcp/admin-tools.ts b/server/src/addie/mcp/admin-tools.ts
+index 2be7097df..6f01da236 100644
+--- a/server/src/addie/mcp/admin-tools.ts
++++ b/server/src/addie/mcp/admin-tools.ts
+@@ -4 +4 @@
+- * Tools available only to admin users for:
++ * Tools available only to AAO platform admin users for:
+@@ -8,3 +8,6 @@
+- * Admin users are determined by:
+- * - Slack users: membership in the "aao-admin" working group
+- * - Web users: org_membership.role === 'admin'
++ * AAO platform admins are determined by membership in the "aao-admin" working group:
++ * - Slack users: via isSlackUserAdmin() which looks up WorkOS user ID from Slack mapping
++ * - Web users: via isWebUserAdmin() which checks working group membership directly
++ *
++ * Note: This is distinct from WorkOS organization admins, who are admins within their
++ * own company's organization but do not have AAO platform-wide admin access.
+@@ -98,0 +102,2 @@ export async function isSlackUserAdmin(slackUserId: string): Promise<boolean> {
++      // Cache the negative result for a shorter time to avoid repeated DB lookups
++      adminStatusCache.set(slackUserId, { isAdmin: false, expiresAt: Date.now() + 5 * 60 * 1000 });
+@@ -117 +122 @@ export async function isSlackUserAdmin(slackUserId: string): Promise<boolean> {
+- * Invalidate admin status cache for a user (call when admin membership changes)
++ * Invalidate admin status cache for a Slack user (call when admin membership changes)
+@@ -126,0 +132,59 @@ export function invalidateAdminStatusCache(slackUserId?: string): void {
++// Cache for web user admin status (keyed by WorkOS user ID)
++const webAdminStatusCache = new Map<string, { isAdmin: boolean; expiresAt: number }>();
++
++/**
++ * Invalidate web admin status cache for a user (call when admin membership changes)
++ */
++export function invalidateWebAdminStatusCache(workosUserId?: string): void {
++  if (workosUserId) {
++    webAdminStatusCache.delete(workosUserId);
++  } else {
++    webAdminStatusCache.clear();
++  }
++}
++
++/**
++ * Invalidate all admin caches (both Slack and web)
++ */
++export function invalidateAllAdminCaches(): void {
++  adminStatusCache.clear();
++  webAdminStatusCache.clear();
++}
++
++/**
++ * Check if a web user is an AAO admin
++ * Checks membership in aao-admin working group by WorkOS user ID
++ * Results are cached for 30 minutes to reduce DB load
++ */
++export async function isWebUserAdmin(workosUserId: string): Promise<boolean> {
++  // Check cache first
++  const cached = webAdminStatusCache.get(workosUserId);
++  if (cached && cached.expiresAt > Date.now()) {
++    return cached.isAdmin;
++  }
++
++  try {
++    // Get the aao-admin working group
++    const adminGroup = await wgDb.getWorkingGroupBySlug(AAO_ADMIN_WORKING_GROUP_SLUG);
++
++    if (!adminGroup) {
++      logger.warn('AAO Admin working group not found');
++      // Cache the negative result for a shorter time to avoid repeated DB lookups
++      webAdminStatusCache.set(workosUserId, { isAdmin: false, expiresAt: Date.now() + 5 * 60 * 1000 });
++      return false;
++    }
++
++    // Check if the user is a member of the admin working group
++    const isAdmin = await wgDb.isMember(adminGroup.id, workosUserId);
++
++    // Cache the result
++    webAdminStatusCache.set(workosUserId, { isAdmin, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS });
++
++    logger.debug({ workosUserId, isAdmin }, 'Checked web user admin status');
++    return isAdmin;
++  } catch (error) {
++    logger.error({ error, workosUserId }, 'Error checking if web user is admin');
++    return false;
++  }
++}
++
+@@ -128 +192,2 @@ export function invalidateAdminStatusCache(slackUserId?: string): void {
+- * Check if a web user has admin privileges (via member context)
++ * Check if a web user has admin privileges (via member context org role)
++ * @deprecated Use isWebUserAdmin() for AAO admin checks - this only checks WorkOS org role

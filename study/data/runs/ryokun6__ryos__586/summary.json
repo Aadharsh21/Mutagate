@@ -1,0 +1,38 @@
+{
+  "repo": "ryokun6/ryos",
+  "pr": 586,
+  "agent": "Cursor",
+  "stryker": "10.1.1",
+  "head": "a6379c120301a8797baf82c9e773c51dcfce54b1",
+  "base": "a4557b1d6ff37e08ebea9c567e164d22c7f6d755",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "api/song/[id].ts",
+    "src/utils/chunkedStream.ts"
+  ],
+  "changed_source_lines": 10,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 0.1
+        },
+        {
+          "exit": 1,
+          "seconds": 0.1
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 18.9
+}

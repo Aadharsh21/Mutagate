@@ -1,0 +1,8 @@
+{
+  "repo": "primer/react",
+  "pr": 7026,
+  "agent": "Copilot",
+  "outcome": "no-source-change",
+  "detail": "3 files changed, none JS/TS non-test source",
+  "wall_seconds": 15.0
+}

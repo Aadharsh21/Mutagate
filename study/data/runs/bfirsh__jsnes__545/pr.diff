@@ -1,0 +1,118 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 4a4e31a..c73f4e1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -9,0 +10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
++- `cd web && npx prettier --write src/` - Format web UI code (web has its own Prettier config; `npm run format` only covers `src/`)
+diff --git a/web/README.md b/web/README.md
+index 7f1cc1b..704e86e 100644
+--- a/web/README.md
++++ b/web/README.md
+@@ -27,0 +28,12 @@ To automatically format all your code, run:
++## Debug logging
++
++Debug logging is off by default. To enable it, run this in the browser console:
++
++    localStorage.jsnes_debug = 1
++
++To disable:
++
++    delete localStorage.jsnes_debug
++
++This logs FPS, audio buffer underruns/overruns, frame skips, and NES status updates.
++
+diff --git a/web/src/Emulator.jsx b/web/src/Emulator.jsx
+index de3c2d4..188df9e 100644
+--- a/web/src/Emulator.jsx
++++ b/web/src/Emulator.jsx
+@@ -4,0 +5 @@ import { NES } from "jsnes";
++import { debug } from "./debug";
+@@ -62,3 +63 @@ class Emulator extends Component {
+-        console.log(
+-          "Buffer underrun, running another frame to try and catch up",
+-        );
++        debug("Buffer underrun, running another frame to try and catch up");
+@@ -71 +70 @@ class Emulator extends Component {
+-          console.log("Still buffer underrun, running a second frame");
++          debug("Still buffer underrun, running a second frame");
+@@ -79 +78 @@ class Emulator extends Component {
+-      onStatusUpdate: console.log,
++      onStatusUpdate: debug,
+@@ -169 +168 @@ class Emulator extends Component {
+-      console.log(`FPS: ${this.nes.getFPS()}`);
++      debug(`FPS: ${this.nes.getFPS()}`);
+diff --git a/web/src/FrameTimer.js b/web/src/FrameTimer.js
+index 97b59dc..c7d3fb9 100644
+--- a/web/src/FrameTimer.js
++++ b/web/src/FrameTimer.js
+@@ -0,0 +1,2 @@
++import { debug } from "./debug";
++
+@@ -77 +79 @@ export default class FrameTimer {
+-    if (numFrames > 1) console.log("SKIP", numFrames - 1, this.lastFrameTime);
++    if (numFrames > 1) debug("SKIP", numFrames - 1, this.lastFrameTime);
+diff --git a/web/src/GamepadController.js b/web/src/GamepadController.js
+index 6d38966..9981e7e 100644
+--- a/web/src/GamepadController.js
++++ b/web/src/GamepadController.js
+@@ -171 +171 @@ export default class GamepadController {
+-      console.log("Failed to get gamepadConfig from localStorage.", e);
++      console.warn("Failed to get gamepadConfig from localStorage.", e);
+@@ -182 +182 @@ export default class GamepadController {
+-      console.log("Failed to set gamepadConfig in localStorage");
++      console.warn("Failed to set gamepadConfig in localStorage.", e);
+diff --git a/web/src/KeyboardController.js b/web/src/KeyboardController.js
+index efc2334..17b2254 100644
+--- a/web/src/KeyboardController.js
++++ b/web/src/KeyboardController.js
+@@ -38 +38 @@ export default class KeyboardController {
+-      console.log("Failed to get keys from localStorage.", e);
++      console.warn("Failed to get keys from localStorage.", e);
+@@ -49 +49 @@ export default class KeyboardController {
+-      console.log("Failed to set keys in localStorage");
++      console.warn("Failed to set keys in localStorage.", e);
+diff --git a/web/src/RunPage.jsx b/web/src/RunPage.jsx
+index 4b1271c..8627672 100644
+--- a/web/src/RunPage.jsx
++++ b/web/src/RunPage.jsx
+@@ -151 +150,0 @@ class RunPage extends Component {
+-    console.log("load");
+diff --git a/web/src/Speakers.js b/web/src/Speakers.js
+index cf99735..64fa29e 100644
+--- a/web/src/Speakers.js
++++ b/web/src/Speakers.js
+@@ -1,0 +2 @@ import RingBuffer from "ringbufferjs";
++import { debug } from "./debug";
+@@ -46 +47 @@ export default class Speakers {
+-      console.log(`Buffer overrun`);
++      debug("Buffer overrun");
+@@ -72 +73 @@ export default class Speakers {
+-        console.log(`Buffer underrun (needed ${size}, got ${bufferSize})`);
++        debug(`Buffer underrun (needed ${size}, got ${bufferSize})`);
+diff --git a/web/src/debug.js b/web/src/debug.js
+new file mode 100644
+index 0000000..af79a47
+--- /dev/null
++++ b/web/src/debug.js
+@@ -0,0 +1,21 @@
++// Debug logging for jsnes-web.
++//
++// Enable in the browser console:
++//   localStorage.jsnes_debug = 1
++//
++// Disable:
++//   delete localStorage.jsnes_debug
++//
++// Logs FPS, audio buffer underruns/overruns, frame skips, and NES status updates.
++let enabled = false;
++try {
++  enabled = !!localStorage.getItem("jsnes_debug");
++} catch (e) {
++  // localStorage not available
++}
++
++export function debug(...args) {
++  if (enabled) {
++    console.log(...args);
++  }
++}

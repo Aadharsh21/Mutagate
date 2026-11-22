@@ -1,0 +1,49 @@
+{
+  "repo": "phantompane/phantom",
+  "pr": 47,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "8455aeb8ee0b0e2816c68c2a2dc71a818deb59b6",
+  "base": "87defc36be9b8ba399476e6db33fabfc4f8a6364",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/bin/phantom.ts",
+    "src/phantom/command/exec.ts",
+    "src/phantom/command/shell.ts",
+    "src/phantoms/commands/create.ts",
+    "src/phantoms/commands/delete.ts",
+    "src/phantoms/commands/list.ts",
+    "src/phantoms/commands/where.ts"
+  ],
+  "changed_source_lines": 142,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 1.4
+        },
+        {
+          "exit": 0,
+          "seconds": 1.4
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 85.5,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 47,
+    "Killed": 62
+  },
+  "score": 0.5688,
+  "outcome": "analyzed",
+  "wall_seconds": 97.3
+}

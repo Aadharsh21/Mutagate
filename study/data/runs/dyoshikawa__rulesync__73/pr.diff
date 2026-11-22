@@ -1,0 +1,8 @@
+diff --git a/.gitignore b/.gitignore
+index 00ec82ee..8ed9d95e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -219,0 +220,3 @@ test-*
++
++**/.junie/guidelines.md
++**/.noai

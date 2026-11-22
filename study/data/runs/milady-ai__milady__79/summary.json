@@ -1,0 +1,28 @@
+{
+  "repo": "milady-ai/milady",
+  "pr": 79,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "66b6292129199f3d624aeb0a3b7e8e8b0ab5a8d5",
+  "base": "d4af3a96139045c6d9593ff19b701da5295e799c",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "src/runtime/eliza.ts"
+  ],
+  "changed_source_lines": 11,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "npm warn ERESOLVE overriding peer dependency\nnpm warn While resolving: @openrouter/ai-sdk-provider@1.5.4\nnpm warn Found: ai@6.0.333\nnpm warn node_modules/ai\nnpm warn   ai@\"^6.0.23\" from @elizaos/plugin-anthropic@2.0.0-alpha.6\nnpm warn   node_modules/@elizaos/plugin-anthropic\nnpm warn     @elizaos/plugin-anthropic@\"next\" from the root project\nnpm warn     1 more (@elizaos/plugin-trust)\nnpm warn   6 more (@elizaos/plugin-elizacloud, @elizaos/plugin-groq, ...)\nnpm warn\nnpm warn Could not resolve dependency:\nnpm warn peer ai@\"^5.0.0\" from @openrouter/ai-sdk-provider@1.5.4\nnpm warn node_modules/@openrouter/ai-sdk-provider\nnpm warn   @openrouter/ai-sdk-provider@\"^1.2.0\" from @elizaos/plugin-knowledge@2.0.0-alpha.4\nnpm warn   node_modules/@elizaos/plugin-knowledge\nnpm warn   1 more (@elizaos/plugin-openrouter)\nnpm warn\nnpm warn Conflicting peer dependency: ai@5.0.292\nnpm warn node_modules/ai\nnpm warn   peer ai@\"^5.0.0\" from @openrouter/ai-sdk-provider@1.5.4\nnpm warn   node_modules/@openrouter/ai-sdk-provider\nnpm warn     @openrouter/ai-sdk-provider@\"^1.2.0\" from @elizaos/plugin-knowledge@2.0.0-alpha.4\nnpm warn     node_modules/@elizaos/plugin-knowledge\nnpm warn     1 more (@elizaos/plugin-openrouter)\nnpm error Cannot read properties of null (reading 'edgesOut')\nnpm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-11-21T23_58_44_507Z-debug-0.log\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 93.0
+}

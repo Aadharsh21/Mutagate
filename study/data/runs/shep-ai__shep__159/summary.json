@@ -1,0 +1,46 @@
+{
+  "repo": "shep-ai/shep",
+  "pr": 159,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "973a076858d953aad3a9728ac1be61a0fd360ad2",
+  "base": "0a8dc03a1da500535a7125a579a05619a52d7767",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/core/src/application/ports/output/repositories/repository-repository.interface.ts",
+    "packages/core/src/application/use-cases/features/create/create-feature.use-case.ts",
+    "packages/core/src/infrastructure/persistence/sqlite/migrations.ts",
+    "packages/core/src/infrastructure/repositories/sqlite-repository.repository.ts",
+    "packages/core/src/infrastructure/services/agents/feature-agent/nodes/merge/merge.node.ts",
+    "packages/core/src/infrastructure/services/agents/feature-agent/nodes/prompts/merge-prompts.ts",
+    "packages/core/src/infrastructure/services/agents/feature-agent/nodes/prompts/plan.prompt.ts",
+    "packages/core/src/infrastructure/services/agents/feature-agent/nodes/prompts/requirements.prompt.ts",
+    "src/presentation/web/app/build-graph-nodes.ts",
+    "src/presentation/web/app/page.tsx"
+  ],
+  "changed_source_lines": 262,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 179.1
+        },
+        {
+          "exit": 1,
+          "seconds": 173.5
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 384.9
+}

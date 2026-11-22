@@ -1,0 +1,14 @@
+diff --git a/package.json b/package.json
+index 883af417..0d9aaa50 100644
+--- a/package.json
++++ b/package.json
+@@ -3 +3 @@
+-  "version": "5.9.0",
++  "version": "5.9.1",
+diff --git a/src/cli/index.ts b/src/cli/index.ts
+index 2187f27f..13b7ceae 100644
+--- a/src/cli/index.ts
++++ b/src/cli/index.ts
+@@ -15 +15 @@ import { mcpCommand } from "./commands/mcp.js";
+-const getVersion = () => "5.9.0";
++const getVersion = () => "5.9.1";

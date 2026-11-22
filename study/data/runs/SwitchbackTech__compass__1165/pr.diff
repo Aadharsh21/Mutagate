@@ -1,0 +1,130 @@
+diff --git a/packages/web/src/views/Calendar/components/Draft/hooks/actions/useDraftActions.ts b/packages/web/src/views/Calendar/components/Draft/hooks/actions/useDraftActions.ts
+index 3547f536e..46c4742b6 100644
+--- a/packages/web/src/views/Calendar/components/Draft/hooks/actions/useDraftActions.ts
++++ b/packages/web/src/views/Calendar/components/Draft/hooks/actions/useDraftActions.ts
+@@ -58,0 +59 @@ import { GRID_TIME_STEP } from "@web/views/Calendar/layout.constants";
++import { StringV4Schema } from "@core/types/type.utils";
+@@ -173,3 +174,6 @@ export const useDraftActions = (
+-      const confirmed = window.confirm(
+-        `Delete ${reduxDraft?.title || "this event"}?`,
+-      );
++      const { data: _title } = StringV4Schema.safeParse(reduxDraft?.title);
++      const title = _title ?? "this event";
++      const usePrefix = applyTo === RecurringEventUpdateScope.ALL_EVENTS;
++      const prefix = usePrefix ? "all instances of - " : "";
++
++      const confirmed = window.confirm(`Delete ${prefix}${title}?`);
+diff --git a/packages/web/src/views/Calendar/components/Draft/hooks/state/useDraftConfirmation.ts b/packages/web/src/views/Calendar/components/Draft/hooks/state/useDraftConfirmation.ts
+index 176b5be71..dfb6d14e7 100644
+--- a/packages/web/src/views/Calendar/components/Draft/hooks/state/useDraftConfirmation.ts
++++ b/packages/web/src/views/Calendar/components/Draft/hooks/state/useDraftConfirmation.ts
+@@ -79,0 +80,4 @@ export const useDraftConfirmation = ({
++    } else if (isRecurringEvent && isSomeday) {
++      deleteEvent(RecurringEventUpdateScope.ALL_EVENTS);
++
++      return discard();
+diff --git a/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.test.tsx b/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.test.tsx
+index b8ef9045e..7bab3403a 100644
+--- a/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.test.tsx
++++ b/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.test.tsx
+@@ -5 +5,6 @@ import { LEARN_CHINESE } from "@core/__mocks__/v1/events/events.misc";
+-import { Categories_Event } from "@core/types/event.types";
++import {
++  Categories_Event,
++  RecurringEventUpdateScope,
++  Schema_Event,
++} from "@core/types/event.types";
++import { createMockBaseEvent } from "@core/util/test/ccal.event.factory";
+@@ -219,0 +225,74 @@ describe("SomedayEventContainer keyboard interactions", () => {
++
++describe("SomedayEventContainer deletion behavior", () => {
++  it("should determine correct deletion scope for recurring events with rule", () => {
++    const recurringEvent = createMockBaseEvent({
++      isSomeday: true,
++      recurrence: { rule: ["RRULE:FREQ=WEEKLY"] },
++    }) as Schema_Event;
++
++    // Verify the event has the recurrence rule
++    expect(Array.isArray(recurringEvent.recurrence?.rule)).toBe(true);
++    expect(recurringEvent.recurrence?.rule).toEqual(["RRULE:FREQ=WEEKLY"]);
++
++    // The logic in SomedayEventContainer checks:
++    // const isRecurring = Array.isArray(event.recurrence?.rule) || typeof event.recurrence?.eventId === "string";
++    const isRecurring =
++      Array.isArray(recurringEvent.recurrence?.rule) ||
++      typeof recurringEvent.recurrence?.eventId === "string";
++
++    expect(isRecurring).toBe(true);
++
++    // When isRecurring is true, deleteScope should be ALL_EVENTS
++    const deleteScope = isRecurring
++      ? RecurringEventUpdateScope.ALL_EVENTS
++      : RecurringEventUpdateScope.THIS_EVENT;
++
++    expect(deleteScope).toBe(RecurringEventUpdateScope.ALL_EVENTS);
++  });
++
++  it("should determine correct deletion scope for recurring event instances", () => {
++    const recurringInstance = createMockBaseEvent({
++      isSomeday: true,
++    }) as Schema_Event;
++    recurringInstance.recurrence = { eventId: "base-event-id-123" };
++
++    // Verify the event has the eventId
++    expect(typeof recurringInstance.recurrence?.eventId).toBe("string");
++
++    // The logic in SomedayEventContainer checks:
++    const isRecurring =
++      Array.isArray(recurringInstance.recurrence?.rule) ||
++      typeof recurringInstance.recurrence?.eventId === "string";
++
++    expect(isRecurring).toBe(true);
++
++    // When isRecurring is true, deleteScope should be ALL_EVENTS
++    const deleteScope = isRecurring
++      ? RecurringEventUpdateScope.ALL_EVENTS
++      : RecurringEventUpdateScope.THIS_EVENT;
++
++    expect(deleteScope).toBe(RecurringEventUpdateScope.ALL_EVENTS);
++  });
++
++  it("should determine correct deletion scope for non-recurring events", () => {
++    const standaloneEvent = LEARN_CHINESE;
++
++    // Verify the event does not have recurrence
++    expect(standaloneEvent.recurrence?.rule).toBeUndefined();
++    expect(standaloneEvent.recurrence?.eventId).toBeUndefined();
++
++    // The logic in SomedayEventContainer checks:
++    const isRecurring =
++      Array.isArray(standaloneEvent.recurrence?.rule) ||
++      typeof standaloneEvent.recurrence?.eventId === "string";
++
++    expect(isRecurring).toBe(false);
++
++    // When isRecurring is false, deleteScope should be THIS_EVENT
++    const deleteScope = isRecurring
++      ? RecurringEventUpdateScope.ALL_EVENTS
++      : RecurringEventUpdateScope.THIS_EVENT;
++
++    expect(deleteScope).toBe(RecurringEventUpdateScope.THIS_EVENT);
++  });
++});
+diff --git a/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.tsx b/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.tsx
+index a7463ada2..9347cb132 100644
+--- a/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.tsx
++++ b/packages/web/src/views/Calendar/components/Sidebar/SomedayTab/SomedayEvents/SomedayEventContainer/SomedayEventContainer.tsx
+@@ -150,3 +150,10 @@ export const SomedayEventContainer = ({
+-                onDelete={() =>
+-                  deleteEvent(RecurringEventUpdateScope.THIS_EVENT)
+-                }
++                onDelete={() => {
++                  // For recurring someday events, delete the entire series
++                  const isRecurring =
++                    Array.isArray(event.recurrence?.rule) ||
++                    typeof event.recurrence?.eventId === "string";
++                  const deleteScope = isRecurring
++                    ? RecurringEventUpdateScope.ALL_EVENTS
++                    : RecurringEventUpdateScope.THIS_EVENT;
++                  deleteEvent(deleteScope);
++                }}

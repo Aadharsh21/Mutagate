@@ -1,0 +1,42 @@
+{
+  "repo": "ComposioHQ/composio",
+  "pr": 2732,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "f73ffe52e784371b45c9b95fa52d577b782ac08b",
+  "base": "96258d8640d78fecebacd47cf0cea50122447429",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "docs/components/ai-tools-banner.tsx"
+  ],
+  "changed_source_lines": 10,
+  "packages": [
+    "docs"
+  ],
+  "package_results": [
+    {
+      "package": "docs",
+      "install_root": "docs",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 0.3
+        },
+        {
+          "exit": 0,
+          "seconds": 0.2
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 2.6,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 1
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 18.6
+}

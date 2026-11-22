@@ -1,0 +1,8 @@
+{
+  "repo": "open-metadata/OpenMetadata",
+  "pr": 26276,
+  "agent": "Copilot",
+  "outcome": "too-large",
+  "detail": "520 changed source lines > 400",
+  "wall_seconds": 48.0
+}

@@ -1,0 +1,38 @@
+{
+  "repo": "SwitchbackTech/compass",
+  "pr": 590,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "10fbe351fb5cfd8d772815803c98aacaa7e05117",
+  "base": "20010d376629d0223c76db726930063edf919911",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/backend/src/auth/auth.routes.config.ts",
+    "packages/backend/src/common/middleware/promise.middleware.ts"
+  ],
+  "changed_source_lines": 14,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 1.1
+        },
+        {
+          "exit": 1,
+          "seconds": 1.1
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 69.8
+}

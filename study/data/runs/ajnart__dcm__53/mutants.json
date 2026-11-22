@@ -1,0 +1,134 @@
+[
+  {
+    "file": "tools/media.ts",
+    "line": 482,
+    "column": 9,
+    "mutator": "StringLiteral",
+    "original": "\"librephotos\"",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "id: \"librephotos\",",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 481,
+    "column": 3,
+    "mutator": "ObjectLiteral",
+    "original": "{ ...",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "{",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 483,
+    "column": 11,
+    "mutator": "StringLiteral",
+    "original": "\"LibrePhotos\"",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "name: \"LibrePhotos\",",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 484,
+    "column": 20,
+    "mutator": "BooleanLiteral",
+    "original": "true",
+    "replacement": "false",
+    "status": "Killed",
+    "original_line": "isUnsupported: true,",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 486,
+    "column": 7,
+    "mutator": "StringLiteral",
+    "original": "\"Self-hosted photo management application, designed as a privacy-respecting alternative to Google Photos. Features face recognition, object detection, and semantic image search.\"",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "\"Self-hosted photo management application, designed as a privacy-respecting alternative to Google Photos. Features face recognition, object detection, and semantic image search.\",",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 487,
+    "column": 15,
+    "mutator": "StringLiteral",
+    "original": "\"Media\"",
+    "replacement": "\"\"",
+    "status": "Killed",
+    "original_line": "category: \"Media\",",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 488,
+    "column": 11,
+    "mutator": "ArrayDeclaration",
+    "original": "[\"Photos\", \"AI\", \"Privacy\"]",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "tags: [\"Photos\", \"AI\", \"Privacy\"],",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 488,
+    "column": 12,
+    "mutator": "StringLiteral",
+    "original": "\"Photos\"",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "tags: [\"Photos\", \"AI\", \"Privacy\"],",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 488,
+    "column": 22,
+    "mutator": "StringLiteral",
+    "original": "\"AI\"",
+    "replacement": "\"\"",
+    "status": "Killed",
+    "original_line": "tags: [\"Photos\", \"AI\", \"Privacy\"],",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 488,
+    "column": 28,
+    "mutator": "StringLiteral",
+    "original": "\"Privacy\"",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "tags: [\"Photos\", \"AI\", \"Privacy\"],",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 490,
+    "column": 21,
+    "mutator": "StringLiteral",
+    "original": "`services: ...",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "composeContent: `services:",
+    "package": "."
+  },
+  {
+    "file": "tools/media.ts",
+    "line": 489,
+    "column": 16,
+    "mutator": "StringLiteral",
+    "original": "\"https://github.com/LibrePhotos/librephotos\"",
+    "replacement": "\"\"",
+    "status": "Killed",
+    "original_line": "githubUrl: \"https://github.com/LibrePhotos/librephotos\",",
+    "package": "."
+  }
+]

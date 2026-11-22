@@ -1,0 +1,45 @@
+{
+  "repo": "Huxpro/vue-lynx",
+  "pr": 1,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "c85ab8219c453d99658fad1808b1a424a2677782",
+  "base": "ad8a44dace2d11e54278168deb76e1f1c915de26",
+  "base_method": "merge-base",
+  "changed_files": [
+    "plugin/src/index.ts",
+    "runtime/src/event-registry.ts",
+    "scripts/dev-smoke.mjs"
+  ],
+  "changed_source_lines": 184,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 5.5
+        },
+        {
+          "exit": 0,
+          "seconds": 5.1
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 591.4,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 164,
+    "Killed": 8
+  },
+  "score": 0.0465,
+  "outcome": "analyzed",
+  "wall_seconds": 619.1
+}

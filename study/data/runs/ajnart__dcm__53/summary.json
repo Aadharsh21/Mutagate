@@ -1,0 +1,43 @@
+{
+  "repo": "ajnart/dcm",
+  "pr": 53,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "1807d619e305bcbc6be588ad53b46428ca5eb3e2",
+  "base": "79f268d4ded4317381dac25485f2ee88235eb07f",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "tools/media.ts"
+  ],
+  "changed_source_lines": 61,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 7.6
+        },
+        {
+          "exit": 0,
+          "seconds": 6.6
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 60.8,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 8,
+    "Killed": 4
+  },
+  "score": 0.3333,
+  "outcome": "analyzed",
+  "wall_seconds": 84.6
+}

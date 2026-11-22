@@ -1,0 +1,46 @@
+{
+  "repo": "mantoni/beads-ui",
+  "pr": 28,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "cd210efcceab49ac8fd4b9971a85e673cdc36f88",
+  "base": "127859cc9faf437318dcb1169dae527e382bbd7b",
+  "base_method": "merge-base",
+  "changed_files": [
+    "app/main.js",
+    "app/utils/activity-indicator.js",
+    "server/subscriptions.js"
+  ],
+  "changed_source_lines": 166,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 33.0
+        },
+        {
+          "exit": 0,
+          "seconds": 32.4
+        }
+      ],
+      "runner": "vitest",
+      "stryker_exit": 0,
+      "stryker_seconds": 225.7,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "NoCoverage": 19,
+    "Survived": 82,
+    "Killed": 7
+  },
+  "score": 0.0648,
+  "outcome": "analyzed",
+  "wall_seconds": 311.8
+}

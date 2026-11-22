@@ -1,0 +1,8 @@
+[phase0 15:51:52] $ git clone --filter=blob:none --no-tags -q https://github.com/decocms/studio.git /tmp/mutagate-phase0-work/decocms__studio__487  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:52:00] $ git fetch -q origin refs/pull/487/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)
+[phase0 15:52:01] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)
+[phase0 15:52:01] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)
+[phase0 15:52:01] $ git merge-base --is-ancestor 3a89bace82fc11d943f6579073a4e01b17ea6ed0 origin/main  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=120s)
+[phase0 15:52:01] $ git merge-base 3a89bace82fc11d943f6579073a4e01b17ea6ed0 origin/main  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)
+[phase0 15:52:01] $ git -c core.quotePath=false checkout -q --detach 3a89bace82fc11d943f6579073a4e01b17ea6ed0  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)
+[phase0 15:52:03] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 7a75c43baa486784f6ab34dce3697b82dee54c9f 3a89bace82fc11d943f6579073a4e01b17ea6ed0  (cwd=/tmp/mutagate-phase0-work/decocms__studio__487, net=on, timeout=600s)

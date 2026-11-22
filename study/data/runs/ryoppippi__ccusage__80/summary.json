@@ -1,0 +1,8 @@
+{
+  "repo": "ryoppippi/ccusage",
+  "pr": 80,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "768 changed source lines > 400",
+  "wall_seconds": 4.3
+}

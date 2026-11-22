@@ -1,0 +1,8 @@
+{
+  "repo": "pr-pm/prpm",
+  "pr": 53,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "1421 changed source lines > 400",
+  "wall_seconds": 6.3
+}

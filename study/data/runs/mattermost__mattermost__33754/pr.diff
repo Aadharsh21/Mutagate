@@ -1,0 +1,350 @@
+diff --git a/server/cmd/mmctl/commands/user.go b/server/cmd/mmctl/commands/user.go
+index 4a14c3be63..2a33700625 100644
+--- a/server/cmd/mmctl/commands/user.go
++++ b/server/cmd/mmctl/commands/user.go
+@@ -92,19 +91,0 @@ var SendPasswordResetEmailCmd = &cobra.Command{
+-var UpdateUserEmailCmd = &cobra.Command{
+-	Use:        "email [user] [new email]",
+-	Short:      "Change email of the user",
+-	Long:       "Change the email address associated with a user.",
+-	Example:    "  user email testuser user@example.com",
+-	Deprecated: "Please use 'mmctl user edit email' instead.",
+-	RunE:       withClient(updateUserEmailCmdF),
+-}
+-
+-var UpdateUsernameCmd = &cobra.Command{
+-	Use:        "username [user] [new username]",
+-	Short:      "Change username of the user",
+-	Long:       "Change username of the user.",
+-	Example:    "  user username testuser newusername",
+-	Deprecated: "Please use 'mmctl user edit username' instead.",
+-	Args:       cobra.ExactArgs(2),
+-	RunE:       withClient(updateUsernameCmdF),
+-}
+-
+@@ -444,2 +424,0 @@ Global Flags:
+-		UpdateUserEmailCmd,
+-		UpdateUsernameCmd,
+@@ -645,56 +623,0 @@ func sendPasswordResetEmailCmdF(c client.Client, cmd *cobra.Command, args []stri
+-func updateUserEmailCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+-	printer.SetSingle(true)
+-
+-	if len(args) != 2 {
+-		return errors.New("expected two arguments. See help text for details")
+-	}
+-
+-	newEmail := args[1]
+-
+-	if !model.IsValidEmail(newEmail) {
+-		return errors.New("invalid email: '" + newEmail + "'")
+-	}
+-
+-	user, err := getUserFromArg(c, args[0])
+-	if err != nil {
+-		return err
+-	}
+-
+-	user.Email = newEmail
+-
+-	ruser, _, err := c.UpdateUser(context.TODO(), user)
+-	if err != nil {
+-		return errors.New(err.Error())
+-	}
+-
+-	printer.PrintT("User {{.Username}} updated successfully", ruser)
+-
+-	return nil
+-}
+-
+-func updateUsernameCmdF(c client.Client, cmd *cobra.Command, args []string) error {
+-	printer.SetSingle(true)
+-
+-	newUsername := args[1]
+-
+-	if !model.IsValidUsername(newUsername) {
+-		return errors.New("invalid username: '" + newUsername + "'")
+-	}
+-
+-	user := getUserFromUserArg(c, args[0])
+-	if user == nil {
+-		return errors.New("unable to find user '" + args[0] + "'")
+-	}
+-
+-	user.Username = newUsername
+-
+-	ruser, _, err := c.UpdateUser(context.TODO(), user)
+-	if err != nil {
+-		return errors.New(err.Error())
+-	}
+-
+-	printer.PrintT("User {{.Username}} updated successfully", ruser)
+-
+-	return nil
+-}
+-
+diff --git a/server/cmd/mmctl/commands/user_e2e_test.go b/server/cmd/mmctl/commands/user_e2e_test.go
+index 83f8ee0bae..e4917708fc 100644
+--- a/server/cmd/mmctl/commands/user_e2e_test.go
++++ b/server/cmd/mmctl/commands/user_e2e_test.go
+@@ -670,89 +669,0 @@ func (s *MmctlE2ETestSuite) TestCreateUserCmd() {
+-func (s *MmctlE2ETestSuite) TestUpdateUserEmailCmd() {
+-	s.SetupTestHelper().InitBasic()
+-
+-	s.RunForSystemAdminAndLocal("admin and local user can change user email", func(c client.Client) {
+-		printer.Clean()
+-		oldEmail := s.th.BasicUser2.Email
+-		newEmail := "basicuser2@fakedomain.com"
+-		err := updateUserEmailCmdF(c, &cobra.Command{}, []string{s.th.BasicUser2.Email, newEmail})
+-		s.Require().Nil(err)
+-
+-		u, err := s.th.App.GetUser(s.th.BasicUser2.Id)
+-		s.Require().Nil(err)
+-		s.Require().Equal(newEmail, u.Email)
+-
+-		u.Email = oldEmail
+-		_, err = s.th.App.UpdateUser(s.th.Context, u, false)
+-		s.Require().Nil(err)
+-	})
+-
+-	s.Run("normal user doesn't have permission to change another user's email", func() {
+-		printer.Clean()
+-		newEmail := "basicuser2-change@fakedomain.com"
+-		err := updateUserEmailCmdF(s.th.Client, &cobra.Command{}, []string{s.th.BasicUser2.Id, newEmail})
+-		s.Require().EqualError(err, "You do not have the appropriate permissions.")
+-
+-		u, err := s.th.App.GetUser(s.th.BasicUser2.Id)
+-		s.Require().Nil(err)
+-		s.Require().Equal(s.th.BasicUser2.Email, u.Email)
+-	})
+-
+-	s.Run("normal users can't update their own email due to security reasons", func() {
+-		printer.Clean()
+-
+-		newEmail := "basicuser-change@fakedomain.com"
+-		err := updateUserEmailCmdF(s.th.Client, &cobra.Command{}, []string{s.th.BasicUser.Id, newEmail})
+-		s.Require().EqualError(err, "Invalid or missing password in request body.")
+-	})
+-}
+-
+-func (s *MmctlE2ETestSuite) TestUpdateUsernameCmd() {
+-	s.SetupTestHelper().InitBasic()
+-
+-	s.RunForSystemAdminAndLocal("admin and local user can change user name", func(c client.Client) {
+-		printer.Clean()
+-		oldName := s.th.BasicUser2.Username
+-		newName := "basicusernamechange"
+-		err := updateUsernameCmdF(c, &cobra.Command{}, []string{s.th.BasicUser2.Username, newName})
+-		s.Require().Nil(err)
+-
+-		u, err := s.th.App.GetUser(s.th.BasicUser2.Id)
+-		s.Require().Nil(err)
+-		s.Require().Equal(newName, u.Username)
+-
+-		u.Username = oldName
+-		_, err = s.th.App.UpdateUser(s.th.Context, u, false)
+-		s.Require().Nil(err)
+-	})
+-
+-	s.Run("normal user doesn't have permission to change another user's name", func() {
+-		printer.Clean()
+-		newUsername := "basicusernamechange"
+-		err := updateUsernameCmdF(s.th.Client, &cobra.Command{}, []string{s.th.BasicUser2.Id, newUsername})
+-		s.Require().EqualError(err, "You do not have the appropriate permissions.")
+-
+-		u, err := s.th.App.GetUser(s.th.BasicUser2.Id)
+-		s.Require().Nil(err)
+-		s.Require().Equal(s.th.BasicUser2.Username, u.Username)
+-	})
+-
+-	s.Run("Can't change by a invalid username", func() {
+-		printer.Clean()
+-		newUsername := "invalid username"
+-		err := updateUsernameCmdF(s.th.Client, &cobra.Command{}, []string{s.th.BasicUser2.Id, newUsername})
+-		s.Require().EqualError(err, "invalid username: '"+newUsername+"'")
+-
+-		u, err := s.th.App.GetUser(s.th.BasicUser2.Id)
+-		s.Require().Nil(err)
+-		s.Require().Equal(s.th.BasicUser2.Username, u.Username)
+-	})
+-
+-	s.RunForSystemAdminAndLocal("Delete nonexistent user", func(c client.Client) {
+-		printer.Clean()
+-		oldName := "nonexistentuser"
+-		newUsername := "basicusernamechange"
+-		err := updateUsernameCmdF(s.th.Client, &cobra.Command{}, []string{oldName, newUsername})
+-		s.Require().EqualError(err, "unable to find user '"+oldName+"'")
+-	})
+-}
+-
+diff --git a/server/cmd/mmctl/commands/user_test.go b/server/cmd/mmctl/commands/user_test.go
+index 988d89f41c..6b34d14f3e 100644
+--- a/server/cmd/mmctl/commands/user_test.go
++++ b/server/cmd/mmctl/commands/user_test.go
+@@ -1539,167 +1538,0 @@ func (s *MmctlUnitTestSuite) TestUserCreateCmd() {
+-func (s *MmctlUnitTestSuite) TestUpdateUserEmailCmd() {
+-	s.Run("Two arguments are not provided", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{})
+-
+-		s.Require().EqualError(err, "expected two arguments. See help text for details")
+-	})
+-
+-	s.Run("Invalid email provided", func() {
+-		printer.Clean()
+-
+-		userArg := "testUser"
+-		emailArg := "invalidEmail"
+-		command := cobra.Command{}
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().EqualError(err, "invalid email: 'invalidEmail'")
+-	})
+-
+-	s.Run("User not found using email, username or id as identifier", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-		userArg := "testUser"
+-		emailArg := "example@example.com"
+-
+-		s.client.
+-			EXPECT().
+-			GetUserByUsername(context.TODO(), userArg, "").
+-			Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("no user found with the given username")).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			GetUser(context.TODO(), userArg, "").
+-			Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("no user found with the given id")).
+-			Times(1)
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().EqualError(err, "user testUser not found")
+-	})
+-
+-	s.Run("Client returning error while updating user", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-		userArg := "testUser"
+-		emailArg := "example@example.com"
+-
+-		currentUser := model.User{Username: "testUser", Password: "password", Email: "email"}
+-
+-		s.client.
+-			EXPECT().
+-			GetUserByUsername(context.TODO(), userArg, "").
+-			Return(&currentUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			UpdateUser(context.TODO(), &currentUser).
+-			Return(nil, &model.Response{}, errors.New("remote error")).
+-			Times(1)
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().EqualError(err, "remote error")
+-	})
+-
+-	s.Run("User email is updated successfully using username as identifier", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-		userArg := "testUser"
+-		emailArg := "example@example.com"
+-
+-		currentUser := model.User{Username: "testUser", Password: "password", Email: "email"}
+-		updatedUser := model.User{Username: "testUser", Password: "password", Email: emailArg}
+-
+-		s.client.
+-			EXPECT().
+-			GetUserByUsername(context.TODO(), userArg, "").
+-			Return(&currentUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			UpdateUser(context.TODO(), &currentUser).
+-			Return(&updatedUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().Nil(err)
+-		s.Require().Equal(&updatedUser, printer.GetLines()[0])
+-		s.Require().Len(printer.GetErrorLines(), 0)
+-	})
+-
+-	s.Run("User email is updated successfully using email as identifier", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-		userArg := "user@email.com"
+-		emailArg := "example@example.com"
+-
+-		currentUser := model.User{Username: "testUser", Password: "password", Email: "email"}
+-		updatedUser := model.User{Username: "testUser", Password: "password", Email: emailArg}
+-
+-		s.client.
+-			EXPECT().
+-			GetUserByEmail(context.TODO(), userArg, "").
+-			Return(&currentUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			UpdateUser(context.TODO(), &currentUser).
+-			Return(&updatedUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().Nil(err)
+-		s.Require().Equal(&updatedUser, printer.GetLines()[0])
+-		s.Require().Len(printer.GetErrorLines(), 0)
+-	})
+-
+-	s.Run("User email is updated successfully using id as identifier", func() {
+-		printer.Clean()
+-
+-		command := cobra.Command{}
+-		userArg := "userId"
+-		emailArg := "example@example.com"
+-
+-		currentUser := model.User{Username: "testUser", Password: "password", Email: "email"}
+-		updatedUser := model.User{Username: "testUser", Password: "password", Email: emailArg}
+-
+-		s.client.
+-			EXPECT().
+-			GetUserByUsername(context.TODO(), userArg, "").
+-			Return(nil, &model.Response{StatusCode: http.StatusNotFound}, errors.New("no user found with the given username")).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			GetUser(context.TODO(), userArg, "").
+-			Return(&currentUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		s.client.
+-			EXPECT().
+-			UpdateUser(context.TODO(), &currentUser).
+-			Return(&updatedUser, &model.Response{}, nil).
+-			Times(1)
+-
+-		err := updateUserEmailCmdF(s.client, &command, []string{userArg, emailArg})
+-
+-		s.Require().Nil(err)
+-		s.Require().Equal(&updatedUser, printer.GetLines()[0])
+-		s.Require().Len(printer.GetErrorLines(), 0)
+-	})
+-}
+-

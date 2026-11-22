@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/scripts/pr-check.js:12-40",
+    "src/scripts/pr-check.js:65-72",
+    "src/scripts/pr-check.js:186-189",
+    "src/scripts/pr-check.js:193-193",
+    "src/scripts/pr-check.js:195-195",
+    "src/scripts/pr-check.js:199-199",
+    "src/scripts/pr-check.js:206-206",
+    "src/scripts/pr-check.js:211-211",
+    "src/scripts/pr-check.js:213-213"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-fjan3zui",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "npm run test"
+  }
+}

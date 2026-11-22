@@ -1,0 +1,40 @@
+{
+  "repo": "promptfoo/promptfoo",
+  "pr": 6078,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "ad4ec4ef72a14b0bd4448d99fa5109fb6c5c1487",
+  "base": "c367e25038a76e04e153b2ee793b3e8d91dcdf88",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/commands/auth.ts",
+    "src/commands/share.ts",
+    "src/share.ts",
+    "src/util/cloud.ts"
+  ],
+  "changed_source_lines": 86,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 103.9
+        },
+        {
+          "exit": 1,
+          "seconds": 103.6
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 262.6
+}

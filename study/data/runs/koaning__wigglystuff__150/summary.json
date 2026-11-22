@@ -1,0 +1,8 @@
+{
+  "repo": "koaning/wigglystuff",
+  "pr": 150,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "3 files changed, none JS/TS non-test source",
+  "wall_seconds": 4.7
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "components/ai-tools-banner.tsx:7-7",
+    "components/ai-tools-banner.tsx:17-18",
+    "components/ai-tools-banner.tsx:20-21",
+    "components/ai-tools-banner.tsx:23-23",
+    "components/ai-tools-banner.tsx:25-25",
+    "components/ai-tools-banner.tsx:35-35",
+    "components/ai-tools-banner.tsx:38-38",
+    "components/ai-tools-banner.tsx:57-57"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-3pma47jh",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "/root/.bun/bin/bun run test"
+  }
+}

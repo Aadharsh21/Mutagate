@@ -1,0 +1,8 @@
+{
+  "repo": "shep-ai/shep",
+  "pr": 365,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "4 files changed, none JS/TS non-test source",
+  "wall_seconds": 10.4
+}

@@ -1,0 +1,45 @@
+{
+  "repo": "obsessiondb/rudel",
+  "pr": 118,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "f85f9f42eadce5bc1fa46651158d3e2367faa32d",
+  "base": "b9ad2417bbcdbde718cc714cc9e5494b0801fd50",
+  "base_method": "merge-base",
+  "changed_files": [
+    "apps/cli/src/bin/cli.ts",
+    "apps/cli/src/commands/login.ts",
+    "apps/cli/src/lib/classifier.ts",
+    "apps/cli/src/lib/exec.ts",
+    "apps/cli/src/lib/failed-uploads.ts",
+    "apps/cli/src/lib/git-info.ts",
+    "apps/cli/src/lib/project-config.ts",
+    "apps/cli/src/lib/remote-cache.ts",
+    "apps/cli/src/lib/stdin.ts"
+  ],
+  "changed_source_lines": 165,
+  "packages": [
+    "apps/cli"
+  ],
+  "package_results": [
+    {
+      "package": "apps/cli",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 2.1
+        },
+        {
+          "exit": 1,
+          "seconds": 1.2
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 16.6
+}

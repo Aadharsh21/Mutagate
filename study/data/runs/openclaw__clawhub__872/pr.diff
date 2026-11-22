@@ -1,0 +1,201 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 00000000..c1838d04
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,36 @@
++# ClawHub — Project Rules
++
++## Convex Performance Rules
++
++- For public listing/browse pages, use `ConvexHttpClient.query()` (one-shot fetch),
++  not `useQuery`/`usePaginatedQuery` (reactive subscription). Reserve reactive
++  queries for data the user needs to see update in real time.
++- Denormalize hot read paths into a single lightweight "digest" table. Every
++  `ctx.db.get()` join adds a table to the reactive invalidation scope.
++- When a `skillSearchDigest` row is available, use `digestToOwnerInfo(digest)`
++  to resolve owner data. NEVER call `ctx.db.get(ownerUserId)` when digest
++  owner fields (`ownerHandle`, `ownerName`, `ownerDisplayName`, `ownerImage`)
++  are already present. Reading from `users` adds the entire table to the
++  reactive read set and wastes bandwidth.
++- Use `convex-helpers` Triggers to sync denormalized tables automatically.
++  Always add change detection — skip the write if no fields actually changed.
++- Use compound indexes instead of JS filtering. If you're filtering docs after
++  the query, you're scanning documents you'll throw away.
++- For search results scored by computed values (vector + lexical + popularity),
++  fetch all results once and paginate client-side. Don't re-run the full search
++  pipeline on "load more."
++- Backfills on reactively-subscribed tables need `delayMs` between batches.
++- Mutations that read >8 MB should use the Action → Query → Mutation pattern
++  to split reads across transactions.
++
++## Convex Conventions
++
++- All mutations import from `convex/functions.ts` (not `convex/_generated/server`)
++  to get trigger wrapping. Type imports still come from `convex/_generated/server`.
++- NEVER use `--typecheck=disable` on `npx convex deploy`.
++- Use `npx convex dev --once` to push functions once (not long-running watcher).
++
++## Testing
++
++- Tests use `._handler` to call mutation handlers directly with mock `db` objects.
++- Mock `db` objects MUST include `normalizeId: vi.fn()` for trigger wrapper compatibility.
+diff --git a/convex/maintenance.ts b/convex/maintenance.ts
+index 3fe76255..120a78e6 100644
+--- a/convex/maintenance.ts
++++ b/convex/maintenance.ts
+@@ -1833,0 +1834,36 @@ export const backfillDigestVersionSummary = internalMutation({
++// Backfill isSuspicious on skillSearchDigest rows where it's undefined.
++// Computes from digest's own moderationFlags/moderationReason — no skills table read.
++// Run: npx convex run maintenance:backfillDigestIsSuspicious --prod
++export const backfillDigestIsSuspicious = internalMutation({
++  args: {
++    cursor: v.optional(v.string()),
++    batchSize: v.optional(v.number()),
++    delayMs: v.optional(v.number()),
++  },
++  handler: async (ctx, args) => {
++    const batchSize = clampInt(args.batchSize ?? 100, 10, 200)
++    const delayMs = args.delayMs ?? 500
++    const { page, continueCursor, isDone } = await ctx.db
++      .query('skillSearchDigest')
++      .paginate({ cursor: args.cursor ?? null, numItems: batchSize })
++
++    let patched = 0
++    for (const digest of page) {
++      if (digest.isSuspicious !== undefined) continue
++      const isSuspicious = computeIsSuspicious(digest)
++      await ctx.db.patch(digest._id, { isSuspicious })
++      patched++
++    }
++
++    if (!isDone) {
++      await ctx.scheduler.runAfter(delayMs, internal.maintenance.backfillDigestIsSuspicious, {
++        cursor: continueCursor,
++        batchSize: args.batchSize,
++        delayMs: args.delayMs,
++      })
++    }
++
++    return { patched, isDone, scanned: page.length }
++  },
++})
++
+diff --git a/convex/search.test.ts b/convex/search.test.ts
+index a7b501f8..72543f50 100644
+--- a/convex/search.test.ts
++++ b/convex/search.test.ts
+@@ -439 +439,2 @@ describe('search helpers', () => {
+-    expect(getMock).toHaveBeenCalledWith('users:owner')
++    // Owner resolved from digest — users table should NOT be read
++    expect(getMock).not.toHaveBeenCalledWith('users:owner')
+diff --git a/convex/search.ts b/convex/search.ts
+index 733f8c5c..715a3002 100644
+--- a/convex/search.ts
++++ b/convex/search.ts
+@@ -12 +12 @@ import { isSkillSuspicious } from './lib/skillSafety'
+-import { digestToHydratableSkill } from './lib/skillSearchDigest'
++import { digestToHydratableSkill, digestToOwnerInfo } from './lib/skillSearchDigest'
+@@ -14 +14 @@ import { digestToHydratableSkill } from './lib/skillSearchDigest'
+-type OwnerInfo = { handle: string | null; owner: ReturnType<typeof toPublicUser> | null }
++type OwnerInfo = { ownerHandle: string | null; owner: ReturnType<typeof toPublicUser> | null }
+@@ -24 +24 @@ function makeOwnerInfoGetter(ctx: Pick<QueryCtx, 'db'>) {
+-        handle: owner?.handle ?? owner?.name ?? null,
++        ownerHandle: owner?.handle ?? owner?.name ?? null,
+@@ -230,0 +231 @@ export const hydrateResults = internalQuery({
++    // Only used as fallback when digest doesn't have owner data.
+@@ -255 +256,5 @@ export const hydrateResults = internalQuery({
+-        const resolved = await getOwnerInfo(skill.ownerUserId)
++        // Use pre-resolved owner from digest to avoid reading the users table.
++        // Fall back to live lookup when digest owner is null (deactivated/deleted user).
++        const preResolved = digest ? digestToOwnerInfo(digest) : null
++        const resolved =
++          preResolved?.owner ? preResolved : await getOwnerInfo(skill.ownerUserId)
+@@ -262 +267 @@ export const hydrateResults = internalQuery({
+-          ownerHandle: resolved.handle,
++          ownerHandle: resolved.ownerHandle,
+@@ -283,0 +289,5 @@ export const lexicalFallbackSkills = internalQuery({
++    // Keep digest rows around so we can resolve owner info without hitting users table.
++    const preResolvedOwners = new Map<
++      Id<'skills'>,
++      { ownerHandle: string | null; owner: ReturnType<typeof toPublicUser> | null }
++    >()
+@@ -314,0 +325,3 @@ export const lexicalFallbackSkills = internalQuery({
++      // Pre-resolve owner from digest to avoid users table reads.
++      const ownerInfo = digestToOwnerInfo(digest)
++      if (ownerInfo) preResolvedOwners.set(digest.skillId, ownerInfo)
+@@ -321,0 +335 @@ export const lexicalFallbackSkills = internalQuery({
++    // Only used as fallback for the exact slug match (no digest available).
+@@ -326 +340,3 @@ export const lexicalFallbackSkills = internalQuery({
+-        const resolved = await getOwnerInfo(skill.ownerUserId)
++        const preResolved = preResolvedOwners.get(skill._id)
++        const resolved =
++          preResolved?.owner ? preResolved : await getOwnerInfo(skill.ownerUserId)
+@@ -332 +348 @@ export const lexicalFallbackSkills = internalQuery({
+-          ownerHandle: resolved.handle,
++          ownerHandle: resolved.ownerHandle,
+diff --git a/convex/skills.listPublicPageV2.test.ts b/convex/skills.listPublicPageV2.test.ts
+index b0662007..10544939 100644
+--- a/convex/skills.listPublicPageV2.test.ts
++++ b/convex/skills.listPublicPageV2.test.ts
+@@ -96 +96 @@ describe('skills.listPublicPageV2', () => {
+-    expect(withIndexMock).toHaveBeenCalledWith('by_active_stats_downloads', expect.any(Function))
++    expect(withIndexMock).toHaveBeenCalledWith('by_nonsuspicious_downloads', expect.any(Function))
+@@ -214 +214 @@ describe('skills.listPublicPageV2', () => {
+-    expect(withIndexMock).toHaveBeenCalledWith('by_active_stats_downloads', expect.any(Function))
++    expect(withIndexMock).toHaveBeenCalledWith('by_nonsuspicious_downloads', expect.any(Function))
+diff --git a/convex/skills.ts b/convex/skills.ts
+index fbc578a8..c11fddae 100644
+--- a/convex/skills.ts
++++ b/convex/skills.ts
+@@ -325,0 +326,10 @@ const SORT_INDEXES = {
++// Compound indexes on skillSearchDigest that filter isSuspicious at the index level.
++const NONSUSPICIOUS_SORT_INDEXES = {
++  newest: 'by_nonsuspicious_created',
++  updated: 'by_nonsuspicious_updated',
++  name: 'by_nonsuspicious_name',
++  downloads: 'by_nonsuspicious_downloads',
++  stars: 'by_nonsuspicious_stars',
++  installs: 'by_nonsuspicious_installs',
++} as const
++
+@@ -1118 +1128 @@ async function buildPublicSkillEntries(
+-    if (preResolved) return Promise.resolve(preResolved)
++    if (preResolved?.owner) return Promise.resolve(preResolved)
+@@ -2634,5 +2644,2 @@ export const listPublicPageV2 = query({
+-    // NOTE: by_nonsuspicious_* indexes exist but isSuspicious is undefined
+-    // (not false) on most digest rows until backfilled. Use regular indexes
+-    // with JS filtering for now.
+-    const runPaginate = (cursor: string | null) => {
+-      return ctx.db
++    const runPaginateBase = (cursor: string | null) =>
++      ctx.db
+@@ -2643 +2650,9 @@ export const listPublicPageV2 = query({
+-    }
++
++    const runPaginateCompound = (cursor: string | null) =>
++      ctx.db
++        .query('skillSearchDigest')
++        .withIndex(NONSUSPICIOUS_SORT_INDEXES[sort], (q) =>
++          q.eq('softDeletedAt', undefined).eq('isSuspicious', false),
++        )
++        .order(dir)
++        .paginate({ cursor, numItems })
+@@ -2647,2 +2662,2 @@ export const listPublicPageV2 = query({
+-    const result = await paginateWithStaleCursorRecovery(
+-      runPaginate,
++    let result = await paginateWithStaleCursorRecovery(
++      args.nonSuspiciousOnly ? runPaginateCompound : runPaginateBase,
+@@ -2650,0 +2666,12 @@ export const listPublicPageV2 = query({
++
++    // Safety: if the compound index returns zero results on the first page,
++    // isSuspicious may not be backfilled yet. Fall back to the base index
++    // with JS filtering so the homepage isn't empty during migration.
++    if (
++      args.nonSuspiciousOnly &&
++      initialCursor === null &&
++      result.page.length === 0 &&
++      !result.isDone
++    ) {
++      result = await paginateWithStaleCursorRecovery(runPaginateBase, null)
++    }

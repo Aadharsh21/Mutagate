@@ -1,0 +1,8 @@
+[phase0 15:52:03] $ git clone --filter=blob:none --no-tags -q https://github.com/pr-pm/prpm.git /tmp/mutagate-phase0-work/pr-pm__prpm__53  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:52:07] $ git fetch -q origin refs/pull/53/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)
+[phase0 15:52:08] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)
+[phase0 15:52:08] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)
+[phase0 15:52:08] $ git merge-base --is-ancestor 5bc8a92c9fc1e036f8bacdfc323b13a5a4473706 origin/main  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=120s)
+[phase0 15:52:08] $ git merge-base 5bc8a92c9fc1e036f8bacdfc323b13a5a4473706 origin/main  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)
+[phase0 15:52:08] $ git -c core.quotePath=false checkout -q --detach 5bc8a92c9fc1e036f8bacdfc323b13a5a4473706  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)
+[phase0 15:52:09] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames c9f370787bb4537b7d9fd93f9d4e287debdcca18 5bc8a92c9fc1e036f8bacdfc323b13a5a4473706  (cwd=/tmp/mutagate-phase0-work/pr-pm__prpm__53, net=on, timeout=600s)

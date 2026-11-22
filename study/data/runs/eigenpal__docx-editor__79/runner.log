@@ -1,0 +1,2 @@
+[phase0 17:13:42] $ git clone --filter=blob:none --no-tags -q https://github.com/eigenpal/docx-editor.git /tmp/mutagate-phase0-work/eigenpal__docx-editor__79  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:13:50] $ git fetch -q origin refs/pull/79/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/eigenpal__docx-editor__79, net=on, timeout=600s)

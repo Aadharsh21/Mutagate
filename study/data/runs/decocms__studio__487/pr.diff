@@ -1,0 +1,15 @@
+diff --git a/apps/web/src/hooks/use-contact-us.ts b/apps/web/src/hooks/use-contact-us.ts
+index fe088c0b1..08f1f3cf7 100644
+--- a/apps/web/src/hooks/use-contact-us.ts
++++ b/apps/web/src/hooks/use-contact-us.ts
+@@ -7 +7 @@ const getContactUsUrl = (workspace: string) => {
+-  const url = new URL("mailto:sales@deco.chat");
++  const url = new URL("mailto:sales_decochat@deco.cx");
+@@ -10 +10 @@ const getContactUsUrl = (workspace: string) => {
+-    encodeURIComponent(`Workspace ${workspace} Plan Upgrade`),
++    `Workspace ${workspace} Plan Upgrade`,
+@@ -14,3 +14 @@ const getContactUsUrl = (workspace: string) => {
+-    encodeURIComponent(
+-      `Hi, I'm a member of workspace ${workspace} on deco chat and I'd like to upgrade my plan so I can invite other member to join my workspace`,
+-    ),
++    `Hi, I'm a member of workspace ${workspace} on deco chat and I'd like to upgrade my plan so I can invite other member to join my workspace`,

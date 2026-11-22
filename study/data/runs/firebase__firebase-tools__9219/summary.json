@@ -1,0 +1,40 @@
+{
+  "repo": "firebase/firebase-tools",
+  "pr": 9219,
+  "agent": "Google_Jules",
+  "stryker": "10.1.1",
+  "head": "01093ae9623f2413737e03cc249d9ba38ea9f789",
+  "base": "bbce454f430fa53069724e347c55dc8685e100ee",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/mcp/prompts/core/init.ts"
+  ],
+  "changed_source_lines": 1,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 265.3
+        },
+        {
+          "exit": 0,
+          "seconds": 251.5
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 1,
+      "stryker_seconds": 89.6,
+      "outcome": "stryker-failed"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "stryker-failed",
+  "wall_seconds": 665.2
+}

@@ -1,0 +1,8 @@
+[phase0 16:02:20] $ git clone --filter=blob:none --no-tags -q https://github.com/rcarmo/piclaw.git /tmp/mutagate-phase0-work/rcarmo__piclaw__8  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 16:02:26] $ git fetch -q origin refs/pull/8/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)
+[phase0 16:02:28] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)
+[phase0 16:02:28] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)
+[phase0 16:02:28] $ git merge-base --is-ancestor 0a72844a84b562bf61f1f3bafc37a02192bcd9a2 origin/main  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=120s)
+[phase0 16:02:28] $ git merge-base 0a72844a84b562bf61f1f3bafc37a02192bcd9a2 origin/main  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)
+[phase0 16:02:28] $ git -c core.quotePath=false checkout -q --detach 0a72844a84b562bf61f1f3bafc37a02192bcd9a2  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)
+[phase0 16:02:30] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 7b9d26f3830d68c7d595aed2acb76a9454bced1c 0a72844a84b562bf61f1f3bafc37a02192bcd9a2  (cwd=/tmp/mutagate-phase0-work/rcarmo__piclaw__8, net=on, timeout=600s)

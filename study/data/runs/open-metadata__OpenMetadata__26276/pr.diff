@@ -1,0 +1,630 @@
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/divider/divider.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/divider/divider.tsx
+new file mode 100644
+index 0000000000..24fa77f0ff
+--- /dev/null
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/divider/divider.tsx
+@@ -0,0 +1,83 @@
++/*
++ *  Copyright 2025 Collate.
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *  http://www.apache.org/licenses/LICENSE-2.0
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++import type { HTMLAttributes, ReactNode } from "react";
++import { cx } from "@/utils/cx";
++
++export type DividerOrientation = "horizontal" | "vertical";
++export type DividerLabelAlignment = "start" | "center" | "end";
++
++export interface DividerProps extends HTMLAttributes<HTMLDivElement> {
++  orientation?: DividerOrientation;
++  label?: ReactNode;
++  labelAlign?: DividerLabelAlignment;
++}
++
++export const Divider = ({
++  orientation = "horizontal",
++  label,
++  labelAlign = "center",
++  className,
++  ...props
++}: DividerProps) => {
++  if (orientation === "vertical") {
++    return (
++      <div
++        {...props}
++        role="separator"
++        aria-orientation="vertical"
++        className={cx(
++          "tw:self-stretch tw:w-px tw:shrink-0 tw:bg-border-secondary",
++          className,
++        )}
++      />
++    );
++  }
++
++  if (!label) {
++    return (
++      <div
++        {...props}
++        role="separator"
++        aria-orientation="horizontal"
++        className={cx(
++          "tw:w-full tw:h-px tw:shrink-0 tw:bg-border-secondary",
++          className,
++        )}
++      />
++    );
++  }
++
++  return (
++    <div
++      {...props}
++      role="separator"
++      aria-orientation="horizontal"
++      className={cx(
++        "tw:flex tw:items-center tw:w-full tw:gap-2",
++        className,
++      )}
++    >
++      {labelAlign !== "start" && (
++        <div className="tw:h-px tw:flex-1 tw:bg-border-secondary" />
++      )}
++      <span className="tw:shrink-0 tw:text-xs tw:font-medium tw:text-tertiary">
++        {label}
++      </span>
++      {labelAlign !== "end" && (
++        <div className="tw:h-px tw:flex-1 tw:bg-border-secondary" />
++      )}
++    </div>
++  );
++};
++
++Divider.displayName = "Divider";
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/grid/grid.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/grid/grid.tsx
+new file mode 100644
+index 0000000000..6ca7b3d877
+--- /dev/null
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/components/base/grid/grid.tsx
+@@ -0,0 +1,121 @@
++/*
++ *  Copyright 2025 Collate.
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *  http://www.apache.org/licenses/LICENSE-2.0
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++import type { HTMLAttributes, ReactNode } from "react";
++import { cx } from "@/utils/cx";
++
++type Gap = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "8" | "10" | "12";
++
++const GAP_CLASS: Record<Gap, string> = {
++  "0": "tw:gap-0",
++  "1": "tw:gap-1",
++  "2": "tw:gap-2",
++  "3": "tw:gap-3",
++  "4": "tw:gap-4",
++  "5": "tw:gap-5",
++  "6": "tw:gap-6",
++  "8": "tw:gap-8",
++  "10": "tw:gap-10",
++  "12": "tw:gap-12",
++};
++
++const ROW_GAP_CLASS: Record<Gap, string> = {
++  "0": "tw:gap-y-0",
++  "1": "tw:gap-y-1",
++  "2": "tw:gap-y-2",
++  "3": "tw:gap-y-3",
++  "4": "tw:gap-y-4",
++  "5": "tw:gap-y-5",
++  "6": "tw:gap-y-6",
++  "8": "tw:gap-y-8",
++  "10": "tw:gap-y-10",
++  "12": "tw:gap-y-12",
++};
++
++const COL_GAP_CLASS: Record<Gap, string> = {
++  "0": "tw:gap-x-0",
++  "1": "tw:gap-x-1",
++  "2": "tw:gap-x-2",
++  "3": "tw:gap-x-3",
++  "4": "tw:gap-x-4",
++  "5": "tw:gap-x-5",
++  "6": "tw:gap-x-6",
++  "8": "tw:gap-x-8",
++  "10": "tw:gap-x-10",
++  "12": "tw:gap-x-12",
++};
++
++export interface GridProps extends HTMLAttributes<HTMLDivElement> {
++  gap?: Gap;
++  rowGap?: Gap;
++  colGap?: Gap;
++  children?: ReactNode;
++}
++
++const GRID_COLUMNS = 24;
++
++export const Grid = ({ gap, rowGap, colGap, className, children, style, ...props }: GridProps) => {
++  return (
++    <div
++      {...props}
++      className={cx(
++        "tw:grid",
++        gap ? GAP_CLASS[gap] : undefined,
++        rowGap ? ROW_GAP_CLASS[rowGap] : undefined,
++        colGap ? COL_GAP_CLASS[colGap] : undefined,
++        className,
++      )}
++      style={{
++        gridTemplateColumns: `repeat(${GRID_COLUMNS}, minmax(0, 1fr))`,
++        ...style,
++      }}
++    >
++      {children}
++    </div>
++  );
++};
++
++Grid.displayName = "Grid";
++
++export interface GridItemProps extends HTMLAttributes<HTMLDivElement> {
++  span?: number;
++  start?: number;
++  children?: ReactNode;
++}
++
++const clamp = (value: number, min: number, max: number) =>
++  Math.min(Math.max(value, min), max);
++
++const GridItem = ({ span = GRID_COLUMNS, start, className, children, style, ...props }: GridItemProps) => {
++  const clampedStart = start !== undefined ? clamp(start, 1, GRID_COLUMNS) : undefined;
++  const maxSpan = clampedStart !== undefined ? GRID_COLUMNS - clampedStart + 1 : GRID_COLUMNS;
++  const clampedSpan = clamp(span, 1, maxSpan);
++
++  const gridColumn =
++    clampedStart !== undefined
++      ? `${clampedStart} / span ${clampedSpan}`
++      : `span ${clampedSpan}`;
++
++  return (
++    <div
++      {...props}
++      className={cx(className)}
++      style={{ gridColumn, ...style }}
++    >
++      {children}
++    </div>
++  );
++};
++
++GridItem.displayName = "Grid.Item";
++
++Grid.Item = GridItem;
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/components/foundations/typography.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/components/foundations/typography.tsx
+index 5ed465a4b2..a4d9154460 100644
+--- a/openmetadata-ui-core-components/src/main/resources/ui/src/components/foundations/typography.tsx
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/components/foundations/typography.tsx
+@@ -35 +35 @@ export const Typography = (props: TypographyProps) => {
+-        as: Component = "div",
++        as: Component,
+@@ -43,6 +43,7 @@ export const Typography = (props: TypographyProps) => {
+-        <Component
+-            {...otherProps}
+-            className={cx(
+-                "prose",
+-                quoteStyles[quoteVariant],
+-                className,
++        <div {...(!Component ? otherProps : {})} className={cx("prose", quoteStyles[quoteVariant])}>
++            {Component ? (
++                <Component {...otherProps} className={className}>
++                    {children}
++                </Component>
++            ) : (
++                children
+@@ -50,3 +51 @@ export const Typography = (props: TypographyProps) => {
+-        >
+-            {children}
+-        </Component>
++        </div>
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/components/index.ts b/openmetadata-ui-core-components/src/main/resources/ui/src/components/index.ts
+index 51b67deabd..238ff91539 100644
+--- a/openmetadata-ui-core-components/src/main/resources/ui/src/components/index.ts
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/components/index.ts
+@@ -63,0 +64,2 @@ export * from "./base/form/form";
++export * from "./base/divider/divider";
++export * from "./base/grid/grid";
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Divider.stories.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Divider.stories.tsx
+new file mode 100644
+index 0000000000..dbe420af63
+--- /dev/null
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Divider.stories.tsx
+@@ -0,0 +1,80 @@
++/*
++ *  Copyright 2025 Collate.
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *  http://www.apache.org/licenses/LICENSE-2.0
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++import type { Meta, StoryObj } from "@storybook/react";
++import { Divider } from "../components/base/divider/divider";
++
++const meta = {
++  title: "Components/Divider",
++  component: Divider,
++  parameters: {
++    layout: "centered",
++  },
++  tags: ["autodocs"],
++} satisfies Meta<typeof Divider>;
++
++export default meta;
++type Story = StoryObj<typeof meta>;
++
++export const Horizontal: Story = {
++  render: () => (
++    <div style={{ width: 400 }}>
++      <Divider />
++    </div>
++  ),
++};
++
++export const Vertical: StoryObj = {
++  render: () => (
++    <div style={{ display: "flex", height: 48, alignItems: "center", gap: 16 }}>
++      <span>Left</span>
++      <Divider orientation="vertical" />
++      <span>Right</span>
++    </div>
++  ),
++};
++
++export const WithLabelCenter: StoryObj = {
++  render: () => (
++    <div style={{ width: 400 }}>
++      <Divider label="Or continue with" />
++    </div>
++  ),
++};
++
++export const WithLabelStart: StoryObj = {
++  render: () => (
++    <div style={{ width: 400 }}>
++      <Divider label="Section" labelAlign="start" />
++    </div>
++  ),
++};
++
++export const WithLabelEnd: StoryObj = {
++  render: () => (
++    <div style={{ width: 400 }}>
++      <Divider label="End" labelAlign="end" />
++    </div>
++  ),
++};
++
++export const InContext: StoryObj = {
++  render: () => (
++    <div style={{ width: 400, display: "flex", flexDirection: "column", gap: 16 }}>
++      <p style={{ margin: 0 }}>Some content above the divider.</p>
++      <Divider />
++      <p style={{ margin: 0 }}>Some content below the divider.</p>
++      <Divider label="Or" />
++      <p style={{ margin: 0 }}>Another section.</p>
++    </div>
++  ),
++};
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Grid.stories.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Grid.stories.tsx
+new file mode 100644
+index 0000000000..53b20e134c
+--- /dev/null
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Grid.stories.tsx
+@@ -0,0 +1,121 @@
++/*
++ *  Copyright 2025 Collate.
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *  http://www.apache.org/licenses/LICENSE-2.0
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++import type { Meta, StoryObj } from "@storybook/react";
++import { Grid } from "../components/base/grid/grid";
++
++const meta = {
++  title: "Components/Grid",
++  component: Grid,
++  parameters: {
++    layout: "centered",
++  },
++  tags: ["autodocs"],
++} satisfies Meta<typeof Grid>;
++
++export default meta;
++type Story = StoryObj<typeof meta>;
++
++const Tile = ({ children }: { children: React.ReactNode }) => (
++  <div
++    className="tw:rounded tw:bg-blue-100 tw:p-4 tw:text-center tw:text-sm tw:font-medium tw:text-blue-700"
++  >
++    {children}
++  </div>
++);
++
++export const FullWidth: Story = {
++  render: () => (
++    <div style={{ width: 800 }}>
++      <Grid gap="4">
++        <Grid.Item span={24}>
++          <Tile>span 24 (full width)</Tile>
++        </Grid.Item>
++      </Grid>
++    </div>
++  ),
++};
++
++export const HalfHalf: StoryObj = {
++  render: () => (
++    <div style={{ width: 800 }}>
++      <Grid gap="4">
++        <Grid.Item span={12}>
++          <Tile>span 12</Tile>
++        </Grid.Item>
++        <Grid.Item span={12}>
++          <Tile>span 12</Tile>
++        </Grid.Item>
++      </Grid>
++    </div>
++  ),
++};
++
++export const ThreeColumns: StoryObj = {
++  render: () => (
++    <div style={{ width: 800 }}>
++      <Grid gap="4">
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++      </Grid>
++    </div>
++  ),
++};
++
++export const WithStart: StoryObj = {
++  render: () => (
++    <div style={{ width: 800 }}>
++      <Grid gap="4">
++        <Grid.Item span={6} start={7}>
++          <Tile>span 6, start 7</Tile>
++        </Grid.Item>
++      </Grid>
++    </div>
++  ),
++};
++
++export const MixedSpans: StoryObj = {
++  render: () => (
++    <div style={{ width: 800 }}>
++      <Grid gap="4">
++        <Grid.Item span={24}>
++          <Tile>span 24</Tile>
++        </Grid.Item>
++        <Grid.Item span={12}>
++          <Tile>span 12</Tile>
++        </Grid.Item>
++        <Grid.Item span={12}>
++          <Tile>span 12</Tile>
++        </Grid.Item>
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++        <Grid.Item span={8}>
++          <Tile>span 8</Tile>
++        </Grid.Item>
++        <Grid.Item span={6} start={7}>
++          <Tile>span 6, start 7</Tile>
++        </Grid.Item>
++      </Grid>
++    </div>
++  ),
++};
+diff --git a/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Typography.stories.tsx b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Typography.stories.tsx
+index 108024a0c6..661bfca0b6 100644
+--- a/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Typography.stories.tsx
++++ b/openmetadata-ui-core-components/src/main/resources/ui/src/stories/Typography.stories.tsx
+@@ -38,0 +39,16 @@ export const Default: Story = {
++export const WithAsProp: Story = {
++  name: "as prop — wraps children in inner element",
++  render: () => (
++    <Typography as="p">Hello</Typography>
++  ),
++};
++
++export const WithAsAndClassName: Story = {
++  name: "as prop with className on inner element",
++  render: () => (
++    <Typography as="p" className="font-bold text-blue-600">
++      Hello with className on the inner &lt;p&gt;
++    </Typography>
++  ),
++};
++
+@@ -54,10 +70,12 @@ export const Paragraphs: StoryObj = {
+-    <Typography style={{ maxWidth: 600 }}>
+-      <p>
+-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod
+-        tempor incididunt ut labore et dolore magna aliqua.
+-      </p>
+-      <p>
+-        Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi
+-        ut aliquip ex ea commodo consequat.
+-      </p>
+-    </Typography>
++    <div style={{ maxWidth: 600 }}>
++      <Typography>
++        <p>
++          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod
++          tempor incididunt ut labore et dolore magna aliqua.
++        </p>
++        <p>
++          Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi
++          ut aliquip ex ea commodo consequat.
++        </p>
++      </Typography>
++    </div>
+@@ -69,19 +87,21 @@ export const Lists: StoryObj = {
+-    <Typography style={{ maxWidth: 400 }}>
+-      <h3>Unordered List</h3>
+-      <ul>
+-        <li>Item one</li>
+-        <li>Item two</li>
+-        <li>Item three with nested items
+-          <ul>
+-            <li>Nested item 1</li>
+-            <li>Nested item 2</li>
+-          </ul>
+-        </li>
+-      </ul>
+-      <h3>Ordered List</h3>
+-      <ol>
+-        <li>First item</li>
+-        <li>Second item</li>
+-        <li>Third item</li>
+-      </ol>
+-    </Typography>
++    <div style={{ maxWidth: 400 }}>
++      <Typography>
++        <h3>Unordered List</h3>
++        <ul>
++          <li>Item one</li>
++          <li>Item two</li>
++          <li>Item three with nested items
++            <ul>
++              <li>Nested item 1</li>
++              <li>Nested item 2</li>
++            </ul>
++          </li>
++        </ul>
++        <h3>Ordered List</h3>
++        <ol>
++          <li>First item</li>
++          <li>Second item</li>
++          <li>Third item</li>
++        </ol>
++      </Typography>
++    </div>
+@@ -93,6 +113,8 @@ export const Links: StoryObj = {
+-    <Typography style={{ maxWidth: 400 }}>
+-      <p>
+-        Visit the <a href="#">OpenMetadata documentation</a> to learn more about
+-        the platform.
+-      </p>
+-    </Typography>
++    <div style={{ maxWidth: 400 }}>
++      <Typography>
++        <p>
++          Visit the <a href="#">OpenMetadata documentation</a> to learn more about
++          the platform.
++        </p>
++      </Typography>
++    </div>
+@@ -104,4 +126,5 @@ export const CodeBlocks: StoryObj = {
+-    <Typography style={{ maxWidth: 500 }}>
+-      <p>Use inline <code>code formatting</code> for short snippets.</p>
+-      <pre>
+-        <code>{`const greeting = "Hello, World!";
++    <div style={{ maxWidth: 500 }}>
++      <Typography>
++        <p>Use inline <code>code formatting</code> for short snippets.</p>
++        <pre>
++          <code>{`const greeting = "Hello, World!";
+@@ -109,2 +132,3 @@ console.log(greeting);`}</code>
+-      </pre>
+-    </Typography>
++        </pre>
++      </Typography>
++    </div>
+@@ -116,5 +140,7 @@ export const Blockquote: StoryObj = {
+-    <Typography style={{ maxWidth: 500 }} quoteVariant="default">
+-      <blockquote>
+-        <p>The only way to do great work is to love what you do.</p>
+-      </blockquote>
+-    </Typography>
++    <div style={{ maxWidth: 500 }}>
++      <Typography quoteVariant="default">
++        <blockquote>
++          <p>The only way to do great work is to love what you do.</p>
++        </blockquote>
++      </Typography>
++    </div>
+@@ -124 +150 @@ export const Blockquote: StoryObj = {
+-export const CustomElement: StoryObj = {
++export const CenteredQuote: StoryObj = {
+@@ -126,4 +152,31 @@ export const CustomElement: StoryObj = {
+-    <Typography as="article" style={{ maxWidth: 500 }}>
+-      <h1>Article Title</h1>
+-      <p>This Typography component renders as an article element.</p>
+-    </Typography>
++    <div style={{ maxWidth: 500 }}>
++      <Typography quoteVariant="centered-quote">
++        <blockquote>
++          <p>The only way to do great work is to love what you do.</p>
++        </blockquote>
++      </Typography>
++    </div>
++  ),
++};
++
++export const MinimalQuote: StoryObj = {
++  render: () => (
++    <div style={{ maxWidth: 500 }}>
++      <Typography quoteVariant="minimal-quote">
++        <blockquote>
++          <p>The only way to do great work is to love what you do.</p>
++        </blockquote>
++      </Typography>
++    </div>
++  ),
++};
++
++export const AsArticle: StoryObj = {
++  name: "as='article' — inner element is article",
++  render: () => (
++    <div style={{ maxWidth: 500 }}>
++      <Typography as="article">
++        <h1>Article Title</h1>
++        <p>This Typography component renders the inner element as an article.</p>
++      </Typography>
++    </div>

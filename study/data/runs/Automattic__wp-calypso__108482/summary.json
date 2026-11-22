@@ -1,0 +1,38 @@
+{
+  "repo": "Automattic/wp-calypso",
+  "pr": 108482,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "36447819057c0025dd692ee722131792819b425b",
+  "base": "4e6a79c16de061dd1c689223af82fa7d42276a69",
+  "base_method": "merge-base",
+  "changed_files": [
+    "client/landing/stepper/declarative-flow/flows/woo-hosted-plans/woo-hosted-plans.ts"
+  ],
+  "changed_source_lines": 18,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": "timeout",
+          "seconds": 900.1
+        },
+        {
+          "exit": "timeout",
+          "seconds": 900.1
+        }
+      ],
+      "outcome": "timeout"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "timeout",
+  "wall_seconds": 1944.1,
+  "note": "outcome reclassified from baseline-failing by baseline_outcome() on the recorded exits; not re-run"
+}

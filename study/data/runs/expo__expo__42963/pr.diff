@@ -1,0 +1,691 @@
+diff --git a/docs/pages/internal/test-markdown-pipeline.mdx b/docs/pages/internal/test-markdown-pipeline.mdx
+new file mode 100644
+index 0000000000..dac4d66598
+--- /dev/null
++++ b/docs/pages/internal/test-markdown-pipeline.mdx
+@@ -0,0 +1,90 @@
++---
++title: Markdown Pipeline Integration Test
++description: Internal test page for validating HTML→Markdown conversion.
++hideFromSearch: true
++---
++
++import { BoxLink } from '~/ui/components/BoxLink';
++import { Collapsible } from '~/ui/components/Collapsible';
++import { Terminal } from '~/ui/components/Snippet';
++import { Step } from '~/ui/components/Step';
++import { Tab, Tabs } from '~/ui/components/Tabs';
++
++# Markdown Pipeline Integration Test
++
++This page exists to validate the HTML-to-Markdown conversion pipeline.
++
++## Terminal Block
++
++<Terminal cmd={['$ npx expo-md-test@latest']} />
++
++## Tab Panels
++
++<Tabs>
++<Tab label="npm">
++
++```sh
++npm install md-test-npm-pkg
++```
++
++</Tab>
++<Tab label="yarn">
++
++```sh
++yarn add md-test-yarn-pkg
++```
++
++</Tab>
++</Tabs>
++
++## Collapsible Section
++
++<Collapsible summary="Expand for details">
++  This is md-test-collapsible-content that should survive conversion.
++</Collapsible>
++
++## Step-by-Step Guide
++
++<Step label="1">
++### md-test-step-one
++
++First step instructions.
++
++</Step>
++
++<Step label="2">
++### md-test-step-two
++
++Second step instructions.
++
++</Step>
++
++## Card Links
++
++<BoxLink title="md-test-boxlink-title" description="md-test-boxlink-desc" href="/test/boxlink" />
++
++## Code Blocks
++
++```typescript
++const mdTestCode: string = 'md-test-typed-code';
++```
++
++## Tables
++
++| Feature            | Description               |
++| ------------------ | ------------------------- |
++| md-test-table-cell | A table cell with content |
++
++## Callout
++
++> **Note:** This is md-test-callout-info for the integration test.
++
++## Links and Formatting
++
++Here is [md-test-link-text](/test/link) and **md-test-bold-text** in a paragraph.
++
++- md-test-unordered-item
++- Another list item
++
++1. md-test-ordered-item
++2. Another ordered item
+diff --git a/docs/scripts/check-markdown-pages.ts b/docs/scripts/check-markdown-pages.ts
+index 29fdc1a0da..2efdcc6cbd 100644
+--- a/docs/scripts/check-markdown-pages.ts
++++ b/docs/scripts/check-markdown-pages.ts
+@@ -14,0 +15,6 @@
++ *
++ * Integration test (pages/internal/test-markdown-pipeline.mdx):
++ * - If the dev server is running on localhost:3002, fetches the page and converts
++ *   HTML→Markdown live, then validates the output.
++ * - Otherwise, checks out/internal/test-markdown-pipeline/index.md if it exists.
++ * - Validates that key content survived conversion and no artifacts leaked through.
+@@ -20 +26,7 @@ import path from 'node:path';
+-import { checkPage, findHtmlPages, findMarkdownPages } from './generate-markdown-pages-utils.ts';
++import {
++  checkPage,
++  convertHtmlToMarkdown,
++  extractFrontmatter,
++  findHtmlPages,
++  findMarkdownPages,
++} from './generate-markdown-pages-utils.ts';
+@@ -24,4 +36 @@ const OUT_DIR = path.join(process.cwd(), 'out');
+-if (!fs.existsSync(OUT_DIR)) {
+-  console.error('out/ directory not found. Run `next build` first.');
+-  process.exit(1);
+-}
++let failCount = 0;
+@@ -29,2 +38 @@ if (!fs.existsSync(OUT_DIR)) {
+-const htmlFiles = findHtmlPages(OUT_DIR);
+-const mdFiles = findMarkdownPages(OUT_DIR);
++// --- Bulk quality gate (requires out/ from a full build) ---
+@@ -32,3 +40,38 @@ const mdFiles = findMarkdownPages(OUT_DIR);
+-if (mdFiles.length === 0) {
+-  console.error('No markdown files found in out/. Did generate-markdown-pages run?');
+-  process.exit(1);
++if (fs.existsSync(OUT_DIR)) {
++  const htmlFiles = findHtmlPages(OUT_DIR);
++  const mdFiles = findMarkdownPages(OUT_DIR);
++
++  if (mdFiles.length === 0) {
++    console.error('No markdown files found in out/. Did generate-markdown-pages run?');
++    process.exit(1);
++  }
++
++  if (mdFiles.length !== htmlFiles.length) {
++    console.error(
++      `\n \x1b[1m\x1b[31m✗\x1b[0m Markdown/HTML count mismatch: ${mdFiles.length} markdown files for ${htmlFiles.length} HTML pages`
++    );
++    process.exit(1);
++  }
++
++  for (const mdPath of mdFiles) {
++    const markdown = fs.readFileSync(mdPath, 'utf-8');
++    const rel = path.relative(OUT_DIR, mdPath);
++    const htmlRel = rel.replace(/\.md$/, '.html');
++    const errors = checkPage(markdown, htmlRel);
++    if (errors.length > 0) {
++      for (const error of errors) {
++        console.error(`  \x1b[31m✗\x1b[0m ${rel}: ${error}`);
++      }
++      failCount++;
++    }
++  }
++
++  if (failCount) {
++    console.error(
++      `\n \x1b[1m\x1b[31m✗\x1b[0m ${failCount} of ${mdFiles.length} markdown pages have quality issues`
++    );
++  } else {
++    console.warn(
++      ` \x1b[1m\x1b[32m✓\x1b[0m All ${mdFiles.length} markdown pages passed quality checks`
++    );
++  }
+@@ -37,6 +80,29 @@ if (mdFiles.length === 0) {
+-// Every HTML page should have a corresponding markdown file.
+-if (mdFiles.length !== htmlFiles.length) {
+-  console.error(
+-    `\n \x1b[1m\x1b[31m✗\x1b[0m Markdown/HTML count mismatch: ${mdFiles.length} markdown files for ${htmlFiles.length} HTML pages`
+-  );
+-  process.exit(1);
++// --- Integration test for test-markdown-pipeline page ---
++
++const INTEGRATION_TEST_SLUG = 'internal/test-markdown-pipeline';
++const DEV_SERVER_URL = `http://localhost:3002/${INTEGRATION_TEST_SLUG}/`;
++
++async function getIntegrationTestMarkdownAsync(): Promise<string | null> {
++  // Try the dev server first
++  try {
++    const response = await fetch(DEV_SERVER_URL, {
++      signal: AbortSignal.timeout(3000),
++    });
++    if (response.ok) {
++      const html = await response.text();
++      const mdxPath = path.join(process.cwd(), 'pages', INTEGRATION_TEST_SLUG + '.mdx');
++      const frontmatter = fs.existsSync(mdxPath) ? extractFrontmatter(mdxPath) : null;
++      const markdown = convertHtmlToMarkdown(html);
++      return frontmatter ? frontmatter + '\n' + markdown : markdown;
++    }
++  } catch {
++    // Dev server not running or page not found — fall through
++  }
++
++  // Fall back to pre-built markdown in out/
++  const outPath = path.join(OUT_DIR, INTEGRATION_TEST_SLUG, 'index.md');
++  if (fs.existsSync(outPath)) {
++    return fs.readFileSync(outPath, 'utf-8');
++  }
++
++  return null;
+@@ -45 +111,46 @@ if (mdFiles.length !== htmlFiles.length) {
+-let failCount = 0;
++const integrationMd = await getIntegrationTestMarkdownAsync();
++
++if (integrationMd === null) {
++  if (!fs.existsSync(OUT_DIR)) {
++    console.warn(
++      ' \x1b[33m⚠\x1b[0m No out/ directory and dev server not running — skipping all checks'
++    );
++  } else {
++    console.warn(' \x1b[33m⚠\x1b[0m Integration test page not found — skipping integration test');
++  }
++} else {
++  const errors: string[] = [];
++
++  // Positive: content must survive conversion
++  const mustContain: [string, string][] = [
++    ['terminal command', 'npx expo-md-test@latest'],
++    ['collapsible content', 'md-test-collapsible-content'],
++    ['step one', 'md-test-step-one'],
++    ['step two', 'md-test-step-two'],
++    ['boxlink title', 'md-test-boxlink-title'],
++    ['callout', 'md-test-callout-info'],
++    ['typed code', 'md-test-typed-code'],
++    ['table cell', 'md-test-table-cell'],
++    ['link text', 'md-test-link-text'],
++    ['bold text', 'md-test-bold-text'],
++    ['unordered list', 'md-test-unordered-item'],
++    ['ordered list', 'md-test-ordered-item'],
++    ['npm tab content', 'md-test-npm-pkg'],
++  ];
++  for (const [label, text] of mustContain) {
++    if (!integrationMd.includes(text)) {
++      errors.push(`Missing ${label}: "${text}"`);
++    }
++  }
++
++  // Negative: artifacts must not leak
++  if (integrationMd.includes('md-test-yarn-pkg')) {
++    errors.push('Non-default tab panel content leaked (yarn tab should be stripped)');
++  }
++  if (/^Terminal$/m.test(integrationMd)) {
++    errors.push('Snippet header "Terminal" label leaked as standalone text');
++  }
++
++  // Structural checks (reuse existing quality gate)
++  const pageErrors = checkPage(integrationMd, `${INTEGRATION_TEST_SLUG}/index.html`);
++  errors.push(...pageErrors);
+@@ -47,5 +157,0 @@ let failCount = 0;
+-for (const mdPath of mdFiles) {
+-  const markdown = fs.readFileSync(mdPath, 'utf-8');
+-  const rel = path.relative(OUT_DIR, mdPath);
+-  const htmlRel = rel.replace(/\.md$/, '.html');
+-  const errors = checkPage(markdown, htmlRel);
+@@ -52,0 +159 @@ for (const mdPath of mdFiles) {
++    console.error('\n  Integration test page validation failed:');
+@@ -54 +161 @@ for (const mdPath of mdFiles) {
+-      console.error(`  \x1b[31m✗\x1b[0m ${rel}: ${error}`);
++      console.error(`    \x1b[31m✗\x1b[0m ${error}`);
+@@ -56,0 +164,2 @@ for (const mdPath of mdFiles) {
++  } else {
++    console.warn(' \x1b[1m\x1b[32m✓\x1b[0m Integration test page passed');
+@@ -61,3 +169,0 @@ if (failCount) {
+-  console.error(
+-    `\n \x1b[1m\x1b[31m✗\x1b[0m ${failCount} of ${mdFiles.length} markdown pages have quality issues`
+-  );
+@@ -65,4 +170,0 @@ if (failCount) {
+-} else {
+-  console.warn(
+-    ` \x1b[1m\x1b[32m✓\x1b[0m All ${mdFiles.length} markdown pages passed quality checks`
+-  );
+diff --git a/docs/scripts/generate-markdown-pages-utils.test.ts b/docs/scripts/generate-markdown-pages-utils.test.ts
+index f4dfe46631..5fd7d36fbb 100644
+--- a/docs/scripts/generate-markdown-pages-utils.test.ts
++++ b/docs/scripts/generate-markdown-pages-utils.test.ts
+@@ -105,0 +106,82 @@ describe('cleanHtml', () => {
++
++  it('removes <br> tags inside table cells', () => {
++    const html = [
++      '<main><table><tr>',
++      '<td>',
++      '<span>Only for: </span>',
++      '<div data-md="platform-badge"><svg/><span>iOS</span></div>',
++      '<br/>',
++      '<p>A string to set the permission message.</p>',
++      '</td>',
++      '</tr></table></main>',
++    ].join('');
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    expect($('td').find('br').length).toBe(0);
++  });
++
++  it('removes style tags', () => {
++    const html = '<main><style>.foo { color: red; }</style><p>content</p></main>';
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    expect($('main').html()).not.toContain('style');
++    expect($('main').html()).not.toContain('color');
++    expect($('main').text()).toContain('content');
++  });
++
++  it('keeps only first tab panel in @reach/tabs groups', () => {
++    const html = [
++      '<main>',
++      '<div data-reach-tabs="">',
++      '<div data-reach-tab-panels="">',
++      '<div data-reach-tab-panel="" role="tabpanel">',
++      '<pre><code class="language-sh">npm install expo</code></pre>',
++      '</div>',
++      '<div data-reach-tab-panel="" role="tabpanel">',
++      '<pre><code class="language-sh">yarn add expo</code></pre>',
++      '</div>',
++      '</div>',
++      '</div>',
++      '</main>',
++    ].join('');
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    expect($('main').text()).toContain('npm install expo');
++    expect($('main').text()).not.toContain('yarn add expo');
++  });
++
++  it('unwraps non-empty div/span inside headings', () => {
++    const html = [
++      '<main>',
++      '<h2><span class="wrapper"><span class="inner">Fix the error</span></span></h2>',
++      '</main>',
++    ].join('');
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    expect($('h2').text().trim()).toBe('Fix the error');
++    expect($('h2').find('div').length).toBe(0);
++    expect($('h2').find('span').length).toBe(0);
++  });
++
++  it('re-escapes unknown HTML elements in code as angle-bracket text', () => {
++    const html = ['<main><p><code>', 'Promise<uint8array></uint8array>', '</code></p></main>'].join(
++      ''
++    );
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    const result = $('code').html() ?? '';
++    expect(result).toContain('&lt;uint8array&gt;');
++  });
++
++  it('decodes double-encoded HTML entities in code blocks', () => {
++    const html = [
++      '<main><pre><code>',
++      'filters: &amp;lt;expo-sfv&amp;gt;',
++      '</code></pre></main>',
++    ].join('');
++    const $ = cheerio.load(html);
++    cleanHtml($, $('main'));
++    const result = $('code').html() ?? '';
++    expect(result).toContain('&lt;expo-sfv&gt;');
++    expect(result).not.toContain('&amp;');
++  });
+@@ -312,0 +395,54 @@ describe('platform indicators', () => {
++describe('platform indicators in table cells', () => {
++  it('keeps "Only for: iOS" on same line as description in table cells', () => {
++    const html = [
++      '<main><table>',
++      '<thead><tr><th>Property</th><th>Default</th><th>Description</th></tr></thead>',
++      '<tbody><tr>',
++      '<td><code>contactsPermission</code></td>',
++      '<td><code>"Allow..."</code></td>',
++      '<td>',
++      '<span>Only for: </span>',
++      '<div data-md="platform-badge"><svg/><span>iOS</span></div>',
++      '<br/>',
++      '<p>A string to set the permission message.</p>',
++      '</td>',
++      '</tr></tbody>',
++      '</table></main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    // Should be a single table row, not split across lines
++    const lines = md.split('\n').filter(l => l.startsWith('|'));
++    const dataRow = lines.find(l => l.includes('contactsPermission'));
++    expect(dataRow).toBeDefined();
++    expect(dataRow).toContain('iOS');
++    expect(dataRow).toContain('permission message');
++  });
++});
++
++describe('tab panel deduplication', () => {
++  it('only includes first tab panel content in output', () => {
++    const html = [
++      '<main>',
++      '<h1>Installation</h1>',
++      '<div data-reach-tabs="">',
++      '<div data-reach-tab-panels="">',
++      '<div data-reach-tab-panel="" role="tabpanel">',
++      '<pre><code class="language-sh">npx expo install expo-camera</code></pre>',
++      '</div>',
++      '<div data-reach-tab-panel="" role="tabpanel">',
++      '<pre><code class="language-sh">yarn add expo-camera</code></pre>',
++      '</div>',
++      '<div data-reach-tab-panel="" role="tabpanel">',
++      '<pre><code class="language-sh">bun add expo-camera</code></pre>',
++      '</div>',
++      '</div>',
++      '</div>',
++      '</main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('npx expo install expo-camera');
++    expect(md).not.toContain('yarn add expo-camera');
++    expect(md).not.toContain('bun add expo-camera');
++  });
++});
++
+@@ -337,0 +474,28 @@ describe('diff tables', () => {
++
++  it('infers +/- markers from react-diff-view CSS classes', () => {
++    const html = [
++      '<main><div data-md="diff"><table class="diff">',
++      '<colgroup><col class="diff-gutter-col"/><col class="diff-gutter-col"/><col/></colgroup>',
++      '<tr class="diff-line">',
++      '<td class="diff-gutter diff-gutter-delete">1</td>',
++      '<td class="diff-gutter diff-gutter-delete"></td>',
++      '<td class="diff-code diff-code-delete">old line</td>',
++      '</tr>',
++      '<tr class="diff-line">',
++      '<td class="diff-gutter diff-gutter-insert"></td>',
++      '<td class="diff-gutter diff-gutter-insert">1</td>',
++      '<td class="diff-code diff-code-insert">new line</td>',
++      '</tr>',
++      '<tr class="diff-line">',
++      '<td class="diff-gutter diff-gutter-normal">2</td>',
++      '<td class="diff-gutter diff-gutter-normal">2</td>',
++      '<td class="diff-code diff-code-normal">unchanged</td>',
++      '</tr>',
++      '</table></div></main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('```diff');
++    expect(md).toContain('- old line');
++    expect(md).toContain('+ new line');
++    expect(md).toMatch(/^\s+unchanged$/m);
++  });
+@@ -915,0 +1080,65 @@ describe('code block language from data-md-lang', () => {
++describe('collapsed headings', () => {
++  it('unwraps non-empty span wrappers inside headings', () => {
++    const html = [
++      '<main>',
++      '<h2><span class="text-wrapper"><span>Fix the TypeScript error</span></span></h2>',
++      '<p>Details here.</p>',
++      '</main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('## Fix the TypeScript error');
++  });
++
++  it('unwraps non-empty div inside heading without losing text', () => {
++    const html = [
++      '<main>',
++      '<h3><div class="inline">Custom tabs</div></h3>',
++      '<p>Content.</p>',
++      '</main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('### Custom tabs');
++  });
++});
++
++describe('generic type parameters', () => {
++  it('preserves angle brackets around unknown elements in code', () => {
++    // Simulates cheerio parsing <Uint8Array> as an HTML element
++    const html = ['<main><p><code>', 'Promise&lt;Uint8Array&gt;', '</code></p></main>'].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toMatch(/Promise.*Uint8Array/);
++  });
++});
++
++describe('double-encoded HTML entities', () => {
++  it('decodes double-encoded entities in code blocks', () => {
++    const html = [
++      '<main><pre><code>',
++      'expo-manifest-filters: &amp;lt;expo-sfv&amp;gt;',
++      '</code></pre></main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('<expo-sfv>');
++    expect(md).not.toContain('&amp;');
++    expect(md).not.toContain('&lt;');
++  });
++});
++
++describe('style tag removal', () => {
++  it('removes style tags and their CSS content', () => {
++    const html = [
++      '<main>',
++      '<style>.react-flow { display: flex; } .node { padding: 10px; }</style>',
++      '<h1>Config Plugins</h1>',
++      '<p>Content here.</p>',
++      '</main>',
++    ].join('');
++    const md = convertHtmlToMarkdown(html);
++    expect(md).toContain('# Config Plugins');
++    expect(md).toContain('Content here.');
++    expect(md).not.toContain('react-flow');
++    expect(md).not.toContain('display');
++    expect(md).not.toContain('padding');
++  });
++});
++
+diff --git a/docs/scripts/generate-markdown-pages-utils.ts b/docs/scripts/generate-markdown-pages-utils.ts
+index 288877e634..6dc43ad508 100644
+--- a/docs/scripts/generate-markdown-pages-utils.ts
++++ b/docs/scripts/generate-markdown-pages-utils.ts
+@@ -123,0 +124,14 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++  main.find('style').remove();
++
++  // Keep only the first tab panel in each tab group (typically the npm variant).
++  // @reach/tabs renders all panels in SSR HTML; we want only the first (default) one
++  // to avoid duplicating install commands for npm/yarn/bun.
++  main.find('[data-reach-tab-panels]').each((_, el) => {
++    $(el)
++      .find('[data-reach-tab-panel]')
++      .each((i, panel) => {
++        if (i > 0) {
++          $(panel).remove();
++        }
++      });
++  });
+@@ -138,3 +152,5 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
+-  // Remove empty block elements inside headings (leftover from icon wrappers after SVG removal).
+-  // A <div> inside <h2> is invalid HTML and breaks Turndown — it splits the heading, leaving
+-  // an empty "## " and the heading text as a standalone paragraph.
++  // Unwrap block elements inside headings — a <div> or nested <span> inside <h2> is invalid HTML
++  // and breaks Turndown, splitting the heading into an empty "## " and a standalone paragraph.
++  // Empty wrappers (leftover from icon removal) are removed; non-empty ones are unwrapped.
++  // Skip elements with data-md attributes — those have dedicated handlers that run later.
++  // Loop until stable because nested wrappers require multiple passes.
+@@ -142,7 +158,19 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
+-    $(el)
+-      .find('div')
+-      .each((_, div) => {
+-        if (!$(div).text().trim()) {
+-          $(div).remove();
+-        }
+-      });
++    let found = true;
++    while (found) {
++      found = false;
++      $(el)
++        .find('div, span')
++        .each((_, child) => {
++          const $child = $(child);
++          if ($child.attr('data-md') || $child.closest('[data-md]').length > 0) {
++            return;
++          }
++          const html = $child.html();
++          if (!html?.trim()) {
++            $child.remove();
++          } else {
++            $child.replaceWith(html);
++          }
++          found = true;
++        });
++    }
+@@ -325,0 +354,81 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++  // Preserve angle brackets around unknown HTML elements in type signatures.
++  // The API type renderer sometimes emits <TypeName> as literal HTML instead of
++  // &lt;TypeName&gt; entities. Cheerio parses these as unknown elements, losing
++  // the angle brackets. Re-escape them so they survive as visible text.
++  const knownHtmlTags = new Set([
++    'a',
++    'abbr',
++    'b',
++    'blockquote',
++    'br',
++    'button',
++    'caption',
++    'cite',
++    'code',
++    'col',
++    'colgroup',
++    'dd',
++    'del',
++    'details',
++    'dfn',
++    'div',
++    'dl',
++    'dt',
++    'em',
++    'h1',
++    'h2',
++    'h3',
++    'h4',
++    'h5',
++    'h6',
++    'hr',
++    'i',
++    'img',
++    'input',
++    'ins',
++    'kbd',
++    'label',
++    'li',
++    'mark',
++    'ol',
++    'option',
++    'p',
++    'path',
++    'picture',
++    'pre',
++    'q',
++    's',
++    'samp',
++    'select',
++    'small',
++    'source',
++    'span',
++    'strong',
++    'sub',
++    'summary',
++    'sup',
++    'svg',
++    'table',
++    'tbody',
++    'td',
++    'th',
++    'thead',
++    'tr',
++    'u',
++    'ul',
++    'var',
++    'wbr',
++  ]);
++  main.find('code').each((_, codeEl) => {
++    $(codeEl)
++      .find('*')
++      .each((_, child) => {
++        const tag = (child as any).tagName?.toLowerCase();
++        if (tag && !knownHtmlTags.has(tag)) {
++          const $child = $(child);
++          const inner = $child.text();
++          $child.replaceWith(inner ? `&lt;${tag}&gt;${inner}&lt;/${tag}&gt;` : `&lt;${tag}&gt;`);
++        }
++      });
++  });
++
+@@ -333,0 +443,12 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++  // Decode double-encoded HTML entities in code blocks.
++  // Some upstream renderers produce &amp;lt; instead of &lt; — decode one layer so
++  // the Turndown textContent extraction yields the correct characters.
++  main.find('pre code').each((_, el) => {
++    const $el = $(el);
++    let html = $el.html() ?? '';
++    if (html.includes('&amp;')) {
++      html = html.replace(/&amp;(lt|gt|amp|quot|apos|#\d+|#x[\dA-Fa-f]+);/g, '&$1;');
++      $el.html(html);
++    }
++  });
++
+@@ -343,0 +465,4 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++    // Remove <br> tags — they create newlines that break GFM table rows.
++    // PlatformTags renders {prefix && <br />} after badges which is decorative only.
++    $cell.find('br').remove();
++
+@@ -386,0 +512,3 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++  //
++  // react-diff-view renders +/- markers via CSS classes (diff-code-insert, diff-code-delete),
++  // NOT as literal text. We infer the marker from cell/row class names and prepend it.
+@@ -394 +522,15 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
+-      if (text) {
++      if (!text) {
++        return;
++      }
++      // Determine diff marker from CSS class on gutter/code cells or the row itself
++      const rowCls = $row.attr('class') ?? '';
++      const codeCls = codeCell.attr('class') ?? '';
++      const allCls = rowCls + ' ' + codeCls;
++      let marker = ' ';
++      if (allCls.includes('insert')) {
++        marker = '+';
++      } else if (allCls.includes('delete')) {
++        marker = '-';
++      }
++      // If the text already starts with +/- (from inline content), don't double-prefix
++      if (/^[+-]\s/.test(text)) {
+@@ -395,0 +538,2 @@ export function cleanHtml($: CheerioAPI, main: Cheerio<AnyNode>): void {
++      } else {
++        lines.push(marker + ' ' + text);

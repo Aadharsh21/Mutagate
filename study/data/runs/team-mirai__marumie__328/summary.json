@@ -1,0 +1,42 @@
+{
+  "repo": "team-mirai/marumie",
+  "pr": 328,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "ad77130e50f1af92fd7429569f160f2d71fa2af7",
+  "base": "5754f4f7df30e04e57ed1188c81060af8957551e",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "webapp/src/client/components/top-page/features/charts/SankeyChart.tsx"
+  ],
+  "changed_source_lines": 45,
+  "packages": [
+    "webapp"
+  ],
+  "package_results": [
+    {
+      "package": "webapp",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 1.4
+        },
+        {
+          "exit": 0,
+          "seconds": 1.3
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 38.6,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 51
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 68.1
+}

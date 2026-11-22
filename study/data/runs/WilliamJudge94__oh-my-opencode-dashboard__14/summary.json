@@ -1,0 +1,40 @@
+{
+  "repo": "WilliamJudge94/oh-my-opencode-dashboard",
+  "pr": 14,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "ae2eac062057762da20c1e1fb8dc3e9bfb01b775",
+  "base": "84c18697e5333319dd6192aaddcaaea3b4c4505d",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "src/App.tsx",
+    "src/ingest/sqlite-derive.ts",
+    "src/ingest/storage-backend.ts",
+    "src/server/dashboard.ts"
+  ],
+  "changed_source_lines": 227,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 6.6
+        },
+        {
+          "exit": 1,
+          "seconds": 7.8
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 20.4
+}

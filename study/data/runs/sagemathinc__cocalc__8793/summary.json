@@ -1,0 +1,37 @@
+{
+  "repo": "sagemathinc/cocalc",
+  "pr": 8793,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "643e8ef547c8d9e21c6a6ba0ec1f7e166778e87e",
+  "base": "d7eaa0bd50673d9a451e3123bf7910d32a4f29f6",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "src/packages/frontend/file-clipboard/quick-actions.tsx"
+  ],
+  "changed_source_lines": 2,
+  "packages": [
+    "src/packages/frontend"
+  ],
+  "package_results": [
+    {
+      "package": "src/packages/frontend",
+      "install_root": "src/packages",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 5.3
+        },
+        {
+          "exit": 1,
+          "seconds": 4.0
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 51.3
+}

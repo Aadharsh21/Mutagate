@@ -1,0 +1,362 @@
+diff --git a/src/main/preload.ts b/src/main/preload.ts
+index 34f7b1882..2f528573c 100644
+--- a/src/main/preload.ts
++++ b/src/main/preload.ts
+@@ -57,0 +58 @@ contextBridge.exposeInMainWorld('electronAPI', {
++      ['update:installing', 'installing'],
+diff --git a/src/main/services/AutoUpdateService.ts b/src/main/services/AutoUpdateService.ts
+index 54b257169..27bf94cb8 100644
+--- a/src/main/services/AutoUpdateService.ts
++++ b/src/main/services/AutoUpdateService.ts
+@@ -11,0 +12 @@ const UPDATE_CHECK_INTERVALS = {
++const INSTALL_RESTART_GUARD_TIMEOUT_MS = 2 * 60 * 1000;
+@@ -58,0 +60,2 @@ class AutoUpdateService {
++  private installRequested = false;
++  private installRestartGuardTimer?: NodeJS.Timeout;
+@@ -208,0 +212,6 @@ class AutoUpdateService {
++      // Don't let stale errors clobber an active install
++      if (this.updateState.status === 'installing') {
++        log.warn('Ignoring auto-updater error while install is in progress');
++        return;
++      }
++
+@@ -421,0 +431,15 @@ class AutoUpdateService {
++    if (this.installRequested) {
++      log.info('quitAndInstall ignored: install already requested');
++      return;
++    }
++
++    if (this.updateState.status !== 'downloaded') {
++      throw new Error(
++        `Cannot install update: status is "${this.updateState.status}", expected "downloaded"`
++      );
++    }
++
++    this.installRequested = true;
++    this.updateState.status = 'installing';
++    this.notifyWindows('installing');
++
+@@ -424,0 +449,20 @@ class AutoUpdateService {
++    const clearGuard = () => {
++      if (this.installRestartGuardTimer) {
++        clearTimeout(this.installRestartGuardTimer);
++        this.installRestartGuardTimer = undefined;
++      }
++    };
++
++    const rollback = (reason: string) => {
++      clearGuard();
++      this.installRequested = false;
++      this.updateState.status = 'downloaded';
++      this.notifyWindows('downloaded', this.updateState.updateInfo);
++      log.error(reason);
++    };
++
++    // If the app hasn't quit after 2 minutes, roll back so the user can retry
++    this.installRestartGuardTimer = setTimeout(() => {
++      rollback('quitAndInstall timed out before app quit; allowing retry');
++    }, INSTALL_RESTART_GUARD_TIMEOUT_MS);
++
+@@ -427 +471,5 @@ class AutoUpdateService {
+-      autoUpdater.quitAndInstall(false, true);
++      try {
++        autoUpdater.quitAndInstall(false, true);
++      } catch (error) {
++        rollback(`quitAndInstall threw: ${formatUpdaterError(error)}`);
++      }
+@@ -565,0 +614,4 @@ class AutoUpdateService {
++    if (this.installRestartGuardTimer) {
++      clearTimeout(this.installRestartGuardTimer);
++      this.installRestartGuardTimer = undefined;
++    }
+diff --git a/src/renderer/components/UpdateCard.tsx b/src/renderer/components/UpdateCard.tsx
+index ed42bd864..28cb109d4 100644
+--- a/src/renderer/components/UpdateCard.tsx
++++ b/src/renderer/components/UpdateCard.tsx
+@@ -87 +87 @@ export function UpdateCard(): JSX.Element {
+-          {updater.state.status !== 'downloaded' && (
++          {updater.state.status !== 'downloaded' && updater.state.status !== 'installing' && (
+@@ -157,0 +158,8 @@ export function UpdateCard(): JSX.Element {
++      case 'installing':
++        return (
++          <p className="flex items-center gap-1 text-sm text-muted-foreground">
++            <Loader2 className="h-3 w-3 animate-spin" />
++            Installing update. Emdash will close when ready.
++          </p>
++        );
++
+@@ -211,0 +220,8 @@ export function UpdateCard(): JSX.Element {
++      case 'installing':
++        return (
++          <Button size="sm" variant="outline" disabled className="h-7 text-xs">
++            <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
++            Installing
++          </Button>
++        );
++
+diff --git a/src/renderer/components/UpdateModal.tsx b/src/renderer/components/UpdateModal.tsx
+index 79ccd6306..8120fc4ab 100644
+--- a/src/renderer/components/UpdateModal.tsx
++++ b/src/renderer/components/UpdateModal.tsx
+@@ -1 +1 @@
+-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
++import React, { useState, useEffect } from 'react';
+@@ -18,3 +18 @@ import {
+-import { useUpdater, EMDASH_RELEASES_URL, type UpdateState } from '@/hooks/useUpdater';
+-
+-const isDev = window.location.hostname === 'localhost';
++import { useUpdater, EMDASH_RELEASES_URL } from '@/hooks/useUpdater';
+@@ -27,61 +24,0 @@ interface UpdateModalProps {
+-type SimState = UpdateState & {
+-  progress?: { percent: number; transferred: number; total: number };
+-};
+-
+-function useDevSimulation(isOpen: boolean) {
+-  const [state, setState] = useState<SimState>({ status: 'idle' });
+-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+-
+-  const cleanup = useCallback(() => {
+-    if (timerRef.current) clearTimeout(timerRef.current);
+-  }, []);
+-
+-  const run = useCallback(() => {
+-    cleanup();
+-    setState({ status: 'checking' });
+-
+-    const totalBytes = 85_432_000;
+-
+-    timerRef.current = setTimeout(() => {
+-      setState({ status: 'available', info: { version: '99.0.0' } });
+-
+-      timerRef.current = setTimeout(() => {
+-        let percent = 0;
+-        const tick = () => {
+-          percent += 2 + Math.random() * 6;
+-          if (percent >= 100) {
+-            setState({ status: 'downloaded' });
+-            return;
+-          }
+-          const transferred = Math.round((percent / 100) * totalBytes);
+-          setState({
+-            status: 'downloading',
+-            progress: { percent, transferred, total: totalBytes },
+-          });
+-          timerRef.current = setTimeout(tick, 100 + Math.random() * 150);
+-        };
+-        tick();
+-      }, 800);
+-    }, 1200);
+-  }, [cleanup]);
+-
+-  useEffect(() => {
+-    if (isOpen) run();
+-    return cleanup;
+-  }, [isOpen, run, cleanup]);
+-
+-  const progressLabel =
+-    state.status === 'downloading' && state.progress ? `${state.progress.percent.toFixed(0)}%` : '';
+-
+-  return {
+-    state,
+-    progressLabel,
+-    install: () => {},
+-    check: run,
+-    download: async () => {},
+-    openLatest: async () => {},
+-    startChecking: run,
+-    applyBackendState: () => {},
+-  };
+-}
+-
+@@ -89,4 +26 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  const realUpdater = useUpdater();
+-  const devSim = useDevSimulation(isOpen && isDev);
+-  const updater = isDev ? devSim : realUpdater;
+-
++  const updater = useUpdater();
+@@ -94 +27,0 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  const autoDownloadTriggered = useRef(false);
+@@ -103,15 +36,6 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  const handleDownload = useCallback(async () => {
+-    const result = await realUpdater.download();
+-    if (!result?.success && realUpdater.state.status === 'error') {
+-      const errorMessage = realUpdater.state.message || '';
+-      if (errorMessage.includes('ZIP_FILE_NOT_FOUND') || errorMessage.includes('404')) {
+-        await window.electronAPI.openLatestDownload();
+-      }
+-    }
+-  }, [realUpdater.download, realUpdater.state]);
+-
+-  // Before paint: reset to 'checking' to avoid flash of stale state (e.g. a previous error)
+-  useLayoutEffect(() => {
+-    if (isOpen && !isDev) {
+-      autoDownloadTriggered.current = false;
+-      realUpdater.startChecking();
++  // Auto-check when modal opens if not already in a progressed state
++  useEffect(() => {
++    if (!isOpen) return;
++    const { status } = updater.state;
++    if (status === 'idle' || status === 'not-available') {
++      updater.check();
+@@ -119 +43,2 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  }, [isOpen, realUpdater.startChecking]);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [isOpen]);
+@@ -121,3 +46,3 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  // After open: sync with backend state before deciding to check or not
+-  useEffect(() => {
+-    if (!isOpen || isDev) return;
++  const handleCheck = async () => {
++    await updater.check();
++  };
+@@ -125,21 +50,3 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-    window.electronAPI
+-      .getUpdateState?.()
+-      .then((res) => {
+-        const s = res?.data?.status;
+-        // If update is already downloaded or actively downloading, reflect that state
+-        // without triggering a new check (which would re-run checkForUpdatesAndNotify)
+-        if (s === 'downloaded' || s === 'downloading') {
+-          realUpdater.applyBackendState(res.data);
+-          return;
+-        }
+-        // If update is available but not yet downloading, reflect that; the
+-        // auto-download effect below will start the download
+-        if (s === 'available') {
+-          realUpdater.applyBackendState(res.data);
+-          return;
+-        }
+-        // Otherwise trigger a fresh check
+-        realUpdater.check();
+-      })
+-      .catch(() => realUpdater.check());
+-  }, [isOpen, realUpdater.applyBackendState, realUpdater.check]);
++  const handleDownload = async () => {
++    await updater.download();
++  };
+@@ -147,12 +54,3 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-  // Auto-download when an update is found (production only)
+-  useEffect(() => {
+-    if (
+-      isOpen &&
+-      !isDev &&
+-      realUpdater.state.status === 'available' &&
+-      !autoDownloadTriggered.current
+-    ) {
+-      autoDownloadTriggered.current = true;
+-      handleDownload();
+-    }
+-  }, [isOpen, realUpdater.state.status, handleDownload]);
++  const handleInstall = () => {
++    updater.install();
++  };
+@@ -189,3 +87,9 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-              <Button variant="outline" size="sm" onClick={onClose}>
+-                OK
+-              </Button>
++              <div className="flex gap-2">
++                <Button variant="outline" size="sm" onClick={onClose}>
++                  OK
++                </Button>
++                <Button variant="outline" size="sm" onClick={handleCheck}>
++                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
++                  Check Again
++                </Button>
++              </div>
+@@ -197 +101 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
++              <Download className="h-8 w-8 text-primary" />
+@@ -200,2 +104,2 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-                  ? `Version ${updater.state.info.version} found. Downloading...`
+-                  : 'Update found. Downloading...'}
++                  ? `Version ${updater.state.info.version} is available.`
++                  : 'An update is available.'}
+@@ -202,0 +107,4 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
++              <Button size="sm" onClick={handleDownload}>
++                <Download className="mr-1.5 h-3.5 w-3.5" />
++                Download
++              </Button>
+@@ -237 +145 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-                <Button size="sm" onClick={() => updater.install()}>
++                <Button size="sm" onClick={handleInstall}>
+@@ -245 +153,25 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-          {updater.state.status === 'error' && renderError()}
++          {updater.state.status === 'installing' && (
++            <>
++              <Loader2 className="h-8 w-8 animate-spin text-primary" />
++              <p className="text-center text-sm text-muted-foreground">
++                Installing update. Emdash will close automatically when ready.
++              </p>
++            </>
++          )}
++
++          {updater.state.status === 'error' && (
++            <>
++              <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-500" />
++              <p className="text-center text-sm text-muted-foreground">
++                {updater.state.message || 'Update check failed'}
++              </p>
++              <div className="flex gap-2">
++                <Button variant="outline" size="sm" onClick={onClose}>
++                  Close
++                </Button>
++                <Button size="sm" variant="outline" onClick={handleCheck}>
++                  Try Again
++                </Button>
++              </div>
++            </>
++          )}
+@@ -250,35 +181,0 @@ export function UpdateModal({ isOpen, onClose }: UpdateModalProps): JSX.Element
+-
+-  function renderError() {
+-    const errorMsg = updater.state.status === 'error' ? updater.state.message : '';
+-    const isZipError = errorMsg.includes('ZIP_FILE_NOT_FOUND') || errorMsg.includes('404');
+-
+-    if (isZipError) {
+-      return (
+-        <>
+-          <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-500" />
+-          <p className="text-center text-sm text-muted-foreground">
+-            Auto-update unavailable. Please download manually.
+-          </p>
+-          <Button size="sm" onClick={() => window.electronAPI.openLatestDownload()}>
+-            <Download className="mr-1.5 h-3.5 w-3.5" />
+-            Manual Download
+-          </Button>
+-        </>
+-      );
+-    }
+-
+-    return (
+-      <>
+-        <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-500" />
+-        <p className="text-center text-sm text-muted-foreground">{errorMsg}</p>
+-        <div className="flex gap-2">
+-          <Button variant="outline" size="sm" onClick={onClose}>
+-            Close
+-          </Button>
+-          <Button size="sm" variant="outline" onClick={() => updater.check()}>
+-            Try Again
+-          </Button>
+-        </div>
+-      </>
+-    );
+-  }
+diff --git a/src/renderer/hooks/useUpdater.ts b/src/renderer/hooks/useUpdater.ts
+index 4f849ff20..001e38181 100644
+--- a/src/renderer/hooks/useUpdater.ts
++++ b/src/renderer/hooks/useUpdater.ts
+@@ -11,0 +12 @@ export type UpdateState =
++  | { status: 'installing' }
+@@ -48,0 +50,3 @@ export function useUpdater() {
++        case 'installing':
++          setState({ status: 'installing' });
++          break;
+@@ -93,0 +98 @@ export function useUpdater() {
++    setState({ status: 'installing' });
+@@ -97,0 +103,3 @@ export function useUpdater() {
++    if (!res.success) {
++      setState({ status: 'error', message: res.error || 'Failed to install update' });
++    }
+@@ -119,0 +128 @@ export function useUpdater() {
++    else if (s === 'installing') setState({ status: 'installing' });

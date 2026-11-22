@@ -1,0 +1,20 @@
+diff --git a/packages/mesh-plugin-reports/components/report-detail.tsx b/packages/mesh-plugin-reports/components/report-detail.tsx
+index f3edbd843..6ed9f3f3e 100644
+--- a/packages/mesh-plugin-reports/components/report-detail.tsx
++++ b/packages/mesh-plugin-reports/components/report-detail.tsx
+@@ -267 +267 @@ export default function ReportDetail({
+-        {report.sections.map((section, idx) => (
++        {(report.sections ?? []).map((section, idx) => (
+diff --git a/packages/mesh-plugin-reports/components/status-badge.tsx b/packages/mesh-plugin-reports/components/status-badge.tsx
+index 10803ba93..f3b55f3db 100644
+--- a/packages/mesh-plugin-reports/components/status-badge.tsx
++++ b/packages/mesh-plugin-reports/components/status-badge.tsx
+@@ -50 +50 @@ export function StatusBadge({
+-  const cfg = STATUS_CONFIG[status];
++  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG["info"];
+diff --git a/packages/ui/src/styles/global.css b/packages/ui/src/styles/global.css
+index 4690581d5..5883ec609 100644
+--- a/packages/ui/src/styles/global.css
++++ b/packages/ui/src/styles/global.css
+@@ -22,0 +23 @@
++@source "../../../mesh-plugin-reports/**/*.tsx";

@@ -1,0 +1,43 @@
+{
+  "repo": "Metaculus/metaculus",
+  "pr": 4257,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "1bb07f12790c66d9c770778417e54843b3513cfa",
+  "base": "d2f0f97a8b64c81993bc145e969e02d7aaa40d52",
+  "base_method": "merge-base",
+  "changed_files": [
+    "front_end/src/components/sliders/multi_slider.tsx",
+    "front_end/src/components/sliders/primitives/thumb.tsx"
+  ],
+  "changed_source_lines": 56,
+  "packages": [
+    "front_end"
+  ],
+  "package_results": [
+    {
+      "package": "front_end",
+      "install_root": "front_end",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 10.7
+        },
+        {
+          "exit": 0,
+          "seconds": 6.2
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 204.5,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 48
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 308.0
+}

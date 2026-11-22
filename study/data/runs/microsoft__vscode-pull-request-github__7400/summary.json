@@ -1,0 +1,47 @@
+{
+  "repo": "microsoft/vscode-pull-request-github",
+  "pr": 7400,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "5c59c3c0abe83d153fbca986a4cc13fbf207fe2d",
+  "base": "1a00f2147269a9e16501ba5ffcd0d75965ff7100",
+  "base_method": "merge-base",
+  "changed_files": [
+    "common/views.ts",
+    "src/github/activityBarViewProvider.ts",
+    "src/github/createPRViewProvider.ts",
+    "src/github/issueOverview.ts",
+    "src/github/markdownUtils.ts",
+    "src/github/quickPicks.ts",
+    "src/github/utils.ts",
+    "src/github/views.ts",
+    "src/lm/tools/displayIssuesTool.ts",
+    "src/lm/tools/tools.ts",
+    "webviews/common/label.tsx"
+  ],
+  "changed_source_lines": 108,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 19.4
+        },
+        {
+          "exit": 1,
+          "seconds": 14.7
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 65.2
+}

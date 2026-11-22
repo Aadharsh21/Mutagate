@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/core/agents/offSecAgent/offensiveSecurityAgent.ts:209-219",
+    "src/core/agents/offSecAgent/offensiveSecurityAgent.ts:235-238",
+    "src/core/agents/offSecAgent/offensiveSecurityAgent.ts:245-249",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:3-4",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:7-8",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:49-81",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:185-186",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:192-192",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:297-298",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts:304-304",
+    "src/core/ai/ai.ts:260-266",
+    "src/core/ai/utils.ts:343-346",
+    "src/core/session/index.ts:661-706",
+    "src/core/session/index.ts:804-804",
+    "src/tui/components/operator-dashboard/index.tsx:243-246",
+    "src/tui/components/operator-dashboard/index.tsx:838-866",
+    "src/tui/components/operator-dashboard/index.tsx:1062-1063",
+    "src/tui/components/operator-dashboard/index.tsx:1070-1072"
+  ],
+  "testRunner": "vitest",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-xnilsgol",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "plugins": [
+    "/tmp/mutagate-phase0-work/pensarai__apex__297/node_modules/@stryker-mutator/vitest-runner/dist/src/index.js"
+  ]
+}

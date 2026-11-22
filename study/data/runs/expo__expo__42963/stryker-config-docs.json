@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "scripts/check-markdown-pages.ts:15-20",
+    "scripts/check-markdown-pages.ts:26-32",
+    "scripts/check-markdown-pages.ts:36-36",
+    "scripts/check-markdown-pages.ts:38-38",
+    "scripts/check-markdown-pages.ts:40-77",
+    "scripts/check-markdown-pages.ts:80-108",
+    "scripts/check-markdown-pages.ts:111-156",
+    "scripts/check-markdown-pages.ts:159-159",
+    "scripts/check-markdown-pages.ts:161-161",
+    "scripts/check-markdown-pages.ts:164-165",
+    "scripts/generate-markdown-pages-utils.ts:124-137",
+    "scripts/generate-markdown-pages-utils.ts:152-156",
+    "scripts/generate-markdown-pages-utils.ts:158-176",
+    "scripts/generate-markdown-pages-utils.ts:354-434",
+    "scripts/generate-markdown-pages-utils.ts:443-454",
+    "scripts/generate-markdown-pages-utils.ts:465-468",
+    "scripts/generate-markdown-pages-utils.ts:512-514",
+    "scripts/generate-markdown-pages-utils.ts:522-536",
+    "scripts/generate-markdown-pages-utils.ts:538-539"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-a8jktop5",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "corepack yarn run test"
+  }
+}

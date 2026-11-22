@@ -86,6 +86,18 @@ def mutation_totals(analyzed: list[dict[str, str]]) -> Counter[str]:
     return total
 
 
+REVIEW_SEED = 20261117  # protocol section 5 check: the same seed as the sampling shuffle
+
+
+def review_sample(labels: list[dict[str, str]], n: int = 5, seed: int = REVIEW_SEED) -> list[dict[str, str]]:
+    """Rows the owner re-labels blind (protocol section 5), drawn reproducibly from a sorted list."""
+    import random
+
+    key = ("repo", "pr", "file", "line", "column", "mutator", "replacement")
+    ordered = sorted(labels, key=lambda r: tuple(str(r.get(k, "")) for k in key))
+    return random.Random(seed).sample(ordered, min(n, len(ordered)))
+
+
 def pct(x: float | None) -> str:
     return "n/a" if x is None else f"{100 * x:.0f}%"
 
@@ -134,11 +146,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--attempts", type=Path, default=Path("study/data/phase0-attempts.csv"))
     ap.add_argument("--labels", type=Path, default=Path("study/data/phase0-labels.csv"))
+    ap.add_argument("--review-sample", action="store_true", help="print the rows for the owner's blind check")
     args = ap.parse_args()
     with args.attempts.open(newline="") as f:
         attempts = list(csv.DictReader(f))
     with args.labels.open(newline="") as f:
         labels = list(csv.DictReader(f))
+    if args.review_sample:
+        for r in review_sample(labels):
+            print(f"- {r['repo']}#{r['pr']} {r['file']}:{r['line']}:{r['column']} {r['mutator']} "
+                  f"`{r['original']}` -> `{r['replacement']}` (builder label hidden until you have labelled it)")
+        return 0
     print(render(summarize(attempts, labels)), end="")
     return 0
 

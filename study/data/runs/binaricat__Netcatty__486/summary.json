@@ -1,0 +1,8 @@
+{
+  "repo": "binaricat/Netcatty",
+  "pr": 486,
+  "agent": "Claude_Code",
+  "outcome": "no-test-suite",
+  "detail": "no package.json with a real test script above the changed files",
+  "wall_seconds": 8.0
+}

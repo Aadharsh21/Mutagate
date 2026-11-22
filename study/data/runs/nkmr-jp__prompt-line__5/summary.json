@@ -1,0 +1,37 @@
+{
+  "repo": "nkmr-jp/prompt-line",
+  "pr": 5,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "27606e9d89a569bdd10343a7e372677a950d0c1c",
+  "base": "3bed6c8d178aa0058151924335e30f626207c8ca",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "src/renderer/renderer.ts"
+  ],
+  "changed_source_lines": 10,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 7.7
+        },
+        {
+          "exit": 1,
+          "seconds": 4.4
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 21.3
+}

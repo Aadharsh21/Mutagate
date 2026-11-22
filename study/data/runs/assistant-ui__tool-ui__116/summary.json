@@ -1,0 +1,44 @@
+{
+  "repo": "assistant-ui/tool-ui",
+  "pr": 116,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "7f438f9429a820b1d1815bd5e91362ba4d85bffd",
+  "base": "2e11cedc56ababffe40f14168a0f27f8b8c054d8",
+  "base_method": "merge-base",
+  "changed_files": [
+    "components/tool-ui/weather-widget/generated/weather-runtime-core.generated.ts",
+    "components/tool-ui/weather-widget/weather-data-overlay.tsx",
+    "components/tool-ui/weather-widget/weather-widget-container.tsx",
+    "lib/weather-authoring/weather-widget/weather-data-overlay.generated.ts",
+    "lib/weather-codegen/compile-weather-runtime.ts"
+  ],
+  "changed_source_lines": 14,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 32.8
+        },
+        {
+          "exit": 0,
+          "seconds": 33.1
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 1,
+      "stryker_seconds": 36.9,
+      "outcome": "stryker-failed"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "stryker-failed",
+  "wall_seconds": 147.7
+}

@@ -1,0 +1,8 @@
+{
+  "repo": "flowglad/flowglad",
+  "pr": 1495,
+  "agent": "Claude_Code",
+  "outcome": "clone-failed",
+  "detail": "fatal: could not read Username for 'https://github.com': terminal prompts disabled\n",
+  "wall_seconds": 0.3
+}

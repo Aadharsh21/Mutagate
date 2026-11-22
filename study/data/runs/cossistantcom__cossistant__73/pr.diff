@@ -1,0 +1,11 @@
+diff --git a/.husky/pre-commit b/.husky/pre-commit
+index b69af4e3..43a0ecad 100755
+--- a/.husky/pre-commit
++++ b/.husky/pre-commit
+@@ -1 +1,5 @@
+-bunx turbo run fix
++#!/usr/bin/env sh
++
++if bunx turbo run fix; then
++git add --update
++fi

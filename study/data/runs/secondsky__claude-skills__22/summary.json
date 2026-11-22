@@ -1,0 +1,8 @@
+{
+  "repo": "secondsky/claude-skills",
+  "pr": 22,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "286 files changed, none JS/TS non-test source",
+  "wall_seconds": 5.7
+}
