@@ -1,0 +1,8 @@
+[phase0 15:57:41] $ git clone --filter=blob:none --no-tags -q https://github.com/kortix-ai/suna.git /tmp/mutagate-phase0-work/kortix-ai__suna__2657  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:58:02] $ git fetch -q origin refs/pull/2657/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)
+[phase0 15:58:04] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)
+[phase0 15:58:04] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)
+[phase0 15:58:04] $ git merge-base --is-ancestor cc76210c1587479416bc6629e699a318bcd15b7a origin/dev  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=120s)
+[phase0 15:58:04] $ git merge-base cc76210c1587479416bc6629e699a318bcd15b7a origin/dev  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)
+[phase0 15:58:05] $ git -c core.quotePath=false checkout -q --detach cc76210c1587479416bc6629e699a318bcd15b7a  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)
+[phase0 15:58:11] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames a465d94b2bcf312264bb850cc898e807a6598edd cc76210c1587479416bc6629e699a318bcd15b7a  (cwd=/tmp/mutagate-phase0-work/kortix-ai__suna__2657, net=on, timeout=600s)

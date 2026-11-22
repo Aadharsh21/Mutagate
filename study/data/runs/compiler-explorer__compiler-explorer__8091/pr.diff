@@ -1,0 +1,168 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index d64d7a9f..49e04875 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -71,0 +72,5 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
++- **S3 Overflow Support**: Large compilation requests exceeding SQS message size limits (256KB) are automatically stored in S3
++  - Messages exceeding the limit are stored in S3 bucket `compiler-explorer-sqs-overflow`
++  - SQS receives a lightweight reference message with type `s3-overflow` containing S3 location
++  - Workers automatically detect overflow messages and fetch the full request from S3
++  - S3 objects are automatically deleted after 1 day via lifecycle policy
+@@ -76,0 +82 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
++- **Metrics & Statistics**: SQS workers track separate Prometheus metrics (`ce_sqs_compilations_total`, `ce_sqs_executions_total`, `ce_sqs_cmake_compilations_total`, `ce_sqs_cmake_executions_total`) and record compilation statistics via `statsNoter.noteCompilation` for Grafana monitoring, mirroring the regular API route behavior.
+diff --git a/lib/compilation/sqs-compilation-queue.ts b/lib/compilation/sqs-compilation-queue.ts
+index 3d283e5c..cdfffac2 100644
+--- a/lib/compilation/sqs-compilation-queue.ts
++++ b/lib/compilation/sqs-compilation-queue.ts
+@@ -24,0 +25 @@
++import {S3} from '@aws-sdk/client-s3';
+@@ -25,0 +27 @@ import {SQS} from '@aws-sdk/client-sqs';
++import {Counter} from 'prom-client';
+@@ -27 +29,5 @@ import {SQS} from '@aws-sdk/client-sqs';
+-import {CompilationResult, WEBSOCKET_SIZE_THRESHOLD} from '../../types/compilation/compilation.interfaces.js';
++import {
++    CompilationResult,
++    FiledataPair,
++    WEBSOCKET_SIZE_THRESHOLD,
++} from '../../types/compilation/compilation.interfaces.js';
+@@ -33,0 +40 @@ import {SentryCapture} from '../sentry.js';
++import {KnownBuildMethod} from '../stats.js';
+@@ -53,0 +61,34 @@ export type RemoteCompilationRequest = {
++export type S3OverflowMessage = {
++    type: 's3-overflow';
++    guid: string;
++    compilerId: string;
++    s3Bucket: string;
++    s3Key: string;
++    originalSize: number;
++    timestamp: string;
++};
++
++const sqsCompileCounter = new Counter({
++    name: 'ce_sqs_compilations_total',
++    help: 'Number of SQS compilations',
++    labelNames: ['language'],
++});
++
++const sqsExecuteCounter = new Counter({
++    name: 'ce_sqs_executions_total',
++    help: 'Number of SQS executions',
++    labelNames: ['language'],
++});
++
++const sqsCmakeCounter = new Counter({
++    name: 'ce_sqs_cmake_compilations_total',
++    help: 'Number of SQS CMake compilations',
++    labelNames: ['language'],
++});
++
++const sqsCmakeExecuteCounter = new Counter({
++    name: 'ce_sqs_cmake_executions_total',
++    help: 'Number of SQS executions after CMake',
++    labelNames: ['language'],
++});
++
+@@ -55,0 +97 @@ export class SqsCompilationQueueBase {
++    protected s3: S3;
+@@ -88,0 +131 @@ export class SqsCompilationQueueBase {
++        this.s3 = new S3({region: region});
+@@ -106,0 +150,29 @@ export class SqsCompilationWorkerMode extends SqsCompilationQueueBase {
++    private isS3OverflowMessage(msg: any): msg is S3OverflowMessage {
++        return msg && msg.type === 's3-overflow' && msg.s3Bucket && msg.s3Key;
++    }
++
++    private async fetchFromS3(bucket: string, key: string): Promise<RemoteCompilationRequest | undefined> {
++        try {
++            logger.info(`Fetching overflow message from S3: ${bucket}/${key}`);
++            const response = await this.s3.getObject({
++                Bucket: bucket,
++                Key: key,
++            });
++
++            if (!response.Body) {
++                logger.error(`S3 object ${bucket}/${key} has no body`);
++                return undefined;
++            }
++
++            const bodyString = await response.Body.transformToString();
++            const parsed = JSON.parse(bodyString) as RemoteCompilationRequest;
++            logger.info(`Successfully fetched overflow message for ${parsed.guid} from S3`);
++            return parsed;
++        } catch (error) {
++            logger.error(
++                `Failed to fetch overflow message from S3: ${error instanceof Error ? error.message : String(error)}`,
++            );
++            throw error;
++        }
++    }
++
+@@ -136 +208,28 @@ export class SqsCompilationWorkerMode extends SqsCompilationQueueBase {
+-                    // Calculate queue time from SentTimestamp
++                    if (this.isS3OverflowMessage(parsed)) {
++                        logger.info(
++                            `Received S3 overflow message for ${parsed.guid}, original size: ${parsed.originalSize} bytes`,
++                        );
++
++                        try {
++                            const compilationRequest = await this.fetchFromS3(parsed.s3Bucket, parsed.s3Key);
++
++                            if (compilationRequest) {
++                                const sentTimestamp = queued_message.Attributes?.SentTimestamp;
++                                if (sentTimestamp) {
++                                    const queueTimeMs = Date.now() - Number.parseInt(sentTimestamp, 10);
++                                    compilationRequest.queueTimeMs = queueTimeMs;
++                                }
++                                return compilationRequest;
++                            }
++                        } catch (s3Error) {
++                            logger.error(
++                                `Failed to fetch S3 overflow message for ${parsed.guid}: ${s3Error instanceof Error ? s3Error.message : String(s3Error)}`,
++                            );
++                            throw new Error(
++                                `S3 overflow fetch failed for ${parsed.guid}: ${s3Error instanceof Error ? s3Error.message : String(s3Error)}`,
++                            );
++                        }
++
++                        return undefined;
++                    }
++
+@@ -227,0 +327 @@ async function doOneCompilation(
++            const files = (msg.files || []) as FiledataPair[];
+@@ -229 +328,0 @@ async function doOneCompilation(
+-            // Local compilation only
+@@ -231 +330,13 @@ async function doOneCompilation(
+-                result = await compiler.cmake(msg.files || [], parsedRequest, parsedRequest.bypassCache);
++                sqsCmakeCounter.inc({language: compiler.lang.id});
++                compilationEnvironment.statsNoter.noteCompilation(
++                    compiler.getInfo().id,
++                    parsedRequest,
++                    files,
++                    KnownBuildMethod.CMake,
++                );
++
++                result = await compiler.cmake(files, parsedRequest, parsedRequest.bypassCache);
++
++                if (result.didExecute || result.execResult?.didExecute) {
++                    sqsCmakeExecuteCounter.inc({language: compiler.lang.id});
++                }
+@@ -232,0 +344,8 @@ async function doOneCompilation(
++                sqsCompileCounter.inc({language: compiler.lang.id});
++                compilationEnvironment.statsNoter.noteCompilation(
++                    compiler.getInfo().id,
++                    parsedRequest,
++                    files,
++                    KnownBuildMethod.Compile,
++                );
++
+@@ -242 +361 @@ async function doOneCompilation(
+-                    msg.files || [],
++                    files,
+@@ -243,0 +363,4 @@ async function doOneCompilation(
++
++                if (result.didExecute || result.execResult?.didExecute) {
++                    sqsExecuteCounter.inc({language: compiler.lang.id});
++                }
+@@ -246 +368,0 @@ async function doOneCompilation(
+-            // Add queue time to result if available
+@@ -281 +402,0 @@ async function doOneCompilation(
+-            // Add queue time to error result if available

@@ -1,0 +1,47 @@
+{
+  "repo": "adcontextprotocol/adcp",
+  "pr": 546,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "d5a26baaff91391ec03086e90d4eee2ee8030e51",
+  "base": "5c49ec422281c989d848237e2c07585b4593292b",
+  "base_method": "merge-base",
+  "changed_files": [
+    "server/src/addie/bolt-app.ts",
+    "server/src/addie/email-handler.ts",
+    "server/src/addie/handler.ts",
+    "server/src/addie/home/html-renderer.ts",
+    "server/src/addie/home/web-home-service.ts",
+    "server/src/addie/mcp/admin-tools.ts"
+  ],
+  "changed_source_lines": 83,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 22.3
+        },
+        {
+          "exit": 0,
+          "seconds": 21.5
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 376.2,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 45
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 638.4
+}

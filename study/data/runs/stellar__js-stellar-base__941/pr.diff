@@ -1,0 +1,85 @@
+diff --git a/src/fee_bump_transaction.js b/src/fee_bump_transaction.js
+index ea91d8b..4228807 100644
+--- a/src/fee_bump_transaction.js
++++ b/src/fee_bump_transaction.js
+@@ -49 +49 @@ export class FeeBumpTransaction extends TransactionBase {
+-    this._feeSource = encodeMuxedAccountToAddress(this.tx.feeSource());
++    this._feeSource = encodeMuxedAccountToAddress(this._tx.feeSource());
+@@ -92 +92 @@ export class FeeBumpTransaction extends TransactionBase {
+-        this.tx
++        this._tx
+@@ -109 +109 @@ export class FeeBumpTransaction extends TransactionBase {
+-      tx: xdr.FeeBumpTransaction.fromXDR(this.tx.toXDR()), // make a copy of the tx
++      tx: xdr.FeeBumpTransaction.fromXDR(this._tx.toXDR()), // make a copy of the tx
+diff --git a/src/memo.js b/src/memo.js
+index d9d0bfa..8415007 100644
+--- a/src/memo.js
++++ b/src/memo.js
+@@ -104,0 +105,7 @@ export class Memo {
++    // Reject anything that isn't plain decimal digits (no scientific notation,
++    // no decimals, no signs). BigNumber accepts formats like "1e18" and "1.0"
++    // which pass numeric checks but crash BigInt()/UnsignedHyper.fromString().
++    if (!/^\d+$/.test(value)) {
++      throw error;
++    }
++
+@@ -112,20 +118,0 @@ export class Memo {
+-    // Infinity
+-    if (!number.isFinite()) {
+-      throw error;
+-    }
+-
+-    // NaN
+-    if (number.isNaN()) {
+-      throw error;
+-    }
+-
+-    // Negative
+-    if (number.isNegative()) {
+-      throw error;
+-    }
+-
+-    // Decimal
+-    if (!number.isInteger()) {
+-      throw error;
+-    }
+-
+diff --git a/src/transaction.js b/src/transaction.js
+index 47d6325..4abec66 100644
+--- a/src/transaction.js
++++ b/src/transaction.js
+@@ -65 +65 @@ export class Transaction extends TransactionBase {
+-          this.tx.sourceAccountEd25519()
++          this._tx.sourceAccountEd25519()
+@@ -69 +69 @@ export class Transaction extends TransactionBase {
+-        this._source = encodeMuxedAccountToAddress(this.tx.sourceAccount());
++        this._source = encodeMuxedAccountToAddress(this._tx.sourceAccount());
+@@ -259 +259 @@ export class Transaction extends TransactionBase {
+-    let tx = this.tx;
++    let tx = this._tx;
+@@ -291 +291 @@ export class Transaction extends TransactionBase {
+-    const rawTx = this.tx.toXDR();
++    const rawTx = this._tx.toXDR();
+diff --git a/src/transaction_base.js b/src/transaction_base.js
+index acda6af..f92a360 100644
+--- a/src/transaction_base.js
++++ b/src/transaction_base.js
+@@ -35 +35,5 @@ export class TransactionBase {
+-    return this._tx;
++    // Return a defensive copy to prevent mutation of the internal XDR object
++    // after construction. Signing and serialization use this._tx directly,
++    // so exposing the live reference could let callers alter signed bytes
++    // without changing the cached display fields (fee, source, memo, etc.).
++    return this._tx.constructor.fromXDR(this._tx.toXDR());
+diff --git a/test/unit/transaction_test.js b/test/unit/transaction_test.js
+index 8e0e7d0..3cc0fbc 100644
+--- a/test/unit/transaction_test.js
++++ b/test/unit/transaction_test.js
+@@ -81,0 +82,7 @@ describe('Transaction', function () {
++      expect(transaction.tx.fee().toString()).to.equal('100');
++    });
++    it('tx getter returns a defensive copy that does not affect internal XDR', function () {
++      const transaction = this.transaction;
++      const txCopy = transaction.tx;
++      txCopy.fee(StellarBase.xdr.Int64.fromString('999'));
++

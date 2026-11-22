@@ -1,0 +1,8 @@
+{
+  "repo": "vm0-ai/vm0",
+  "pr": 3455,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "1 files changed, none JS/TS non-test source",
+  "wall_seconds": 29.8
+}

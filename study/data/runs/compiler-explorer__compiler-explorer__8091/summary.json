@@ -1,0 +1,37 @@
+{
+  "repo": "compiler-explorer/compiler-explorer",
+  "pr": 8091,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "3e864102271b2059d35877550d046bc6ee01b24d",
+  "base": "6b6efecb922f0f2c9b205c39ea1b7a41ac7d0534",
+  "base_method": "merge-base",
+  "changed_files": [
+    "lib/compilation/sqs-compilation-queue.ts"
+  ],
+  "changed_source_lines": 128,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 103.9
+        },
+        {
+          "exit": 1,
+          "seconds": 99.3
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 228.6
+}

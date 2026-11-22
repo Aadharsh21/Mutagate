@@ -1,0 +1,8 @@
+{
+  "repo": "shenjingnan/xiaozhi-client",
+  "pr": 2032,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "521 changed source lines > 400",
+  "wall_seconds": 6.3
+}

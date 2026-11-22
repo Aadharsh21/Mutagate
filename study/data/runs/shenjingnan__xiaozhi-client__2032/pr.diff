@@ -1,0 +1,686 @@
+diff --git a/apps/backend/lib/esp32/connection.ts b/apps/backend/lib/esp32/connection.ts
+index 939584a..fade4cd 100644
+--- a/apps/backend/lib/esp32/connection.ts
++++ b/apps/backend/lib/esp32/connection.ts
+@@ -38,2 +38,2 @@ interface ESP32ConnectionConfig {
+-  /** ASR 服务实例 */
+-  asrService?: ASRService;
++  /** ASR 服务获取函数（用于获取最新的实例） */
++  getASRService: () => ASRService;
+@@ -74,2 +74,2 @@ export class ESP32Connection {
+-  /** ASR 服务实例 */
+-  private asrService?: ASRService;
++  /** ASR 服务获取函数（用于获取最新的实例） */
++  private getASRService: () => ASRService;
+@@ -95 +95 @@ export class ESP32Connection {
+-    this.asrService = config.asrService;
++    this.getASRService = config.getASRService;
+@@ -103,0 +104 @@ export class ESP32Connection {
++      getASRService: config.getASRService,
+@@ -187,3 +188,3 @@ export class ESP32Connection {
+-        logger.info(
+-          `收到二进制消息: deviceId=${this.deviceId}, size=${data.length}`
+-        );
++        // logger.info(
++        //   `收到二进制消息: deviceId=${this.deviceId}, size=${data.length}`
++        // );
+@@ -195,3 +196,3 @@ export class ESP32Connection {
+-            logger.info(
+-              `解析音频包成功(协议2): type=${parsed.type}, timestamp=${parsed.timestamp}, payloadSize=${parsed.payload.length}`
+-            );
++            // logger.info(
++            //   `解析音频包成功(协议2): type=${parsed.type}, timestamp=${parsed.timestamp}, payloadSize=${parsed.payload.length}`
++            // );
+@@ -290,4 +291,6 @@ export class ESP32Connection {
+-    // 在 Hello 阶段初始化 ASR，让服务器有足够时间建立 ASR WebSocket 连接
+-    if (this.asrService) {
+-      logger.info(`[HELLO] 初始化 ASR 服务: deviceId=${this.deviceId}`);
+-      await this.asrService.init(this.deviceId);
++    // 在 Hello 阶段只准备 ASR 服务（不建立连接）
++    // 连接会在 start 阶段建立，以支持多次语音交互
++    const asrService = this.getASRService();
++    if (asrService) {
++      logger.info(`[HELLO] 准备 ASR 服务: deviceId=${this.deviceId}`);
++      await asrService.prepare(this.deviceId);
+diff --git a/apps/backend/services/asr.interface.ts b/apps/backend/services/asr.interface.ts
+index dbe94cf..a150892 100644
+--- a/apps/backend/services/asr.interface.ts
++++ b/apps/backend/services/asr.interface.ts
+@@ -48 +48,16 @@ export interface IASRService {
+-   * 初始化 ASR 语音识别服务
++   * 准备 ASR 服务
++   * 只准备配置和缓冲区，不建立连接
++   * 用于在连接建立前缓存音频数据
++   * @param deviceId - 设备 ID
++   */
++  prepare(deviceId: string): Promise<void>;
++
++  /**
++   * 建立 ASR 连接
++   * 建立 WebSocket 连接并开始处理音频流
++   * @param deviceId - 设备 ID
++   */
++  connect(deviceId: string): Promise<void>;
++
++  /**
++   * 初始化 ASR 语音识别服务（已弃用，请使用 prepare + connect）
+@@ -50,0 +66 @@ export interface IASRService {
++   * @deprecated 使用 prepare() + connect() 替代
+@@ -56,0 +73 @@ export interface IASRService {
++   * 如果连接未建立，数据会被缓存直到连接建立
+@@ -68,0 +86,7 @@ export interface IASRService {
++  /**
++   * 重置 ASR 服务状态
++   * 清理资源但保留配置，准备下一次语音交互
++   * @param deviceId - 设备 ID
++   */
++  reset(deviceId: string): Promise<void>;
++
+diff --git a/apps/backend/services/asr.service.ts b/apps/backend/services/asr.service.ts
+index 4398297..2b3921f 100644
+--- a/apps/backend/services/asr.service.ts
++++ b/apps/backend/services/asr.service.ts
+@@ -14,0 +15,12 @@ import type {
++/**
++ * 设备 ASR 状态
++ */
++interface DeviceASRState {
++  /** 是否已准备（缓冲区已初始化） */
++  prepared: boolean;
++  /** 是否正在连接 */
++  connecting: boolean;
++  /** 连接 Promise（用于等待连接完成） */
++  connectPromise?: Promise<void>;
++}
++
+@@ -22,0 +35,3 @@ export class ASRService implements IASRService {
++  /** 每个设备的 ASR 状态 */
++  private readonly deviceStates = new Map<string, DeviceASRState>();
++
+@@ -44,2 +59,3 @@ export class ASRService implements IASRService {
+-   * 初始化 ASR 语音识别服务
+-   * 如果已存在 ASR 客户端且已连接，则跳过初始化
++   * 准备 ASR 服务
++   * 只准备配置和缓冲区，不建立连接
++   * 用于在连接建立前缓存音频数据
+@@ -48,2 +64,26 @@ export class ASRService implements IASRService {
+-  async init(deviceId: string): Promise<void> {
+-    // 检查是否已存在 ASR 客户端且已连接
++  async prepare(deviceId: string): Promise<void> {
++    const state = this.getOrCreateDeviceState(deviceId);
++
++    // 如果已经准备好，跳过
++    if (state.prepared) {
++      logger.debug(`[ASRService] ASR 已准备好，跳过: deviceId=${deviceId}`);
++      return;
++    }
++
++    // 初始化音频队列
++    this.audioQueues.set(deviceId, []);
++    this.audioEnded.set(deviceId, false);
++    state.prepared = true;
++
++    logger.info(`[ASRService] ASR 服务已准备: deviceId=${deviceId}`);
++  }
++
++  /**
++   * 建立 ASR 连接
++   * 建立 WebSocket 连接并开始处理音频流
++   * @param deviceId - 设备 ID
++   */
++  async connect(deviceId: string): Promise<void> {
++    const state = this.getOrCreateDeviceState(deviceId);
++
++    // 如果已经连接或正在连接，等待连接完成
+@@ -52,3 +92,8 @@ export class ASRService implements IASRService {
+-      logger.debug(
+-        `[ASRService] ASR 客户端已存在且已连接，跳过初始化: deviceId=${deviceId}`
+-      );
++      logger.debug(`[ASRService] ASR 客户端已连接，跳过: deviceId=${deviceId}`);
++      return;
++    }
++
++    // 如果正在连接，等待连接完成
++    if (state.connecting && state.connectPromise) {
++      logger.debug(`[ASRService] ASR 正在连接，等待: deviceId=${deviceId}`);
++      await state.connectPromise;
+@@ -57,0 +103,17 @@ export class ASRService implements IASRService {
++    // 标记正在连接
++    state.connecting = true;
++    state.connectPromise = this.doConnect(deviceId);
++
++    try {
++      await state.connectPromise;
++    } finally {
++      state.connecting = false;
++      state.connectPromise = undefined;
++    }
++  }
++
++  /**
++   * 执行实际的连接
++   * @param deviceId - 设备 ID
++   */
++  private async doConnect(deviceId: string): Promise<void> {
+@@ -58,0 +121 @@ export class ASRService implements IASRService {
++    const existingClient = this.asrClients.get(deviceId);
+@@ -67,2 +130,7 @@ export class ASRService implements IASRService {
+-    // 执行初始化
+-    await this.doInitASR(deviceId);
++    // 确保已准备
++    await this.prepare(deviceId);
++
++    // 创建 ASR 客户端
++    await this.createASRClient(deviceId);
++
++    logger.info(`[ASRService] ASR 连接已建立: deviceId=${deviceId}`);
+@@ -72,2 +140 @@ export class ASRService implements IASRService {
+-   * 执行实际的 ASR 初始化
+-   * 使用 V2 API 配置
++   * 创建 ASR 客户端
+@@ -76 +143 @@ export class ASRService implements IASRService {
+-  private async doInitASR(deviceId: string): Promise<void> {
++  private async createASRClient(deviceId: string): Promise<void> {
+@@ -120,3 +186,0 @@ export class ASRService implements IASRService {
+-      this.audioQueues.delete(deviceId);
+-      this.audioEnded.delete(deviceId);
+-      this.listenTasks.delete(deviceId);
+@@ -126,4 +189,0 @@ export class ASRService implements IASRService {
+-    // 初始化音频队列
+-    this.audioQueues.set(deviceId, []);
+-    this.audioEnded.set(deviceId, false);
+-
+@@ -139,0 +200,12 @@ export class ASRService implements IASRService {
++  /**
++   * 初始化 ASR 语音识别服务（已弃用，请使用 prepare + connect）
++   * 如果已存在 ASR 客户端且已连接，则跳过初始化
++   * @param deviceId - 设备 ID
++   * @deprecated 使用 prepare() + connect() 替代
++   */
++  async init(deviceId: string): Promise<void> {
++    // 兼容旧接口：准备 + 连接
++    await this.prepare(deviceId);
++    await this.connect(deviceId);
++  }
++
+@@ -142,0 +215 @@ export class ASRService implements IASRService {
++   * 如果连接未建立，数据会被缓存直到连接建立
+@@ -155,5 +228,6 @@ export class ASRService implements IASRService {
+-    // 检查 ASR 客户端是否存在
+-    const asrClient = this.asrClients.get(deviceId);
+-    if (!asrClient) {
+-      logger.warn(`[ASRService] ASR 客户端未初始化: deviceId=${deviceId}`);
+-      return;
++    const state = this.getOrCreateDeviceState(deviceId);
++
++    // 检查是否已准备好
++    if (!state.prepared) {
++      logger.warn(`[ASRService] ASR 未准备好，自动准备: deviceId=${deviceId}`);
++      await this.prepare(deviceId);
+@@ -183 +257 @@ export class ASRService implements IASRService {
+-        `[ASRService] 已将PCM推入队列: deviceId=${deviceId}, pcmSize=${pcmData.length}, queueLength=${queue.length}`
++        `[ASRService] 已将 PCM 推入队列: deviceId=${deviceId}, pcmSize=${pcmData.length}, queueLength=${queue.length}`
+@@ -186 +260,12 @@ export class ASRService implements IASRService {
+-      logger.error(`[ASRService] PCM解码失败: deviceId=${deviceId}`, error);
++      logger.error(`[ASRService] PCM 解码失败: deviceId=${deviceId}`, error);
++    }
++  }
++
++  /**
++   * 获取或创建设备状态
++   */
++  private getOrCreateDeviceState(deviceId: string): DeviceASRState {
++    let state = this.deviceStates.get(deviceId);
++    if (!state) {
++      state = { prepared: false, connecting: false };
++      this.deviceStates.set(deviceId, state);
+@@ -187,0 +273 @@ export class ASRService implements IASRService {
++    return state;
+@@ -262,0 +349,8 @@ export class ASRService implements IASRService {
++
++      // 重置音频缓冲区状态，准备下一次识别
++      // 注意：底层 ASR 客户端已关闭连接，下次识别需要重新 connect
++      this.audioQueues.set(deviceId, []);
++      this.audioEnded.set(deviceId, false);
++      logger.info(
++        `[ASRService] 音频缓冲区已重置，准备下一次识别: deviceId=${deviceId}`
++      );
+@@ -309,0 +404,25 @@ export class ASRService implements IASRService {
++  /**
++   * 重置 ASR 服务状态
++   * 清理资源但保留配置，准备下一次语音交互
++   * @param deviceId - 设备 ID
++   */
++  async reset(deviceId: string): Promise<void> {
++    logger.info(`[ASRService] 重置 ASR 服务状态: deviceId=${deviceId}`);
++
++    // 先结束当前会话
++    await this.end(deviceId);
++
++    // 重置状态
++    const state = this.deviceStates.get(deviceId);
++    if (state) {
++      state.prepared = false;
++      state.connecting = false;
++      state.connectPromise = undefined;
++    }
++
++    // 重新准备
++    await this.prepare(deviceId);
++
++    logger.info(`[ASRService] ASR 服务已重置: deviceId=${deviceId}`);
++  }
++
+@@ -322,0 +442 @@ export class ASRService implements IASRService {
++    this.deviceStates.clear();
+diff --git a/apps/backend/services/esp32.service.ts b/apps/backend/services/esp32.service.ts
+index c6534c6..1fd354a 100644
+--- a/apps/backend/services/esp32.service.ts
++++ b/apps/backend/services/esp32.service.ts
+@@ -55 +55,11 @@ export class ESP32Service {
+-    this.asrService = new ASRService({
++    this.asrService = this.createASRService();
++    this.ttsService = this.createTTSService();
++    this.setupTTSGetConnection();
++  }
++
++  /**
++   * 创建 ASR 服务实例
++   * @returns ASR 服务实例
++   */
++  private createASRService(): ASRService {
++    return new ASRService({
+@@ -79,0 +90,3 @@ export class ESP32Service {
++              logger.info(
++                `[ESP32Service] LLM 响应: deviceId=${deviceId}, response=${llmResponse}`
++              );
+@@ -87,0 +101,5 @@ export class ESP32Service {
++
++          // isFinal 后重建 ASR 服务实例
++          if (isFinal) {
++            this.recreateASRService();
++          }
+@@ -94 +112,48 @@ export class ESP32Service {
+-    this.ttsService = new TTSService();
++  }
++
++  /**
++   * 重建 ASR 服务实例
++   * 销毁当前实例并创建新实例，确保每次识别都从干净的状态开始
++   */
++  private recreateASRService(): void {
++    logger.info("[ESP32Service] 重建 ASR 服务实例");
++    if (this.asrService) {
++      this.asrService.destroy();
++    }
++    this.asrService = this.createASRService();
++    logger.info("[ESP32Service] ASR 服务实例已重建");
++  }
++
++  /**
++   * 创建 TTS 服务实例
++   * @returns TTS 服务实例
++   */
++  private createTTSService(): TTSService {
++    return new TTSService({
++      onTTSComplete: () => {
++        // TTS 完成后重建服务实例
++        this.recreateTTSService();
++      },
++    });
++  }
++
++  /**
++   * 重建 TTS 服务实例
++   * 销毁当前实例并创建新实例，确保每次 TTS 都从干净的状态开始
++   */
++  private recreateTTSService(): void {
++    logger.info("[ESP32Service] 重建 TTS 服务实例");
++    if (this.ttsService) {
++      this.ttsService.destroy();
++    }
++    this.ttsService = this.createTTSService();
++    this.setupTTSGetConnection();
++    logger.info("[ESP32Service] TTS 服务实例已重建");
++  }
++
++  /**
++   * 获取 ASR 服务实例
++   * @returns ASR 服务实例
++   */
++  getASRService(): ASRService {
++    return this.asrService;
+@@ -249 +314,2 @@ export class ESP32Service {
+-      asrService: this.asrService,
++      // 使用 getter 函数获取最新的 ASR 服务实例
++      getASRService: () => this.asrService,
+@@ -339 +405,4 @@ export class ESP32Service {
+-        // 开始监听（如果是手动模式，直接开始会话）
++        // 开始监听，建立 ASR 连接
++        // 注意：硬件端会在发送 start 消息后立刻发送音频数据
++        // 所以这里需要尽快建立连接，音频数据会在缓冲区中等待
++        await this.asrService.connect(deviceId);
+@@ -382 +451 @@ export class ESP32Service {
+-    logger.info(`handleAudioMessage 收到音频消息: type=${message.type}`);
++    // logger.info(`handleAudioMessage 收到音频消息: type=${message.type}`);
+diff --git a/apps/backend/services/tts.interface.ts b/apps/backend/services/tts.interface.ts
+index 0bdffbc..3c8390b 100644
+--- a/apps/backend/services/tts.interface.ts
++++ b/apps/backend/services/tts.interface.ts
+@@ -29,0 +30,6 @@ export interface TTSServiceOptions {
++
++  /**
++   * TTS 完成回调（stop 消息发送后触发）
++   * 用于通知外部 TTS 流程已完成，可以进行清理或重建
++   */
++  onTTSComplete?: (deviceId: string) => void;
+diff --git a/apps/backend/services/tts.service.ts b/apps/backend/services/tts.service.ts
+index a0b0556..3fdf54a 100644
+--- a/apps/backend/services/tts.service.ts
++++ b/apps/backend/services/tts.service.ts
+@@ -21,0 +22,3 @@ export class TTSService implements ITTSService {
++  /** TTS 完成回调（stop 消息发送后触发） */
++  private onTTSComplete?: TTSServiceOptions["onTTSComplete"];
++
+@@ -54,0 +58 @@ export class TTSService implements ITTSService {
++    this.onTTSComplete = options.onTTSComplete;
+@@ -137,3 +141,3 @@ export class TTSService implements ITTSService {
+-          logger.info(
+-            `[TTSService] TTS 数据接收: deviceId=${deviceId}, isFinal=${result.isFinal}`
+-          );
++          // logger.info(
++          //   `[TTSService] TTS 数据接收: deviceId=${deviceId}, isFinal=${result.isFinal}`
++          // );
+@@ -204 +207,0 @@ export class TTSService implements ITTSService {
+-    const maxWaitTime = 10000; // 最大等待 10 秒
+@@ -206 +208,0 @@ export class TTSService implements ITTSService {
+-    const startTime = Date.now();
+@@ -221,9 +222,0 @@ export class TTSService implements ITTSService {
+-      // 超时，强制发送 stop
+-      if (Date.now() - startTime >= maxWaitTime) {
+-        logger.warn(
+-          `[TTSService] 缓冲区排空超时，强制发送 stop: deviceId=${deviceId}`
+-        );
+-        this.sendStopAndCleanup(deviceId);
+-        return true;
+-      }
+-
+@@ -286,3 +279,3 @@ export class TTSService implements ITTSService {
+-        logger.info(
+-          `[TTSService] 发送 Opus 包: deviceId=${deviceId}, timestamp=${timestamp}, duration=${duration}, opusPacketLength=${opusPacket.length}`
+-        );
++        // logger.info(
++        //   `[TTSService] 发送 Opus 包: deviceId=${deviceId}, timestamp=${timestamp}, duration=${duration}, opusPacketLength=${opusPacket.length}`
++        // );
+@@ -342,0 +336,5 @@ export class TTSService implements ITTSService {
++
++    // 通知 TTS 流程已完成，触发重建
++    if (this.onTTSComplete) {
++      this.onTTSComplete(deviceId);
++    }
+diff --git a/packages/asr/src/audio/AudioBuffer.ts b/packages/asr/src/audio/AudioBuffer.ts
+new file mode 100644
+index 0000000..64a9b9b
+--- /dev/null
++++ b/packages/asr/src/audio/AudioBuffer.ts
+@@ -0,0 +1,230 @@
++/**
++ * 音频缓冲区
++ *
++ * 实现 FIFO（先进先出）的音频数据缓冲区，用于在 ASR 连接建立前缓存音频数据。
++ *
++ * @example
++ * ```typescript
++ * const buffer = new AudioBuffer();
++ *
++ * // 生产者：推入音频数据
++ * buffer.push(audioChunk1);
++ * buffer.push(audioChunk2);
++ *
++ * // 消费者：等待并获取数据
++ * while (true) {
++ *   await buffer.waitForData();
++ *   if (buffer.isEmpty() && buffer.isEnded()) break;
++ *   const chunk = buffer.shift();
++ *   if (chunk) await sendToASR(chunk);
++ * }
++ * ```
++ */
++
++/**
++ * 音频缓冲区配置选项
++ */
++export interface AudioBufferOptions {
++  /** 最大缓冲区大小（字节），默认 10MB */
++  maxBufferSize?: number;
++}
++
++/**
++ * 音频缓冲区状态
++ */
++export interface AudioBufferState {
++  /** 当前缓冲区大小（字节） */
++  currentSize: number;
++  /** 缓冲的数据块数量 */
++  chunkCount: number;
++  /** 是否已结束 */
++  ended: boolean;
++  /** 是否已满 */
++  full: boolean;
++}
++
++/**
++ * 缓冲区已满错误
++ */
++export class BufferFullError extends Error {
++  constructor(
++    public readonly currentSize: number,
++    public readonly maxSize: number
++  ) {
++    super(`缓冲区已满: 当前大小 ${currentSize} 字节，最大 ${maxSize} 字节`);
++    this.name = "BufferFullError";
++  }
++}
++
++/**
++ * 音频缓冲区类
++ *
++ * 提供线程安全的音频数据缓冲功能，支持：
++ * - FIFO 顺序的数据存取
++ * - 异步等待数据可用
++ * - 最大容量限制
++ * - 结束标记
++ */
++export class AudioBuffer {
++  /** 数据块队列 */
++  private readonly chunks: Buffer[] = [];
++
++  /** 当前缓冲区大小（字节） */
++  private currentSize = 0;
++
++  /** 是否已结束 */
++  private ended = false;
++
++  /** 等待数据的 Promise 解析器 */
++  private readonly waitResolvers: (() => void)[] = [];
++
++  /** 最大缓冲区大小（字节） */
++  private readonly maxBufferSize: number;
++
++  constructor(options: AudioBufferOptions = {}) {
++    this.maxBufferSize = options.maxBufferSize ?? 10 * 1024 * 1024; // 默认 10MB
++  }
++
++  /**
++   * 推入音频数据
++   *
++   * @param data 音频数据块
++   * @throws {BufferFullError} 如果缓冲区已满
++   */
++  push(data: Buffer): void {
++    if (this.ended) {
++      throw new Error("缓冲区已结束，无法推入更多数据");
++    }
++
++    const newSize = this.currentSize + data.length;
++    if (newSize > this.maxBufferSize) {
++      throw new BufferFullError(this.currentSize, this.maxBufferSize);
++    }
++
++    this.chunks.push(data);
++    this.currentSize = newSize;
++    this.notifyWaiters();
++  }
++
++  /**
++   * 取出最早的数据块
++   *
++   * @returns 最早的数据块，如果缓冲区为空则返回 undefined
++   */
++  shift(): Buffer | undefined {
++    const chunk = this.chunks.shift();
++    if (chunk) {
++      this.currentSize -= chunk.length;
++    }
++    return chunk;
++  }
++
++  /**
++   * 查看最早的数据块（不移除）
++   *
++   * @returns 最早的数据块，如果缓冲区为空则返回 undefined
++   */
++  peek(): Buffer | undefined {
++    return this.chunks[0];
++  }
++
++  /**
++   * 等待数据可用
++   *
++   * 如果缓冲区已有数据或已结束，立即返回。
++   * 否则等待直到有数据被推入或缓冲区结束。
++   */
++  async waitForData(): Promise<void> {
++    if (this.chunks.length > 0 || this.ended) {
++      return;
++    }
++
++    return new Promise((resolve) => {
++      this.waitResolvers.push(resolve);
++    });
++  }
++
++  /**
++   * 标记缓冲区结束
++   *
++   * 调用后不能再推入数据，但可以继续消费已有数据。
++   */
++  end(): void {
++    this.ended = true;
++    this.notifyWaiters();
++  }
++
++  /**
++   * 检查缓冲区是否为空
++   */
++  isEmpty(): boolean {
++    return this.chunks.length === 0;
++  }
++
++  /**
++   * 检查缓冲区是否已结束
++   */
++  isEnded(): boolean {
++    return this.ended;
++  }
++
++  /**
++   * 检查缓冲区是否已满
++   */
++  isFull(): boolean {
++    return this.currentSize >= this.maxBufferSize;
++  }
++
++  /**
++   * 获取当前缓冲区大小（字节）
++   */
++  size(): number {
++    return this.currentSize;
++  }
++
++  /**
++   * 获取缓冲的数据块数量
++   */
++  length(): number {
++    return this.chunks.length;
++  }
++
++  /**
++   * 获取缓冲区状态
++   */
++  getState(): AudioBufferState {
++    return {
++      currentSize: this.currentSize,
++      chunkCount: this.chunks.length,
++      ended: this.ended,
++      full: this.isFull(),
++    };
++  }
++
++  /**
++   * 清空缓冲区
++   */
++  clear(): void {
++    this.chunks.length = 0;
++    this.currentSize = 0;
++    this.notifyWaiters();
++  }
++
++  /**
++   * 重置缓冲区状态（包括结束标记）
++   */
++  reset(): void {
++    this.clear();
++    this.ended = false;
++  }
++
++  /**
++   * 通知所有等待者
++   */
++  private notifyWaiters(): void {
++    const resolvers = this.waitResolvers.splice(0);
++    for (const resolve of resolvers) {
++      resolve();
++    }
++  }
++}
+diff --git a/packages/asr/src/audio/index.ts b/packages/asr/src/audio/index.ts
+index 0708ea0..09e6d38 100644
+--- a/packages/asr/src/audio/index.ts
++++ b/packages/asr/src/audio/index.ts
+@@ -9,0 +10 @@ export * from "./OpusDecoder.js";
++export * from "./AudioBuffer.js";
+diff --git a/packages/endpoint/src/endpoint.ts b/packages/endpoint/src/endpoint.ts
+index dfed1fc..2c3e605 100644
+--- a/packages/endpoint/src/endpoint.ts
++++ b/packages/endpoint/src/endpoint.ts
+@@ -336 +336 @@ export class Endpoint {
+-    console.debug("收到 MCP 消息:", JSON.stringify(message, null, 2));
++    // console.debug("收到 MCP 消息:", JSON.stringify(message, null, 2));
+@@ -377 +377 @@ export class Endpoint {
+-        console.debug("回应 MCP ping 消息");
++        // console.debug("回应 MCP ping 消息");
+@@ -389,3 +389,3 @@ export class Endpoint {
+-    console.debug(
+-      `尝试发送响应: id=${id}, isConnected=${this.connectionStatus}, wsReadyState=${this.ws?.readyState}`
+-    );
++    // console.debug(
++    //   `尝试发送响应: id=${id}, isConnected=${this.connectionStatus}, wsReadyState=${this.ws?.readyState}`
++    // );
+diff --git a/packages/tts/src/platforms/bytedance/TTSController.ts b/packages/tts/src/platforms/bytedance/TTSController.ts
+index 0640bfb..db219bf 100644
+--- a/packages/tts/src/platforms/bytedance/TTSController.ts
++++ b/packages/tts/src/platforms/bytedance/TTSController.ts
+@@ -137 +137 @@ export class ByteDanceTTSController implements TTSController {
+-          console.log("tts: ", msg);
++          // console.log("tts: ", msg);

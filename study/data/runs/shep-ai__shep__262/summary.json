@@ -1,0 +1,37 @@
+{
+  "repo": "shep-ai/shep",
+  "pr": 262,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "bcdd681d17c20d3b46c5fad1ed34569f685f476d",
+  "base": "d433cf3ad544017426695b561a53f8d2af7ef914",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/presentation/web/app/actions/get-merge-review-data.ts"
+  ],
+  "changed_source_lines": 10,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 198.9
+        },
+        {
+          "exit": 1,
+          "seconds": 190.0
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 414.5
+}

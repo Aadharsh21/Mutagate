@@ -1,0 +1,14 @@
+diff --git a/src/components/views/MainView.ts b/src/components/views/MainView.ts
+index 67dff71..f2fe04f 100644
+--- a/src/components/views/MainView.ts
++++ b/src/components/views/MainView.ts
+@@ -94 +94 @@ export default function MainView(props: Props) {
+-        const badge = pr.is_merged ? '⟫' : pr.checks === 'passing' ? '✓' : pr?.checks === 'failing' ? '✗' : pr?.checks === 'pending' ? '⏳' : '';
++        const badge = (pr.is_merged || pr.state === 'MERGED') ? '⟫' : pr.checks === 'passing' ? '✓' : pr?.checks === 'failing' ? '✗' : pr?.checks === 'pending' ? '⏳' : '';
+@@ -188 +188 @@ export default function MainView(props: Props) {
+-        const badge = pr.is_merged ? '⟫' : pr.checks === 'passing' ? '✓' : pr?.checks === 'failing' ? '✗' : pr?.checks === 'pending' ? '⏳' : '';
++        const badge = (pr.is_merged || pr.state === 'MERGED') ? '⟫' : pr.checks === 'passing' ? '✓' : pr?.checks === 'failing' ? '✗' : pr?.checks === 'pending' ? '⏳' : '';
+@@ -222 +222,2 @@ export default function MainView(props: Props) {
+-      const isDimmed = pr?.is_merged === true;
++      // Handle both PRStatus instances and plain objects
++      const isDimmed = pr?.is_merged === true || pr?.state === 'MERGED';

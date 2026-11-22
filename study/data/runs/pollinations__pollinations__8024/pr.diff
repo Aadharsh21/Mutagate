@@ -1,0 +1,228 @@
+diff --git a/.claude/skills/tinybird-deploy/SKILL.md b/.claude/skills/tinybird-deploy/SKILL.md
+new file mode 100644
+index 000000000..95209fd15
+--- /dev/null
++++ b/.claude/skills/tinybird-deploy/SKILL.md
+@@ -0,0 +1,146 @@
++---
++name: tinybird-deploy
++description: "Deploy Tinybird pipes and datasources for enter.pollinations.ai observability. Validates and pushes changes to Tinybird Cloud."
++---
++
++# Tinybird Deployment Skill
++
++Deploy observability pipes and datasources to Tinybird Cloud.
++
++## Requirements
++
++- **tb CLI**: Install with `curl -sSL https://tinybird.co | bash` or `pip install tinybird-cli`
++- Must run from `enter.pollinations.ai/observability` directory
++- Authenticated to Tinybird (run `tb login` if needed)
++
++## Workspace Info
++
++| Property | Value |
++|----------|-------|
++| Workspace | `pollinations_enter` |
++| Region | `gcp-europe-west2` |
++| UI | https://cloud.tinybird.co/gcp/europe-west2/pollinations_enter |
++
++## Directory Structure
++
++```
++enter.pollinations.ai/observability/
++├── datasources/       # Data source definitions (.datasource)
++│   ├── generation_event.datasource
++│   ├── polar_event.datasource
++│   ├── stripe_event.datasource
++│   └── ...
++└── endpoints/         # Pipe definitions (.pipe)
++    ├── weekly_usage_stats.pipe
++    ├── weekly_active_users.pipe
++    ├── daily_stripe_revenue.pipe
++    └── ...
++```
++
++---
++
++# Commands
++
++## Step 1: Validate (Dry Run)
++
++Always validate before deploying:
++
++```bash
++cd enter.pollinations.ai/observability
++tb --cloud deploy --check --wait
++```
++
++This shows exactly what will change **without deploying**. Safe to run anytime.
++
++Example output:
++```
++| status   | name                  | type     | path                                 |
++|----------|-----------------------|----------|--------------------------------------|
++| modified | weekly_usage_stats    | endpoint | endpoints/weekly_usage_stats.pipe    |
++```
++
++## Step 2: Deploy
++
++If validation passes:
++
++```bash
++tb --cloud deploy --wait
++```
++
++## Step 3: Verify
++
++Test the deployed pipe:
++
++```bash
++# Get Tinybird token from secrets
++TINYBIRD_TOKEN=$(sops -d ../kpi/secrets/env.json | jq -r '.TINYBIRD_TOKEN')
++
++# Test the pipe
++curl -s "https://api.europe-west2.gcp.tinybird.co/v0/pipes/weekly_usage_stats.json?weeks_back=12" \
++  -H "Authorization: Bearer $TINYBIRD_TOKEN" | jq '.data | length'
++```
++
++---
++
++# Safety Features
++
++| Flag | Description |
++|------|-------------|
++| `--check` | Validates without making changes (dry run) |
++| `--wait` | Waits for deployment to complete |
++| `--no-allow-destructive-operations` | Prevents removing datasources (default) |
++| `--allow-destructive-operations` | Required to delete datasources |
++
++---
++
++# Common Tasks
++
++## Add a New Pipe
++
++1. Create `.pipe` file in `endpoints/`
++2. Validate: `tb --cloud deploy --check --wait`
++3. Deploy: `tb --cloud deploy --wait`
++
++## Modify Existing Pipe
++
++1. Edit the `.pipe` file
++2. Validate: `tb --cloud deploy --check --wait`
++3. Deploy: `tb --cloud deploy --wait`
++
++## View Pipe in UI
++
++Open: https://cloud.tinybird.co/gcp/europe-west2/pollinations_enter/pipes
++
++---
++
++# Troubleshooting
++
++## "tb: command not found"
++
++```bash
++curl -sSL https://tinybird.co | bash
++# Or
++pip install tinybird-cli
++```
++
++## "Not authenticated"
++
++```bash
++tb login
++# Follow prompts to authenticate
++```
++
++## Pipe Timeout Issues
++
++If a pipe times out with large `weeks_back`:
++- Use `uniq()` instead of `uniqExact()` for user counts (~10x faster)
++- Avoid CTE + JOIN patterns - use single-pass queries
++- Consider materialized views for expensive aggregations
++
++---
++
++# Important Notes
++
++- **Always use `--cloud`**: Without it, CLI tries to use Tinybird Local (Docker)
++- **Do NOT use `tb push`**: It's deprecated, use `tb --cloud deploy`
++- **Run from observability directory**: Not from repo root
+diff --git a/apps/operation/kpi/secrets/env.json b/apps/operation/kpi/secrets/env.json
+index 2f22d332a..0707093a9 100644
+--- a/apps/operation/kpi/secrets/env.json
++++ b/apps/operation/kpi/secrets/env.json
+@@ -2,4 +2,3 @@
+-	"TINYBIRD_TOKEN": "ENC[AES256_GCM,data:FTPCRr2JoQz7TPfMmczSz4maPKIjRFZw+0KNbpwP43H8I/svOLkr4VoP7SnG/ZpfGMzAC4844gABdVoqceHln9dOBWj7q5A9z37EYi/MdmuMNRcfLluC3o+oT++VAkIzNg7GZBASVv/MmMWNicr4FS61S4i/k4JjCP5lqylqOgMogIOtm3XQIowc4tULa9CCBIoTDnL4/CYxQbUa2prlQX7p2LbZfs6Zdr7nqNspdAfElD4iOXBj+ZmkGtzRD7sAz/RkRl5t5/1WgK5zsw==,iv:5X3a8edkjq5cjPN5g9pDuKPBDltuaxmi00ATbbWAas0=,tag:ajlccRYJcd07PUeHsOY1fg==,type:str]",
+-	"POLAR_ACCESS_TOKEN": "ENC[AES256_GCM,data:rEAwAuxwwHH6XIOLOYhe2eQTydDnuj6JIQgPOMoNBru06YAgiI840UU70n73QzMkrUH48Y4=,iv:QqUxm41jQS7SdjiIZFDrUBDR70QC3NQ3g2n90Tai94k=,tag:QKgcLWTLF9WdbZxAfCFQzA==,type:str]",
+-	"CF_API_TOKEN": "ENC[AES256_GCM,data:hZpVmcToBzVGQKigyjyRG+Bgq2VNHn7ggy7LlG2MUFYW419uOHCyvg==,iv:iPEG2nW4HagtPd+KTFTF4/5zKN9TIGTWkbomxMAvf/E=,tag:WyxAPKtWt8/VzX/mDezAqA==,type:str]",
+-	"GITHUB_TOKEN": "ENC[AES256_GCM,data:cAaMwbl3t1LAfBht2+aamDZirVMLdNboGsQ8GxvJetluR8StUsn0Vg==,iv:uUcrcomGMzktkyrEJs0ng7LnDAGrGdPU8iWod+5uTKU=,tag:GHREyxsOBeKwPU/XQZfRzg==,type:str]",
++	"TINYBIRD_TOKEN": "ENC[AES256_GCM,data:dYkD1+hG2FQbddmaDapAsdgbyGYpb+nJtFjNSb8VtEDQyx0jyHI33HToBWeadzrCdVal+vmjVjOU/4Y4grcs6t2jS8OJ8h1itaBAiXSW/eJS6fhyc1NyJgTFlOQaDgkV6pn4CP4HoExDAiKwwbQKXr1tSvkSxtTXIF1Btn9U59ceWlYDG9yrcWLJF/pqRYcrPsdcU74p8LxN28Z0DJOV+fQWcafo+PJBEvjI5xwei1yNepNzQIlHfdBWHJ1AK+w0Oc6EHIpWDmz64ofbSQ==,iv:J+PeTZK8FiSGydUbTd0lOkZQDA4eZZQ+Zp7S4h0VeBI=,tag:GYiAABZ8/Pjt3hDmTEYbAg==,type:str]",
++	"POLAR_ACCESS_TOKEN": "ENC[AES256_GCM,data:pqdWbY2sxhRV4vO3u17qZUjApSLYlmzKMatPwv0f8gpHs7FxuPR2emNxeVq78YUsXnr3q4U=,iv:nNKXGoQugzAs2mIgyqdZpKyXDcyWJxEgyx3S16fbxME=,tag:ozZ6fKWvq7bTsUp26KEB1g==,type:str]",
++	"CF_API_TOKEN": "ENC[AES256_GCM,data:cQX8cStmyu8Mki/qfJvWubS2YDNuBvmD1pvYs/n9UseZBcelOxlCFQ==,iv:ua9iRtpzVAPeNYj99393bvxHIE52kq0yGruc6qaeroQ=,tag:uTJrCi6cRNvLpUtpz5uOxQ==,type:str]",
+@@ -10 +9 @@
+-				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAxbmdSd0FGZWttb1JmU3k3\nWnYzVDRIK3U2RDBqcEpoWDAyYTU4YWR6eUJJCmcyYko4eFQ5U0Y2eVphUVUzQzZx\nZ2cwOU5uWTZydlJGSHhvcWlUbEx2YkEKLS0tIE1jckhLMXk0aGFhZThqaCs1NDZT\ncGMzQkVTOVJUMnQ0WC96STdudGgrSWcKzNGCiALwGrdEylhYmf4WFmxauqf/W1DR\ny2lEph5RnQiXz/P5KS0Urr5aQVyh5CXIp2WQhOB3ZYUb8zPjhFHw0A==\n-----END AGE ENCRYPTED FILE-----\n"
++				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBGK2srT3Jac0U5ZElBcnlJ\nZzVGTVdpaSs3dG5vTkU4NlNtckt4bEtsTUhnCndnbEE0RjVvRGRiUHpxamlEQ0R6\nYjdQdk5vUlpOMlc2dU1uV2NZLzRUd28KLS0tIHlZSWpJQXcrRzJWV1VLQ2l4aFJ3\nVkNVNGp4MVQxTEVwV1BKU1hIR1BVUzQKiXBl3OOsJ6vwZppDlh61dTIssXPHwums\n2D03QGVbTP02hThsoIPULOQpTmawpJJw3sWLPwCZjYA5KwsDPJMbQA==\n-----END AGE ENCRYPTED FILE-----\n"
+@@ -13,2 +12,2 @@
+-		"lastmodified": "2026-01-07T10:06:41Z",
+-		"mac": "ENC[AES256_GCM,data:dnmnus1Y/pENarlX8PU9pCS0tMRFw+4wxeF2sI1UYbS9Hl+sMqWgj9RrH86kkS2iGg/riMh7C0mWVMeHh6hcuogRhEdGtUgS84YGsr1JY6YAP1IO9fOtxr77+tw3KDzPmslDQYEKYiYGxyCF/cevgpE1ztnBsxZ5hyrE9vocO5k=,iv:rBJ3gLv+kteuhVaQrJ1f7kxZbRHRP422sZcHvjtrIRU=,tag:HJulC/BWHwVep245KTTpzA==,type:str]",
++		"lastmodified": "2026-02-06T16:25:10Z",
++		"mac": "ENC[AES256_GCM,data:dECjt+8WCRU2XQ9LSqawAHH8aYXGBeoTBRI/IeQs4uzXGLyAk+YacEge5QaSQXuqCP0yqjku99lMy4YUG2FwjYWTMIv3AUfbPiJ7sKEbzwZblZ5//O5UJNsLKbRNbbVbJSS7i8uiSJWO6ncShfuU5AXXb9w6L/sQ3VprPsQsK34=,iv:twxUZbrCt4WPbtW9AMOu4ZmTyCXYZgpfx7Cwr9D8bzY=,tag:T1P6iFNqd4OP/mECzZY8LQ==,type:str]",
+diff --git a/apps/operation/kpi/src/worker/index.ts b/apps/operation/kpi/src/worker/index.ts
+index b17e69299..d3f1b6c5f 100644
+--- a/apps/operation/kpi/src/worker/index.ts
++++ b/apps/operation/kpi/src/worker/index.ts
+@@ -13,0 +14,3 @@ const DATA_START_TIMESTAMP_SEC = Math.floor(DATA_START_TIMESTAMP_MS / 1000); //
++// Cap at 20 weeks - optimized Tinybird pipe handles this well now
++const MAX_WEEKS_BACK = 20;
++
+@@ -17 +20,2 @@ function getWeeksSinceStart(): number {
+-    return Math.ceil(weeksMs / (7 * 24 * 60 * 60 * 1000)) + 1;
++    const weeks = Math.ceil(weeksMs / (7 * 24 * 60 * 60 * 1000)) + 1;
++    return Math.min(weeks, MAX_WEEKS_BACK);
+@@ -451,0 +456 @@ app.get("/api/kpi/churn", async (c) => {
++    // Filter out cohorts that haven't had 4 weeks to mature (w4_retained = 0)
+@@ -455 +460,3 @@ app.get("/api/kpi/churn", async (c) => {
+-                row.w4_retention !== null && row.w4_retention !== undefined,
++                row.w4_retention !== null &&
++                row.w4_retention !== undefined &&
++                row.w4_retained > 0, // Only include cohorts with actual w4 data
+diff --git a/enter.pollinations.ai/observability/endpoints/weekly_usage_stats.pipe b/enter.pollinations.ai/observability/endpoints/weekly_usage_stats.pipe
+index 072500414..04ffb4db1 100644
+--- a/enter.pollinations.ai/observability/endpoints/weekly_usage_stats.pipe
++++ b/enter.pollinations.ai/observability/endpoints/weekly_usage_stats.pipe
+@@ -3,0 +4 @@ DESCRIPTION >
++    Optimized: single-pass query with uniq() instead of uniqExact() for ~10x speed.
+@@ -10,11 +10,0 @@ SQL >
+-    WITH weekly_users AS (
+-        SELECT
+-            toStartOfWeek(start_time, 1) AS week_start,
+-            uniqExact(user_id) AS active_users
+-        FROM generation_event
+-        WHERE start_time >= now() - INTERVAL {{Int32(weeks_back, 12)}} WEEK
+-        AND environment = 'production'
+-        AND user_id != 'undefined'
+-        AND user_id != ''
+-        GROUP BY week_start
+-    )
+@@ -22 +12 @@ SQL >
+-        formatDateTime(toStartOfWeek(g.start_time, 1), '%Y-%m-%d') AS week,
++        formatDateTime(toStartOfWeek(start_time, 1), '%Y-%m-%d') AS week,
+@@ -31,8 +21,7 @@ SQL >
+-        w.active_users,
+-        if(w.active_users > 0, total_tokens / w.active_users, 0) AS tokens_per_user,
+-        if(w.active_users > 0, total_requests / w.active_users, 0) AS requests_per_user
+-    FROM generation_event g
+-    LEFT JOIN weekly_users w ON toStartOfWeek(g.start_time, 1) = w.week_start
+-    WHERE g.start_time >= now() - INTERVAL {{Int32(weeks_back, 12)}} WEEK
+-    AND g.environment = 'production'
+-    GROUP BY week, w.active_users
++        uniq(if(user_id != 'undefined' AND user_id != '', user_id, NULL)) AS active_users,
++        if(active_users > 0, total_tokens / active_users, 0) AS tokens_per_user,
++        if(active_users > 0, total_requests / active_users, 0) AS requests_per_user
++    FROM generation_event
++    WHERE start_time >= now() - INTERVAL {{Int32(weeks_back, 12)}} WEEK
++    AND environment = 'production'
++    GROUP BY week

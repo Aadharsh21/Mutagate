@@ -1,0 +1,959 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6d76a1455..96cfb1326 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -10,0 +11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
++- feat(cli): add `--team` flag to `promptfoo share` and `promptfoo auth login` for team-specific sharing with improved reliability and UX (#6076)
+diff --git a/site/docs/usage/command-line.md b/site/docs/usage/command-line.md
+index 900d94abc..7d37d131c 100644
+--- a/site/docs/usage/command-line.md
++++ b/site/docs/usage/command-line.md
+@@ -151,4 +151,5 @@ Create a URL that can be shared online.
+-| Option        | Description                                     |
+-| ------------- | ----------------------------------------------- |
+-| `--show-auth` | Include auth info in the shared URL             |
+-| `-y, --yes`   | Skip confirmation before creating shareable URL |
++| Option          | Description                                     |
++| --------------- | ----------------------------------------------- |
++| `--team <name>` | Specify team to share to (name, slug, or ID)    |
++| `--show-auth`   | Include auth info in the shared URL             |
++| `-y, --yes`     | Skip confirmation before creating shareable URL |
+@@ -332,0 +334 @@ Login to the promptfoo cloud.
++| `--team <name>`       | Specify team to use (name, slug, or ID)                                    |
+@@ -334 +336 @@ Login to the promptfoo cloud.
+-After login, if you have multiple teams, you can switch between them using the `teams` subcommand.
++After login, if you have multiple teams, you can switch between them using the `teams` subcommand or specify a team during login with the `--team` flag.
+diff --git a/site/docs/usage/sharing.md b/site/docs/usage/sharing.md
+index d326c90cb..b99f13c5c 100644
+--- a/site/docs/usage/sharing.md
++++ b/site/docs/usage/sharing.md
+@@ -66,0 +67,18 @@ promptfoo share my-eval-id
++## Sharing to Specific Teams
++
++If you belong to multiple teams, you can specify which team to share to:
++
++```sh
++# Share to a specific team
++promptfoo share --team "Engineering Team"
++
++# Using team slug also works
++promptfoo share --team engineering-team
++```
++
++When you omit the `--team` flag, your eval is shared to your default team. To view available teams:
++
++```sh
++promptfoo auth teams list
++```
++
+@@ -77,0 +96,3 @@ promptfoo share
++
++# Share to a specific team
++promptfoo share --team "Engineering Team"
+diff --git a/src/commands/auth.ts b/src/commands/auth.ts
+index 96d41ce4f..6d8c5a018 100644
+--- a/src/commands/auth.ts
++++ b/src/commands/auth.ts
+@@ -32 +32,2 @@ export function authCommand(program: Command) {
+-    .action(async (cmdObj: { orgId: string; host: string; apiKey: string }) => {
++    .option('-t, --team <team>', 'Team name, slug, or ID to set as default')
++    .action(async (cmdObj: { orgId: string; host: string; apiKey: string; team?: string }) => {
+@@ -67,0 +69,16 @@ export function authCommand(program: Command) {
++            // Handle --team flag (highest priority)
++            if (cmdObj.team) {
++              try {
++                const selectedTeam = await resolveTeamFromIdentifier(cmdObj.team);
++                cloudConfig.setCurrentTeamId(selectedTeam.id, organization.id);
++                logger.info(`Team: ${chalk.cyan(selectedTeam.name)}`);
++                return;
++              } catch (teamError) {
++                logger.error(
++                  `Failed to set team "${cmdObj.team}": ${teamError instanceof Error ? teamError.message : String(teamError)}`,
++                );
++                logger.info('Falling back to default team selection...');
++                // Fall through to default logic
++              }
++            }
++
+diff --git a/src/commands/share.ts b/src/commands/share.ts
+index a68836ca6..8eae581e5 100644
+--- a/src/commands/share.ts
++++ b/src/commands/share.ts
+@@ -20,0 +21 @@ import { loadDefaultConfig } from '../util/config/default';
++import { resolveTeamFromIdentifier } from '../util/cloud';
+@@ -83,0 +85 @@ export function shareCommand(program: Command) {
++    .option('-t, --team <team>', 'Team name, slug, or ID to share to (overrides current team)')
+@@ -90,0 +93 @@ export function shareCommand(program: Command) {
++          team?: string;
+@@ -159,0 +163,16 @@ export function shareCommand(program: Command) {
++          // Handle --team flag: inject team into metadata before sharing
++          if (cmdObj.team) {
++            try {
++              const selectedTeam = await resolveTeamFromIdentifier(cmdObj.team);
++              eval_.config.metadata = eval_.config.metadata || {};
++              eval_.config.metadata.teamId = selectedTeam.id;
++              logger.info(`Sharing to team: ${chalk.cyan(selectedTeam.name)}`);
++            } catch (error) {
++              logger.error(
++                `Failed to resolve team "${cmdObj.team}": ${error instanceof Error ? error.message : String(error)}`,
++              );
++              process.exitCode = 1;
++              return;
++            }
++          }
++
+diff --git a/src/share.ts b/src/share.ts
+index 0d8d4ca5f..0c9e210c5 100644
+--- a/src/share.ts
++++ b/src/share.ts
+@@ -11 +11,5 @@ import logger, { isDebugEnabled } from './logger';
+-import { checkCloudPermissions, makeRequest as makeCloudRequest } from './util/cloud';
++import {
++  checkCloudPermissions,
++  makeRequest as makeCloudRequest,
++  resolveTeamId,
++} from './util/cloud';
+@@ -442 +446,23 @@ export async function createShareableUrl(
+-  // 2. Get API configuration
++  // 2. Auto-inject current team into metadata (if not already set)
++  try {
++    if (cloudConfig.isEnabled()) {
++      evalRecord.config.metadata = evalRecord.config.metadata || {};
++
++      // Only inject if not already set (explicit metadata takes precedence)
++      if (evalRecord.config.metadata.teamId) {
++        logger.debug('Team already set in metadata, skipping auto-injection');
++      } else {
++        const currentTeam = await resolveTeamId();
++        evalRecord.config.metadata.teamId = currentTeam.id;
++        logger.debug(`Auto-injecting current team into metadata: ${currentTeam.name}`);
++      }
++    }
++  } catch (error) {
++    // Team resolution failed - server will use default team
++    const errorMsg = error instanceof Error ? error.message : String(error);
++    logger.warn(`Could not resolve team for sharing: ${errorMsg}`);
++    logger.warn('Your eval will be shared to your default team.');
++    logger.info('To specify a team explicitly, use: promptfoo share --team "TeamName"');
++  }
++
++  // 3. Get API configuration
+@@ -445 +471 @@ export async function createShareableUrl(
+-  // 3. Determine if we can use new results format
++  // 4. Determine if we can use new results format
+diff --git a/src/util/cloud.ts b/src/util/cloud.ts
+index cf5a7c1e9..bbdb54192 100644
+--- a/src/util/cloud.ts
++++ b/src/util/cloud.ts
+@@ -3,0 +4 @@ import logger from '../logger';
++import { REQUEST_TIMEOUT_MS } from '../providers/shared';
+@@ -5 +6 @@ import { ProviderOptionsSchema } from '../validators/providers';
+-import { fetchWithProxy } from './fetch';
++import { fetchWithRetries } from './fetch';
+@@ -30,5 +31,9 @@ export function makeRequest(path: string, method: string, body?: any): Promise<R
+-    return fetchWithProxy(url, {
+-      method,
+-      body: JSON.stringify(body),
+-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+-    });
++    return fetchWithRetries(
++      url,
++      {
++        method,
++        body: JSON.stringify(body),
++        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
++      },
++      REQUEST_TIMEOUT_MS,
++    );
+@@ -326,2 +331,9 @@ export async function resolveTeamFromIdentifier(
+-  const availableTeams = teams.map((t) => t.name).join(', ');
+-  throw new Error(`Team '${identifier}' not found. Available teams: ${availableTeams}`);
++  // Truncate team list for readability when there are many teams
++  const MAX_TEAMS_TO_SHOW = 10;
++  const teamNames = teams.map((t) => t.name);
++  const displayTeams = teamNames.slice(0, MAX_TEAMS_TO_SHOW).join(', ');
++  const remaining = teamNames.length - MAX_TEAMS_TO_SHOW;
++  const suffix =
++    remaining > 0 ? ` (and ${remaining} more - use 'promptfoo auth teams list' to see all)` : '';
++
++  throw new Error(`Team '${identifier}' not found. Available teams: ${displayTeams}${suffix}`);
+diff --git a/test/commands/auth.test.ts b/test/commands/auth.test.ts
+index 0502d81d3..43e7d7d49 100644
+--- a/test/commands/auth.test.ts
++++ b/test/commands/auth.test.ts
+@@ -236,0 +237,193 @@ describe('auth command', () => {
++
++    describe('--team flag', () => {
++      beforeEach(() => {
++        // Mock getUserTeams and team caching
++        const mockTeams = [
++          {
++            id: 'team-1',
++            name: 'Engineering',
++            slug: 'engineering',
++            organizationId: mockOrganization.id,
++            createdAt: '2023-01-01T00:00:00Z',
++          },
++          {
++            id: 'team-2',
++            name: 'Marketing',
++            slug: 'marketing',
++            organizationId: mockOrganization.id,
++            createdAt: '2023-01-02T00:00:00Z',
++          },
++        ];
++
++        jest.requireMock('../../src/util/cloud').getUserTeams = jest
++          .fn()
++          .mockResolvedValue(mockTeams);
++        jest.requireMock('../../src/util/cloud').resolveTeamFromIdentifier = jest.fn();
++      });
++
++      it('should set team when --team flag is provided with valid team name', async () => {
++        const mockTeam = {
++          id: 'team-1',
++          name: 'Engineering',
++          organizationId: mockOrganization.id,
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockResolvedValueOnce(mockTeam);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync([
++          'node',
++          'test',
++          '--api-key',
++          'test-key',
++          '--team',
++          'Engineering',
++        ]);
++
++        expect(cloudConfig.setCurrentTeamId).toHaveBeenCalledWith('team-1', mockOrganization.id);
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Team: Engineering'));
++      });
++
++      it('should set team when --team flag is provided with team slug', async () => {
++        const mockTeam = {
++          id: 'team-1',
++          name: 'Engineering',
++          organizationId: mockOrganization.id,
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockResolvedValueOnce(mockTeam);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync([
++          'node',
++          'test',
++          '--api-key',
++          'test-key',
++          '--team',
++          'engineering',
++        ]);
++
++        expect(cloudConfig.setCurrentTeamId).toHaveBeenCalledWith('team-1', mockOrganization.id);
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Team: Engineering'));
++      });
++
++      it('should set team when --team flag is provided with team ID', async () => {
++        const mockTeam = {
++          id: 'team-1',
++          name: 'Engineering',
++          organizationId: mockOrganization.id,
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockResolvedValueOnce(mockTeam);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync(['node', 'test', '--api-key', 'test-key', '--team', 'team-1']);
++
++        expect(cloudConfig.setCurrentTeamId).toHaveBeenCalledWith('team-1', mockOrganization.id);
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Team: Engineering'));
++      });
++
++      it('should handle invalid team name and fall back to default team', async () => {
++        const mockDefaultTeam = {
++          id: 'team-2',
++          name: 'Marketing',
++          organizationId: mockOrganization.id,
++          createdAt: '2023-01-02T00:00:00Z',
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockRejectedValueOnce(new Error('Team not found'));
++        jest
++          .requireMock('../../src/util/cloud')
++          .getDefaultTeam.mockResolvedValueOnce(mockDefaultTeam);
++        jest.mocked(cloudConfig.getCurrentTeamId).mockReturnValueOnce(undefined);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync([
++          'node',
++          'test',
++          '--api-key',
++          'test-key',
++          '--team',
++          'InvalidTeamName',
++        ]);
++
++        expect(logger.error).toHaveBeenCalledWith(
++          expect.stringContaining('Failed to set team "InvalidTeamName": Team not found'),
++        );
++        expect(logger.info).toHaveBeenCalledWith('Falling back to default team selection...');
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Marketing'));
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('(default)'));
++      });
++
++      it('should handle team name with special characters', async () => {
++        const mockTeam = {
++          id: 'team-3',
++          name: 'Product & Design',
++          organizationId: mockOrganization.id,
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockResolvedValueOnce(mockTeam);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync([
++          'node',
++          'test',
++          '--api-key',
++          'test-key',
++          '--team',
++          'Product & Design',
++        ]);
++
++        expect(cloudConfig.setCurrentTeamId).toHaveBeenCalledWith('team-3', mockOrganization.id);
++        expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Product & Design'));
++      });
++
++      it('should handle non-Error team resolution failure', async () => {
++        const mockDefaultTeam = {
++          id: 'team-1',
++          name: 'Engineering',
++          organizationId: mockOrganization.id,
++          createdAt: '2023-01-01T00:00:00Z',
++        };
++
++        jest
++          .requireMock('../../src/util/cloud')
++          .resolveTeamFromIdentifier.mockImplementationOnce(() => {
++            throw 'String error: unauthorized';
++          });
++        jest
++          .requireMock('../../src/util/cloud')
++          .getDefaultTeam.mockResolvedValueOnce(mockDefaultTeam);
++        jest.mocked(cloudConfig.getCurrentTeamId).mockReturnValueOnce(undefined);
++
++        const loginCmd = program.commands
++          .find((cmd) => cmd.name() === 'auth')
++          ?.commands.find((cmd) => cmd.name() === 'login');
++        await loginCmd?.parseAsync(['node', 'test', '--api-key', 'test-key', '--team', 'test']);
++
++        expect(logger.error).toHaveBeenCalledWith(
++          expect.stringContaining('Failed to set team "test": String error: unauthorized'),
++        );
++        expect(logger.info).toHaveBeenCalledWith('Falling back to default team selection...');
++      });
++    });
+diff --git a/test/share.test.ts b/test/share.test.ts
+index b215382f5..320e02405 100644
+--- a/test/share.test.ts
++++ b/test/share.test.ts
+@@ -69,0 +70,2 @@ jest.mock('../src/util/cloud', () => ({
++  resolveTeamId: jest.fn(),
++  resolveTeamFromIdentifier: jest.fn(),
+@@ -544,0 +547,171 @@ describe('hasEvalBeenShared', () => {
++
++describe('createShareableUrl - team auto-injection', () => {
++  beforeEach(() => {
++    jest.clearAllMocks();
++    jest.requireMock('../src/envars').getEnvString.mockImplementation((_key: string) => '');
++    jest.requireMock('../src/envars').isCI.mockReturnValue(false);
++    jest.requireMock('../src/envars').getEnvBool.mockReturnValue(false);
++    mockFetch.mockReset();
++    process.stdout.isTTY = false;
++  });
++
++  it('auto-injects current team when cloud is enabled and no teamId in metadata', async () => {
++    jest.mocked(cloudConfig.isEnabled).mockReturnValue(true);
++    jest.mocked(cloudConfig.getAppUrl).mockReturnValue('https://app.example.com');
++    jest.mocked(cloudConfig.getApiHost).mockReturnValue('https://api.example.com');
++    jest.mocked(cloudConfig.getApiKey).mockReturnValue('mock-api-key');
++    jest.mocked(getUserEmail).mockReturnValue('logged-in@example.com');
++
++    const mockTeam = {
++      id: 'team-123',
++      name: 'Engineering',
++    };
++
++    jest.requireMock('../src/util/cloud').resolveTeamId.mockResolvedValueOnce(mockTeam);
++
++    const mockEval = buildMockEval();
++    mockEval.config = {}; // No metadata
++
++    // Mock the initial eval send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({ id: 'mock-eval-id' }),
++    });
++    // Mock the chunk send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({}),
++    });
++
++    await createShareableUrl(mockEval as Eval);
++
++    // Verify teamId was injected
++    expect(mockEval.config.metadata?.teamId).toBe('team-123');
++  });
++
++  it('does not override existing teamId in metadata', async () => {
++    jest.mocked(cloudConfig.isEnabled).mockReturnValue(true);
++    jest.mocked(cloudConfig.getAppUrl).mockReturnValue('https://app.example.com');
++    jest.mocked(cloudConfig.getApiHost).mockReturnValue('https://api.example.com');
++    jest.mocked(cloudConfig.getApiKey).mockReturnValue('mock-api-key');
++    jest.mocked(getUserEmail).mockReturnValue('logged-in@example.com');
++
++    const mockEval = buildMockEval();
++    mockEval.config = {
++      metadata: {
++        teamId: 'existing-team-id',
++      },
++    };
++
++    // Mock the initial eval send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({ id: 'mock-eval-id' }),
++    });
++    // Mock the chunk send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({}),
++    });
++
++    await createShareableUrl(mockEval as Eval);
++
++    // Verify teamId was NOT changed
++    expect(mockEval.config.metadata?.teamId).toBe('existing-team-id');
++    // resolveTeamId should not have been called because teamId already exists
++    expect(jest.requireMock('../src/util/cloud').resolveTeamId).not.toHaveBeenCalled();
++  });
++
++  it('gracefully handles team resolution failure', async () => {
++    jest.mocked(cloudConfig.isEnabled).mockReturnValue(true);
++    jest.mocked(cloudConfig.getAppUrl).mockReturnValue('https://app.example.com');
++    jest.mocked(cloudConfig.getApiHost).mockReturnValue('https://api.example.com');
++    jest.mocked(cloudConfig.getApiKey).mockReturnValue('mock-api-key');
++    jest.mocked(getUserEmail).mockReturnValue('logged-in@example.com');
++
++    jest
++      .requireMock('../src/util/cloud')
++      .resolveTeamId.mockRejectedValueOnce(new Error('No teams available'));
++
++    const mockEval = buildMockEval();
++    mockEval.config = {};
++
++    // Mock the initial eval send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({ id: 'mock-eval-id' }),
++    });
++    // Mock the chunk send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({}),
++    });
++
++    // Should not throw, should continue with sharing
++    const result = await createShareableUrl(mockEval as Eval);
++
++    expect(result).toBe('https://app.example.com/eval/mock-eval-id');
++    // Team was not injected due to error
++    expect(mockEval.config.metadata?.teamId).toBeUndefined();
++  });
++
++  it('does not inject team when cloud is not enabled', async () => {
++    jest.mocked(cloudConfig.isEnabled).mockReturnValue(false);
++
++    const mockEval = buildMockEval();
++    mockEval.config = {};
++
++    // Mock the initial eval send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({ id: mockEval.id }),
++    });
++    // Mock the chunk send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({}),
++    });
++
++    await createShareableUrl(mockEval as Eval);
++
++    // resolveTeamId should not have been called
++    expect(jest.requireMock('../src/util/cloud').resolveTeamId).not.toHaveBeenCalled();
++    expect(mockEval.config.metadata?.teamId).toBeUndefined();
++  });
++
++  it('initializes metadata object if undefined', async () => {
++    jest.mocked(cloudConfig.isEnabled).mockReturnValue(true);
++    jest.mocked(cloudConfig.getAppUrl).mockReturnValue('https://app.example.com');
++    jest.mocked(cloudConfig.getApiHost).mockReturnValue('https://api.example.com');
++    jest.mocked(cloudConfig.getApiKey).mockReturnValue('mock-api-key');
++    jest.mocked(getUserEmail).mockReturnValue('logged-in@example.com');
++
++    const mockTeam = {
++      id: 'team-456',
++      name: 'Product',
++    };
++
++    jest.requireMock('../src/util/cloud').resolveTeamId.mockResolvedValueOnce(mockTeam);
++
++    const mockEval = buildMockEval();
++    // Explicitly set config without metadata
++    mockEval.config = { sharing: true };
++
++    // Mock the initial eval send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({ id: 'mock-eval-id' }),
++    });
++    // Mock the chunk send
++    mockFetch.mockResolvedValueOnce({
++      ok: true,
++      json: () => Promise.resolve({}),
++    });
++
++    await createShareableUrl(mockEval as Eval);
++
++    // Verify metadata was created and teamId was set
++    expect(mockEval.config.metadata).toBeDefined();
++    expect(mockEval.config.metadata?.teamId).toBe('team-456');
++  });
++});
+diff --git a/test/util/cloud.test.ts b/test/util/cloud.test.ts
+index 60d0c213b..2a3a0ad73 100644
+--- a/test/util/cloud.test.ts
++++ b/test/util/cloud.test.ts
+@@ -13 +13 @@ import {
+-import { fetchWithProxy } from '../../src/util/fetch/index';
++import { fetchWithRetries } from '../../src/util/fetch/index';
+@@ -25 +25,2 @@ describe('cloud utils', () => {
+-  const mockFetchWithProxy = jest.mocked(fetchWithProxy);
++  const EXPECTED_TIMEOUT_MS = 300_000;
++  const mockFetchWithRetries = jest.mocked(fetchWithRetries);
+@@ -51,5 +52,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'POST',
+-        body: JSON.stringify(body),
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'POST',
++          body: JSON.stringify(body),
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -64,5 +69,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'GET',
+-        body: undefined,
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'GET',
++          body: undefined,
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -79,5 +88,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'GET',
+-        body: undefined,
+-        headers: { Authorization: 'Bearer undefined', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'GET',
++          body: undefined,
++          headers: { Authorization: 'Bearer undefined', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -92,5 +105,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/', {
+-        method: 'GET',
+-        body: undefined,
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/',
++        {
++          method: 'GET',
++          body: undefined,
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -107 +124 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -109,0 +127 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -121 +139 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -123,0 +142 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -133,5 +152,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'GET',
+-        body: undefined,
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'GET',
++          body: undefined,
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -155,5 +178,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'POST',
+-        body: JSON.stringify(body),
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'POST',
++          body: JSON.stringify(body),
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -169,5 +196,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'POST',
+-        body: JSON.stringify(body),
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'POST',
++          body: JSON.stringify(body),
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -181,5 +212,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'POST',
+-        body: 'null',
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'POST',
++          body: 'null',
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -188,5 +223,9 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith('https://api.example.com/api/v1/test/path', {
+-        method: 'POST',
+-        body: undefined,
+-        headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
+-      });
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
++        'https://api.example.com/api/v1/test/path',
++        {
++          method: 'POST',
++          body: undefined,
++          headers: { Authorization: 'Bearer test-api-key', 'Content-Type': 'application/json' },
++        },
++        EXPECTED_TIMEOUT_MS,
++      );
+@@ -209 +248 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -217 +256 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -223,0 +263 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -236 +276 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Network error'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Network error'));
+@@ -251 +291 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -255 +295 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -278 +318 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -286 +326 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -292,0 +333 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -304 +345 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -312 +353 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -318,0 +360 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -331 +373 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Network error'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Network error'));
+@@ -339 +381 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -366 +408 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -371 +413 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -388 +430 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -406 +448 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -419 +461 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -424 +466 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -440 +482 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -445 +487 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -465 +507 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -470 +512 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -494 +536 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -499 +541 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -515 +557 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockImplementationOnce(() => {
++      mockFetchWithRetries.mockImplementationOnce(() => {
+@@ -525 +567 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -530 +572 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockImplementationOnce(() => {
++      mockFetchWithRetries.mockImplementationOnce(() => {
+@@ -540 +582 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Async fetch error'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Async fetch error'));
+@@ -548 +590 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -553 +595 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Async fetch error 2'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Async fetch error 2'));
+@@ -588 +630 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -616 +658 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -622,0 +665 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -636 +679 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -664 +707 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -688 +731 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -703 +746 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -713 +756 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -719,0 +763 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -730 +774 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -734 +778 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -747 +791 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Network error'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Network error'));
+@@ -755 +799 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -793 +837 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -833 +877 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -840 +884 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -846,0 +891 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -860 +905 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -884 +929 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -908 +953 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -926 +971 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -933 +978 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -939,0 +985 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -944 +990 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -965 +1011 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -973 +1019 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -979,0 +1026 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -988 +1035 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1008 +1055 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1020 +1067 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1029 +1076 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValueOnce(new Error('Network error'));
++      mockFetchWithRetries.mockRejectedValueOnce(new Error('Network error'));
+@@ -1035 +1082 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1058 +1105 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -1065 +1112 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -1079 +1126 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -1083 +1130 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1092 +1139 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -1098,0 +1146 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -1113 +1161 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValue({
++      mockFetchWithRetries.mockResolvedValue({
+@@ -1130 +1178 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValue({
++      mockFetchWithRetries.mockResolvedValue({
+@@ -1146 +1194 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValue({
++      mockFetchWithRetries.mockResolvedValue({
+@@ -1165 +1213 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1183 +1231 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValue({
++      mockFetchWithRetries.mockResolvedValue({
+@@ -1199 +1247 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1216 +1264 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -1220 +1268 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValue(new Error('Network error'));
++      mockFetchWithRetries.mockRejectedValue(new Error('Network error'));
+@@ -1229 +1277 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockRejectedValue(configError);
++      mockFetchWithRetries.mockRejectedValue(configError);
+@@ -1248 +1296 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1255 +1303 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -1261,0 +1310 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,
+@@ -1269 +1318 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).not.toHaveBeenCalled();
++      expect(mockFetchWithRetries).not.toHaveBeenCalled();
+@@ -1273 +1322 @@ describe('cloud utils', () => {
+-      mockFetchWithProxy.mockResolvedValueOnce({
++      mockFetchWithRetries.mockResolvedValueOnce({
+@@ -1280 +1329 @@ describe('cloud utils', () => {
+-      expect(mockFetchWithProxy).toHaveBeenCalledWith(
++      expect(mockFetchWithRetries).toHaveBeenCalledWith(
+@@ -1286,0 +1336 @@ describe('cloud utils', () => {
++        EXPECTED_TIMEOUT_MS,

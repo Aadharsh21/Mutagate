@@ -1,0 +1,8 @@
+{
+  "repo": "cursorless-dev/cursorless",
+  "pr": 3131,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "2 files changed, none JS/TS non-test source",
+  "wall_seconds": 8.7
+}

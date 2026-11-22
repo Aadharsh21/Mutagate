@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "app/main.js:662-673",
+    "app/main.js:713-719",
+    "app/main.js:729-731",
+    "app/main.js:753-768",
+    "app/main.js:781-785",
+    "app/main.js:793-793",
+    "app/main.js:800-802",
+    "app/main.js:805-809",
+    "app/main.js:817-817",
+    "app/main.js:826-828",
+    "app/main.js:831-835",
+    "app/main.js:843-843",
+    "app/main.js:850-852",
+    "app/main.js:855-859",
+    "app/main.js:867-867",
+    "app/main.js:874-876",
+    "app/utils/activity-indicator.js:4-4",
+    "app/utils/activity-indicator.js:10-10",
+    "app/utils/activity-indicator.js:13-13",
+    "app/utils/activity-indicator.js:16-19",
+    "app/utils/activity-indicator.js:32-32",
+    "app/utils/activity-indicator.js:37-37",
+    "app/utils/activity-indicator.js:39-43",
+    "app/utils/activity-indicator.js:49-50",
+    "app/utils/activity-indicator.js:56-58",
+    "app/utils/activity-indicator.js:60-68",
+    "app/utils/activity-indicator.js:70-93",
+    "app/utils/activity-indicator.js:95-108",
+    "app/utils/activity-indicator.js:110-111",
+    "app/utils/activity-indicator.js:122-135",
+    "server/subscriptions.js:32-32",
+    "server/subscriptions.js:45-45",
+    "server/subscriptions.js:231-232",
+    "server/subscriptions.js:235-235",
+    "server/subscriptions.js:238-239",
+    "server/subscriptions.js:246-247",
+    "server/subscriptions.js:249-249"
+  ],
+  "testRunner": "vitest",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-syo25_o3",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "plugins": [
+    "/tmp/mutagate-phase0-work/mantoni__beads-ui__28/node_modules/@stryker-mutator/vitest-runner/dist/src/index.js"
+  ]
+}

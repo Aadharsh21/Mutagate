@@ -1,0 +1,18 @@
+diff --git a/.github/workflows/web-tag-release.yml b/.github/workflows/web-tag-release.yml
+index a4cd11259..46612364a 100644
+--- a/.github/workflows/web-tag-release.yml
++++ b/.github/workflows/web-tag-release.yml
+@@ -177 +176,0 @@ jobs:
+-        if: ${{ secrets.SLACK_WEBHOOK_URL != '' }}
+@@ -178,0 +178,2 @@ jobs:
++        env:
++          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+@@ -179,0 +181,5 @@ jobs:
++          if [ -z "$SLACK_WEBHOOK_URL" ]; then
++            echo "No Slack webhook configured, skipping notification"
++            exit 0
++          fi
++
+@@ -206 +212 @@ jobs:
+-            }' | curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
++            }' | curl -X POST "$SLACK_WEBHOOK_URL" \

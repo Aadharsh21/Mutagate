@@ -1,6 +1,6 @@
 import unittest
 
-from phase0_report import decision, render, summarize, wilson
+from phase0_report import decision, render, review_sample, summarize, wilson
 
 
 def attempt(repo: str, outcome: str, totals: str = "{}", detail: str = "") -> dict[str, str]:
@@ -52,6 +52,15 @@ class Summarize(unittest.TestCase):
         s = summarize([attempt("a/x", "analyzed")], [])
         self.assertEqual(s["prs_with_gap"], 0)
         self.assertEqual(s["unlabelled"], [("a/x", "1")])
+
+
+class ReviewSample(unittest.TestCase):
+    def test_is_reproducible_and_ignores_row_order(self) -> None:
+        rows = [{"repo": "r", "pr": "1", "file": "f", "line": str(i), "column": "1", "mutator": "M",
+                 "replacement": "x"} for i in range(30)]
+        first = review_sample(rows)
+        self.assertEqual(len(first), 5)
+        self.assertEqual(first, review_sample(list(reversed(rows))))
 
 
 if __name__ == "__main__":

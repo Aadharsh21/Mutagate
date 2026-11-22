@@ -1,0 +1,57 @@
+{
+  "repo": "udecode/plate",
+  "pr": 4881,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "5f5b748002fa26fa9bf780dc2fdd0f63f5ece263",
+  "base": "dc0fd9fa86db4962f105440577084523c9364fff",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "packages/yjs/src/utils/slateToDeterministicYjsState.ts",
+    "tooling/config/test-suites.mjs",
+    "tooling/scripts/test-fast.mjs",
+    "tooling/scripts/test-slow.mjs",
+    "tooling/scripts/test-slowest.mjs"
+  ],
+  "changed_source_lines": 199,
+  "packages": [
+    "packages/yjs",
+    "."
+  ],
+  "package_results": [
+    {
+      "package": "packages/yjs",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 0.8
+        },
+        {
+          "exit": 1,
+          "seconds": 0.8
+        }
+      ],
+      "outcome": "baseline-failing"
+    },
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 0.4
+        },
+        {
+          "exit": 1,
+          "seconds": 0.4
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 49.0
+}

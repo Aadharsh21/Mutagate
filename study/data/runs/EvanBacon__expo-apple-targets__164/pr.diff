@@ -1,0 +1,382 @@
+diff --git a/packages/apple-targets/README.md b/packages/apple-targets/README.md
+index b52bae1..83d51ca 100644
+--- a/packages/apple-targets/README.md
++++ b/packages/apple-targets/README.md
+@@ -315,0 +316,5 @@ Ideally, this would be generated automatically based on a fully qualified Xcode
++| file-provider-ui        | File Provider UI Extension         |
++| broadcast-setup-ui      | Broadcast Setup UI Extension       |
++| classkit-context        | ClassKit Context Provider Extension|
++| unwanted-communication  | Unwanted Communication Reporting   |
++| photo-editing           | Photo Editing Extension            |
+@@ -326,5 +330,0 @@ The following iOS extension types exist in Xcode but aren't supported yet. Contr
+-| `com.apple.fileprovider-actionsui` | File Provider UI Extension |
+-| `com.apple.broadcast-services-setupui` | Broadcast Setup UI Extension |
+-| `com.apple.classkit.context-provider` | ClassKit Context Provider Extension |
+-| `com.apple.identitylookup.classification-ui` | Unwanted Communication Reporting Extension |
+-| `com.apple.photo-editing` | Photo Editing Extension |
+diff --git a/packages/apple-targets/e2e/__tests__/build.test.ts b/packages/apple-targets/e2e/__tests__/build.test.ts
+index baa5436..1c21639 100644
+--- a/packages/apple-targets/e2e/__tests__/build.test.ts
++++ b/packages/apple-targets/e2e/__tests__/build.test.ts
+@@ -107,0 +108,21 @@ const TARGET_REGISTRY: TargetEntry[] = [
++  {
++    type: "file-provider-ui",
++    dir: "file-provider-ui",
++    target: "fileproviderui",
++  },
++  {
++    type: "broadcast-setup-ui",
++    dir: "broadcast-setup-ui",
++    target: "broadcastsetupui",
++  },
++  {
++    type: "classkit-context",
++    dir: "classkit-context",
++    target: "classkitcontext",
++  },
++  {
++    type: "unwanted-communication",
++    dir: "unwanted-communication",
++    target: "unwantedcommunication",
++  },
++  { type: "photo-editing", dir: "photo-editing", target: "photoediting" },
+diff --git a/packages/apple-targets/e2e/fixture/targets/broadcast-setup-ui/expo-target.config.json b/packages/apple-targets/e2e/fixture/targets/broadcast-setup-ui/expo-target.config.json
+new file mode 100644
+index 0000000..907c1f5
+--- /dev/null
++++ b/packages/apple-targets/e2e/fixture/targets/broadcast-setup-ui/expo-target.config.json
+@@ -0,0 +1 @@
++{ "type": "broadcast-setup-ui" }
+diff --git a/packages/apple-targets/e2e/fixture/targets/classkit-context/expo-target.config.json b/packages/apple-targets/e2e/fixture/targets/classkit-context/expo-target.config.json
+new file mode 100644
+index 0000000..e5ee29e
+--- /dev/null
++++ b/packages/apple-targets/e2e/fixture/targets/classkit-context/expo-target.config.json
+@@ -0,0 +1 @@
++{ "type": "classkit-context" }
+diff --git a/packages/apple-targets/e2e/fixture/targets/file-provider-ui/expo-target.config.json b/packages/apple-targets/e2e/fixture/targets/file-provider-ui/expo-target.config.json
+new file mode 100644
+index 0000000..5e507e1
+--- /dev/null
++++ b/packages/apple-targets/e2e/fixture/targets/file-provider-ui/expo-target.config.json
+@@ -0,0 +1 @@
++{ "type": "file-provider-ui" }
+diff --git a/packages/apple-targets/e2e/fixture/targets/photo-editing/expo-target.config.json b/packages/apple-targets/e2e/fixture/targets/photo-editing/expo-target.config.json
+new file mode 100644
+index 0000000..f198681
+--- /dev/null
++++ b/packages/apple-targets/e2e/fixture/targets/photo-editing/expo-target.config.json
+@@ -0,0 +1 @@
++{ "type": "photo-editing" }
+diff --git a/packages/apple-targets/e2e/fixture/targets/unwanted-communication/expo-target.config.json b/packages/apple-targets/e2e/fixture/targets/unwanted-communication/expo-target.config.json
+new file mode 100644
+index 0000000..759d325
+--- /dev/null
++++ b/packages/apple-targets/e2e/fixture/targets/unwanted-communication/expo-target.config.json
+@@ -0,0 +1 @@
++{ "type": "unwanted-communication" }
+diff --git a/packages/apple-targets/src/configuration-list.ts b/packages/apple-targets/src/configuration-list.ts
+index a6789bf..fa88d9a 100644
+--- a/packages/apple-targets/src/configuration-list.ts
++++ b/packages/apple-targets/src/configuration-list.ts
+@@ -810,0 +811,5 @@ function getConfigurationListBuildSettingsForType(
++    case "file-provider-ui":
++    case "broadcast-setup-ui":
++    case "classkit-context":
++    case "unwanted-communication":
++    case "photo-editing":
+diff --git a/packages/apple-targets/src/target.ts b/packages/apple-targets/src/target.ts
+index c8efd4b..ed2c746 100644
+--- a/packages/apple-targets/src/target.ts
++++ b/packages/apple-targets/src/target.ts
+@@ -193,0 +194,25 @@ export const TARGET_REGISTRY = {
++  "file-provider-ui": {
++    extensionPointIdentifier: "com.apple.fileprovider-actionsui",
++    frameworks: ["FileProviderUI"],
++    displayName: "File Provider UI",
++  },
++  "broadcast-setup-ui": {
++    extensionPointIdentifier: "com.apple.broadcast-services-setupui",
++    frameworks: ["ReplayKit"],
++    displayName: "Broadcast Setup UI",
++  },
++  "classkit-context": {
++    extensionPointIdentifier: "com.apple.classkit.context-provider",
++    frameworks: ["ClassKit"],
++    displayName: "ClassKit Context Provider",
++  },
++  "unwanted-communication": {
++    extensionPointIdentifier: "com.apple.identitylookup.classification-ui",
++    frameworks: ["IdentityLookup", "IdentityLookupUI"],
++    displayName: "Unwanted Communication Reporting",
++  },
++  "photo-editing": {
++    extensionPointIdentifier: "com.apple.photo-editing",
++    frameworks: ["Photos", "PhotosUI"],
++    displayName: "Photo Editing",
++  },
+@@ -530,0 +556,43 @@ export function getTargetInfoPlistForType(type: ExtensionType) {
++    case "file-provider-ui":
++      return {
++        NSExtension: {
++          NSExtensionPointIdentifier,
++          NSExtensionPrincipalClass:
++            "$(PRODUCT_MODULE_NAME).FileProviderUIController",
++        },
++      };
++    case "broadcast-setup-ui":
++      return {
++        NSExtension: {
++          NSExtensionPointIdentifier,
++          NSExtensionPrincipalClass:
++            "$(PRODUCT_MODULE_NAME).BroadcastSetupViewController",
++        },
++      };
++    case "classkit-context":
++      return {
++        NSExtension: {
++          NSExtensionPointIdentifier,
++          NSExtensionPrincipalClass:
++            "$(PRODUCT_MODULE_NAME).ContextProvider",
++        },
++      };
++    case "unwanted-communication":
++      return {
++        NSExtension: {
++          NSExtensionPointIdentifier,
++          NSExtensionPrincipalClass:
++            "$(PRODUCT_MODULE_NAME).ClassificationViewController",
++        },
++      };
++    case "photo-editing":
++      return {
++        NSExtension: {
++          NSExtensionPointIdentifier,
++          NSExtensionPrincipalClass:
++            "$(PRODUCT_MODULE_NAME).PhotoEditingViewController",
++          NSExtensionAttributes: {
++            PHSupportedMediaTypes: ["Image"],
++          },
++        },
++      };
+diff --git a/packages/create-target/src/__tests__/__snapshots__/createAsync.test.ts.snap b/packages/create-target/src/__tests__/__snapshots__/createAsync.test.ts.snap
+index 8aed7e3..d7ba5c0 100644
+--- a/packages/create-target/src/__tests__/__snapshots__/createAsync.test.ts.snap
++++ b/packages/create-target/src/__tests__/__snapshots__/createAsync.test.ts.snap
+@@ -36,0 +37,8 @@ module.exports = config => ({
++exports[`getTemplateConfig should return a valid template for broadcast-setup-ui 1`] = `
++"/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
++module.exports = config => ({
++  type: \\"broadcast-setup-ui\\",
++  entitlements: { /* Add entitlements */ },
++});"
++`;
++
+@@ -52,0 +61,8 @@ module.exports = config => ({
++exports[`getTemplateConfig should return a valid template for classkit-context 1`] = `
++"/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
++module.exports = config => ({
++  type: \\"classkit-context\\",
++  entitlements: { /* Add entitlements */ },
++});"
++`;
++
+@@ -85,0 +102,8 @@ module.exports = config => ({
++exports[`getTemplateConfig should return a valid template for file-provider-ui 1`] = `
++"/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
++module.exports = config => ({
++  type: \\"file-provider-ui\\",
++  entitlements: { /* Add entitlements */ },
++});"
++`;
++
+@@ -133,0 +158,8 @@ module.exports = config => ({
++exports[`getTemplateConfig should return a valid template for photo-editing 1`] = `
++"/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
++module.exports = config => ({
++  type: \\"photo-editing\\",
++  entitlements: { /* Add entitlements */ },
++});"
++`;
++
+@@ -168,0 +201,8 @@ module.exports = config => ({
++exports[`getTemplateConfig should return a valid template for unwanted-communication 1`] = `
++"/** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
++module.exports = config => ({
++  type: \\"unwanted-communication\\",
++  entitlements: { /* Add entitlements */ },
++});"
++`;
++
+diff --git a/packages/create-target/src/__tests__/createAsync.test.ts b/packages/create-target/src/__tests__/createAsync.test.ts
+index f35eae9..50ac47c 100644
+--- a/packages/create-target/src/__tests__/createAsync.test.ts
++++ b/packages/create-target/src/__tests__/createAsync.test.ts
+@@ -25,0 +26,5 @@ const ALL_TARGET_TYPES = [
++  "file-provider-ui",
++  "broadcast-setup-ui",
++  "classkit-context",
++  "unwanted-communication",
++  "photo-editing",
+diff --git a/packages/create-target/templates/broadcast-setup-ui/BroadcastSetupViewController.swift b/packages/create-target/templates/broadcast-setup-ui/BroadcastSetupViewController.swift
+new file mode 100644
+index 0000000..8b36293
+--- /dev/null
++++ b/packages/create-target/templates/broadcast-setup-ui/BroadcastSetupViewController.swift
+@@ -0,0 +1,33 @@
++import ReplayKit
++
++class BroadcastSetupViewController: UIViewController {
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++        // Customize the UI for broadcast setup
++    }
++
++    @IBAction func cancelButtonTapped(_ sender: Any) {
++        userDidCancelSetup()
++    }
++
++    @IBAction func startButtonTapped(_ sender: Any) {
++        userDidFinishSetup()
++    }
++
++    func userDidFinishSetup() {
++        // URL of the resource where broadcast can be viewed
++        let broadcastURL = URL(string: "https://example.com/broadcast")!
++
++        // Dictionary with setup information that will be provided to the broadcast extension
++        let setupInfo: [String : NSCoding & NSObjectProtocol] = ["broadcastURL": broadcastURL as NSCoding & NSObjectProtocol]
++
++        // Tell ReplayKit that the extension is finished setting up and can begin broadcasting
++        self.extensionContext?.completeRequest(withBroadcast: broadcastURL, setupInfo: setupInfo)
++    }
++
++    func userDidCancelSetup() {
++        let error = NSError(domain: "com.example.broadcast", code: -1, userInfo: nil)
++        self.extensionContext?.cancelRequest(withError: error)
++    }
++}
+diff --git a/packages/create-target/templates/classkit-context/ContextProvider.swift b/packages/create-target/templates/classkit-context/ContextProvider.swift
+new file mode 100644
+index 0000000..3b03c86
+--- /dev/null
++++ b/packages/create-target/templates/classkit-context/ContextProvider.swift
+@@ -0,0 +1,10 @@
++import ClassKit
++
++class ContextProvider: NSObject, CLSContextProvider {
++
++    func updateDescendants(of context: CLSContext, completion: @escaping (Error?) -> Void) {
++        // Called when ClassKit needs to update the context hierarchy.
++        // Add child contexts to the given context as appropriate.
++        completion(nil)
++    }
++}
+diff --git a/packages/create-target/templates/file-provider-ui/FileProviderUIController.swift b/packages/create-target/templates/file-provider-ui/FileProviderUIController.swift
+new file mode 100644
+index 0000000..e0cdcee
+--- /dev/null
++++ b/packages/create-target/templates/file-provider-ui/FileProviderUIController.swift
+@@ -0,0 +1,21 @@
++import UIKit
++import FileProviderUI
++
++class FileProviderUIController: FPUIActionExtensionViewController {
++
++    override func prepare(forAction actionIdentifier: String, itemIdentifiers: [NSFileProviderItemIdentifier]) {
++        // Prepare the UI for the given action
++    }
++
++    override func prepare(forError error: Error) {
++        // Present the error to the user
++    }
++
++    @IBAction func doneButtonTapped(_ sender: Any) {
++        extensionContext.completeRequest()
++    }
++
++    @IBAction func cancelButtonTapped(_ sender: Any) {
++        extensionContext.cancelRequest(withError: NSError(domain: FPUIErrorDomain, code: Int(FPUIExtensionErrorCode.userCancelled.rawValue)))
++    }
++}
+diff --git a/packages/create-target/templates/photo-editing/PhotoEditingViewController.swift b/packages/create-target/templates/photo-editing/PhotoEditingViewController.swift
+new file mode 100644
+index 0000000..1cdae68
+--- /dev/null
++++ b/packages/create-target/templates/photo-editing/PhotoEditingViewController.swift
+@@ -0,0 +1,50 @@
++import UIKit
++import Photos
++import PhotosUI
++
++class PhotoEditingViewController: UIViewController, PHContentEditingController {
++
++    var input: PHContentEditingInput?
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++    }
++
++    // MARK: - PHContentEditingController
++
++    func canHandle(_ adjustmentData: PHAdjustmentData) -> Bool {
++        // Return true if the adjustment data can be handled
++        return false
++    }
++
++    func startContentEditing(with contentEditingInput: PHContentEditingInput, placeholderImage: UIImage) {
++        // Present content for editing
++        input = contentEditingInput
++    }
++
++    func finishContentEditing(completionHandler: @escaping ((PHContentEditingOutput?) -> Void)) {
++        // Update the adjustment data and render the output
++        guard let input = input else {
++            completionHandler(nil)
++            return
++        }
++
++        let output = PHContentEditingOutput(contentEditingInput: input)
++        let adjustmentData = PHAdjustmentData(
++            formatIdentifier: "com.example.photo-editing",
++            formatVersion: "1.0",
++            data: Data()
++        )
++        output.adjustmentData = adjustmentData
++
++        completionHandler(output)
++    }
++
++    var shouldShowCancelConfirmation: Bool {
++        return false
++    }
++
++    func cancelContentEditing() {
++        // Clean up temporary files, etc.
++    }
++}
+diff --git a/packages/create-target/templates/unwanted-communication/ClassificationViewController.swift b/packages/create-target/templates/unwanted-communication/ClassificationViewController.swift
+new file mode 100644
+index 0000000..fbb0408
+--- /dev/null
++++ b/packages/create-target/templates/unwanted-communication/ClassificationViewController.swift
+@@ -0,0 +1,18 @@
++import IdentityLookupUI
++
++class ClassificationViewController: ILClassificationUIExtensionViewController {
++
++    override func viewDidLoad() {
++        super.viewDidLoad()
++    }
++
++    // Customize the view by reading classification request and response
++    override func prepare(for classificationRequest: ILClassificationRequest) {
++        // Configure the view for the classification request
++    }
++
++    override func classificationResponse(for request: ILClassificationRequest) -> ILClassificationResponse {
++        // Return a classification response for the given request
++        return ILClassificationResponse(action: .none)
++    }
++}

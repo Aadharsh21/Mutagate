@@ -1,0 +1,272 @@
+diff --git a/src/data/read-through-data-cache.test.ts b/src/data/read-through-data-cache.test.ts
+index 709f3563..04851f89 100644
+--- a/src/data/read-through-data-cache.test.ts
++++ b/src/data/read-through-data-cache.test.ts
+@@ -672,0 +673,150 @@ describe('ReadThroughDataCache', function () {
++
++  describe('zero-size data handling', () => {
++    it('should skip caching and indexing for zero-size data', async function () {
++      let createWriteStreamCalls = 0;
++      let queueDataContentAttributesCalls = 0;
++
++      mock.method(mockContiguousDataStore, 'get', () =>
++        Promise.resolve(undefined),
++      );
++      mock.method(mockContiguousDataStore, 'createWriteStream', () => {
++        createWriteStreamCalls++;
++        return Promise.resolve(
++          new Writable({
++            write(_, __, callback) {
++              callback();
++            },
++          }),
++        );
++      });
++
++      mock.method(
++        mockDataContentAttributeImporter,
++        'queueDataContentAttributes',
++        () => {
++          queueDataContentAttributesCalls++;
++          return;
++        },
++      );
++
++      mock.method(mockContiguousDataSource, 'getData', (args: any) => {
++        return Promise.resolve({
++          stream: new Readable({
++            read() {
++              this.push(null); // Empty stream
++            },
++          }),
++          size: 0, // Zero-size data
++          sourceContentType: 'plain/text',
++          verified: true,
++          trusted: true,
++          cached: false,
++        });
++      });
++
++      const result = await readThroughDataCache.getData({
++        id: 'test-id',
++        requestAttributes,
++      });
++
++      // Verify that zero-size data is returned correctly
++      assert.ok(result.stream instanceof Readable);
++      assert.equal(result.size, 0);
++      assert.equal(result.sourceContentType, 'plain/text');
++      assert.equal(result.verified, true);
++      assert.equal(result.trusted, true);
++      assert.equal(result.cached, false);
++
++      // Verify that caching operations were skipped
++      assert.equal(
++        createWriteStreamCalls,
++        0,
++        'createWriteStream should not be called for zero-size data',
++      );
++      assert.equal(
++        queueDataContentAttributesCalls,
++        0,
++        'queueDataContentAttributes should not be called for zero-size data',
++      );
++
++      // Consume the stream to ensure it's empty
++      let receivedData = '';
++      for await (const chunk of result.stream) {
++        receivedData += chunk;
++      }
++      assert.equal(receivedData, '');
++    });
++
++    it('should cache non-zero-size data normally', async function () {
++      let createWriteStreamCalls = 0;
++      let queueDataContentAttributesCalls = 0;
++
++      mock.method(mockContiguousDataStore, 'get', () =>
++        Promise.resolve(undefined),
++      );
++      mock.method(mockContiguousDataStore, 'createWriteStream', () => {
++        createWriteStreamCalls++;
++        return Promise.resolve(
++          new Writable({
++            write(_, __, callback) {
++              callback();
++            },
++          }),
++        );
++      });
++
++      mock.method(
++        mockDataContentAttributeImporter,
++        'queueDataContentAttributes',
++        () => {
++          queueDataContentAttributesCalls++;
++          return;
++        },
++      );
++
++      mock.method(mockContiguousDataSource, 'getData', (args: any) => {
++        return Promise.resolve({
++          stream: new Readable({
++            read() {
++              this.push('test data');
++              this.push(null);
++            },
++          }),
++          size: 9, // Non-zero size
++          sourceContentType: 'plain/text',
++          verified: true,
++          trusted: true,
++          cached: false,
++        });
++      });
++
++      const result = await readThroughDataCache.getData({
++        id: 'test-id',
++        requestAttributes,
++      });
++
++      // Verify that non-zero-size data is returned correctly
++      assert.ok(result.stream instanceof Readable);
++      assert.equal(result.size, 9);
++      assert.equal(result.sourceContentType, 'plain/text');
++      assert.equal(result.verified, true);
++      assert.equal(result.trusted, true);
++      assert.equal(result.cached, false);
++
++      // Verify that caching operations were performed
++      assert.equal(
++        createWriteStreamCalls,
++        1,
++        'createWriteStream should be called for non-zero-size data',
++      );
++      // Note: queueDataContentAttributes is called asynchronously in the pipeline callback
++      // so we can't reliably assert it here in this synchronous test
++
++      // Consume the stream to verify data
++      let receivedData = '';
++      for await (const chunk of result.stream) {
++        receivedData += chunk;
++      }
++      assert.equal(receivedData, 'test data');
++    });
++  });
+diff --git a/src/data/read-through-data-cache.ts b/src/data/read-through-data-cache.ts
+index c5e68a89..c56475d9 100644
+--- a/src/data/read-through-data-cache.ts
++++ b/src/data/read-through-data-cache.ts
+@@ -402 +402 @@ export class ReadThroughDataCache implements ContiguousDataSource {
+-      // compare against, and when serving regions to avoid persisting data
++      // compare against, when serving regions to avoid persisting data
+@@ -404 +404,2 @@ export class ReadThroughDataCache implements ContiguousDataSource {
+-      // relationships in the DB.
++      // relationships in the DB, and when data size is zero to avoid unnecessary
++      // storage operations and indexing.
+@@ -407 +408,2 @@ export class ReadThroughDataCache implements ContiguousDataSource {
+-        region === undefined
++        region === undefined &&
++        data.size > 0
+@@ -410,0 +413 @@ export class ReadThroughDataCache implements ContiguousDataSource {
++        let bytesReceived = 0;
+@@ -437 +440,16 @@ export class ReadThroughDataCache implements ContiguousDataSource {
+-                if (data.trusted === true || dataAttributes?.hash === hash) {
++                if (bytesReceived !== data.size) {
++                  span.addEvent('Skipping cache storage - size mismatch', {
++                    'data.expected_size': data.size,
++                    'data.received_size': bytesReceived,
++                  });
++                  span.setAttribute('cache.operation.size_mismatch', true);
++                  this.log.warn('Stream size mismatch - not caching', {
++                    id,
++                    expectedSize: data.size,
++                    receivedSize: bytesReceived,
++                  });
++                  await this.dataStore.cleanup(cacheStream);
++                } else if (
++                  data.trusted === true ||
++                  dataAttributes?.hash === hash
++                ) {
+@@ -444,0 +463,28 @@ export class ReadThroughDataCache implements ContiguousDataSource {
++
++                  this.log.info('Successfully cached data', { id, hash });
++                  try {
++                    const verificationPriority =
++                      this.calculateVerificationPriority(requestAttributes);
++
++                    // Only update hashes when we trust the data source
++                    if (data.trusted === true) {
++                      this.dataContentAttributeImporter.queueDataContentAttributes(
++                        {
++                          id,
++                          dataRoot: attributes?.dataRoot,
++                          hash,
++                          dataSize: data.size,
++                          contentType: data.sourceContentType,
++                          cachedAt: currentUnixTimestamp(),
++                          verified: data.verified,
++                          verificationPriority,
++                        },
++                      );
++                    }
++                  } catch (error: any) {
++                    this.log.error('Error saving data content attributes:', {
++                      id,
++                      message: error.message,
++                      stack: error.stack,
++                    });
++                  }
+@@ -470,26 +515,0 @@ export class ReadThroughDataCache implements ContiguousDataSource {
+-
+-              this.log.info('Successfully cached data', { id, hash });
+-              try {
+-                const verificationPriority =
+-                  this.calculateVerificationPriority(requestAttributes);
+-
+-                // Only update hashes when we trust the data source
+-                if (data.trusted === true) {
+-                  this.dataContentAttributeImporter.queueDataContentAttributes({
+-                    id,
+-                    dataRoot: attributes?.dataRoot,
+-                    hash,
+-                    dataSize: data.size,
+-                    contentType: data.sourceContentType,
+-                    cachedAt: currentUnixTimestamp(),
+-                    verified: data.verified,
+-                    verificationPriority,
+-                  });
+-                }
+-              } catch (error: any) {
+-                this.log.error('Error saving data content attributes:', {
+-                  id,
+-                  message: error.message,
+-                  stack: error.stack,
+-                });
+-              }
+@@ -500,0 +521 @@ export class ReadThroughDataCache implements ContiguousDataSource {
++          bytesReceived += chunk.length;
+@@ -502,0 +524,23 @@ export class ReadThroughDataCache implements ContiguousDataSource {
++      } else {
++        // Log why caching was skipped
++        const reasons = [];
++        if (data.trusted !== true && dataAttributes?.hash === undefined) {
++          reasons.push('untrusted data without local hash');
++        }
++        if (region !== undefined) {
++          reasons.push('serving data region');
++        }
++        if (data.size === 0) {
++          reasons.push('zero-size data');
++        }
++
++        if (reasons.length > 0) {
++          this.log.debug('Skipping caching due to:', {
++            id,
++            reasons: reasons.join(', '),
++            dataSize: data.size,
++            trusted: data.trusted,
++            hasLocalHash: dataAttributes?.hash !== undefined,
++            hasRegion: region !== undefined,
++          });
++        }

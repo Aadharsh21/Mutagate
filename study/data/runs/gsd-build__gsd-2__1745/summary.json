@@ -1,0 +1,37 @@
+{
+  "repo": "gsd-build/gsd-2",
+  "pr": 1745,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "e99ef133b7969de5464f4c5f87be61f75d7a8e41",
+  "base": "4a93031fc35313410a0dcfcf08cc6e1149ab0ac8",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/resources/extensions/gsd/auto-start.ts"
+  ],
+  "changed_source_lines": 22,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 69.8
+        },
+        {
+          "exit": 1,
+          "seconds": 69.9
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 157.7
+}

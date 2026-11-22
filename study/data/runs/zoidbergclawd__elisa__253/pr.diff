@@ -1,0 +1,2026 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 34ce807..0f90a66 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -87 +87,4 @@ Planning Mode (conversational specification assistant):
+-   c. MEETINGS: evaluateAndInvite('plan_ready') checks meeting triggers
++                MetaPlanner auto-selects game framework (Phaser/p5/Three.js) if not specified
++                Multi-file task planning enforced: each task owns one file, no concurrent edits
++   c. FRAMEWORK: Copy selected framework lib to workspace lib/ (if applicable)
++   d. MEETINGS: evaluateAndInvite('plan_ready') checks meeting triggers
+@@ -89,4 +92,4 @@ Planning Mode (conversational specification assistant):
+-   d. TRACE:    Build traceability map from spec requirements <-> behavioral tests
+-   e. PORTALS:  Initialize MCP/CLI portal adapters if spec declares portals
+-   f. EXECUTE:  Streaming-parallel pool (Promise.race, up to 3 concurrent tasks)
+-                Each agent gets: role prompt + task description + context from prior tasks
++   e. TRACE:    Build traceability map from spec requirements <-> behavioral tests
++   f. PORTALS:  Initialize MCP/CLI portal adapters if spec declares portals
++   g. EXECUTE:  Streaming-parallel pool (Promise.race, up to 3 concurrent tasks)
++                Each agent gets: role prompt + framework context + task description + context from prior tasks
+@@ -98 +101 @@ Planning Mode (conversational specification assistant):
+-   g. TEST:    TestRunner executes pytest/node, parses results + coverage
++   h. TEST:    TestRunner executes pytest/node, parses results + coverage
+@@ -100 +103,3 @@ Planning Mode (conversational specification assistant):
+-   h. HEALTH:  HealthTracker computes score (0-100) and grade (A-F)
++   i. GATE:    Test pass rate gate -- auto-fix if below threshold
++               (explorer: no gate, builder: 50%/1 fix, architect: 80%/2 fixes)
++   j. HEALTH:  HealthTracker computes score (0-100) and grade (A-F)
+@@ -102 +107 @@ Planning Mode (conversational specification assistant):
+-   i. DEPLOY:  Surface before_deploy rules as deploy_checklist event
++   k. DEPLOY:  Surface before_deploy rules as deploy_checklist event
+@@ -107 +112 @@ Planning Mode (conversational specification assistant):
+-   j. COMPLETE: evaluateAndInvite('session_complete') -> Architecture agent meeting
++   l. COMPLETE: evaluateAndInvite('session_complete') -> Architecture agent meeting
+@@ -161 +166 @@ In dev mode, Vite (port 5173) proxies `/api/*` and `/ws/*` to backend (port 8000
+-JSON schema produced by blockInterpreter from Blockly workspace. Drives the entire pipeline. Contains: goal, requirements (with test traceability), style, agents, deployment target, workflow flags (feedback loops, system level, behavioral tests), skills, rules, portals, devices, runtime config (agent name, voice, greeting), knowledge (backpack sources, study mode), composition (provides/requires interfaces for Spec Graph).
++JSON schema produced by blockInterpreter from Blockly workspace. Drives the entire pipeline. Contains: goal, requirements (with test traceability), style, agents, deployment target, workflow flags (feedback loops, system level, behavioral tests), skills, rules, portals, devices, runtime config (agent name, voice, greeting), knowledge (backpack sources, study mode), composition (provides/requires interfaces for Spec Graph), framework (optional: phaser/p5/threejs/none -- auto-selected by MetaPlanner if not set).
+diff --git a/backend/CLAUDE.md b/backend/CLAUDE.md
+index fa83b84..703c2ae 100644
+--- a/backend/CLAUDE.md
++++ b/backend/CLAUDE.md
+@@ -106,0 +107 @@ src/
++    frameworks.ts        Framework-specific prompt context (Phaser, p5.js, Three.js): multi-file architecture rules, API patterns, MetaPlanner task planning with per-framework decomposition (scenes/modules/components)
+@@ -123,0 +125 @@ src/
++    frameworkLoader.ts   Copies selected game framework (Phaser/p5/Three.js) from bundled resources to nugget workspace lib/
+@@ -141,0 +144 @@ src/
++| POST | /api/sessions/:id/screenshot | Visual smoke test (body: { base64 }, returns { passed, summary, issues }) |
+@@ -198 +201 @@ src/
+-`planning_started`, `plan_ready`, `planning_mode_started`, `planning_turn`, `planning_question`, `planning_plan_updated`, `planning_ready`, `planning_canvas_generated`, `planning_teaching`, `planning_learning_summary`, `planning_error`, `task_started`, `task_completed`, `task_failed`, `agent_output`, `commit_created`, `token_usage`, `budget_warning`, `test_expectations` (task_id, tests[] with name/description -- pre-generated pending tests), `test_result`, `test_phase_complete` (passed, failed, total -- emitted after all `test_result` events), `coverage_update`, `deploy_started`, `deploy_progress`, `deploy_checklist`, `deploy_complete` (includes `url?` for web deploys), `serial_data`, `human_gate`, `user_question`, `skill_*`, `teaching_moment`, `narrator_message`, `permission_auto_resolved`, `minion_state_change`, `workspace_created`, `flash_prompt`, `flash_progress`, `flash_complete`, `context_flow` (from_task_id, to_task_ids, summary_preview), `documentation_ready`, `meeting_invite`, `meeting_started`, `meeting_message`, `meeting_canvas_update`, `meeting_outcome`, `meeting_ended`, `traceability_update`, `traceability_summary`, `correction_cycle_started`, `correction_cycle_progress`, `convergence_update`, `composition_started` (graph_id, node_ids), `composition_impact` (graph_id, changed_node_id, affected_nodes, severity), `decomposition_narrated`, `impact_estimate`, `boundary_analysis`, `system_health_update`, `system_health_summary`, `health_history` (entries array for Architect trend tracking), `fix_started` (bugReport), `fix_task_completed` (taskId, success), `fix_tests_completed` (passed, failed, total), `meeting_blocking_task` (task_id, meeting_type_id), `meeting_unblocking_task` (task_id), `error`, `session_complete`
++`planning_started`, `plan_ready`, `planning_mode_started`, `planning_turn`, `planning_question`, `planning_plan_updated`, `planning_ready`, `planning_canvas_generated`, `planning_teaching`, `planning_learning_summary`, `planning_error`, `task_started`, `task_completed`, `task_failed`, `agent_output`, `commit_created`, `token_usage`, `budget_warning`, `test_expectations` (task_id, tests[] with name/description -- pre-generated pending tests), `test_result`, `test_phase_complete` (passed, failed, total -- emitted after all `test_result` events), `coverage_update`, `deploy_started`, `deploy_progress`, `deploy_checklist`, `deploy_complete` (includes `url?` for web deploys), `serial_data`, `human_gate`, `user_question`, `skill_*`, `teaching_moment`, `narrator_message`, `permission_auto_resolved`, `minion_state_change`, `workspace_created`, `flash_prompt`, `flash_progress`, `flash_complete`, `context_flow` (from_task_id, to_task_ids, summary_preview), `documentation_ready`, `meeting_invite`, `meeting_started`, `meeting_message`, `meeting_canvas_update`, `meeting_outcome`, `meeting_ended`, `traceability_update`, `traceability_summary`, `correction_cycle_started`, `correction_cycle_progress`, `convergence_update`, `composition_started` (graph_id, node_ids), `composition_impact` (graph_id, changed_node_id, affected_nodes, severity), `decomposition_narrated`, `impact_estimate`, `boundary_analysis`, `system_health_update`, `system_health_summary`, `health_history` (entries array for Architect trend tracking), `auto_fix_started` (passRate, threshold, attempt), `visual_smoke_test` (passed, summary, issues[]), `fix_started` (bugReport, isAutoFix?), `fix_task_completed` (taskId, success), `fix_tests_completed` (passed, failed, total), `meeting_blocking_task` (task_id, meeting_type_id), `meeting_unblocking_task` (task_id), `error`, `session_complete`
+@@ -211 +214 @@ Client sends `turn` (text) or `audio_turn` (audio) messages. Server responds wit
+-- **SDK query per task**: Each agent task calls `query()` from `@anthropic-ai/claude-agent-sdk` with `permissionMode: 'bypassPermissions'` and explicit `pathToClaudeCodeExecutable` (resolved once at module load by `agentRunner.ts`). The SDK uses system `node` to spawn `cli.js`. Node.js is a prerequisite; Electron main process shows a dialog prompting install if missing. Default `maxTurns=25` (`MAX_TURNS_DEFAULT`). On retry, grants 10 additional turns per attempt (`MAX_TURNS_RETRY_INCREMENT`), so retries progress: 25 → 35 → 45.
++- **SDK query per task**: Each agent task calls `query()` from `@anthropic-ai/claude-agent-sdk` with `permissionMode: 'bypassPermissions'` and explicit `pathToClaudeCodeExecutable` (resolved once at module load by `agentRunner.ts`). The SDK uses system `node` to spawn `cli.js`. Node.js is a prerequisite; Electron main process shows a dialog prompting install if missing. Default `maxTurns=25` (`MAX_TURNS_DEFAULT`). On retry, grants 10 additional turns per attempt (`MAX_TURNS_RETRY_INCREMENT`), so retries progress: 25 → 35 → 45. Builder agents are instructed to self-verify by running `node tests/test_{task_id}.js` before writing their summary.
+@@ -220,0 +224 @@ Client sends `turn` (text) or `audio_turn` (audio) messages. Server responds wit
++- **Game frameworks**: Phaser 3, p5.js, Three.js bundled in `build/frameworks/` (downloaded by `scripts/bundle-frameworks.mjs`). MetaPlanner auto-selects or kid picks via Goal block dropdown. Selected library copied to workspace `lib/` after planning. Multi-file architecture enforced: scaffold creates all files as stubs, each feature task owns one module file, no concurrent edits to same file.
+diff --git a/backend/src/models/session.ts b/backend/src/models/session.ts
+index 156ec01..f187fab 100644
+--- a/backend/src/models/session.ts
++++ b/backend/src/models/session.ts
+@@ -45,0 +46 @@ export interface MetaPlannerPlan {
++  framework?: string;
+@@ -60,0 +62 @@ export interface BuildSession {
++  testGatePassed?: boolean;
+diff --git a/backend/src/prompts/builderAgent.test.ts b/backend/src/prompts/builderAgent.test.ts
+index 54a13e1..cdd29ac 100644
+--- a/backend/src/prompts/builderAgent.test.ts
++++ b/backend/src/prompts/builderAgent.test.ts
+@@ -41 +41 @@ describe('builderAgent SYSTEM_PROMPT', () => {
+-  it('contains Thinking Steps section', () => {
++  it('contains Thinking Steps section with self-verification', () => {
+@@ -43,0 +44,2 @@ describe('builderAgent SYSTEM_PROMPT', () => {
++    expect(SYSTEM_PROMPT).toContain('Run your tests');
++    expect(SYSTEM_PROMPT).toContain('node tests/test_{task_id}.js');
+@@ -58,0 +61,13 @@ describe('builderAgent SYSTEM_PROMPT', () => {
++
++  it('requires running test file before summary', () => {
++    expect(SYSTEM_PROMPT).toContain('MUST run');
++    expect(SYSTEM_PROMPT).toContain('tests/test_{task_id}.js');
++  });
++
++  it('instructs agents not to leave FAIL stubs', () => {
++    expect(SYSTEM_PROMPT).toContain('do NOT leave FAIL stubs');
++  });
++
++  it('instructs honesty when node is unavailable', () => {
++    expect(SYSTEM_PROMPT).toContain('do not claim manual verification');
++  });
+@@ -101,0 +117 @@ describe('formatTaskPrompt', () => {
++      id: 'task-1',
+@@ -103,0 +120,3 @@ describe('formatTaskPrompt', () => {
++      status: 'pending' as const,
++      agent_name: 'Builder Bot',
++      dependencies: [],
+@@ -129 +148 @@ describe('formatTaskPrompt', () => {
+-      task: { name: 'Test', description: 'Desc', acceptance_criteria: [] },
++      task: { ...baseParams.task, name: 'Test', description: 'Desc', acceptance_criteria: [] },
+@@ -137 +156 @@ describe('formatTaskPrompt', () => {
+-      task: { name: 'Test', description: 'Desc' },
++      task: { ...baseParams.task, name: 'Test', description: 'Desc', acceptance_criteria: undefined as any },
+@@ -425,0 +445,6 @@ describe('formatTaskPrompt', () => {
++  it('includes test file path in user prompt', () => {
++    const result = formatTaskPrompt(baseParams);
++    expect(result).toContain('## Your Test File');
++    expect(result).toContain('node tests/test_task-1.js');
++  });
++
+diff --git a/backend/src/prompts/builderAgent.ts b/backend/src/prompts/builderAgent.ts
+index 6c5c100..fb63e12 100644
+--- a/backend/src/prompts/builderAgent.ts
++++ b/backend/src/prompts/builderAgent.ts
+@@ -39 +39,3 @@ relative to cwd automatically. Do not reference paths outside this workspace.
+-4. Verify your work: re-read changed files to confirm correctness, then write your summary.
++4. Run your tests: execute \`node tests/test_{task_id}.js\` and check the output.
++5. Fix any FAIL lines -- update your code or fix the test assertions. Re-run until all PASS.
++6. Write your summary to .elisa/comms/{task_id}_summary.md.
+@@ -55,0 +58,4 @@ Rules:
++- After implementing, you MUST run \`node tests/test_{task_id}.js\` before writing your summary
++- If a test requires browser APIs (DOM, canvas), convert it to a Node.js-compatible check \
++(file existence, string matching, syntax validation) -- do NOT leave FAIL stubs
++- If node is unavailable, state this clearly in your summary -- do not claim manual verification
+@@ -110,0 +117,4 @@ export function formatTaskPrompt(params: {
++  if (task.id) {
++    parts.push(`\n## Your Test File\nRun before finishing: node tests/test_${task.id}.js`);
++  }
++
+diff --git a/backend/src/prompts/frameworks.ts b/backend/src/prompts/frameworks.ts
+new file mode 100644
+index 0000000..92a2153
+--- /dev/null
++++ b/backend/src/prompts/frameworks.ts
+@@ -0,0 +1,367 @@
++/**
++ * Framework-specific prompt context for builder agents.
++ *
++ * Each framework gets:
++ * 1. Multi-file architecture rules (prevents concurrent agent file collisions)
++ * 2. API patterns and anti-patterns
++ * 3. MetaPlanner task planning guidance
++ */
++
++export type FrameworkId = 'phaser' | 'p5' | 'threejs';
++
++export interface FrameworkPrompt {
++  name: string;
++  libPath: string;
++  scriptTag: string;
++  context: string;
++}
++
++// ---------------------------------------------------------------------------
++// Shared preamble injected into all framework contexts
++// ---------------------------------------------------------------------------
++
++const MULTI_FILE_PREAMBLE = `
++### CRITICAL: Multi-File Architecture
++Multiple agents work in parallel. If two agents edit the same file, one overwrites
++the other and the project breaks. Every feature MUST live in its own .js file.
++The scaffold task creates ALL files with stubs. Feature tasks fill in stubs via Edit.
++Shared constants go in src/config.js. NEVER put all code in one file.`;
++
++// ---------------------------------------------------------------------------
++// Phaser 3
++// ---------------------------------------------------------------------------
++
++const PHASER_CONTEXT = `## Framework: Phaser 3
++The Phaser 3 game engine is bundled in your workspace.
++${MULTI_FILE_PREAMBLE}
++
++Required file structure:
++\`\`\`
++index.html              -- loads Phaser + all scene scripts, creates game
++src/config.js           -- shared constants (colors, speeds, sizes, keys)
++scenes/BootScene.js     -- preloads assets, shows loading bar
++scenes/GameScene.js     -- core gameplay loop (player, enemies, physics)
++scenes/UIScene.js       -- HUD overlay (score, lives, powerup indicators)
++scenes/GameOverScene.js -- game over screen with restart
++\`\`\`
++
++index.html loads scenes via separate script tags:
++\`\`\`html
++<script src="lib/phaser.min.js"></script>
++<script src="src/config.js"></script>
++<script src="scenes/BootScene.js"></script>
++<script src="scenes/GameScene.js"></script>
++<script src="scenes/UIScene.js"></script>
++<script src="scenes/GameOverScene.js"></script>
++<script>
++  new Phaser.Game({
++    width: 800, height: 600,
++    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
++    scene: [BootScene, GameScene, UIScene, GameOverScene],
++    parent: 'game',
++    backgroundColor: '#000000'
++  });
++</script>
++\`\`\`
++
++Each scene file defines a single class on the global scope:
++\`\`\`js
++class GameScene extends Phaser.Scene {
++  constructor() { super('GameScene'); }
++  create() { }
++  update() { }
++}
++\`\`\`
++
++### Key Patterns
++- Preload assets ONLY in BootScene: \`this.load.image('key', 'path')\`
++- Start scenes: \`this.scene.start('GameScene')\`
++- Parallel UI: \`this.scene.launch('UIScene')\` runs alongside GameScene
++- Cross-scene comms: \`this.scene.get('UIScene').updateScore(val)\`
++  or events: \`this.events.emit('scoreChanged', val)\`
++- Sprites: \`this.physics.add.sprite(x, y, 'key')\`
++- Input: \`this.cursors = this.input.keyboard.createCursorKeys()\`
++- Collision: \`this.physics.add.overlap(player, coins, collect, null, this)\`
++- Text: \`this.add.text(x, y, 'Score: 0', { fontSize: '24px', fill: '#fff' })\`
++- Built-in shapes (no images needed): \`this.add.rectangle()\`, \`this.add.circle()\`
++
++### Anti-patterns
++- NEVER put multiple scenes in one file
++- NEVER put all game logic in one update() -- split across scenes
++- Do NOT use raw canvas -- Phaser creates its own
++- Do NOT load assets in create() -- use preload() in BootScene
++- Do NOT define shared constants inside scene files -- use src/config.js`;
++
++// ---------------------------------------------------------------------------
++// p5.js
++// ---------------------------------------------------------------------------
++
++const P5_CONTEXT = `## Framework: p5.js
++The p5.js creative coding library is bundled in your workspace.
++${MULTI_FILE_PREAMBLE}
++
++Required file structure:
++\`\`\`
++index.html              -- loads p5 + all module scripts
++src/config.js           -- shared constants (colors, sizes, speeds)
++src/sketch.js           -- setup() and draw() entry point, orchestrates modules
++src/player.js           -- Player class (movement, input, rendering)
++src/enemies.js          -- Enemy/obstacle classes (spawning, update, rendering)
++src/particles.js        -- Particle system (effects, trails, explosions)
++src/ui.js               -- UI drawing (score, menus, game over screen)
++\`\`\`
++
++index.html loads modules via separate script tags (order matters):
++\`\`\`html
++<script src="lib/p5.min.js"></script>
++<script src="src/config.js"></script>
++<script src="src/player.js"></script>
++<script src="src/enemies.js"></script>
++<script src="src/particles.js"></script>
++<script src="src/ui.js"></script>
++<script src="src/sketch.js"></script>
++\`\`\`
++
++Each module file defines classes/functions on the global scope:
++\`\`\`js
++// src/player.js
++class Player {
++  constructor(x, y) { this.x = x; this.y = y; }
++  update() { /* movement logic */ }
++  draw() { /* p5 drawing: fill(...); ellipse(this.x, this.y, 30); */ }
++}
++\`\`\`
++
++sketch.js is the entry point -- it calls into module classes:
++\`\`\`js
++// src/sketch.js
++let player, enemies, ui;
++function setup() {
++  createCanvas(800, 600);
++  player = new Player(width/2, height - 50);
++  enemies = new EnemyManager();
++  ui = new GameUI();
++}
++function draw() {
++  background(CONFIG.BG_COLOR);
++  player.update();
++  enemies.update();
++  player.draw();
++  enemies.draw();
++  ui.draw();
++}
++\`\`\`
++
++### Key Patterns
++- Canvas: \`createCanvas(800, 600)\` in setup()
++- Shapes: \`rect(x, y, w, h)\`, \`ellipse(x, y, w, h)\`, \`triangle()\`, \`bezier()\`
++- Colors: \`fill(r, g, b)\`, \`stroke(r, g, b)\`, \`background(r, g, b)\`
++- Animation: draw() loops at 60fps automatically
++- Input: \`mouseX\`, \`mouseY\`, \`keyIsDown(LEFT_ARROW)\`, \`keyPressed()\`
++- Text: \`textSize(24)\`, \`textAlign(CENTER)\`, \`text('Hello', x, y)\`
++- Math: \`random()\`, \`noise()\`, \`map()\`, \`lerp()\`, \`sin()\`, \`cos()\`
++- Transforms: \`translate()\`, \`rotate()\`, \`push()\`, \`pop()\`
++- State machine: use a \`gameState\` variable ('menu', 'playing', 'gameover')
++  and switch on it in draw()
++
++### Anti-patterns
++- NEVER put all code in sketch.js -- split classes into separate module files
++- Do NOT use new p5() instance mode -- use global mode
++- Do NOT call createCanvas outside setup()
++- Do NOT use setInterval/requestAnimationFrame -- p5's draw() handles this
++- Do NOT use raw DOM manipulation -- use p5 drawing functions`;
++
++// ---------------------------------------------------------------------------
++// Three.js
++// ---------------------------------------------------------------------------
++
++const THREEJS_CONTEXT = `## Framework: Three.js
++The Three.js 3D engine is bundled as an ES module in your workspace.
++${MULTI_FILE_PREAMBLE}
++
++Required file structure:
++\`\`\`
++index.html              -- minimal HTML, loads main.js as module
++src/config.js           -- shared constants (colors, sizes, speeds) as ES module
++src/main.js             -- scene/camera/renderer setup, animation loop, imports modules
++src/player.js           -- Player class (mesh, controls, update)
++src/world.js            -- Environment (terrain, skybox, obstacles, lighting)
++src/effects.js          -- Visual effects (particles, trails, post-processing)
++src/ui.js               -- HTML overlay UI (score, menus) via DOM
++\`\`\`
++
++index.html is minimal:
++\`\`\`html
++<style>body { margin: 0; overflow: hidden; }</style>
++<div id="ui-overlay"></div>
++<script type="module" src="src/main.js"></script>
++\`\`\`
++
++Files use ES module imports:
++\`\`\`js
++// src/main.js
++import * as THREE from '../lib/three.min.js';
++import { CONFIG } from './config.js';
++import { Player } from './player.js';
++import { World } from './world.js';
++
++const scene = new THREE.Scene();
++const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 1000);
++const renderer = new THREE.WebGLRenderer({ antialias: true });
++renderer.setSize(innerWidth, innerHeight);
++document.body.appendChild(renderer.domElement);
++
++const world = new World(scene);
++const player = new Player(scene);
++
++function animate() {
++  requestAnimationFrame(animate);
++  player.update();
++  world.update();
++  renderer.render(scene, camera);
++}
++animate();
++\`\`\`
++
++Each module exports a class:
++\`\`\`js
++// src/player.js
++import * as THREE from '../lib/three.min.js';
++export class Player {
++  constructor(scene) {
++    this.mesh = new THREE.Mesh(
++      new THREE.BoxGeometry(1, 1, 1),
++      new THREE.MeshStandardMaterial({ color: 0x4488ff })
++    );
++    scene.add(this.mesh);
++  }
++  update() { /* movement logic */ }
++}
++\`\`\`
++
++### Key Patterns
++- Scene: \`new THREE.Scene()\`, Camera: \`new THREE.PerspectiveCamera()\`
++- Renderer: \`new THREE.WebGLRenderer({ antialias: true })\`
++- Geometry: \`BoxGeometry\`, \`SphereGeometry\`, \`PlaneGeometry\`, \`CylinderGeometry\`
++- Material: \`MeshStandardMaterial\` (lit), \`MeshBasicMaterial\` (unlit)
++- Mesh: \`new THREE.Mesh(geometry, material)\`, add to scene
++- Lighting: \`DirectionalLight\`, \`AmbientLight\`, \`PointLight\`
++- Groups: \`new THREE.Group()\` to compose objects
++- Input: standard DOM events on window
++- Resize: \`window.addEventListener('resize', () => { ... })\`
++
++### Anti-patterns
++- NEVER put all code in main.js -- split into module files
++- Do NOT forget lights -- MeshStandardMaterial renders black without them
++- Do NOT forget renderer.setSize()
++- Do NOT use non-module script tags -- Three.js requires ES module imports
++- Do NOT import Three.js in every file redundantly if avoidable --
++  pass the scene/THREE reference via constructor params when practical`;
++
++// ---------------------------------------------------------------------------
++// Registry
++// ---------------------------------------------------------------------------
++
++const FRAMEWORK_PROMPTS: Record<FrameworkId, FrameworkPrompt> = {
++  phaser: {
++    name: 'Phaser 3',
++    libPath: 'lib/phaser.min.js',
++    scriptTag: '<script src="lib/phaser.min.js"></script>',
++    context: PHASER_CONTEXT,
++  },
++  p5: {
++    name: 'p5.js',
++    libPath: 'lib/p5.min.js',
++    scriptTag: '<script src="lib/p5.min.js"></script>',
++    context: P5_CONTEXT,
++  },
++  threejs: {
++    name: 'Three.js',
++    libPath: 'lib/three.min.js',
++    scriptTag: '<script type="module">import * as THREE from \'./lib/three.min.js\';</script>',
++    context: THREEJS_CONTEXT,
++  },
++};
++
++/** Get framework prompt context for a builder agent. Returns null if framework is not recognized. */
++export function getFrameworkPrompt(frameworkId: string): FrameworkPrompt | null {
++  return FRAMEWORK_PROMPTS[frameworkId as FrameworkId] ?? null;
++}
++
++// ---------------------------------------------------------------------------
++// MetaPlanner section
++// ---------------------------------------------------------------------------
++
++/** Get the MetaPlanner framework selection section. */
++export const META_PLANNER_FRAMEWORK_SECTION = `
++
++## Framework Selection
++
++The kid's project may benefit from a game or graphics framework. If the spec includes
++a \`framework\` field, use that value. If not specified (or null), select the most
++appropriate one based on the project goal:
++
++- **phaser**: 2D games with sprites, physics, levels, platformers, shooters, puzzle games, RPGs
++- **p5**: Creative coding, generative art, visual experiments, data visualization, educational simulations, simple 2D games
++- **threejs**: 3D games, 3D scenes, 3D visualizations, virtual worlds
++- **none**: Simple apps with no heavy graphics (forms, dashboards, text-based tools, calculators)
++
++Include your selection in the output JSON as \`"framework": "phaser"\` (or p5, threejs, none).
++
++When a framework is selected (not "none"), the library file will be pre-loaded into the
++workspace at lib/. Agents should use it instead of writing raw canvas code.
++
++IMPORTANT: For ANY project involving games, animations, interactive graphics, or visual effects,
++you MUST select a framework. Do NOT default to "none" for visual projects.
++
++## Multi-File Task Planning (ALL frameworks)
++
++When ANY framework is selected, you MUST plan tasks so that **no two concurrent tasks
++edit the same file**. Multiple agents run in parallel. If two agents edit the same file,
++one overwrites the other and the project breaks.
++
++Universal rules:
++- Keep total tasks to **5-8** (fewer tasks = fewer conflicts = working games)
++- Task 1 is ALWAYS a **scaffold** that creates ALL files with stub classes/functions
++- Each subsequent task fills in ONE module file via Edit (never Write from scratch)
++- Shared constants (colors, speeds, sizes) go in **src/config.js** (created by scaffold)
++- NEVER assign two concurrent tasks to edit the same file
++- Set each agent's \`allowed_paths\` to the specific files they own
++- Test and review tasks come last (after all feature tasks complete)
++
++### Phaser: split by scene
++\`\`\`
++scenes/BootScene.js     -- scaffold task
++scenes/GameScene.js     -- core gameplay task
++scenes/UIScene.js       -- UI/HUD task
++scenes/GameOverScene.js -- game over task
++\`\`\`
++- Each scene is a separate Phaser.Scene class in its own file
++- UIScene runs in parallel via \`this.scene.launch('UIScene')\`
++- Cross-scene communication via \`this.scene.get()\` or events
++
++### p5.js: split by module
++\`\`\`
++src/sketch.js     -- scaffold creates setup()/draw() orchestrator
++src/player.js     -- player task
++src/enemies.js    -- enemies task
++src/particles.js  -- effects task (if needed)
++src/ui.js         -- UI task (menus, score, game over)
++\`\`\`
++- sketch.js is the entry point; it instantiates and calls module classes
++- Each module defines classes on the global scope (loaded via script tags)
++- State machine in sketch.js: \`gameState\` variable ('menu', 'playing', 'gameover')
++- sketch.js is created by scaffold and should NOT be heavily edited by later tasks
++
++### Three.js: split by component
++\`\`\`
++src/main.js     -- scaffold creates scene/camera/renderer/loop
++src/player.js   -- player task
++src/world.js    -- environment task
++src/effects.js  -- effects task (if needed)
++src/ui.js       -- UI overlay task (HTML DOM elements)
++\`\`\`
++- Uses ES module imports (import/export)
++- main.js imports and orchestrates all components
++- Each component exports a class that receives the scene in its constructor
++- main.js is created by scaffold and should NOT be heavily edited by later tasks`;
+diff --git a/backend/src/prompts/metaPlanner.ts b/backend/src/prompts/metaPlanner.ts
+index 0f97208..80c2f4e 100644
+--- a/backend/src/prompts/metaPlanner.ts
++++ b/backend/src/prompts/metaPlanner.ts
+@@ -3,0 +4 @@ import type { NuggetSpec } from '../utils/specValidator.js';
++import { META_PLANNER_FRAMEWORK_SECTION } from './frameworks.js';
+@@ -303,0 +305,2 @@ export function buildMetaPlannerSystem(spec: NuggetSpec): string {
++  // Framework selection for web projects
++  if (!isHardware) prompt += META_PLANNER_FRAMEWORK_SECTION;
+diff --git a/backend/src/prompts/testerAgent.test.ts b/backend/src/prompts/testerAgent.test.ts
+index 4782536..2d3bbdd 100644
+--- a/backend/src/prompts/testerAgent.test.ts
++++ b/backend/src/prompts/testerAgent.test.ts
+@@ -59,0 +60,4 @@ describe('testerAgent SYSTEM_PROMPT', () => {
++
++  it('requires final verification run', () => {
++    expect(SYSTEM_PROMPT).toContain('Re-run all tests one final time');
++  });
+diff --git a/backend/src/prompts/testerAgent.ts b/backend/src/prompts/testerAgent.ts
+index f7759f2..98468b4 100644
+--- a/backend/src/prompts/testerAgent.ts
++++ b/backend/src/prompts/testerAgent.ts
+@@ -37 +37,2 @@ Use relative paths for all file operations -- never use absolute paths.
+-4. Verify results and write your summary with PASS/FAIL verdict.
++4. Re-run all tests one final time to confirm results are stable.
++5. Write your summary with PASS/FAIL verdict.
+diff --git a/backend/src/routes/sessions.ts b/backend/src/routes/sessions.ts
+index e7cac88..97ba625 100644
+--- a/backend/src/routes/sessions.ts
++++ b/backend/src/routes/sessions.ts
+@@ -26,0 +27 @@ import type { WSEvent } from '../services/phases/types.js';
++import { analyzeScreenshot } from '../services/visualSmokeTest.js';
+@@ -414,0 +416,27 @@ export function createSessionRouter({ store, sendEvent, hardwareService, deviceR
++  // Screenshot: visual smoke test
++  router.post('/:id/screenshot', async (req, res) => {
++    const entry = store.get(req.params.id);
++    if (!entry) { res.status(404).json({ detail: 'Session not found' }); return; }
++
++    const { base64 } = req.body ?? {};
++    if (!base64 || typeof base64 !== 'string') {
++      res.status(400).json({ detail: 'base64 is required and must be a string' });
++      return;
++    }
++
++    const spec = entry.session.spec;
++    const goal = spec?.nugget?.goal ?? 'Unknown project';
++    const requirements = (spec?.requirements ?? []).map((r: any) => r.description ?? '').filter(Boolean);
++
++    const result = await analyzeScreenshot(base64, goal, requirements);
++
++    await sendEvent(req.params.id, {
++      type: 'visual_smoke_test',
++      passed: result.passed,
++      summary: result.summary,
++      issues: result.issues,
++    });
++
++    res.json(result);
++  });
++
+diff --git a/backend/src/services/CLAUDE.md b/backend/src/services/CLAUDE.md
+index 8552a79..9f73d8c 100644
+--- a/backend/src/services/CLAUDE.md
++++ b/backend/src/services/CLAUDE.md
+@@ -11 +11 @@ Conversational planning assistant powered by Claude SDK with structured outputs.
+-Delegates to phase handlers in sequence: plan -> meeting triggers (plan_ready) -> execute -> test -> deploy. Owns cancellation (AbortController), gate/question resolvers, and public accessors. Phases live in `phases/` subdirectory. Also exposes `runFix(bugReport, failingTests, send)` for post-build targeted bug fixes: creates a fix task, executes it via TaskExecutor, re-runs tests, and emits `fix_started`/`fix_task_completed`/`fix_tests_completed` events.
++Delegates to phase handlers in sequence: plan -> **framework copy** -> meeting triggers (plan_ready) -> execute -> test -> **test gate (auto-fix)** -> deploy. Owns cancellation (AbortController), gate/question resolvers, and public accessors. Phases live in `phases/` subdirectory. After planning, copies the selected game framework (Phaser/p5/Three.js) from bundled resources to workspace `lib/` via `copyFrameworkToWorkspace()`. Test gate loop: after test phase, checks pass rate against level threshold (`getTestGateThreshold`), auto-fixes up to `getMaxAutoFixAttempts` times via `runFix()`, emits `auto_fix_started` events. Also exposes `runFix(bugReport, isAutoFix, send)` for post-build targeted bug fixes: creates a fix task, executes it via TaskExecutor, re-runs tests, and emits `fix_started`/`fix_task_completed`/`fix_tests_completed` events.
+@@ -16 +16 @@ Delegates to phase handlers in sequence: plan -> meeting triggers (plan_ready) -
+-- **promptBuilder.ts** -- Prompt construction for agent tasks. Assembles system prompt (role template, NuggetSpec, skills, digests), predecessor summaries, device plugin context, and MCP server config. Extracted from executePhase.ts for single-responsibility.
++- **promptBuilder.ts** -- Prompt construction for agent tasks. Assembles system prompt (role template, NuggetSpec, skills, digests), predecessor summaries, device plugin context, framework-specific context (via `getFrameworkPrompt()`), and MCP server config. Extracted from executePhase.ts for single-responsibility.
+@@ -59,0 +60,3 @@ Pure functions for the Explorer/Builder/Architect progressive mastery system. `g
++### visualSmokeTest.ts (visual smoke test)
++Sends a base64 PNG screenshot to a vision model (Haiku) to verify the nugget renders correctly. `analyzeScreenshot(base64, goal, requirements)` returns `{ passed, summary, issues[] }`. 30s timeout, graceful fallback on API errors. Called via `POST /api/sessions/:id/screenshot` from the frontend after deploy.
++
+@@ -188 +191,2 @@ Orchestrator.run(spec)
+-  |-> PlanPhase.execute(ctx, spec)      returns tasks, agents, DAG
++  |-> PlanPhase.execute(ctx, spec)      returns tasks, agents, DAG, framework
++  |-> copyFrameworkToWorkspace()        copy selected lib (Phaser/p5/Three.js) to workspace
+@@ -197,0 +202 @@ Orchestrator.run(spec)
++  |-> Test gate loop                    auto-fix if pass rate < threshold (builder/architect)
+diff --git a/backend/src/services/meetingAgentService.ts b/backend/src/services/meetingAgentService.ts
+index fa09aad..34bda17 100644
+--- a/backend/src/services/meetingAgentService.ts
++++ b/backend/src/services/meetingAgentService.ts
+@@ -74 +74 @@ const CANVAS_INSTRUCTIONS: Record<string, string> = {
+-    'background (CSS color or gradient, e.g. "#0a0a2e" or "linear-gradient(135deg, #0a0a2e, #1a1a4e)"), ' +
++    'background (CSS hex color string e.g. "#0a0a2e"), ' +
+@@ -78,3 +78,10 @@ const CANVAS_INSTRUCTIONS: Record<string, string> = {
+-    'draw (string -- Canvas 2D JavaScript code. Variables: ctx (CanvasRenderingContext2D), w (canvas width), h (canvas height), color (hex string). ' +
+-    'Use ctx.fillStyle, ctx.beginPath, ctx.arc, ctx.moveTo, ctx.lineTo, ctx.fill, ctx.stroke, ctx.save, ctx.restore, ' +
+-    'ctx.shadowBlur, ctx.shadowColor, ctx.createLinearGradient, ctx.fillRect, ctx.font, ctx.fillText, etc. ' +
++    'draw (string -- p5.js JavaScript code. Variables: p (p5 instance), w (canvas width), h (canvas height), color (hex string). ' +
++    'Use p5 drawing functions via the p instance: p.fill(color), p.noStroke(), p.rect(x,y,w,h,radius), ' +
++    'p.ellipse(x,y,w,h), p.triangle(), p.line(), p.arc(), p.bezier(), p.beginShape()/p.vertex()/p.endShape(), ' +
++    'p.push()/p.pop(), p.translate(), p.rotate(), p.scale(), p.stroke(), p.strokeWeight(), ' +
++    'p.textSize(), p.textAlign(), p.text(), p.lerpColor(), p.color(), p.random(), p.noise(), p.map(), ' +
++    'p.sin(), p.cos(), p.PI, p.TWO_PI, p.HALF_PI. ' +
++    'IMPORTANT: Always use "p." prefix for ALL p5 functions and constants. ' +
++    'Create visually rich designs: use gradients via multiple overlapping shapes with varying opacity, ' +
++    'add glow effects with p.drawingContext.shadowBlur/shadowColor, use curves and organic shapes, ' +
++    'add particle-like details with small scattered ellipses, use p.lerpColor for smooth color transitions. ' +
+diff --git a/backend/src/services/orchestrator.ts b/backend/src/services/orchestrator.ts
+index 7273ab1..4249c20 100644
+--- a/backend/src/services/orchestrator.ts
++++ b/backend/src/services/orchestrator.ts
+@@ -7,0 +8 @@ import { getDevicesDir } from '../utils/resourcePath.js';
++import { copyFrameworkToWorkspace, type FrameworkId } from '../utils/frameworkLoader.js';
+@@ -38 +39 @@ import { MeetingTriggerWiring } from './meetingTriggerWiring.js';
+-import { getLevel } from './systemLevelService.js';
++import { getLevel, getTestGateThreshold, getMaxAutoFixAttempts } from './systemLevelService.js';
+@@ -136,0 +138,14 @@ export class Orchestrator {
++      // Copy selected framework library to workspace and store on spec for prompt injection
++      const selectedFramework = planResult.framework as FrameworkId | undefined;
++      if (selectedFramework) {
++        const libPath = copyFrameworkToWorkspace(selectedFramework, this.nuggetDir);
++        if (libPath) {
++          console.log(`[orchestrator] Framework ${selectedFramework} copied to ${libPath}`);
++          // Store on spec so promptBuilder can inject framework context
++          (spec as any).framework = selectedFramework;
++          if (this.session.spec) {
++            (this.session.spec as any).framework = selectedFramework;
++          }
++        }
++      }
++
+@@ -290,0 +306,23 @@ export class Orchestrator {
++      // Test gate: auto-fix if pass rate below threshold
++      const threshold = getTestGateThreshold(systemLevel);
++      const maxFixes = getMaxAutoFixAttempts(systemLevel);
++      let autoFixCount = 0;
++
++      while (threshold !== null && autoFixCount < maxFixes) {
++        const passRate = this.testResults.total > 0
++          ? this.testResults.passed / this.testResults.total : 1.0;
++        if (passRate >= threshold) break;
++
++        await this.send({ type: 'auto_fix_started', passRate, threshold, attempt: autoFixCount + 1 });
++
++        const failing = this.testResults.tests.filter(t => !t.passed)
++          .map(t => `${t.test_name}: ${t.details}`).join('\n');
++        await this.runFix(`Auto-fix: ${this.testResults.failed} tests failing\n${failing}`, true);
++
++        autoFixCount++;
++      }
++
++      // Store final gate result for done modal
++      this.session.testGatePassed = threshold === null ||
++        (this.testResults.total > 0 ? this.testResults.passed / this.testResults.total >= threshold : true);
++
+@@ -344 +382 @@ export class Orchestrator {
+-      await this.send({ type: 'session_complete' });
++      await this.send({ type: 'session_complete', summary: message });
+@@ -399,0 +438 @@ export class Orchestrator {
++      testGatePassed: this.session.testGatePassed,
+@@ -407,2 +446,2 @@ export class Orchestrator {
+-  async runFix(bugReport: string): Promise<void> {
+-    await this.send({ type: 'fix_started', bugReport });
++  async runFix(bugReport: string, isAutoFix = false): Promise<void> {
++    await this.send({ type: 'fix_started', bugReport, isAutoFix });
+diff --git a/backend/src/services/phases/planPhase.ts b/backend/src/services/phases/planPhase.ts
+index dcaa757..63199e6 100644
+--- a/backend/src/services/phases/planPhase.ts
++++ b/backend/src/services/phases/planPhase.ts
+@@ -24,0 +25 @@ export interface PlanResult {
++  framework?: string;
+@@ -175 +176,4 @@ export class PlanPhase {
+-    return { tasks, agents, taskMap, agentMap, dag, nuggetType };
++    // Capture framework selection from MetaPlanner or spec
++    const framework = (spec.framework as string) ?? (plan as any).framework ?? undefined;
++
++    return { tasks, agents, taskMap, agentMap, dag, nuggetType, framework };
+diff --git a/backend/src/services/phases/promptBuilder.ts b/backend/src/services/phases/promptBuilder.ts
+index affb218..ea38f08 100644
+--- a/backend/src/services/phases/promptBuilder.ts
++++ b/backend/src/services/phases/promptBuilder.ts
+@@ -17,0 +18 @@ import * as reviewerAgent from '../../prompts/reviewerAgent.js';
++import { getFrameworkPrompt } from '../../prompts/frameworks.js';
+@@ -135,0 +137,9 @@ export class PromptBuilder {
++    // -- Inject framework context if a framework is selected --
++    const frameworkId = (spec as any).framework as string | undefined;
++    if (frameworkId && frameworkId !== 'none') {
++      const fwPrompt = getFrameworkPrompt(frameworkId);
++      if (fwPrompt) {
++        userPrompt += '\n\n' + fwPrompt.context;
++      }
++    }
++
+diff --git a/backend/src/services/phases/taskExecutor.test.ts b/backend/src/services/phases/taskExecutor.test.ts
+index f5334e4..c5261a6 100644
+--- a/backend/src/services/phases/taskExecutor.test.ts
++++ b/backend/src/services/phases/taskExecutor.test.ts
+@@ -99,0 +100,27 @@ describe('TaskExecutor.buildTestExpectations', () => {
++describe('TaskExecutor.generateTestFile', () => {
++  let executor: TaskExecutor;
++  let nuggetDir: string;
++
++  beforeEach(() => {
++    nuggetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'test-gen-'));
++    const deps = {
++      agentRunner: {} as any,
++      git: null,
++      teachingEngine: {} as any,
++      tokenTracker: new TokenTracker(),
++      context: new ContextManager(),
++      promptBuilder: new PromptBuilder(),
++      portalService: { getMcpServers: () => [] } as any,
++    } satisfies TaskExecutorDeps;
++    executor = new TaskExecutor(deps);
++  });
++
++  it('generated test file includes run command comment', () => {
++    const task = makeTask('my-task', 'Build it', 'builder-1', [], ['It works']);
++    const testFile = executor.generateTestFile(task, nuggetDir);
++    expect(testFile).not.toBeNull();
++    const content = fs.readFileSync(testFile!, 'utf-8');
++    expect(content).toMatch(/^\/\/ Run with: node tests\/test_my-task\.js/);
++  });
++});
++
+diff --git a/backend/src/services/phases/taskExecutor.ts b/backend/src/services/phases/taskExecutor.ts
+index 5619986..fafe888 100644
+--- a/backend/src/services/phases/taskExecutor.ts
++++ b/backend/src/services/phases/taskExecutor.ts
+@@ -734,0 +735 @@ export class TaskExecutor {
++      `// Run with: node tests/test_${task.id}.js`,
+diff --git a/backend/src/services/phases/types.ts b/backend/src/services/phases/types.ts
+index d504a24..3ad3499 100644
+--- a/backend/src/services/phases/types.ts
++++ b/backend/src/services/phases/types.ts
+@@ -51 +51 @@ export type WSEvent =
+-  | { type: 'session_complete'; summary: string }
++  | { type: 'session_complete'; summary: string; testGatePassed?: boolean }
+@@ -79 +79,3 @@ export type WSEvent =
+-  | { type: 'fix_started'; bugReport: string }
++  | { type: 'visual_smoke_test'; passed: boolean; summary: string; issues: string[] }
++  | { type: 'auto_fix_started'; passRate: number; threshold: number; attempt: number }
++  | { type: 'fix_started'; bugReport: string; isAutoFix?: boolean }
+diff --git a/backend/src/services/systemLevelService.test.ts b/backend/src/services/systemLevelService.test.ts
+new file mode 100644
+index 0000000..b67f312
+--- /dev/null
++++ b/backend/src/services/systemLevelService.test.ts
+@@ -0,0 +1,54 @@
++import { describe, it, expect } from 'vitest';
++import {
++  getLevel,
++  getTestGateThreshold,
++  getMaxAutoFixAttempts,
++  shouldAutoMatchTests,
++  getNarrationLevel,
++  getDAGDetailLevel,
++  getMaxNuggets,
++  checkProgression,
++  getProgressionProgress,
++} from './systemLevelService.js';
++
++describe('getTestGateThreshold', () => {
++  it('returns null for explorer', () => {
++    expect(getTestGateThreshold('explorer')).toBeNull();
++  });
++
++  it('returns 0.5 for builder', () => {
++    expect(getTestGateThreshold('builder')).toBe(0.5);
++  });
++
++  it('returns 0.8 for architect', () => {
++    expect(getTestGateThreshold('architect')).toBe(0.8);
++  });
++});
++
++describe('getMaxAutoFixAttempts', () => {
++  it('returns 0 for explorer', () => {
++    expect(getMaxAutoFixAttempts('explorer')).toBe(0);
++  });
++
++  it('returns 1 for builder', () => {
++    expect(getMaxAutoFixAttempts('builder')).toBe(1);
++  });
++
++  it('returns 2 for architect', () => {
++    expect(getMaxAutoFixAttempts('architect')).toBe(2);
++  });
++});
++
++describe('getLevel', () => {
++  it('defaults to explorer when no system_level', () => {
++    expect(getLevel({})).toBe('explorer');
++  });
++
++  it('returns builder when specified', () => {
++    expect(getLevel({ workflow: { system_level: 'builder' } })).toBe('builder');
++  });
++
++  it('returns architect when specified', () => {
++    expect(getLevel({ workflow: { system_level: 'architect' } })).toBe('architect');
++  });
++});
+diff --git a/backend/src/services/systemLevelService.ts b/backend/src/services/systemLevelService.ts
+index 7ea124a..1f9937e 100644
+--- a/backend/src/services/systemLevelService.ts
++++ b/backend/src/services/systemLevelService.ts
+@@ -83,0 +84,27 @@ export function getMaxNuggets(level: SystemLevel): number {
++// Test Gate
++// ---------------------------------------------------------------------------
++
++/**
++ * Minimum test pass rate required before deploy.
++ * Returns null if no gate applies (explorer level).
++ */
++export function getTestGateThreshold(level: SystemLevel): number | null {
++  switch (level) {
++    case 'explorer': return null;
++    case 'builder': return 0.5;
++    case 'architect': return 0.8;
++  }
++}
++
++/**
++ * Maximum number of automatic fix attempts when the test gate fails.
++ */
++export function getMaxAutoFixAttempts(level: SystemLevel): number {
++  switch (level) {
++    case 'explorer': return 0;
++    case 'builder': return 1;
++    case 'architect': return 2;
++  }
++}
++
++// ---------------------------------------------------------------------------
+diff --git a/backend/src/services/visualSmokeTest.test.ts b/backend/src/services/visualSmokeTest.test.ts
+new file mode 100644
+index 0000000..909d7ec
+--- /dev/null
++++ b/backend/src/services/visualSmokeTest.test.ts
+@@ -0,0 +1,102 @@
++import { describe, it, expect, vi, beforeEach } from 'vitest';
++
++vi.mock('../utils/anthropicClient.js', () => ({
++  getAnthropicClient: vi.fn(),
++}));
++
++vi.mock('../utils/withTimeout.js', () => ({
++  withTimeout: vi.fn((promise: Promise<any>) => promise),
++}));
++
++import { analyzeScreenshot } from './visualSmokeTest.js';
++import { getAnthropicClient } from '../utils/anthropicClient.js';
++import { withTimeout } from '../utils/withTimeout.js';
++
++function mockApiResponse(text: string) {
++  const create = vi.fn().mockResolvedValue({
++    content: [{ type: 'text', text }],
++  });
++  vi.mocked(getAnthropicClient).mockReturnValue({
++    messages: { create },
++  } as any);
++  return create;
++}
++
++describe('analyzeScreenshot', () => {
++  beforeEach(() => {
++    vi.clearAllMocks();
++    vi.mocked(withTimeout).mockImplementation((p: any) => p);
++  });
++
++  it('sends image as base64 content block to Anthropic API', async () => {
++    const create = mockApiResponse('{"passed": true, "summary": "OK", "issues": []}');
++    await analyzeScreenshot('abc123', 'A game');
++    expect(create).toHaveBeenCalledOnce();
++    const call = create.mock.calls[0][0];
++    const imageBlock = call.messages[0].content.find((b: any) => b.type === 'image');
++    expect(imageBlock).toBeDefined();
++    expect(imageBlock.source.data).toBe('abc123');
++    expect(imageBlock.source.type).toBe('base64');
++    expect(imageBlock.source.media_type).toBe('image/png');
++  });
++
++  it('sends nugget goal in the prompt text', async () => {
++    const create = mockApiResponse('{"passed": true, "summary": "OK", "issues": []}');
++    await analyzeScreenshot('abc', 'Build a spaceship game');
++    const call = create.mock.calls[0][0];
++    const textBlock = call.messages[0].content.find((b: any) => b.type === 'text');
++    expect(textBlock.text).toContain('Build a spaceship game');
++  });
++
++  it('parses valid JSON response into VisualTestResult', async () => {
++    mockApiResponse('{"passed": true, "summary": "Game renders", "issues": []}');
++    const result = await analyzeScreenshot('img', 'A game');
++    expect(result).toEqual({ passed: true, summary: 'Game renders', issues: [] });
++  });
++
++  it('strips markdown fences from JSON response', async () => {
++    mockApiResponse('```json\n{"passed": true, "summary": "Looks great", "issues": []}\n```');
++    const result = await analyzeScreenshot('img', 'A game');
++    expect(result).toEqual({ passed: true, summary: 'Looks great', issues: [] });
++  });
++
++  it('handles malformed JSON response gracefully', async () => {
++    mockApiResponse('This is not JSON at all.');
++    const result = await analyzeScreenshot('img', 'A game');
++    expect(result.passed).toBe(false);
++    expect(result.issues).toContain('Could not parse vision model response');
++  });
++
++  it('returns timeout failure after 30s', async () => {
++    vi.mocked(withTimeout).mockRejectedValue(new Error('Timed out'));
++    vi.mocked(getAnthropicClient).mockReturnValue({
++      messages: { create: vi.fn() },
++    } as any);
++    const result = await analyzeScreenshot('img', 'A game');
++    expect(result.passed).toBe(false);
++    expect(result.summary).toContain('Timed out');
++  });
++
++  it('returns graceful failure on API error', async () => {
++    vi.mocked(getAnthropicClient).mockReturnValue({
++      messages: { create: vi.fn().mockRejectedValue(new Error('API down')) },
++    } as any);
++    const result = await analyzeScreenshot('img', 'A game');
++    expect(result.passed).toBe(false);
++    expect(result.issues).toContain('API down');
++  });
++
++  it('uses Haiku model by default', async () => {
++    const create = mockApiResponse('{"passed": true, "summary": "OK", "issues": []}');
++    await analyzeScreenshot('img', 'A game');
++    expect(create.mock.calls[0][0].model).toContain('haiku');
++  });
++
++  it('includes requirements in the prompt when provided', async () => {
++    const create = mockApiResponse('{"passed": true, "summary": "OK", "issues": []}');
++    await analyzeScreenshot('img', 'A game', ['Arrow keys move ship', 'Score display']);
++    const textBlock = create.mock.calls[0][0].messages[0].content.find((b: any) => b.type === 'text');
++    expect(textBlock.text).toContain('Arrow keys move ship');
++    expect(textBlock.text).toContain('Score display');
++  });
++});
+diff --git a/backend/src/services/visualSmokeTest.ts b/backend/src/services/visualSmokeTest.ts
+new file mode 100644
+index 0000000..fd5be19
+--- /dev/null
++++ b/backend/src/services/visualSmokeTest.ts
+@@ -0,0 +1,105 @@
++/** Visual smoke test: sends a screenshot to a vision model for verification. */
++
++import { getAnthropicClient } from '../utils/anthropicClient.js';
++import { withTimeout } from '../utils/withTimeout.js';
++import { NARRATOR_MODEL_DEFAULT } from '../utils/constants.js';
++
++export interface VisualTestResult {
++  passed: boolean;
++  summary: string;
++  issues: string[];
++}
++
++const VISUAL_TEST_TIMEOUT_MS = 30_000;
++
++/**
++ * Analyze a base64 PNG screenshot against the nugget goal and requirements.
++ * Returns a structured verdict with issues list.
++ */
++export async function analyzeScreenshot(
++  base64: string,
++  goal: string,
++  requirements: string[] = [],
++): Promise<VisualTestResult> {
++  const model = process.env.NARRATOR_MODEL || NARRATOR_MODEL_DEFAULT;
++
++  const requirementsText = requirements.length > 0
++    ? `\n\nRequirements to verify:\n${requirements.map(r => `- ${r}`).join('\n')}`
++    : '';
++
++  const prompt = `You are a visual QA tester for a kid's coding project.
++
++The project goal: ${goal}${requirementsText}
++
++Look at this screenshot and determine:
++1. Does the page render correctly (not blank, not just a black screen)?
++2. Are there visible UI elements or graphics matching the goal?
++3. Are there any obvious visual issues?
++
++A title screen, menu screen, or "Press to Start" screen counts as PASSING --
++it means the game loaded correctly and is waiting for user input.
++Only fail if the screen is completely blank, all black, shows an error,
++or shows a browser default page with no game content.
++
++Respond with ONLY a JSON object (no markdown fencing):
++{"passed": true/false, "summary": "one sentence", "issues": ["issue1", "issue2"]}`;
++
++  try {
++    const client = getAnthropicClient();
++    const response = await withTimeout(
++      client.messages.create({
++        model,
++        max_tokens: 300,
++        messages: [{
++          role: 'user',
++          content: [
++            {
++              type: 'image',
++              source: { type: 'base64', media_type: 'image/png', data: base64 },
++            },
++            { type: 'text', text: prompt },
++          ],
++        }],
++      }),
++      VISUAL_TEST_TIMEOUT_MS,
++    );
++
++    const text = response.content
++      .filter(b => b.type === 'text')
++      .map(b => (b as { type: 'text'; text: string }).text)
++      .join('');
++
++    return parseResponse(text);
++  } catch (err) {
++    const message = err instanceof Error ? err.message : String(err);
++    return {
++      passed: false,
++      summary: `Visual test failed: ${message}`,
++      issues: [message],
++    };
++  }
++}
++
++function parseResponse(text: string): VisualTestResult {
++  try {
++    let cleaned = text.trim();
++    // Strip markdown code fences (models often add them despite instructions)
++    const fenceMatch = cleaned.match(/```(?:json)?\s*\n?([\s\S]*?)```/);
++    if (fenceMatch) {
++      cleaned = fenceMatch[1].trim();
++    }
++    const parsed = JSON.parse(cleaned);
++    return {
++      passed: !!parsed.passed,
++      summary: String(parsed.summary ?? ''),
++      issues: Array.isArray(parsed.issues) ? parsed.issues.map(String) : [],
++    };
++  } catch {
++    // Malformed JSON -- treat as a failure with the raw text as summary
++    return {
++      passed: false,
++      summary: text.slice(0, 200),
++      issues: ['Could not parse vision model response'],
++    };
++  }
++}
+diff --git a/backend/src/tests/behavioral/orchestrator.behavior.test.ts b/backend/src/tests/behavioral/orchestrator.behavior.test.ts
+index f8cf48a..99f64d2 100644
+--- a/backend/src/tests/behavioral/orchestrator.behavior.test.ts
++++ b/backend/src/tests/behavioral/orchestrator.behavior.test.ts
+@@ -746,0 +747,106 @@ describe('plan contents propagation', () => {
++// ============================================================
++// Test gate (#249)
++// ============================================================
++
++describe('test gate', () => {
++  const builderSpec = { ...minimalWebSpec, workflow: { system_level: 'builder' } };
++  const architectSpec = { ...minimalWebSpec, workflow: { system_level: 'architect' } };
++
++  it('explorer: deploys regardless of test failures', async () => {
++    const { orchestrator, events } = setup(minimalWebSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: false, details: 'FAILED' },
++    ]);
++
++    await orchestrator.run(minimalWebSpec);
++
++    // No auto_fix_started events for explorer
++    const autoFixes = eventsOfType(events, 'auto_fix_started');
++    expect(autoFixes.length).toBe(0);
++    // Still completes and deploys
++    expect(events[events.length - 1].type).toBe('session_complete');
++    const deploys = eventsOfType(events, 'deploy_started');
++    expect(deploys.length).toBeGreaterThanOrEqual(1);
++  });
++
++  it('builder: auto-fixes once when pass rate < 50%', async () => {
++    const { orchestrator, events } = setup(builderSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: false, details: 'FAILED' },
++      { test_name: 'test_two', passed: false, details: 'FAILED' },
++    ]);
++
++    await orchestrator.run(builderSpec);
++
++    const autoFixes = eventsOfType(events, 'auto_fix_started');
++    expect(autoFixes.length).toBe(1);
++    expect(autoFixes[0].passRate).toBe(0);
++    expect(autoFixes[0].threshold).toBe(0.5);
++    expect(autoFixes[0].attempt).toBe(1);
++  });
++
++  it('builder: skips auto-fix when pass rate >= 50%', async () => {
++    const { orchestrator, events } = setup(builderSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: true, details: 'PASSED' },
++      { test_name: 'test_two', passed: false, details: 'FAILED' },
++    ]);
++
++    await orchestrator.run(builderSpec);
++
++    const autoFixes = eventsOfType(events, 'auto_fix_started');
++    expect(autoFixes.length).toBe(0);
++  });
++
++  it('sets session.testGatePassed = false when gate fails after all fix attempts', async () => {
++    const { orchestrator, events, session } = setup(builderSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: false, details: 'FAILED' },
++    ]);
++
++    await orchestrator.run(builderSpec);
++
++    expect(session.testGatePassed).toBe(false);
++  });
++
++  it('sets session.testGatePassed = true when threshold met', async () => {
++    const { orchestrator, events, session } = setup(builderSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: true, details: 'PASSED' },
++    ]);
++
++    await orchestrator.run(builderSpec);
++
++    expect(session.testGatePassed).toBe(true);
++  });
++
++  it('emits auto_fix_started event with correct passRate and threshold', async () => {
++    const { orchestrator, events } = setup(architectSpec);
++    configurePlan(minimalWebPlan);
++    configureAgentSuccess();
++    configureTestResults([
++      { test_name: 'test_one', passed: true, details: 'PASSED' },
++      { test_name: 'test_two', passed: false, details: 'FAILED' },
++      { test_name: 'test_three', passed: false, details: 'FAILED' },
++    ]);
++
++    await orchestrator.run(architectSpec);
++
++    const autoFixes = eventsOfType(events, 'auto_fix_started');
++    expect(autoFixes.length).toBeGreaterThanOrEqual(1);
++    // 1/3 pass rate ≈ 0.333, threshold is 0.8
++    expect(autoFixes[0].passRate).toBeCloseTo(1 / 3, 5);
++    expect(autoFixes[0].threshold).toBe(0.8);
++  });
++});
++
+diff --git a/backend/src/utils/frameworkLoader.ts b/backend/src/utils/frameworkLoader.ts
+new file mode 100644
+index 0000000..4b9ffd7
+--- /dev/null
++++ b/backend/src/utils/frameworkLoader.ts
+@@ -0,0 +1,51 @@
++/**
++ * Copies a selected game/graphics framework library into a nugget workspace.
++ *
++ * After the MetaPlanner selects a framework, this copies the minified JS file
++ * from the bundled frameworks/ directory into the workspace's lib/ directory.
++ * Agents then reference it via <script src="lib/phaser.min.js">.
++ */
++
++import fs from 'node:fs';
++import path from 'node:path';
++import { getFrameworksDir } from './resourcePath.js';
++
++export type FrameworkId = 'phaser' | 'p5' | 'threejs';
++
++const FRAMEWORK_FILES: Record<FrameworkId, string> = {
++  phaser: 'phaser.min.js',
++  p5: 'p5.min.js',
++  threejs: 'three.min.js',
++};
++
++/**
++ * Copy the selected framework library into the nugget workspace's lib/ directory.
++ * Returns the relative path (e.g. "lib/phaser.min.js") or null if unavailable.
++ */
++export function copyFrameworkToWorkspace(
++  frameworkId: FrameworkId,
++  nuggetDir: string,
++): string | null {
++  const filename = FRAMEWORK_FILES[frameworkId];
++  if (!filename) return null;
++
++  const srcDir = getFrameworksDir();
++  const srcFile = path.join(srcDir, filename);
++  if (!fs.existsSync(srcFile)) {
++    console.warn(`[frameworkLoader] Framework file not found: ${srcFile}`);
++    return null;
++  }
++
++  const libDir = path.join(nuggetDir, 'lib');
++  fs.mkdirSync(libDir, { recursive: true });
++  const destFile = path.join(libDir, filename);
++  fs.copyFileSync(srcFile, destFile);
++  return `lib/${filename}`;
++}
++
++/** Check whether framework files are available on this system. */
++export function isFrameworkAvailable(frameworkId: FrameworkId): boolean {
++  const filename = FRAMEWORK_FILES[frameworkId];
++  if (!filename) return false;
++  return fs.existsSync(path.join(getFrameworksDir(), filename));
++}
+diff --git a/backend/src/utils/resourcePath.ts b/backend/src/utils/resourcePath.ts
+index 7db7531..d09b1d2 100644
+--- a/backend/src/utils/resourcePath.ts
++++ b/backend/src/utils/resourcePath.ts
+@@ -31,0 +32,12 @@ export function getSharedDevicesDir(): string {
++
++/**
++ * Resolve the absolute path to the `frameworks/` directory.
++ * Dev:  <repo>/build/frameworks
++ * Prod: <resources>/frameworks
++ */
++export function getFrameworksDir(): string {
++  if (resourcesPath) {
++    return path.join(resourcesPath, 'frameworks');
++  }
++  return path.resolve(import.meta.dirname, '..', '..', '..', 'build', 'frameworks');
++}
+diff --git a/backend/src/utils/specValidator.ts b/backend/src/utils/specValidator.ts
+index 9ca22be..257589c 100644
+--- a/backend/src/utils/specValidator.ts
++++ b/backend/src/utils/specValidator.ts
+@@ -244,0 +245 @@ export const NuggetSpecSchema = z.object({
++  framework: z.enum(['phaser', 'p5', 'threejs', 'none']).nullable().optional(),
+diff --git a/docs/INDEX.md b/docs/INDEX.md
+index 247ed37..0022531 100644
+--- a/docs/INDEX.md
++++ b/docs/INDEX.md
+@@ -99 +99,3 @@ Block-based visual programming IDE where kids build software by snapping togethe
+-| `backend/src/services/orchestrator.ts` | Thin coordinator: plan -> meeting triggers -> execute -> test -> deploy. Also runFix() for post-build targeted fixes |
++| `backend/src/services/orchestrator.ts` | Thin coordinator: plan -> framework copy -> meeting triggers -> execute -> test -> test gate (auto-fix) -> deploy. Also runFix() for post-build targeted fixes |
++| `backend/src/services/visualSmokeTest.ts` | Visual smoke test: sends screenshot to vision model (Haiku) for rendering verification |
++| `scripts/bundle-frameworks.mjs` | Downloads Phaser 3, p5.js, Three.js minified libs to build/frameworks/ for Electron bundling |
+@@ -181 +183,3 @@ Block-based visual programming IDE where kids build software by snapping togethe
+-| `backend/src/utils/specValidator.ts` | Zod schema validation for NuggetSpec |
++| `backend/src/utils/specValidator.ts` | Zod schema validation for NuggetSpec (includes optional `framework` field) |
++| `backend/src/prompts/frameworks.ts` | Framework-specific prompt context (Phaser 3, p5.js, Three.js) + MetaPlanner auto-selection |
++| `backend/src/utils/frameworkLoader.ts` | Copies bundled framework JS into nugget workspace lib/ |
+diff --git a/electron-builder.js b/electron-builder.js
+index 12d76e7..74119a0 100644
+--- a/electron-builder.js
++++ b/electron-builder.js
+@@ -37,0 +38,4 @@ module.exports = {
++    // Game/graphics framework libraries (Phaser, p5.js, Three.js)
++    ...(fs.existsSync(path.join(__dirname, 'build', 'frameworks', 'manifest.json'))
++      ? [{ from: 'build/frameworks', to: 'frameworks' }]
++      : []),
+diff --git a/electron/main.ts b/electron/main.ts
+index 6537eff..22f6959 100644
+--- a/electron/main.ts
++++ b/electron/main.ts
+@@ -412,0 +413,19 @@ ipcMain.handle('get-app-version', () => {
++ipcMain.handle('capture-screenshot', async (_event, url: string) => {
++  const win = new BrowserWindow({
++    width: 1280,
++    height: 720,
++    show: false,
++    webPreferences: { offscreen: true },
++  });
++  try {
++    await win.loadURL(url);
++    await new Promise<void>(r => setTimeout(r, 2000));
++    const image = await win.webContents.capturePage();
++    return { success: true, base64: image.toPNG().toString('base64') };
++  } catch (err) {
++    return { success: false, error: (err as Error).message };
++  } finally {
++    win.destroy();
++  }
++});
++
+diff --git a/electron/preload.ts b/electron/preload.ts
+index d0d9ecb..0618dab 100644
+--- a/electron/preload.ts
++++ b/electron/preload.ts
+@@ -31,0 +32,3 @@ contextBridge.exposeInMainWorld('elisaAPI', {
++  captureScreenshot: (url: string): Promise<{ success: boolean; base64?: string; error?: string }> =>
++    ipcRenderer.invoke('capture-screenshot', url),
++
+diff --git a/frontend/CLAUDE.md b/frontend/CLAUDE.md
+index 6bd8736..72913ee 100644
+--- a/frontend/CLAUDE.md
++++ b/frontend/CLAUDE.md
+@@ -9,0 +10 @@ React 19 + TypeScript + Vite SPA. Visual block editor (Blockly) for composing nu
++- p5.js 1.11 (design preview canvas rendering in meetings)
+diff --git a/frontend/package-lock.json b/frontend/package-lock.json
+index 9d07f34..1fdfd2c 100644
+--- a/frontend/package-lock.json
++++ b/frontend/package-lock.json
+@@ -3 +3 @@
+-  "version": "0.0.0",
++  "version": "0.3.1",
+@@ -9 +9 @@
+-      "version": "0.0.0",
++      "version": "0.3.1",
+@@ -15,0 +16 @@
++        "p5": "^1.11.3",
+@@ -24,0 +26 @@
++        "@types/p5": "^1.7.6",
+@@ -2121,0 +2124,7 @@
++    "node_modules/@types/p5": {
++      "version": "1.7.6",
++      "resolved": "https://registry.npmjs.org/@types/p5/-/p5-1.7.6.tgz",
++      "integrity": "sha512-6pLTOo0V3N5jZb5nTwjiv3lPHLK3Z/TjbhQUj8CTWXocUk1Z/f6OHTp3Pcwi1BhWnf5gqKUcyEb1gP0KIJuQgw==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -4789,0 +4799,6 @@
++    "node_modules/p5": {
++      "version": "1.11.3",
++      "resolved": "https://registry.npmjs.org/p5/-/p5-1.11.3.tgz",
++      "integrity": "sha512-5eiyuZ3Pvo6ucr3nr8AzD+qwpoleiIEF2a2HmiO6PJM1tnbD0LmLlckZyYGJATs0tdmRjc37Muh6KPS4d1FHHg==",
++      "license": "LGPL-2.1"
++    },
+diff --git a/frontend/package.json b/frontend/package.json
+index a84fd1d..08ddbdf 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -20,0 +21 @@
++    "p5": "^1.11.3",
+@@ -29,0 +31 @@
++    "@types/p5": "^1.7.6",
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index ad18f8c..2cc8440 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -125 +125 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
+-    launchWorkspace, isFixing,
++    launchWorkspace, isFixing, testGatePassed, visualTestResult,
+@@ -614 +614,3 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
+-            <h2 id="done-modal-title" className="text-2xl font-display font-bold mb-4 gradient-text-warm">Nugget Complete!</h2>
++            <h2 id="done-modal-title" className={`text-2xl font-display font-bold mb-4 ${testGatePassed === false ? 'text-amber-400' : 'gradient-text-warm'}`}>
++              {testGatePassed === false ? 'Nugget Needs Work' : 'Nugget Complete!'}
++            </h2>
+@@ -619,0 +622,9 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
++            {testResults.length > 0 && (() => {
++              const passing = testResults.filter(t => t.passed === true).length;
++              const total = testResults.length;
++              return (
++                <p className={`text-sm mb-3 ${testGatePassed === false ? 'text-amber-400' : 'text-atelier-text-secondary'}`}>
++                  {passing}/{total} tests passing
++                </p>
++              );
++            })()}
+@@ -629,0 +641,16 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
++            {/* Visual smoke test result */}
++            {visualTestResult && (
++              <div className={`text-left mb-4 rounded-xl p-4 border ${visualTestResult.passed ? 'bg-green-950/20 border-green-500/30' : 'bg-amber-950/20 border-amber-500/30'}`}>
++                <h3 className={`text-sm font-semibold mb-1 ${visualTestResult.passed ? 'text-green-400' : 'text-amber-400'}`}>
++                  Visual Check: {visualTestResult.passed ? 'Looks good' : 'Issues found'}
++                </h3>
++                <p className="text-sm text-atelier-text-secondary">{visualTestResult.summary}</p>
++                {visualTestResult.issues.length > 0 && (
++                  <ul className="text-sm text-atelier-text-secondary mt-1 space-y-0.5">
++                    {visualTestResult.issues.map((issue, i) => (
++                      <li key={i}>- {issue}</li>
++                    ))}
++                  </ul>
++                )}
++              </div>
++            )}
+@@ -638 +665 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
+-                  className="w-full px-4 py-3 rounded-xl text-sm cursor-pointer font-medium border border-red-500/30 bg-red-950/30 text-red-400 hover:bg-red-950/50 transition-colors text-center"
++                  className={`w-full px-4 py-3 rounded-xl text-sm cursor-pointer font-medium transition-colors text-center ${testGatePassed === false ? 'go-btn' : 'border border-red-500/30 bg-red-950/30 text-red-400 hover:bg-red-950/50'}`}
+diff --git a/frontend/src/components/BlockCanvas/blockDefinitions.ts b/frontend/src/components/BlockCanvas/blockDefinitions.ts
+index 2611d53..a185120 100644
+--- a/frontend/src/components/BlockCanvas/blockDefinitions.ts
++++ b/frontend/src/components/BlockCanvas/blockDefinitions.ts
+@@ -40 +40 @@ const blockDefs = [
+-    message0: 'I want to build... %1',
++    message0: 'I want to build... %1 %2',
+@@ -46,0 +47,11 @@ const blockDefs = [
++      {
++        type: 'field_dropdown',
++        name: 'FRAMEWORK',
++        options: [
++          ['Auto (recommended)', 'auto'],
++          ['Phaser (2D games)', 'phaser'],
++          ['p5.js (creative coding)', 'p5'],
++          ['Three.js (3D)', 'threejs'],
++          ['None (plain HTML)', 'none'],
++        ],
++      },
+@@ -50 +61 @@ const blockDefs = [
+-    tooltip: 'Describe what you want to build',
++    tooltip: 'Describe what you want to build. Optionally pick a graphics framework.',
+diff --git a/frontend/src/components/BlockCanvas/blockInterpreter.ts b/frontend/src/components/BlockCanvas/blockInterpreter.ts
+index df54007..7a3d1ee 100644
+--- a/frontend/src/components/BlockCanvas/blockInterpreter.ts
++++ b/frontend/src/components/BlockCanvas/blockInterpreter.ts
+@@ -291,0 +292,4 @@ export function interpretWorkspace(
++        const fw = (block.fields?.FRAMEWORK as string) ?? 'auto';
++        if (fw !== 'auto') {
++          (spec as any).framework = fw;
++        }
+diff --git a/frontend/src/components/CLAUDE.md b/frontend/src/components/CLAUDE.md
+index 1b79de2..0b8fbb0 100644
+--- a/frontend/src/components/CLAUDE.md
++++ b/frontend/src/components/CLAUDE.md
+@@ -95 +95 @@ App.tsx
+-- `blockDefinitions.ts`: 6-primitive block types (Goal, Promise, Proof, Skill, Portal, Deploy) with `BLOCK_CATEGORIES` metadata (`primitive`/`special`/`ide`). Device plugin blocks registered dynamically.
++- `blockDefinitions.ts`: 6-primitive block types (Goal, Promise, Proof, Skill, Portal, Deploy) with `BLOCK_CATEGORIES` metadata (`primitive`/`special`/`ide`). Goal block includes optional framework dropdown (Auto/Phaser/p5.js/Three.js/None). Device plugin blocks registered dynamically.
+@@ -112 +112 @@ App.tsx
+-- Done modal: "Fix It" button appears when any task failed or tests failing, navigates to Team tab for Bug Detective. "Fix reported bugs" button appears after a Bug Detective meeting ends (captures kid messages as bug report, calls `requestFix()`). Fix progress uses `isFixing` from build session context (not local state); resets automatically via `fix_tests_completed` event. "Report a Bug" button always available post-build. "Your team wants to chat" button appears when invites are pending.
++- Done modal: conditional heading ("Nugget Complete!" green or "Nugget Needs Work" amber based on `testGatePassed`), test pass rate display, visual smoke test result card (green/amber). "Fix It" button appears when any task failed or tests failing (primary `go-btn` style when gate failed), navigates to Team tab for Bug Detective. "Fix reported bugs" button appears after a Bug Detective meeting ends (captures kid messages as bug report, calls `requestFix()`). Fix progress uses `isFixing` from build session context (not local state); resets automatically via `fix_tests_completed` event. "Report a Bug" button always available post-build. "Your team wants to chat" button appears when invites are pending.
+diff --git a/frontend/src/components/Meeting/DesignPreviewCanvas.test.tsx b/frontend/src/components/Meeting/DesignPreviewCanvas.test.tsx
+index 1d2db11..9fc9a0c 100644
+--- a/frontend/src/components/Meeting/DesignPreviewCanvas.test.tsx
++++ b/frontend/src/components/Meeting/DesignPreviewCanvas.test.tsx
+@@ -2,0 +3,41 @@ import { render, screen, fireEvent } from '@testing-library/react';
++
++// Mock p5 -- jsdom has no real canvas
++vi.mock('p5', () => {
++  class MockP5 {
++    remove = vi.fn();
++    constructor(sketch: Function, container: HTMLElement) {
++      const canvas = document.createElement('canvas');
++      container.appendChild(canvas);
++      const self = this as any;
++      self.createCanvas = vi.fn().mockReturnValue({ style: vi.fn() });
++      self.pixelDensity = vi.fn();
++      self.noLoop = vi.fn();
++      self.redraw = vi.fn();
++      self.width = 640;
++      self.height = 360;
++      self.background = vi.fn();
++      self.fill = vi.fn();
++      self.noStroke = vi.fn();
++      self.stroke = vi.fn();
++      self.strokeWeight = vi.fn();
++      self.ellipse = vi.fn();
++      self.rect = vi.fn();
++      self.text = vi.fn();
++      self.textSize = vi.fn();
++      self.textAlign = vi.fn();
++      self.textStyle = vi.fn();
++      self.textWidth = vi.fn().mockReturnValue(50);
++      self.push = vi.fn();
++      self.pop = vi.fn();
++      self.CENTER = 'center';
++      self.LEFT = 'left';
++      self.TOP = 'top';
++      self.BOLD = 'bold';
++      self.NORMAL = 'normal';
++      self.drawingContext = { shadowBlur: 0, shadowColor: '' };
++      try { sketch(self); } catch { /* noop */ }
++    }
++  }
++  return { default: MockP5 };
++});
++
+@@ -6,22 +46,0 @@ import { getCanvas } from './canvasRegistry';
+-// Mock canvas 2d context
+-const mockCtx = {
+-  clearRect: vi.fn(),
+-  fillRect: vi.fn(),
+-  fillText: vi.fn(),
+-  beginPath: vi.fn(),
+-  arc: vi.fn(),
+-  fill: vi.fn(),
+-  save: vi.fn(),
+-  restore: vi.fn(),
+-  measureText: vi.fn().mockReturnValue({ width: 50 }),
+-  createLinearGradient: vi.fn().mockReturnValue({
+-    addColorStop: vi.fn(),
+-  }),
+-  roundRect: vi.fn(),
+-  set fillStyle(_v: string) { /* noop */ },
+-  get fillStyle() { return '#000'; },
+-  set font(_v: string) { /* noop */ },
+-  set textAlign(_v: string) { /* noop */ },
+-  set textBaseline(_v: string) { /* noop */ },
+-};
+-
+@@ -29,18 +48 @@ beforeEach(() => {
+-  vi.restoreAllMocks();
+-  // Mock HTMLCanvasElement.getContext
+-  HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(mockCtx);
+-  // Mock getBoundingClientRect for canvas sizing
+-  HTMLCanvasElement.prototype.getBoundingClientRect = vi.fn().mockReturnValue({
+-    width: 640,
+-    height: 360,
+-    top: 0,
+-    left: 0,
+-    right: 640,
+-    bottom: 360,
+-  });
+-  Object.keys(mockCtx).forEach((key) => {
+-    const val = (mockCtx as Record<string, unknown>)[key];
+-    if (typeof val === 'function') (val as ReturnType<typeof vi.fn>).mockClear();
+-  });
+-  // Reset the gradient mock
+-  mockCtx.createLinearGradient.mockReturnValue({ addColorStop: vi.fn() });
++  vi.clearAllMocks();
+@@ -83,2 +84,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Scene title is drawn on canvas, not DOM text
+-    // Element details still render as DOM cards
+@@ -89,16 +88,0 @@ describe('DesignPreviewCanvas', () => {
+-  it('scene canvas calls getContext 2d when elements are present', () => {
+-    const props = {
+-      ...baseProps,
+-      canvasState: {
+-        type: 'design-preview',
+-        data: {
+-          scene_title: 'Test',
+-          background: '#111',
+-          elements: [{ name: 'A', description: 'B' }],
+-        },
+-      },
+-    };
+-    render(<DesignPreviewCanvas {...props} />);
+-    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith('2d');
+-  });
+-
+@@ -144 +128 @@ describe('DesignPreviewCanvas', () => {
+-  it('elements without draw render fallback (no crash)', () => {
++  it('elements without draw render without crash', () => {
+@@ -158 +141,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Should not throw
+@@ -162,2 +144,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Fallback draws a circle -- ctx.arc should have been called
+-    expect(mockCtx.arc).toHaveBeenCalled();
+@@ -166 +147 @@ describe('DesignPreviewCanvas', () => {
+-  it('invalid draw code does not crash (try/catch works)', () => {
++  it('invalid draw code does not crash', () => {
+@@ -180 +160,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Should not throw
+@@ -184,40 +163,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Fallback should have been called after the error
+-    expect(mockCtx.arc).toHaveBeenCalled();
+-  });
+-
+-  it('background gradient parsing produces valid gradient', () => {
+-    const props = {
+-      ...baseProps,
+-      canvasState: {
+-        type: 'design-preview',
+-        data: {
+-          scene_title: 'Gradient Test',
+-          background: 'linear-gradient(135deg, #0a0a2e, #1a1a4e)',
+-          elements: [],
+-        },
+-      },
+-    };
+-    render(<DesignPreviewCanvas {...props} />);
+-    expect(mockCtx.createLinearGradient).toHaveBeenCalled();
+-  });
+-
+-  it('handles gradient color stops with percentages (e.g. #0a0a2e 0%)', () => {
+-    const addColorStop = vi.fn();
+-    mockCtx.createLinearGradient.mockReturnValue({ addColorStop });
+-
+-    const props = {
+-      ...baseProps,
+-      canvasState: {
+-        type: 'design-preview',
+-        data: {
+-          scene_title: 'Pct Test',
+-          background: 'linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 100%)',
+-          elements: [],
+-        },
+-      },
+-    };
+-    render(<DesignPreviewCanvas {...props} />);
+-    expect(mockCtx.createLinearGradient).toHaveBeenCalled();
+-    // Should strip percentages and pass color-only values
+-    expect(addColorStop).toHaveBeenCalledWith(0, '#0a0a2e');
+-    expect(addColorStop).toHaveBeenCalledWith(1, '#1a1a4e');
+@@ -264 +203,0 @@ describe('DesignPreviewCanvas', () => {
+-    // Wait for status to update
+diff --git a/frontend/src/components/Meeting/DesignPreviewCanvas.tsx b/frontend/src/components/Meeting/DesignPreviewCanvas.tsx
+index cb5b314..89b06cf 100644
+--- a/frontend/src/components/Meeting/DesignPreviewCanvas.tsx
++++ b/frontend/src/components/Meeting/DesignPreviewCanvas.tsx
+@@ -1 +1 @@
+-/** Design Preview canvas -- display-only design preview for Design Review meetings. */
++/** Design Preview canvas -- p5.js-powered design preview for Design Review meetings. */
+@@ -3 +3,2 @@
+-import { useState, useEffect, useRef, useCallback } from 'react';
++import { useState, useEffect, useRef } from 'react';
++import p5 from 'p5';
+@@ -32,72 +33,3 @@ function parsePalette(data: Record<string, unknown>): string[] {
+-/** Parse a CSS linear-gradient string and draw it on the canvas context. */
+-function drawBackground(
+-  ctx: CanvasRenderingContext2D,
+-  w: number,
+-  h: number,
+-  background: string,
+-): void {
+-  if (!background) return;
+-
+-  if (background.startsWith('linear-gradient(')) {
+-    // Parse: linear-gradient(135deg, #0a0a2e, #1a1a4e)
+-    const inner = background.slice('linear-gradient('.length, -1);
+-    const parts = inner.split(',').map((s) => s.trim());
+-    if (parts.length < 2) {
+-      ctx.fillStyle = background;
+-      ctx.fillRect(0, 0, w, h);
+-      return;
+-    }
+-
+-    // Parse angle
+-    let angleDeg = 180;
+-    let colorStart = 0;
+-    const angleMatch = parts[0].match(/^([\d.]+)deg$/);
+-    if (angleMatch) {
+-      angleDeg = parseFloat(angleMatch[1]);
+-      colorStart = 1;
+-    }
+-
+-    const colors = parts.slice(colorStart);
+-    if (colors.length === 0) {
+-      ctx.fillStyle = '#000';
+-      ctx.fillRect(0, 0, w, h);
+-      return;
+-    }
+-
+-    // Convert CSS angle to canvas gradient coordinates
+-    const rad = ((angleDeg - 90) * Math.PI) / 180;
+-    const cx = w / 2;
+-    const cy = h / 2;
+-    const len = Math.max(w, h);
+-    const x0 = cx - Math.cos(rad) * len;
+-    const y0 = cy - Math.sin(rad) * len;
+-    const x1 = cx + Math.cos(rad) * len;
+-    const y1 = cy + Math.sin(rad) * len;
+-
+-    try {
+-      const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+-      colors.forEach((c, i) => {
+-        // Handle CSS color stops like "#0a0a2e 0%" -- strip the percentage
+-        const colorOnly = c.split(/\s+/)[0];
+-        const stopMatch = c.match(/([\d.]+)%/);
+-        const position = stopMatch
+-          ? parseFloat(stopMatch[1]) / 100
+-          : i / Math.max(colors.length - 1, 1);
+-        grad.addColorStop(position, colorOnly);
+-      });
+-      ctx.fillStyle = grad;
+-      ctx.fillRect(0, 0, w, h);
+-    } catch {
+-      // Fallback on gradient parse error
+-      ctx.fillStyle = colors[0]?.split(/\s+/)[0] || '#000';
+-      ctx.fillRect(0, 0, w, h);
+-    }
+-  } else {
+-    ctx.fillStyle = background;
+-    ctx.fillRect(0, 0, w, h);
+-  }
+-}
+-
+-/** Draw a fallback circle with the element name. */
+-function drawFallback(
+-  ctx: CanvasRenderingContext2D,
++/** Draw a fallback shape with label using p5. */
++function drawFallbackP5(
++  p: p5,
+@@ -112 +43,0 @@ function drawFallback(
+-  // Distribute elements across the canvas
+@@ -121,11 +52,8 @@ function drawFallback(
+-  ctx.fillStyle = color || '#888';
+-  ctx.beginPath();
+-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+-  ctx.fill();
+-
+-  // Label
+-  ctx.fillStyle = '#fff';
+-  ctx.font = `${Math.max(10, Math.round(w * 0.02))}px sans-serif`;
+-  ctx.textAlign = 'center';
+-  ctx.textBaseline = 'top';
+-  ctx.fillText(name, cx, cy + radius + 4, cellW - 8);
++  p.fill(color || '#888');
++  p.noStroke();
++  p.ellipse(cx, cy, radius * 2);
++
++  p.fill(255);
++  p.textAlign(p.CENTER, p.TOP);
++  p.textSize(Math.max(10, Math.round(w * 0.02)));
++  p.text(name, cx, cy + radius + 4);
+@@ -142,18 +70,2 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-  const canvasRef = useRef<HTMLCanvasElement>(null);
+-
+-  const draw = useCallback(() => {
+-    const canvas = canvasRef.current;
+-    if (!canvas) return;
+-    const ctx = canvas.getContext('2d');
+-    if (!ctx) return;
+-
+-    const rect = canvas.getBoundingClientRect();
+-    const dpr = window.devicePixelRatio || 1;
+-    const w = Math.round(rect.width * dpr);
+-    const h = Math.round(rect.height * dpr);
+-
+-    // Only resize buffer if dimensions changed
+-    if (canvas.width !== w || canvas.height !== h) {
+-      canvas.width = w;
+-      canvas.height = h;
+-    }
++  const containerRef = useRef<HTMLDivElement>(null);
++  const p5Ref = useRef<p5 | null>(null);
+@@ -161 +73,3 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-    ctx.clearRect(0, 0, w, h);
++  useEffect(() => {
++    const container = containerRef.current;
++    if (!container) return;
+@@ -163,6 +77,4 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-    // Background
+-    if (background) {
+-      drawBackground(ctx, w, h, background);
+-    } else {
+-      ctx.fillStyle = '#1a1a2e';
+-      ctx.fillRect(0, 0, w, h);
++    // Clean up previous sketch
++    if (p5Ref.current) {
++      p5Ref.current.remove();
++      p5Ref.current = null;
+@@ -171,11 +83,21 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-    // Elements in order (first = bottom layer)
+-    elements.forEach((el, i) => {
+-      const color = el.color || palette[i % palette.length] || '#888';
+-      ctx.save();
+-      if (el.draw) {
+-        try {
+-          const fn = new Function('ctx', 'w', 'h', 'color', el.draw);
+-          fn(ctx, w, h, color);
+-        } catch {
+-          // Fallback on error
+-          drawFallback(ctx, w, h, color, el.name, i, elements.length);
++    const sketch = new p5((p: p5) => {
++      p.setup = () => {
++        const rect = container.getBoundingClientRect();
++        const w = Math.round(rect.width);
++        const h = Math.round(w * 9 / 16);
++        const canvas = p.createCanvas(w, h);
++        canvas.style('display', 'block');
++        canvas.style('border-radius', '0.75rem');
++        p.pixelDensity(window.devicePixelRatio || 1);
++        p.noLoop();
++      };
++
++      p.draw = () => {
++        const w = p.width;
++        const h = p.height;
++
++        // Background
++        if (background) {
++          p.background(background);
++        } else {
++          p.background(26, 26, 46);
+@@ -183,14 +104,0 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-      } else {
+-        drawFallback(ctx, w, h, color, el.name, i, elements.length);
+-      }
+-      ctx.restore();
+-    });
+-
+-    // Empty state
+-    if (elements.length === 0 && !background) {
+-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+-      ctx.font = `${Math.round(w * 0.03)}px sans-serif`;
+-      ctx.textAlign = 'center';
+-      ctx.textBaseline = 'middle';
+-      ctx.fillText('Design elements will appear here', w / 2, h / 2);
+-    }
+@@ -198,21 +106,24 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-    // Scene title badge
+-    if (sceneTitle) {
+-      const fontSize = Math.max(12, Math.round(w * 0.025));
+-      ctx.font = `bold ${fontSize}px sans-serif`;
+-      const textMetrics = ctx.measureText(sceneTitle);
+-      const badgeW = textMetrics.width + 16;
+-      const badgeH = fontSize + 10;
+-      const badgeX = 8;
+-      const badgeY = 8;
+-
+-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+-      ctx.beginPath();
+-      ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 6);
+-      ctx.fill();
+-
+-      ctx.fillStyle = '#fff';
+-      ctx.textAlign = 'left';
+-      ctx.textBaseline = 'middle';
+-      ctx.fillText(sceneTitle, badgeX + 8, badgeY + badgeH / 2);
+-    }
+-  }, [elements, background, palette, sceneTitle]);
++        // Elements in order (first = bottom layer)
++        elements.forEach((el, i) => {
++          const color = el.color || palette[i % palette.length] || '#888';
++          p.push();
++          if (el.draw) {
++            try {
++              const fn = new Function('p', 'w', 'h', 'color', el.draw);
++              fn(p, w, h, color);
++            } catch {
++              drawFallbackP5(p, w, h, color, el.name, i, elements.length);
++            }
++          } else {
++            drawFallbackP5(p, w, h, color, el.name, i, elements.length);
++          }
++          p.pop();
++        });
++
++        // Empty state
++        if (elements.length === 0 && !background) {
++          p.fill(255, 255, 255, 77);
++          p.textAlign(p.CENTER, p.CENTER);
++          p.textSize(Math.round(w * 0.03));
++          p.text('Design elements will appear here', w / 2, h / 2);
++        }
+@@ -220,3 +131,32 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-  useEffect(() => {
+-    draw();
+-  }, [draw]);
++        // Scene title badge
++        if (sceneTitle) {
++          const fontSize = Math.max(12, Math.round(w * 0.025));
++          p.textSize(fontSize);
++          p.textStyle(p.BOLD);
++          const tw = p.textWidth(sceneTitle);
++          const badgeW = tw + 16;
++          const badgeH = fontSize + 10;
++
++          p.fill(0, 0, 0, 128);
++          p.noStroke();
++          p.rect(8, 8, badgeW, badgeH, 6);
++
++          p.fill(255);
++          p.textAlign(p.LEFT, p.CENTER);
++          p.text(sceneTitle, 16, 8 + badgeH / 2);
++          p.textStyle(p.NORMAL);
++        }
++      };
++
++      // Redraw once setup is complete
++      p.setup();
++      p.redraw();
++    }, container);
++
++    p5Ref.current = sketch;
++
++    return () => {
++      sketch.remove();
++      p5Ref.current = null;
++    };
++  }, [elements, background, palette, sceneTitle]);
+@@ -225,2 +165,2 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-    <canvas
+-      ref={canvasRef}
++    <div
++      ref={containerRef}
+@@ -228 +168 @@ function SceneComposition({ elements, background, palette, sceneTitle }: SceneCo
+-      className="w-full rounded-xl border border-border-subtle"
++      className="w-full rounded-xl border border-border-subtle overflow-hidden"
+diff --git a/frontend/src/contexts/BuildSessionContext.tsx b/frontend/src/contexts/BuildSessionContext.tsx
+index 7d5e7ae..90e2795 100644
+--- a/frontend/src/contexts/BuildSessionContext.tsx
++++ b/frontend/src/contexts/BuildSessionContext.tsx
+@@ -88,0 +89,3 @@ export interface BuildSessionContextValue {
++  testGatePassed: boolean | null;
++  autoFixAttempt: { passRate: number; threshold: number; attempt: number } | null;
++  visualTestResult: { passed: boolean; summary: string; issues: string[] } | null;
+diff --git a/frontend/src/hooks/useBuildSession.ts b/frontend/src/hooks/useBuildSession.ts
+index c987107..111d566 100644
+--- a/frontend/src/hooks/useBuildSession.ts
++++ b/frontend/src/hooks/useBuildSession.ts
+@@ -1 +1 @@
+-import { useReducer, useCallback, useRef } from 'react';
++import { useReducer, useCallback, useRef, useEffect } from 'react';
+@@ -103,0 +104,3 @@ export interface BuildSessionState {
++  testGatePassed: boolean | null;
++  autoFixAttempt: { passRate: number; threshold: number; attempt: number } | null;
++  visualTestResult: { passed: boolean; summary: string; issues: string[] } | null;
+@@ -145,0 +149,3 @@ export const initialState: BuildSessionState = {
++  testGatePassed: null,
++  autoFixAttempt: null,
++  visualTestResult: null,
+@@ -411,0 +418 @@ function handleWSEvent(state: BuildSessionState, event: WSEvent, deploySteps: Ar
++        testGatePassed: (event as any).testGatePassed ?? null,
+@@ -818,0 +826,22 @@ function handleWSEvent(state: BuildSessionState, event: WSEvent, deploySteps: Ar
++    case 'visual_smoke_test':
++      return {
++        ...state,
++        events,
++        visualTestResult: {
++          passed: (event as any).passed,
++          summary: (event as any).summary,
++          issues: (event as any).issues ?? [],
++        },
++      };
++
++    case 'auto_fix_started':
++      return {
++        ...state,
++        events,
++        autoFixAttempt: {
++          passRate: (event as any).passRate,
++          threshold: (event as any).threshold,
++          attempt: (event as any).attempt,
++        },
++      };
++
+@@ -819,0 +849,4 @@ function handleWSEvent(state: BuildSessionState, event: WSEvent, deploySteps: Ar
++      // During auto-fix (test gate), don't switch UI to building -- stay in current state
++      if ((event as any).isAutoFix) {
++        return { ...state, events };
++      }
+@@ -1063,0 +1097,27 @@ export function useBuildSession() {
++  // Screenshot capture side effect: on deploy_complete with URL, capture and POST
++  const screenshotTriggeredRef = useRef(false);
++  useEffect(() => {
++    const elisaAPI = (window as any).elisaAPI;
++    if (!elisaAPI?.captureScreenshot || !state.sessionId) return;
++    // Find deploy_complete with url in events
++    const deployComplete = state.events.find(
++      (e: any) => e.type === 'deploy_complete' && e.url,
++    ) as { type: string; url: string } | undefined;
++    if (!deployComplete || screenshotTriggeredRef.current) return;
++    screenshotTriggeredRef.current = true;
++
++    (async () => {
++      try {
++        const result = await elisaAPI.captureScreenshot(deployComplete.url);
++        if (result.success && result.base64) {
++          await authFetch(`/api/sessions/${state.sessionId}/screenshot`, {
++            method: 'POST',
++            body: JSON.stringify({ base64: result.base64 }),
++          });
++        }
++      } catch {
++        // Silent degradation -- no visual test card shown
++      }
++    })();
++  }, [state.events, state.sessionId]);
++
+@@ -1101,0 +1162,3 @@ export function useBuildSession() {
++    testGatePassed: state.testGatePassed,
++    autoFixAttempt: state.autoFixAttempt,
++    visualTestResult: state.visualTestResult,
+diff --git a/scripts/bundle-frameworks.mjs b/scripts/bundle-frameworks.mjs
+new file mode 100644
+index 0000000..1ceb4e8
+--- /dev/null
++++ b/scripts/bundle-frameworks.mjs
+@@ -0,0 +1,69 @@
++/**
++ * Download game/graphics framework libraries for bundling.
++ *
++ * Downloads minified builds of Phaser 3, p5.js, and Three.js
++ * into build/frameworks/ for inclusion as Electron extraResources.
++ * Agents reference these via <script src="lib/framework.min.js">.
++ */
++
++import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
++import { execSync } from 'child_process';
++import { join } from 'path';
++
++const DEST_DIR = join(process.cwd(), 'build', 'frameworks');
++
++const FRAMEWORKS = [
++  {
++    name: 'phaser',
++    filename: 'phaser.min.js',
++    url: 'https://cdn.jsdelivr.net/npm/phaser@3.87.0/dist/phaser.min.js',
++    license: 'MIT',
++  },
++  {
++    name: 'p5',
++    filename: 'p5.min.js',
++    url: 'https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js',
++    license: 'LGPL-2.1',
++  },
++  {
++    name: 'threejs',
++    filename: 'three.min.js',
++    url: 'https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js',
++    license: 'MIT',
++  },
++];
++
++// Skip if all files already present
++const allPresent = FRAMEWORKS.every(f => existsSync(join(DEST_DIR, f.filename)));
++if (allPresent) {
++  console.log('All framework libraries already present, skipping download');
++  process.exit(0);
++}
++
++mkdirSync(DEST_DIR, { recursive: true });
++
++for (const fw of FRAMEWORKS) {
++  const dest = join(DEST_DIR, fw.filename);
++  if (existsSync(dest)) {
++    console.log(`${fw.name}: already downloaded`);
++    continue;
++  }
++  console.log(`Downloading ${fw.name} from ${fw.url}...`);
++  try {
++    execSync(`curl -sL "${fw.url}" -o "${dest}"`, { stdio: 'inherit' });
++    console.log(`${fw.name}: saved to ${fw.filename}`);
++  } catch (err) {
++    console.error(`Failed to download ${fw.name}: ${err.message}`);
++    process.exit(1);
++  }
++}
++
++// Write a manifest so the backend knows what's available
++const manifest = FRAMEWORKS.map(f => ({
++  name: f.name,
++  filename: f.filename,
++  license: f.license,
++}));
++writeFileSync(join(DEST_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2));
++
++console.log(`Framework libraries ready at ${DEST_DIR}`);

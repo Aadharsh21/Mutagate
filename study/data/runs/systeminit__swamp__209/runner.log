@@ -1,0 +1,8 @@
+[phase0 15:48:42] $ git clone --filter=blob:none --no-tags -q https://github.com/systeminit/swamp.git /tmp/mutagate-phase0-work/systeminit__swamp__209  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:48:50] $ git fetch -q origin refs/pull/209/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)
+[phase0 15:48:51] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)
+[phase0 15:48:51] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)
+[phase0 15:48:51] $ git merge-base --is-ancestor 1c1452d7daf03c8dbcf5bc598893b2fcd6749d47 origin/main  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=120s)
+[phase0 15:48:51] $ git merge-base 1c1452d7daf03c8dbcf5bc598893b2fcd6749d47 origin/main  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)
+[phase0 15:48:51] $ git -c core.quotePath=false checkout -q --detach 1c1452d7daf03c8dbcf5bc598893b2fcd6749d47  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)
+[phase0 15:48:52] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 1b8719a36b474d2cfd8dd12627d2e76d4325d9dd 1c1452d7daf03c8dbcf5bc598893b2fcd6749d47  (cwd=/tmp/mutagate-phase0-work/systeminit__swamp__209, net=on, timeout=600s)

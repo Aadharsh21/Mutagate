@@ -1,0 +1,36 @@
+diff --git a/APIDOCS.md b/APIDOCS.md
+index 130773268..f2b73efb3 100644
+--- a/APIDOCS.md
++++ b/APIDOCS.md
+@@ -57 +57 @@ Generates an image based on a text description.
+-| `image`    | No       | URL of input image for image-to-image generation/editing (kontext & gptimage).    |         |
++| `image`    | No       | URL of input image for image-to-image generation/editing (kontext model).    |         |
+@@ -62 +61,0 @@ Generates an image based on a text description.
+-| `transparent` | No    | Set to `true` to generate images with transparent backgrounds (gptimage model only). | `false` |
+@@ -81,2 +79,0 @@ curl -o sunset_large.jpg "https://image.pollinations.ai/prompt/A%20beautiful%20s
+-# With transparent background (gptimage model only)
+-curl -o logo_transparent.png "https://image.pollinations.ai/prompt/A%20company%20logo%20on%20transparent%20background?model=gptimage&transparent=true"
+@@ -101,2 +98 @@ params = {
+-    # "transparent": "true", # Optional - generates transparent background (gptimage model only)
+-    # "image": "https://example.com/input-image.jpg", # Optional - for image-to-image generation (kontext & gptimage)
++    # "image": "https://example.com/input-image.jpg", # Optional - for image-to-image generation (kontext model)
+diff --git a/README.md b/README.md
+index 9ec5b4136..c09fbb27a 100644
+--- a/README.md
++++ b/README.md
+@@ -8,2 +7,0 @@
+-- **🏆 Tier System:** Seed, Flower, Nectar—higher tiers unlock more features. [Details](APIDOCS.md#tiers)
+-- **🔍 Tier System:** Seed, Flower, Nectar tiers. Higher tiers available during limited beta.
+@@ -13 +10,0 @@
+-- **🖼️ GPT Image** - Introducing our new state-of-the-art text-to-image model, GPT Image, which generates high-resolution, contextually accurate visuals from any prompt. Learn more about OpenAI's latest image generation model [here](https://openai.com/index/introducing-4o-image-generation/).
+diff --git a/pollinations.ai/src/config/newsList.js b/pollinations.ai/src/config/newsList.js
+index 04eb12fee..bca4a2d69 100644
+--- a/pollinations.ai/src/config/newsList.js
++++ b/pollinations.ai/src/config/newsList.js
+@@ -1,4 +1,2 @@
+-export const newsList = `- **2025-07-04** – **Flux Kontext Model** now available! General-purpose image-to-image generation model supporting transformations and variations. Requires seed tier or higher. Use with \`?model=kontext&image=URL\`.
+-- **2025-05-28** – **User Tier System** launched! Manage your app's tier and access benefits like unlimited usage, advanced models at [auth.pollinations.ai](https://auth.pollinations.ai). [Learn more](https://github.com/pollinations/pollinations/blob/master/APIDOCS.md#user-tier-system).
+-- **2025-05-28** – New Auth Dashboard! Visit [auth.pollinations.ai](https://auth.pollinations.ai) to manage API tokens and referrer domains. [Learn more](https://github.com/pollinations/pollinations/blob/master/APIDOCS.md#authentication-).
+-- **2025-05-28** – **Tier System** updates with enhanced access levels. Higher tier access is currently limited during beta. [More info](https://github.com/pollinations/pollinations/blob/master/APIDOCS.md#authentication--tiers-) 
++export const newsList = `- **2025-07-04** – **Flux Kontext Model** now available! General-purpose image-to-image generation model supporting transformations and variations. Use with \`?model=kontext&image=URL\`.
++- **2025-05-28** – New Auth Dashboard! Visit [auth.pollinations.ai](https://auth.pollinations.ai) to manage API tokens and referrer domains. [Learn more](https://github.com/pollinations/pollinations/blob/master/APIDOCS.md#authentication-). 

@@ -1,0 +1,8 @@
+[phase0 15:39:25] $ git clone --filter=blob:none --no-tags -q https://github.com/scraly/developers-conferences-agenda.git /tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:39:27] $ git fetch -q origin refs/pull/2439/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)
+[phase0 15:39:28] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)
+[phase0 15:39:28] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)
+[phase0 15:39:28] $ git merge-base --is-ancestor 20e880d057ded578c1a79df60182cf75eaa864cd origin/main  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=120s)
+[phase0 15:39:28] $ git merge-base 20e880d057ded578c1a79df60182cf75eaa864cd origin/main  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)
+[phase0 15:39:28] $ git -c core.quotePath=false checkout -q --detach 20e880d057ded578c1a79df60182cf75eaa864cd  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)
+[phase0 15:39:29] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames fed8be3f4ed453fd2ef6ed220d4a06df5488be39 20e880d057ded578c1a79df60182cf75eaa864cd  (cwd=/tmp/mutagate-phase0-work/scraly__developers-conferences-agenda__2439, net=on, timeout=600s)

@@ -1,0 +1,8 @@
+{
+  "repo": "eigenpal/docx-editor",
+  "pr": 79,
+  "agent": "Claude_Code",
+  "outcome": "pr-ref-missing",
+  "detail": "fatal: couldn't find remote ref refs/pull/79/head\n",
+  "wall_seconds": 8.1
+}

@@ -1,0 +1,8 @@
+[phase0 17:00:12] $ git clone --filter=blob:none --no-tags -q https://github.com/dyad-sh/dyad.git /tmp/mutagate-phase0-work/dyad-sh__dyad__2661  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:00:17] $ git fetch -q origin refs/pull/2661/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)
+[phase0 17:00:19] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)
+[phase0 17:00:19] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)
+[phase0 17:00:19] $ git merge-base --is-ancestor 0dd327769005b7890b31d782bf07f66a4912406b origin/main  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=120s)
+[phase0 17:00:19] $ git merge-base 0dd327769005b7890b31d782bf07f66a4912406b origin/main  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)
+[phase0 17:00:19] $ git -c core.quotePath=false checkout -q --detach 0dd327769005b7890b31d782bf07f66a4912406b  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)
+[phase0 17:00:20] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 835b8f70c0c5fb4e489ec54cb72ebcd030454e37 0dd327769005b7890b31d782bf07f66a4912406b  (cwd=/tmp/mutagate-phase0-work/dyad-sh__dyad__2661, net=on, timeout=600s)

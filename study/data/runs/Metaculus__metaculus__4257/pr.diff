@@ -1,0 +1,101 @@
+diff --git a/front_end/src/components/sliders/multi_slider.tsx b/front_end/src/components/sliders/multi_slider.tsx
+index 9b99e7cd..d32679f9 100644
+--- a/front_end/src/components/sliders/multi_slider.tsx
++++ b/front_end/src/components/sliders/multi_slider.tsx
+@@ -43,0 +44 @@ const MultiSlider: FC<Props> = ({
++  const isShiftHeldRef = useRef<boolean>(false);
+@@ -52 +53 @@ const MultiSlider: FC<Props> = ({
+-  const handlePressIn = (index: number) => {
++  const handlePressIn = (index: number, shiftKey: boolean = false) => {
+@@ -53,0 +55 @@ const MultiSlider: FC<Props> = ({
++    isShiftHeldRef.current = shiftKey;
+@@ -56,0 +59,3 @@ const MultiSlider: FC<Props> = ({
++    } else if (shiftKey && (index === 0 || index === 2)) {
++      // When shift is held and dragging left or right thumb, enable symmetric movement
++      persistedPositionOrigin.current = controlledValue;
+@@ -106,14 +110,0 @@ const MultiSlider: FC<Props> = ({
+-      const firstItemDelta = calculateCenterMovementDiff(
+-        {
+-          origin: persistedPositionOrigin.current[1],
+-          value: persistedPositionOrigin.current[0],
+-        },
+-        { origin: incoming[1], value: incoming[0] }
+-      );
+-      const lastItemDelta = calculateCenterMovementDiff(
+-        {
+-          origin: persistedPositionOrigin.current[1],
+-          value: persistedPositionOrigin.current[2],
+-        },
+-        { origin: incoming[1], value: incoming[2] }
+-      );
+@@ -121,5 +112,44 @@ const MultiSlider: FC<Props> = ({
+-      newValue = [
+-        incoming[0] + firstItemDelta,
+-        incoming[1],
+-        incoming[2] + lastItemDelta,
+-      ];
++      // Check if we're doing symmetric movement with Shift key on boundary thumbs
++      if (isShiftHeldRef.current && active !== 1) {
++        // Symmetric movement: when left/right thumb moves, move the opposite thumb symmetrically
++        // while keeping the center fixed
++        const centerValue = incoming[1];
++
++        if (active === 0) {
++          // Moving left thumb with Shift: mirror the movement on the right thumb
++          const leftDelta = incoming[0] - persistedPositionOrigin.current[0];
++          const mirroredRight = persistedPositionOrigin.current[2] - leftDelta;
++          const safeLeft = Math.min(incoming[0], centerValue - clampStep);
++          const safeRight = Math.max(mirroredRight, centerValue + clampStep);
++          newValue = [safeLeft, centerValue, safeRight];
++        } else {
++          // Moving right thumb with Shift: mirror the movement on the left thumb
++          const rightDelta = incoming[2] - persistedPositionOrigin.current[2];
++          const mirroredLeft = persistedPositionOrigin.current[0] - rightDelta;
++          const safeLeft = Math.min(mirroredLeft, centerValue - clampStep);
++          const safeRight = Math.max(incoming[2], centerValue + clampStep);
++          newValue = [safeLeft, centerValue, safeRight];
++        }
++      } else {
++        // Original center thumb movement logic
++        const firstItemDelta = calculateCenterMovementDiff(
++          {
++            origin: persistedPositionOrigin.current[1],
++            value: persistedPositionOrigin.current[0],
++          },
++          { origin: incoming[1], value: incoming[0] }
++        );
++        const lastItemDelta = calculateCenterMovementDiff(
++          {
++            origin: persistedPositionOrigin.current[1],
++            value: persistedPositionOrigin.current[2],
++          },
++          { origin: incoming[1], value: incoming[2] }
++        );
++
++        newValue = [
++          incoming[0] + firstItemDelta,
++          incoming[1],
++          incoming[2] + lastItemDelta,
++        ];
++      }
+@@ -166,2 +196,2 @@ const MultiSlider: FC<Props> = ({
+-            onClickIn={() => {
+-              handlePressIn(props.index);
++            onClickIn={(shiftKey) => {
++              handlePressIn(props.index, shiftKey);
+@@ -171 +201 @@ const MultiSlider: FC<Props> = ({
+-              handlePressIn(props.index);
++              handlePressIn(props.index, e.shiftKey);
+diff --git a/front_end/src/components/sliders/primitives/thumb.tsx b/front_end/src/components/sliders/primitives/thumb.tsx
+index ae66978f..202bc4d4 100644
+--- a/front_end/src/components/sliders/primitives/thumb.tsx
++++ b/front_end/src/components/sliders/primitives/thumb.tsx
+@@ -14 +14 @@ type Props = DetailedHTMLProps<
+-  onClickIn?: () => void;
++  onClickIn?: (shiftKey: boolean) => void;
+@@ -51 +51 @@ const SliderThumb: FC<Props> = ({
+-        onClickIn?.();
++        onClickIn?.(e.shiftKey);
+@@ -55 +55 @@ const SliderThumb: FC<Props> = ({
+-        onClickIn?.();
++        onClickIn?.(e.shiftKey);

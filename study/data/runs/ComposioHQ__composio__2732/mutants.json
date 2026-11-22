@@ -1,0 +1,13 @@
+[
+  {
+    "file": "docs/components/ai-tools-banner.tsx",
+    "line": 17,
+    "column": 19,
+    "mutator": "StringLiteral",
+    "original": "`Copy command: ${text}`",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "aria-label={`Copy command: ${text}`}",
+    "package": "docs"
+  }
+]

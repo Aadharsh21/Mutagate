@@ -1,0 +1,390 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 4bdc047a..14e0009d 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -5 +5 @@ on:
+-    branches: [main]
++    branches: [main, research/vue-lynx]
+@@ -7 +7 @@ on:
+-    branches: [main]
++    branches: [main, research/vue-lynx]
+@@ -91,0 +92,22 @@ jobs:
++
++  test-dev-smoke:
++    name: Test - Dev Smoke
++    runs-on: ubuntu-latest
++    needs: build
++    steps:
++      - uses: actions/checkout@v4
++
++      - uses: pnpm/action-setup@v4
++        with:
++          version: 10
++
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: pnpm
++
++      - run: pnpm install
++      - run: pnpm build
++
++      - name: Run examples/basic dev smoke test
++        run: pnpm test:dev-smoke
+diff --git a/.plans/0312-1-fix-event-registry-scope-hoisting.md b/.plans/0312-1-fix-event-registry-scope-hoisting.md
+new file mode 100644
+index 00000000..2ea00673
+--- /dev/null
++++ b/.plans/0312-1-fix-event-registry-scope-hoisting.md
+@@ -0,0 +1,99 @@
++# Fix: Background Event Registry — rspack Scope Hoisting Singleton Duplication
++
++**Status**: Implemented
++**Date**: 2026-03-12
++**Branch**: research/vue-lynx
++
++## Problem
++
++Background events (`bindtap`, etc.) are completely broken when using rspack 1.7.8's module concatenation (scope hoisting). The monorepo version at `packages/vue/examples/basic` still works because it uses rspack 1.7.6 which keeps the module as a separate webpack module ID.
++
++### Root Cause
++
++`event-registry.ts` stores event handlers in module-scope variables:
++
++```ts
++let signCounter = 0;
++const handlers = new Map<string, (data: unknown) => void>();
++```
++
++This module is imported by two separate consumers that end up in different concatenation groups:
++
++| Concatenation Group | Consumer | Operation |
++|---|---|---|
++| Group A (entry-background) | `entry-background.ts` → `import { publishEvent }` | **reads** from handlers Map |
++| Group B (Vue runtime) | `node-ops.ts` → `import { register, unregister, updateHandler }` | **writes** to handlers Map |
++
++rspack 1.7.8 inlines `event-registry.ts` into BOTH groups, creating two independent `handlers` Maps. `patchProp` → `register()` writes into Map #2, but `publishEvent()` reads from Map #1 (empty) — events silently dropped.
++
++**Why other modules are unaffected**: `ops.ts`, `flush.ts`, `shadow-element.ts` are only imported within Group B. `event-registry.ts` is uniquely cross-group.
++
++**Why it worked before**: rspack 1.7.6 kept `event-registry.ts` as a separate webpack module (ID 805), referenced via `i(805)` — same singleton.
++
++## Solution
++
++Store event state on `globalThis[REGISTRY_STATE_KEY]` instead of module-scope variables. The concrete key is `__VUE_LYNX_EVENT_REGISTRY__`. `globalThis` is a single runtime object — all inlined copies within one bundle share it.
++
++```ts
++const REGISTRY_STATE_KEY = '__VUE_LYNX_EVENT_REGISTRY__';
++
++function getRegistryState(): RegistryState {
++  const g = globalThis as RegistryGlobal;
++  let state = g[REGISTRY_STATE_KEY];
++  if (!state) {
++    state = { signCounter: 0, handlers: new Map() };
++    Object.defineProperty(g, REGISTRY_STATE_KEY, {
++      value: state,
++      configurable: true,
++      enumerable: false,
++      writable: true,
++    });
++  }
++  return state;
++}
++```
++
++Each exported function calls `getRegistryState()` on every invocation (no caching) — ensures `resetRegistry()` in tests always works, and the overhead of a single property lookup is negligible at user-interaction rate.
++
++### Why `globalThis` and NOT `lynxCoreInject` (intentional decision)
++
++ReactLynx uses `lynxCoreInject` for similar cross-module shared state. We intentionally chose `globalThis` for Vue Lynx for these reasons:
++
++1. **`lynxCoreInject` adds unnecessary complexity for this use case**: `lynxCoreInject` is an AMD closure parameter injected by `RuntimeWrapperWebpackPlugin`. Accessing it from `event-registry.ts` would require a `typeof lynxCoreInject !== 'undefined'` guard (since the module also runs in test environments without the AMD wrapper), plus a fallback for when it's not available.
++
++2. **Per-invocation isolation is not needed**: The main benefit of `lynxCoreInject` over `globalThis` is per-invocation isolation — each `__init_card_bundle__` call gets its own `lynxCoreInject`. This would matter if we needed the two double-invocations (Lynx calls `__init_card_bundle__` twice) to have separate handler registries. But the double-invocation problem is already solved by the MT-side dedup guard (`elements.has(firstId)` in `applyOps`) — only the first invocation's handlers actually matter.
++
++3. **`globalThis` is simpler and works everywhere**: No guards, no AMD wrapper dependency. Works identically in production bundles, testing-library, and upstream test harness.
++
++4. **Future revisit**: If we ever need per-invocation isolation for event handlers (e.g., multi-card scenarios where each card needs independent event routing), we should revisit and migrate to `lynxCoreInject`. This would require plumbing `lynxCoreInject` as a parameter through the event-registry API, similar to how ReactLynx does it.
++
++## Files Changed
++
++| File | Change |
++|---|---|
++| `runtime/src/event-registry.ts` | Module-scope `signCounter`/`handlers` → `globalThis[REGISTRY_STATE_KEY]` via `getRegistryState()`. Final key: `__VUE_LYNX_EVENT_REGISTRY__`. Removed debug `console.info` logs. |
++| `runtime/src/entry-background.ts` | Removed debug `console.info` logs only (no functional change). |
++
++## Implementation Notes
++
++- The final code uses `RegistryState`, `REGISTRY_STATE_KEY`, and `getRegistryState()` rather than the draft names `VueEventState`, `getState()`, and `__vueEventState`. The longer key makes bundle inspection less ambiguous when debugging consumer output.
++- The singleton is installed with `Object.defineProperty(..., enumerable: false)` so it does not pollute normal global enumerations, while still remaining resettable in tests (`configurable: true`, `writable: true`).
++- Debug `console.info` statements were kept during bundle forensics, then removed once the scope-hoisting root cause was confirmed.
++- The same PR also carries a separate workspace-only resolver fix in `plugin/src/index.ts` for `vue-lynx/internal/ops`, which was required to make `rspeedy dev` work against a pnpm symlinked workspace. That change is adjacent verification plumbing, not part of the scope-hoisting root cause itself.
++
++## Rejected Alternatives
++
++| Approach | Reason |
++|---|---|
++| Pin rspack/rslib versions | Workaround, not a fix. Breaks on any future version bump. |
++| Disable module concatenation | Heavy-handed, loses tree-shaking for entire BG bundle. |
++| Mark event-registry as side-effectful | Relies on rspack heuristics, not guaranteed across versions. |
++| Use `lynxCoreInject` | See detailed explanation above. Over-engineering for the current problem. |
++| File rspack bug only | Correct to do additionally, but we need a fix that doesn't depend on upstream. |
++
++## Verification
++
++- `runtime/`: `npx rslib build`
++- `plugin/`: `npx rslib build`
++- `examples/basic`: `pnpm run build`
++- `examples/basic`: `pnpm run dev` starts successfully and no longer reports `Can't resolve 'vue-lynx/internal/ops'`
+diff --git a/package.json b/package.json
+index 8e26f166..93a1fe63 100644
+--- a/package.json
++++ b/package.json
+@@ -59,0 +60 @@
++    "test:dev-smoke": "node scripts/dev-smoke.mjs",
+diff --git a/plugin/src/index.ts b/plugin/src/index.ts
+index c04073c6..e5bc941b 100644
+--- a/plugin/src/index.ts
++++ b/plugin/src/index.ts
+@@ -22,0 +23,4 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
+@@ -31,0 +36,5 @@ export { LAYERS };
++const _dirname = path.dirname(fileURLToPath(import.meta.url));
++const vueLynxRoot = path.resolve(_dirname, '../..');
++const vueLynxInternalOpsDist = path.resolve(vueLynxRoot, 'internal/dist/ops.js');
++const vueLynxInternalOpsSource = path.resolve(vueLynxRoot, 'internal/src/ops.ts');
++
+@@ -136,0 +146,10 @@ export function pluginVueLynx(
++          // pnpm workspace links can realpath vue-lynx dist files out of
++          // node_modules, which breaks self-references like
++          // "vue-lynx/internal/ops". Alias that subpath explicitly so examples
++          // work both from the published package and from the monorepo.
++          chain.resolve.alias.set(
++            'vue-lynx/internal/ops',
++            fs.existsSync(vueLynxInternalOpsDist)
++              ? vueLynxInternalOpsDist
++              : vueLynxInternalOpsSource,
++          );
+diff --git a/runtime/src/entry-background.ts b/runtime/src/entry-background.ts
+index d13c3228..2afd1bc0 100644
+--- a/runtime/src/entry-background.ts
++++ b/runtime/src/entry-background.ts
+@@ -34,5 +33,0 @@ const g = globalThis as Record<string, unknown>;
+-console.info(
+-  '[vue-bg] entry-background init, lynxCoreInject type:',
+-  typeof lynxCoreInject,
+-);
+-
+@@ -41 +35,0 @@ if (typeof lynxCoreInject !== 'undefined' && lynxCoreInject?.tt) {
+-  console.info('[vue-bg] setting lynxCoreInject.tt.publishEvent');
+@@ -48 +41,0 @@ if (typeof lynxCoreInject !== 'undefined' && lynxCoreInject?.tt) {
+-    console.info('[vue-bg] publicComponentEvent sign:', sign);
+@@ -51,4 +43,0 @@ if (typeof lynxCoreInject !== 'undefined' && lynxCoreInject?.tt) {
+-} else {
+-  console.info(
+-    '[vue-bg] lynxCoreInject.tt NOT available, falling back to globalThis only',
+-  );
+@@ -59 +47,0 @@ g['publishEvent'] = publishEvent;
+-console.info('[vue-bg] globalThis.publishEvent set');
+diff --git a/runtime/src/event-registry.ts b/runtime/src/event-registry.ts
+index be76dd66..f261e1d3 100644
+--- a/runtime/src/event-registry.ts
++++ b/runtime/src/event-registry.ts
+@@ -14,2 +14,31 @@
+-let signCounter = 0;
+-const handlers = new Map<string, (data: unknown) => void>();
++interface RegistryState {
++  signCounter: number;
++  handlers: Map<string, (data: unknown) => void>;
++}
++
++// The consumer bundle can materialize multiple event-registry module instances
++// (for example via separate entry-background/runtime graphs). Store the state
++// on globalThis so register() and publishEvent() still see the same handlers.
++const REGISTRY_STATE_KEY = '__VUE_LYNX_EVENT_REGISTRY__';
++
++type RegistryGlobal = typeof globalThis & {
++  __VUE_LYNX_EVENT_REGISTRY__?: RegistryState;
++};
++
++function getRegistryState(): RegistryState {
++  const g = globalThis as RegistryGlobal;
++  let state = g[REGISTRY_STATE_KEY];
++  if (!state) {
++    state = {
++      signCounter: 0,
++      handlers: new Map<string, (data: unknown) => void>(),
++    };
++    Object.defineProperty(g, REGISTRY_STATE_KEY, {
++      value: state,
++      configurable: true,
++      enumerable: false,
++      writable: true,
++    });
++  }
++  return state;
++}
+@@ -18,2 +47,3 @@ export function register(handler: (data: unknown) => void): string {
+-  const sign = `vue:${signCounter++}`;
+-  handlers.set(sign, handler);
++  const state = getRegistryState();
++  const sign = `vue:${state.signCounter++}`;
++  state.handlers.set(sign, handler);
+@@ -32 +62 @@ export function updateHandler(
+-  handlers.set(sign, handler);
++  getRegistryState().handlers.set(sign, handler);
+@@ -36 +66 @@ export function unregister(sign: string): void {
+-  handlers.delete(sign);
++  getRegistryState().handlers.delete(sign);
+@@ -41,10 +71 @@ export function publishEvent(sign: string, data: unknown): void {
+-  console.info('[vue-bg] publishEvent called, sign:', sign, 'known signs:', [
+-    ...handlers.keys(),
+-  ]);
+-  const handler = handlers.get(sign);
+-  if (handler) {
+-    console.info('[vue-bg] handler found, invoking');
+-    handler(data);
+-  } else {
+-    console.info('[vue-bg] NO handler for sign:', sign);
+-  }
++  getRegistryState().handlers.get(sign)?.(data);
+@@ -55,2 +76,3 @@ export function resetRegistry(): void {
+-  signCounter = 0;
+-  handlers.clear();
++  const state = getRegistryState();
++  state.signCounter = 0;
++  state.handlers.clear();
+diff --git a/scripts/dev-smoke.mjs b/scripts/dev-smoke.mjs
+new file mode 100644
+index 00000000..10ca258e
+--- /dev/null
++++ b/scripts/dev-smoke.mjs
+@@ -0,0 +1,125 @@
++import { spawn } from 'node:child_process';
++import fs from 'node:fs/promises';
++import path from 'node:path';
++
++const cwd = process.cwd();
++const exampleDir = path.join(cwd, 'examples/basic');
++const cacheDir = path.join(exampleDir, 'node_modules/.cache');
++const timeoutMs = 60_000;
++
++const stripAnsi = (text) => text.replace(
++  /\u001B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g,
++  '',
++);
++
++const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
++const successPatterns = {
++  web: /ready\s+built in .*?\(web\)/i,
++  lynx: /ready\s+built in .*?\(lynx\)/i,
++};
++const failurePatterns = [
++  /Build errors:/i,
++  /Module not found:/i,
++  /error\s+build failed/i,
++  /ELIFECYCLE/i,
++];
++
++let child;
++let timedOut = false;
++let resolved = false;
++let sawWebReady = false;
++let sawLynxReady = false;
++let output = '';
++
++function appendOutput(chunk) {
++  if (resolved) return;
++  const text = stripAnsi(String(chunk));
++  output += text;
++  if (output.length > 40_000) {
++    output = output.slice(-40_000);
++  }
++  process.stdout.write(chunk);
++  sawWebReady ||= successPatterns.web.test(text);
++  sawLynxReady ||= successPatterns.lynx.test(text);
++}
++
++function stopChild(signal = 'SIGTERM') {
++  if (!child || child.killed) return;
++  if (process.platform === 'win32') {
++    child.kill(signal);
++    return;
++  }
++  try {
++    process.kill(-child.pid, signal);
++  } catch {
++    child.kill(signal);
++  }
++}
++
++function fail(message) {
++  if (resolved) return;
++  resolved = true;
++  stopChild('SIGTERM');
++  console.error(`\n[dev-smoke] ${message}`);
++  if (output.trim()) {
++    console.error('\n[dev-smoke] Recent output:\n');
++    console.error(output.trimEnd());
++  }
++  process.exitCode = 1;
++}
++
++function succeed() {
++  if (resolved) return;
++  resolved = true;
++  stopChild('SIGTERM');
++  console.info('\n[dev-smoke] examples/basic dev server built successfully for web and lynx.');
++}
++
++await fs.rm(cacheDir, { recursive: true, force: true });
++
++child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {
++  cwd,
++  detached: process.platform !== 'win32',
++  env: {
++    ...process.env,
++    CI: '1',
++    NO_COLOR: '1',
++  },
++  stdio: ['ignore', 'pipe', 'pipe'],
++});
++
++const timeout = setTimeout(() => {
++  timedOut = true;
++  fail(`Timed out after ${timeoutMs / 1000}s waiting for dev build readiness.`);
++}, timeoutMs);
++
++child.stdout.on('data', (chunk) => {
++  appendOutput(chunk);
++  if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {
++    fail('Detected build failure while starting examples/basic dev server.');
++    return;
++  }
++  if (sawWebReady && sawLynxReady) {
++    clearTimeout(timeout);
++    succeed();
++  }
++});
++
++child.stderr.on('data', (chunk) => {
++  appendOutput(chunk);
++  if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {
++    clearTimeout(timeout);
++    fail('Detected build failure on stderr while starting examples/basic dev server.');
++  }
++});
++
++child.on('exit', (code, signal) => {
++  clearTimeout(timeout);
++  if (resolved) return;
++  if (timedOut) return;
++  if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {
++    succeed();
++    return;
++  }
++  fail(`examples/basic dev server exited before readiness (code: ${code}, signal: ${signal}).`);
++});

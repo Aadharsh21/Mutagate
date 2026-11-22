@@ -1,0 +1,8 @@
+[phase0 15:20:59] $ git clone --filter=blob:none --no-tags -q https://github.com/nodetool-ai/nodetool.git /tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:21:47] $ git fetch -q origin refs/pull/1955/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)
+[phase0 15:21:49] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)
+[phase0 15:21:49] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)
+[phase0 15:21:49] $ git merge-base --is-ancestor 26c1a47663cd5ea6fb32fc64d0eacc8670fb5b59 origin/main  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=120s)
+[phase0 15:21:49] $ git merge-base 26c1a47663cd5ea6fb32fc64d0eacc8670fb5b59 origin/main  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)
+[phase0 15:21:50] $ git -c core.quotePath=false checkout -q --detach 26c1a47663cd5ea6fb32fc64d0eacc8670fb5b59  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)
+[phase0 15:21:55] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames af49b65cd6f1d7ac94c40c6728e1a7f8b545230e 26c1a47663cd5ea6fb32fc64d0eacc8670fb5b59  (cwd=/tmp/mutagate-phase0-work/nodetool-ai__nodetool__1955, net=on, timeout=600s)

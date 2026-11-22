@@ -1,0 +1,8 @@
+{
+  "repo": "memodb-io/Acontext",
+  "pr": 407,
+  "agent": "Claude_Code",
+  "outcome": "no-test-suite",
+  "detail": "no package.json with a real test script above the changed files",
+  "wall_seconds": 4.5
+}

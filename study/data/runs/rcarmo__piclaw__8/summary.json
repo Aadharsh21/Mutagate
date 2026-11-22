@@ -1,0 +1,8 @@
+{
+  "repo": "rcarmo/piclaw",
+  "pr": 8,
+  "agent": "Copilot",
+  "outcome": "too-large",
+  "detail": "58966 changed source lines > 400",
+  "wall_seconds": 11.4
+}

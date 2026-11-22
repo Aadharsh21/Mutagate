@@ -1,0 +1,8 @@
+[phase0 15:08:38] $ git clone --filter=blob:none --no-tags -q https://github.com/shep-ai/shep.git /tmp/mutagate-phase0-work/shep-ai__shep__365  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:08:46] $ git fetch -q origin refs/pull/365/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)
+[phase0 15:08:47] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)
+[phase0 15:08:47] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)
+[phase0 15:08:47] $ git merge-base --is-ancestor 39538e3e61cc0817b4608381bfacf80959ea78c9 origin/main  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=120s)
+[phase0 15:08:47] $ git -c core.quotePath=false merge-base 39538e3e61cc0817b4608381bfacf80959ea78c9 origin/main  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)
+[phase0 15:08:47] $ git -c core.quotePath=false checkout -q --detach 39538e3e61cc0817b4608381bfacf80959ea78c9  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)
+[phase0 15:08:49] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames b9931c55d1e29be26700ca9a4045e8dbb60ae4ee 39538e3e61cc0817b4608381bfacf80959ea78c9  (cwd=/tmp/mutagate-phase0-work/shep-ai__shep__365, net=on, timeout=600s)

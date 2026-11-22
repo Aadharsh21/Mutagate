@@ -1,0 +1,343 @@
+diff --git a/dashboard/app/project/[id]/session/[sessionId]/messages/messages-page-client.tsx b/dashboard/app/project/[id]/session/[sessionId]/messages/messages-page-client.tsx
+index 385a1a0..821ee20 100644
+--- a/dashboard/app/project/[id]/session/[sessionId]/messages/messages-page-client.tsx
++++ b/dashboard/app/project/[id]/session/[sessionId]/messages/messages-page-client.tsx
+@@ -47,0 +48 @@ import {
++  ShieldOff,
+@@ -95,0 +97 @@ const MessageContentPreview = ({
++              {part.type === "redacted_thinking" && <ShieldOff className="h-3.5 w-3.5 text-amber-400" />}
+@@ -117,0 +120,6 @@ const MessageContentPreview = ({
++              {part.type === "redacted_thinking" && (
++                <div className="text-sm text-muted-foreground italic bg-amber-50/50 dark:bg-amber-950/10 rounded px-2 py-1.5 border border-amber-200/50 dark:border-amber-900/50">
++                  [Redacted thinking]
++                </div>
++              )}
++
+diff --git a/dashboard/lib/acontext/operations/message.ts b/dashboard/lib/acontext/operations/message.ts
+index e48c80f..b9ec1b8 100644
+--- a/dashboard/lib/acontext/operations/message.ts
++++ b/dashboard/lib/acontext/operations/message.ts
+@@ -10 +10 @@ export type MessageRole = "user" | "assistant";
+-export type PartType = "text" | "thinking" | "image" | "video" | "audio" | "file" | "data" | "tool-call" | "tool-result";
++export type PartType = "text" | "thinking" | "redacted_thinking" | "image" | "video" | "audio" | "file" | "data" | "tool-call" | "tool-result";
+diff --git a/dashboard/lib/message-utils.ts b/dashboard/lib/message-utils.ts
+index 53573aa..2dca3d7 100644
+--- a/dashboard/lib/message-utils.ts
++++ b/dashboard/lib/message-utils.ts
+@@ -10 +10 @@ export function getAllowedPartTypes(role: MessageRole): PartType[] {
+-    return ["text", "thinking", "tool-call"];
++    return ["text", "thinking", "redacted_thinking", "tool-call"];
+diff --git a/dashboard/types/index.ts b/dashboard/types/index.ts
+index 669d308..74c5e8f 100644
+--- a/dashboard/types/index.ts
++++ b/dashboard/types/index.ts
+@@ -100 +100 @@ export type MessageRole = "user" | "assistant";
+-export type PartType = "text" | "thinking" | "image" | "video" | "audio" | "file" | "data" | "tool-call" | "tool-result";
++export type PartType = "text" | "thinking" | "redacted_thinking" | "image" | "video" | "audio" | "file" | "data" | "tool-call" | "tool-result";
+diff --git a/src/server/api/go/internal/modules/handler/session.go b/src/server/api/go/internal/modules/handler/session.go
+index dcbc69a..849a864 100644
+--- a/src/server/api/go/internal/modules/handler/session.go
++++ b/src/server/api/go/internal/modules/handler/session.go
+@@ -383,6 +382,0 @@ func (h *SessionHandler) StoreMessage(c *gin.Context) {
+-	// Validate that we have at least one part
+-	if len(normalizedParts) == 0 {
+-		c.JSON(http.StatusBadRequest, serializer.ParamErr("", errors.New("message must contain at least one part")))
+-		return
+-	}
+-
+diff --git a/src/server/api/go/internal/modules/handler/session_test.go b/src/server/api/go/internal/modules/handler/session_test.go
+index 8522ff1..3d79999 100644
+--- a/src/server/api/go/internal/modules/handler/session_test.go
++++ b/src/server/api/go/internal/modules/handler/session_test.go
+@@ -1436 +1436 @@ func TestSessionHandler_StoreMessage(t *testing.T) {
+-			name:           "anthropic format - missing content field should fail",
++			name:           "anthropic format - missing content field accepted (empty parts)",
+@@ -1442 +1442 @@ func TestSessionHandler_StoreMessage(t *testing.T) {
+-					// missing content field
++					// missing content field — normalizer returns 0 parts, which is valid
+@@ -1445,2 +1445,11 @@ func TestSessionHandler_StoreMessage(t *testing.T) {
+-			setup:          func(svc *MockSessionService) {},
+-			expectedStatus: http.StatusBadRequest,
++			setup: func(svc *MockSessionService) {
++				expectedMessage := &model.Message{
++					ID:        uuid.New(),
++					SessionID: sessionID,
++					Role:      model.RoleUser,
++				}
++				svc.On("StoreMessage", mock.Anything, mock.MatchedBy(func(in service.StoreMessageInput) bool {
++					return in.ProjectID == projectID && in.SessionID == sessionID && in.Role == model.RoleUser && len(in.Parts) == 0
++				})).Return(expectedMessage, nil)
++			},
++			expectedStatus: http.StatusCreated,
+@@ -1822,0 +1832,45 @@ func TestSessionHandler_StoreMessage(t *testing.T) {
++		// Empty content tests — messages with no parts are valid (e.g. Anthropic tool_use-only assistant turns)
++		{
++			name:           "anthropic format - empty content array accepted",
++			sessionIDParam: sessionID.String(),
++			requestBody: map[string]interface{}{
++				"format": "anthropic",
++				"blob": map[string]interface{}{
++					"role":    "assistant",
++					"content": []interface{}{},
++				},
++			},
++			setup: func(svc *MockSessionService) {
++				expectedMessage := &model.Message{
++					ID:        uuid.New(),
++					SessionID: sessionID,
++					Role:      model.RoleAssistant,
++				}
++				svc.On("StoreMessage", mock.Anything, mock.MatchedBy(func(in service.StoreMessageInput) bool {
++					return in.ProjectID == projectID && in.SessionID == sessionID && in.Role == model.RoleAssistant && len(in.Parts) == 0
++				})).Return(expectedMessage, nil)
++			},
++			expectedStatus: http.StatusCreated,
++		},
++		{
++			name:           "acontext format - empty parts array accepted",
++			sessionIDParam: sessionID.String(),
++			requestBody: map[string]interface{}{
++				"format": "acontext",
++				"blob": map[string]interface{}{
++					"role":  "assistant",
++					"parts": []interface{}{},
++				},
++			},
++			setup: func(svc *MockSessionService) {
++				expectedMessage := &model.Message{
++					ID:        uuid.New(),
++					SessionID: sessionID,
++					Role:      model.RoleAssistant,
++				}
++				svc.On("StoreMessage", mock.Anything, mock.MatchedBy(func(in service.StoreMessageInput) bool {
++					return in.ProjectID == projectID && in.SessionID == sessionID && in.Role == model.RoleAssistant && len(in.Parts) == 0
++				})).Return(expectedMessage, nil)
++			},
++			expectedStatus: http.StatusCreated,
++		},
+diff --git a/src/server/api/go/internal/modules/model/message.go b/src/server/api/go/internal/modules/model/message.go
+index 72fee62..d3d78b8 100644
+--- a/src/server/api/go/internal/modules/model/message.go
++++ b/src/server/api/go/internal/modules/model/message.go
+@@ -55,2 +55,3 @@ const (
+-	PartTypeData       PartType = "data"
+-	PartTypeThinking   PartType = "thinking"
++	PartTypeData              PartType = "data"
++	PartTypeThinking          PartType = "thinking"
++	PartTypeRedactedThinking  PartType = "redacted_thinking"
+@@ -232 +233,2 @@ func (Message) GetReservedKeys() []string {
+-//	thinking:    Text (required). Meta: signature?
++//	thinking:           Text (required). Meta: signature?
++//	redacted_thinking:  No text. Meta: data (opaque string)
+@@ -371,0 +374,11 @@ func NewAudioPart(base64Data, format string) Part {
++
++// NewRedactedThinkingPart creates a redacted_thinking Part.
++// The data is an opaque string; there is no text content.
++func NewRedactedThinkingPart(data string) Part {
++	return Part{
++		Type: PartTypeRedactedThinking,
++		Meta: map[string]any{
++			MetaKeyData: data,
++		},
++	}
++}
+diff --git a/src/server/api/go/internal/modules/service/session.go b/src/server/api/go/internal/modules/service/session.go
+index a2c6db5..fbb6889 100644
+--- a/src/server/api/go/internal/modules/service/session.go
++++ b/src/server/api/go/internal/modules/service/session.go
+@@ -172 +172 @@ type PartIn struct {
+-	Type      string                 `json:"type" validate:"required,oneof=text image audio video file tool-call tool-result data thinking"` // "text" | "image" | ...
++	Type      string                 `json:"type" validate:"required,oneof=text image audio video file tool-call tool-result data thinking redacted_thinking"` // "text" | "image" | ...
+@@ -448,2 +448,2 @@ func (s *sessionService) GetMessages(ctx context.Context, in GetMessagesInput) (
+-		parts := s.loadPartsForMessage(ctx, meta)
+-		if len(parts) == 0 {
++		parts, ok := s.loadPartsForMessage(ctx, meta)
++		if !ok {
+@@ -564,3 +564,4 @@ func (s *sessionService) getPartsFromRedis(ctx context.Context, sha256 string) (
+-// loadPartsForMessage loads parts for a message from cache or S3
+-// Returns the loaded parts, or empty slice if loading fails
+-func (s *sessionService) loadPartsForMessage(ctx context.Context, meta model.Asset) []model.Part {
++// loadPartsForMessage loads parts from cache/S3. Returns (parts, ok) where
++// ok=false means a load failure (the message should be skipped), and ok=true
++// with an empty slice means the message legitimately has no content parts.
++func (s *sessionService) loadPartsForMessage(ctx context.Context, meta model.Asset) ([]model.Part, bool) {
+@@ -585 +586 @@ func (s *sessionService) loadPartsForMessage(ctx context.Context, meta model.Ass
+-			return parts // Return empty parts on S3 download failure
++			return nil, false
+@@ -596 +597 @@ func (s *sessionService) loadPartsForMessage(ctx context.Context, meta model.Ass
+-	return parts
++	return parts, true
+@@ -610 +611,5 @@ func (s *sessionService) GetAllMessages(ctx context.Context, sessionID uuid.UUID
+-		msgs[i].Parts = s.loadPartsForMessage(ctx, meta)
++		parts, ok := s.loadPartsForMessage(ctx, meta)
++		if !ok {
++			continue
++		}
++		msgs[i].Parts = parts
+diff --git a/src/server/api/go/internal/pkg/converter/anthropic.go b/src/server/api/go/internal/pkg/converter/anthropic.go
+index f88a7c4..7fce153 100644
+--- a/src/server/api/go/internal/pkg/converter/anthropic.go
++++ b/src/server/api/go/internal/pkg/converter/anthropic.go
+@@ -101,0 +102,7 @@ func (c *AnthropicConverter) convertParts(parts []model.Part, publicURLs map[str
++
++		case model.PartTypeRedactedThinking:
++			data := part.GetMetaString(model.MetaKeyData)
++			if data != "" {
++				block := anthropic.NewRedactedThinkingBlock(data)
++				contentBlocks = append(contentBlocks, block)
++			}
+diff --git a/src/server/api/go/internal/pkg/converter/anthropic_test.go b/src/server/api/go/internal/pkg/converter/anthropic_test.go
+index c162e8c..29531ba 100644
+--- a/src/server/api/go/internal/pkg/converter/anthropic_test.go
++++ b/src/server/api/go/internal/pkg/converter/anthropic_test.go
+@@ -118,0 +119,15 @@ func TestAnthropicConverter_Convert_ThinkingBlock(t *testing.T) {
++func TestAnthropicConverter_Convert_RedactedThinking(t *testing.T) {
++	converter := &AnthropicConverter{}
++
++	messages := []model.Message{
++		createTestMessage(model.RoleAssistant, []model.Part{
++			model.NewRedactedThinkingPart("opaque-encrypted-data"),
++			{Type: model.PartTypeText, Text: "Here is my answer."},
++		}, nil),
++	}
++
++	result, err := converter.Convert(messages, nil)
++	require.NoError(t, err)
++	assert.NotNil(t, result)
++}
++
+diff --git a/src/server/api/go/internal/pkg/converter/gemini.go b/src/server/api/go/internal/pkg/converter/gemini.go
+index ce093d9..378926c 100644
+--- a/src/server/api/go/internal/pkg/converter/gemini.go
++++ b/src/server/api/go/internal/pkg/converter/gemini.go
+@@ -138,0 +139,4 @@ func (c *GeminiConverter) convertParts(parts []model.Part, publicURLs map[string
++
++		case model.PartTypeRedactedThinking:
++			// Skip redacted_thinking blocks — no Gemini equivalent
++			continue
+diff --git a/src/server/api/go/internal/pkg/converter/openai.go b/src/server/api/go/internal/pkg/converter/openai.go
+index f21bd47..7d1a407 100644
+--- a/src/server/api/go/internal/pkg/converter/openai.go
++++ b/src/server/api/go/internal/pkg/converter/openai.go
+@@ -152,0 +153,3 @@ func (c *OpenAIConverter) convertToAssistantMessage(msg model.Message) openai.Ch
++		case model.PartTypeRedactedThinking:
++			// Skip redacted_thinking blocks — no OpenAI equivalent
++			continue
+diff --git a/src/server/api/go/internal/pkg/normalizer/anthropic.go b/src/server/api/go/internal/pkg/normalizer/anthropic.go
+index fb9c874..39f976e 100644
+--- a/src/server/api/go/internal/pkg/normalizer/anthropic.go
++++ b/src/server/api/go/internal/pkg/normalizer/anthropic.go
+@@ -161,0 +162,7 @@ func normalizeAnthropicContentBlock(blockUnion anthropic.ContentBlockParamUnion)
++	} else if blockUnion.OfRedactedThinking != nil {
++		return service.PartIn{
++			Type: model.PartTypeRedactedThinking,
++			Meta: map[string]interface{}{
++				model.MetaKeyData: blockUnion.OfRedactedThinking.Data,
++			},
++		}, nil
+diff --git a/src/server/api/go/internal/pkg/normalizer/anthropic_test.go b/src/server/api/go/internal/pkg/normalizer/anthropic_test.go
+index d68119c..e6adf7e 100644
+--- a/src/server/api/go/internal/pkg/normalizer/anthropic_test.go
++++ b/src/server/api/go/internal/pkg/normalizer/anthropic_test.go
+@@ -219 +219 @@ func TestAnthropicNormalizer_NormalizeFromAnthropicMessage(t *testing.T) {
+-			name: "assistant message with redacted thinking block (skipped)",
++			name: "assistant message with redacted thinking block",
+@@ -228 +228 @@ func TestAnthropicNormalizer_NormalizeFromAnthropicMessage(t *testing.T) {
+-			wantPartCnt: 1,
++			wantPartCnt: 2,
+@@ -433 +433 @@ func TestAnthropicNormalizer_ThinkingBlock(t *testing.T) {
+-	t.Run("redacted thinking block is skipped", func(t *testing.T) {
++	t.Run("redacted thinking block is normalized", func(t *testing.T) {
+@@ -447 +447 @@ func TestAnthropicNormalizer_ThinkingBlock(t *testing.T) {
+-		assert.Len(t, parts, 2)
++		assert.Len(t, parts, 3)
+@@ -450,2 +450,22 @@ func TestAnthropicNormalizer_ThinkingBlock(t *testing.T) {
+-		assert.Equal(t, model.PartTypeText, parts[1].Type)
+-		assert.Equal(t, "Final answer", parts[1].Text)
++		assert.Equal(t, model.PartTypeRedactedThinking, parts[1].Type)
++		assert.Equal(t, "opaque-data", parts[1].Meta[model.MetaKeyData])
++		assert.Equal(t, model.PartTypeText, parts[2].Type)
++		assert.Equal(t, "Final answer", parts[2].Text)
++	})
++
++	t.Run("message with only redacted thinking produces 1 part", func(t *testing.T) {
++		input := `{
++			"role": "assistant",
++			"content": [
++				{"type": "redacted_thinking", "data": "opaque-only"}
++			]
++		}`
++
++		role, parts, _, err := normalizer.NormalizeFromAnthropicMessage(json.RawMessage(input))
++
++		assert.NoError(t, err)
++		assert.Equal(t, model.RoleAssistant, role)
++		assert.Len(t, parts, 1)
++		assert.Equal(t, model.PartTypeRedactedThinking, parts[0].Type)
++		assert.Equal(t, "opaque-only", parts[0].Meta[model.MetaKeyData])
++		assert.Empty(t, parts[0].Text)
+diff --git a/src/server/core/acontext_core/schema/orm/message.py b/src/server/core/acontext_core/schema/orm/message.py
+index 258e0eb..30749e8 100644
+--- a/src/server/core/acontext_core/schema/orm/message.py
++++ b/src/server/core/acontext_core/schema/orm/message.py
+@@ -40,2 +40,2 @@ class Part(BaseModel):
+-        "text", "image", "audio", "video", "file", "tool-call", "tool-result", "data", "thinking"
+-    ]  # "text" | "image" | "audio" | "video" | "file" | "tool-call" | "tool-result" | "data" | "thinking"
++        "text", "image", "audio", "video", "file", "tool-call", "tool-result", "data", "thinking", "redacted_thinking"
++    ]  # "text" | "image" | "audio" | "video" | "file" | "tool-call" | "tool-result" | "data" | "thinking" | "redacted_thinking"
+diff --git a/src/server/core/tests/schema/test_part.py b/src/server/core/tests/schema/test_part.py
+index f698c4d..7cd8dc1 100644
+--- a/src/server/core/tests/schema/test_part.py
++++ b/src/server/core/tests/schema/test_part.py
+@@ -15,0 +16 @@ VALID_PART_TYPES = [
++    "redacted_thinking",
+@@ -44,0 +46,10 @@ def test_thinking_part_minimal():
++
++
++def test_redacted_thinking_part():
++    part = Part(
++        type="redacted_thinking",
++        meta={"data": "opaque-encrypted-data"},
++    )
++    assert part.type == "redacted_thinking"
++    assert part.text is None
++    assert part.meta["data"] == "opaque-encrypted-data"
+diff --git a/src/server/ui/app/session/[sessionId]/messages/page.tsx b/src/server/ui/app/session/[sessionId]/messages/page.tsx
+index 2055431..aed7ccf 100644
+--- a/src/server/ui/app/session/[sessionId]/messages/page.tsx
++++ b/src/server/ui/app/session/[sessionId]/messages/page.tsx
+@@ -39 +39 @@ import {
+-import { Loader2, Plus, RefreshCw, Upload, X, ArrowLeft, FileText, Image as ImageIcon, Video, Music, File, Code, CheckCircle2, ExternalLink } from "lucide-react";
++import { Loader2, Plus, RefreshCw, Upload, X, ArrowLeft, FileText, Image as ImageIcon, Video, Music, File, Code, CheckCircle2, ExternalLink, Brain, ShieldOff } from "lucide-react";
+@@ -89,0 +90,2 @@ const MessageContentPreview = ({
++              {part.type === "thinking" && <Brain className="h-3.5 w-3.5 text-amber-500" />}
++              {part.type === "redacted_thinking" && <ShieldOff className="h-3.5 w-3.5 text-amber-400" />}
+@@ -105,0 +108,12 @@ const MessageContentPreview = ({
++              {part.type === "thinking" && part.text && (
++                <div className="text-sm text-foreground whitespace-pre-wrap break-words bg-amber-50 dark:bg-amber-950/20 rounded px-2 py-1.5 border border-amber-200 dark:border-amber-900 italic">
++                  {part.text}
++                </div>
++              )}
++
++              {part.type === "redacted_thinking" && (
++                <div className="text-sm text-muted-foreground italic bg-amber-50/50 dark:bg-amber-950/10 rounded px-2 py-1.5 border border-amber-200/50 dark:border-amber-900/50">
++                  [Redacted thinking]
++                </div>
++              )}
++
+diff --git a/src/server/ui/lib/message-utils.ts b/src/server/ui/lib/message-utils.ts
+index 7243e5a..1434b5f 100644
+--- a/src/server/ui/lib/message-utils.ts
++++ b/src/server/ui/lib/message-utils.ts
+@@ -18 +18 @@ export function getAllowedPartTypes(role: MessageRole): PartType[] {
+-      return ["text", "tool-call", "data"];
++      return ["text", "thinking", "redacted_thinking", "tool-call", "data"];
+diff --git a/src/server/ui/types/index.ts b/src/server/ui/types/index.ts
+index 0ae6ea9..dbdd6b6 100644
+--- a/src/server/ui/types/index.ts
++++ b/src/server/ui/types/index.ts
+@@ -201 +201,3 @@ export type PartType =
+-  | "data";
++  | "data"
++  | "thinking"
++  | "redacted_thinking";

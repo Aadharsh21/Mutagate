@@ -1,0 +1,1243 @@
+diff --git a/packages/core/src/app/createApp.ts b/packages/core/src/app/createApp.ts
+index 39261ad..06fa2af 100644
+--- a/packages/core/src/app/createApp.ts
++++ b/packages/core/src/app/createApp.ts
+@@ -32 +32,9 @@ import type { UiEvent } from "../events.js";
+-import type { App, AppConfig, DrawFn, EventHandler, ViewFn } from "../index.js";
++import type {
++  App,
++  AppConfig,
++  AppLayoutSnapshot,
++  AppRenderMetrics,
++  DrawFn,
++  EventHandler,
++  ViewFn,
++} from "../index.js";
+@@ -73,0 +82,2 @@ type ResolvedAppConfig = Readonly<{
++  internal_onRender?: ((metrics: AppRenderMetrics) => void) | undefined;
++  internal_onLayout?: ((snapshot: AppLayoutSnapshot) => void) | undefined;
+@@ -85,0 +96,2 @@ const DEFAULT_CONFIG: ResolvedAppConfig = Object.freeze({
++  internal_onRender: undefined,
++  internal_onLayout: undefined,
+@@ -159,0 +172,4 @@ export function resolveAppConfig(config: AppConfig | undefined): ResolvedAppConf
++  const internal_onRender =
++    typeof config.internal_onRender === "function" ? config.internal_onRender : undefined;
++  const internal_onLayout =
++    typeof config.internal_onLayout === "function" ? config.internal_onLayout : undefined;
+@@ -169,0 +186,2 @@ export function resolveAppConfig(config: AppConfig | undefined): ResolvedAppConf
++    internal_onRender,
++    internal_onLayout,
+@@ -678,0 +697,22 @@ export function createApp<S>(
++  function emitInternalRenderMetrics(renderTime: number): boolean {
++    if (config.internal_onRender === undefined) return true;
++    try {
++      config.internal_onRender({ renderTime: Math.max(0, renderTime) });
++      return true;
++    } catch (e: unknown) {
++      fatalNowOrEnqueue("ZRUI_USER_CODE_THROW", `onRender callback threw: ${describeThrown(e)}`);
++      return false;
++    }
++  }
++
++  function emitInternalLayoutSnapshot(): boolean {
++    if (config.internal_onLayout === undefined) return true;
++    try {
++      config.internal_onLayout({ idRects: widgetRenderer.getRectByIdIndex() });
++      return true;
++    } catch (e: unknown) {
++      fatalNowOrEnqueue("ZRUI_USER_CODE_THROW", `onLayout callback threw: ${describeThrown(e)}`);
++      return false;
++    }
++  }
++
+@@ -710,0 +751 @@ export function createApp<S>(
++      const renderStart = perfNow();
+@@ -717,0 +759 @@ export function createApp<S>(
++      if (!emitInternalRenderMetrics(perfNow() - renderStart)) return;
+@@ -752,0 +795 @@ export function createApp<S>(
++    const renderStart = perfNow();
+@@ -759,0 +803,3 @@ export function createApp<S>(
++    if (!emitInternalRenderMetrics(perfNow() - renderStart)) return;
++    if (!emitInternalLayoutSnapshot()) return;
++
+diff --git a/packages/core/src/app/widgetRenderer.ts b/packages/core/src/app/widgetRenderer.ts
+index 8f5ef12..bab3ded 100644
+--- a/packages/core/src/app/widgetRenderer.ts
++++ b/packages/core/src/app/widgetRenderer.ts
+@@ -481,0 +482,7 @@ export class WidgetRenderer<S> {
++  /**
++   * Get the latest committed id->rect layout index.
++   */
++  getRectByIdIndex(): ReadonlyMap<string, Rect> {
++    return this.rectById;
++  }
++
+diff --git a/packages/core/src/index.ts b/packages/core/src/index.ts
+index c8658e3..f1c637c 100644
+--- a/packages/core/src/index.ts
++++ b/packages/core/src/index.ts
+@@ -718,0 +719 @@ import type { BindingMap, KeyContext, ModeBindingMap } from "./keybindings/index
++import type { Rect } from "./layout/types.js";
+@@ -725,0 +727,2 @@ export type EventHandler = (ev: UiEvent) => void;
++export type AppRenderMetrics = Readonly<{ renderTime: number }>;
++export type AppLayoutSnapshot = Readonly<{ idRects: ReadonlyMap<string, Rect> }>;
+@@ -752,0 +756,8 @@ export type AppConfig = Readonly<{
++  /**
++   * @internal Called after a frame is rendered/submitted.
++   */
++  internal_onRender?: (metrics: AppRenderMetrics) => void;
++  /**
++   * @internal Called with the latest widget id->rect layout snapshot.
++   */
++  internal_onLayout?: (snapshot: AppLayoutSnapshot) => void;
+diff --git a/packages/ink-compat/src/__tests__/api.surface.test.ts b/packages/ink-compat/src/__tests__/api.surface.test.ts
+new file mode 100644
+index 0000000..b176559
+--- /dev/null
++++ b/packages/ink-compat/src/__tests__/api.surface.test.ts
+@@ -0,0 +1,30 @@
++import { assert, describe, test } from "@rezi-ui/testkit";
++import {
++  type RenderOptions,
++  ResizeObserver,
++  getBoundingBox,
++  getScrollHeight,
++  render,
++} from "../index.js";
++
++describe("api surface", () => {
++  test("exports measurement and observer APIs", () => {
++    assert.equal(typeof getBoundingBox, "function");
++    assert.equal(typeof getScrollHeight, "function");
++    assert.equal(typeof ResizeObserver, "function");
++  });
++
++  test("RenderOptions includes Ink-like parity fields", () => {
++    const opts: RenderOptions = {
++      onRender: (metrics) => {
++        assert.ok(metrics.renderTime >= 0);
++      },
++      isScreenReaderEnabled: true,
++      alternateBuffer: true,
++      incrementalRendering: true,
++    };
++
++    assert.equal(opts.isScreenReaderEnabled, true);
++    assert.equal(typeof render, "function");
++  });
++});
+diff --git a/packages/ink-compat/src/__tests__/compat.thirdparty.test.tsx b/packages/ink-compat/src/__tests__/compat.thirdparty.test.tsx
+new file mode 100644
+index 0000000..b5567ca
+--- /dev/null
++++ b/packages/ink-compat/src/__tests__/compat.thirdparty.test.tsx
+@@ -0,0 +1,82 @@
++import { assert, describe, test } from "@rezi-ui/testkit";
++import type React from "react";
++import { useEffect, useState } from "react";
++import { Text, Transform, render } from "../index.js";
++import {
++  StubBackend,
++  encodeZrevBatchV1,
++  flushMicrotasks,
++  makeBackendBatch,
++} from "./testBackend.js";
++
++async function pushInitialResize(backend: StubBackend): Promise<void> {
++  backend.pushBatch(
++    makeBackendBatch(
++      encodeZrevBatchV1({ events: [{ kind: "resize", timeMs: 1, cols: 80, rows: 24 }] }),
++    ),
++  );
++  await flushMicrotasks(10);
++}
++
++describe("third-party compatibility smoke", () => {
++  test("ink-spinner pattern (stateful interval + <Text>) triggers render updates", async () => {
++    function SpinnerLike() {
++      const frames = ["-", "\\", "|", "/"] as const;
++      const [frame, setFrame] = useState(0);
++
++      useEffect(() => {
++        const timer = setInterval(() => {
++          setFrame((prev) => (prev + 1) % frames.length);
++        }, 10);
++        return () => clearInterval(timer);
++      }, [frames.length]);
++
++      return <Text>{frames[frame]}</Text>;
++    }
++
++    const backend = new StubBackend();
++    const inst = render(<SpinnerLike />, { internal_backend: backend, exitOnCtrlC: false });
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const initialFrames = backend.requestedFrames.length;
++    await new Promise<void>((resolve) => setTimeout(resolve, 40));
++    await flushMicrotasks(10);
++
++    assert.ok(backend.requestedFrames.length > initialFrames);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++
++  test("ink-gradient pattern (Transform transform callback) receives flattened text", async () => {
++    let lastInput = "";
++
++    function GradientLike(props: Readonly<{ children: React.ReactNode }>) {
++      const transform = (children: string) => {
++        lastInput = children;
++        return `\u001B[31m${children}\u001B[39m`;
++      };
++
++      return <Transform transform={transform}>{props.children}</Transform>;
++    }
++
++    const backend = new StubBackend();
++    const inst = render(
++      <GradientLike>
++        <Text>rainbow</Text>
++      </GradientLike>,
++      { internal_backend: backend, exitOnCtrlC: false },
++    );
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    assert.equal(lastInput, "rainbow");
++    assert.ok(backend.requestedFrames.length >= 1);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++});
+diff --git a/packages/ink-compat/src/__tests__/measurement.test.tsx b/packages/ink-compat/src/__tests__/measurement.test.tsx
+new file mode 100644
+index 0000000..90f79cf
+--- /dev/null
++++ b/packages/ink-compat/src/__tests__/measurement.test.tsx
+@@ -0,0 +1,113 @@
++import { assert, describe, test } from "@rezi-ui/testkit";
++import React from "react";
++import {
++  Box,
++  type DOMElement,
++  Text,
++  getBoundingBox,
++  getScrollHeight,
++  measureElement,
++  render,
++} from "../index.js";
++import {
++  StubBackend,
++  encodeZrevBatchV1,
++  flushMicrotasks,
++  makeBackendBatch,
++} from "./testBackend.js";
++
++async function pushInitialResize(backend: StubBackend): Promise<void> {
++  backend.pushBatch(
++    makeBackendBatch(
++      encodeZrevBatchV1({ events: [{ kind: "resize", timeMs: 1, cols: 80, rows: 24 }] }),
++    ),
++  );
++  await flushMicrotasks(10);
++}
++
++describe("measurement", () => {
++  test("measureElement/getBoundingBox use committed layout and update on rerender", async () => {
++    const backend = new StubBackend();
++    const ref = React.createRef<DOMElement>();
++
++    const inst = render(
++      <Box width={30} height={10}>
++        <Box ref={ref} width={4} height={2}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++      { internal_backend: backend, exitOnCtrlC: false },
++    );
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const node = ref.current;
++    assert.ok(node);
++
++    const measured = measureElement(node);
++    assert.equal(measured.width, 4);
++    assert.equal(measured.height, 2);
++
++    const box = getBoundingBox(node);
++    assert.equal(box.width, 4);
++    assert.equal(box.height, 2);
++    assert.ok(box.x >= 0);
++    assert.ok(box.y >= 0);
++
++    inst.rerender(
++      <Box width={30} height={10}>
++        <Box ref={ref} width={7} height={3}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++    );
++
++    await flushMicrotasks(10);
++
++    const measured2 = measureElement(node);
++    assert.equal(measured2.width, 7);
++    assert.equal(measured2.height, 3);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++
++  test("getScrollHeight reflects committed layout and updates across rerenders", async () => {
++    const backend = new StubBackend();
++    const parentRef = React.createRef<DOMElement>();
++
++    const inst = render(
++      <Box width={10} height={2} ref={parentRef}>
++        <Box width={10} height={6}>
++          <Text>content</Text>
++        </Box>
++      </Box>,
++      { internal_backend: backend, exitOnCtrlC: false },
++    );
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const parent = parentRef.current;
++    assert.ok(parent);
++
++    const measured = measureElement(parent);
++    assert.equal(measured.height, 2);
++    assert.equal(getScrollHeight(parent), 2);
++
++    inst.rerender(
++      <Box width={10} height={4} ref={parentRef}>
++        <Box width={10} height={6}>
++          <Text>content</Text>
++        </Box>
++      </Box>,
++    );
++    await flushMicrotasks(10);
++
++    assert.equal(getScrollHeight(parent), 4);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++});
+diff --git a/packages/ink-compat/src/__tests__/render.parity.test.tsx b/packages/ink-compat/src/__tests__/render.parity.test.tsx
+new file mode 100644
+index 0000000..0e773e2
+--- /dev/null
++++ b/packages/ink-compat/src/__tests__/render.parity.test.tsx
+@@ -0,0 +1,173 @@
++import { assert, describe, test } from "@rezi-ui/testkit";
++import React from "react";
++import { Text, render, useIsScreenReaderEnabled, useStdin } from "../index.js";
++import {
++  StubBackend,
++  encodeZrevBatchV1,
++  flushMicrotasks,
++  makeBackendBatch,
++} from "./testBackend.js";
++
++async function pushInitialResize(backend: StubBackend): Promise<void> {
++  backend.pushBatch(
++    makeBackendBatch(
++      encodeZrevBatchV1({ events: [{ kind: "resize", timeMs: 1, cols: 80, rows: 24 }] }),
++    ),
++  );
++  await flushMicrotasks(10);
++}
++
++describe("render parity", () => {
++  test("onRender metrics + alternateBuffer + screen-reader context", async () => {
++    const backend = new StubBackend();
++    const metrics: number[] = [];
++    const writes: string[] = [];
++    let isScreenReader: boolean | null = null;
++
++    const stdout = {
++      isTTY: true,
++      columns: 80,
++      rows: 24,
++      write(data: string) {
++        writes.push(data);
++        return true;
++      },
++      on() {},
++      off() {},
++    } as unknown as NodeJS.WriteStream;
++
++    function Probe() {
++      isScreenReader = useIsScreenReaderEnabled();
++      return <Text>probe</Text>;
++    }
++
++    const inst = render(<Probe />, {
++      internal_backend: backend,
++      exitOnCtrlC: false,
++      patchConsole: false,
++      stdout,
++      onRender: (m) => metrics.push(m.renderTime),
++      isScreenReaderEnabled: true,
++      alternateBuffer: true,
++      incrementalRendering: true,
++    });
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    assert.equal(isScreenReader, true);
++    assert.ok(metrics.length >= 1);
++    assert.ok(metrics[0] !== undefined && metrics[0] >= 0);
++    assert.ok(writes.includes("\u001B[?1049h"));
++
++    inst.unmount();
++    await inst.waitUntilExit();
++
++    assert.ok(writes.includes("\u001B[?1049l"));
++  });
++
++  test("useStdin exposes meaningful raw-mode support and ref-counted toggles", async () => {
++    const backend = new StubBackend();
++    const calls: string[] = [];
++    let stdinHook:
++      | {
++          setRawMode: (enabled: boolean) => void;
++          isRawModeSupported: boolean;
++        }
++      | undefined;
++
++    const stdin = {
++      isTTY: true,
++      setRawMode(value: boolean) {
++        calls.push(`setRawMode:${String(value)}`);
++      },
++      setEncoding(value: string) {
++        calls.push(`setEncoding:${value}`);
++      },
++      ref() {
++        calls.push("ref");
++      },
++      unref() {
++        calls.push("unref");
++      },
++    } as unknown as NodeJS.ReadStream;
++
++    function Probe() {
++      stdinHook = useStdin();
++      return <Text>stdin</Text>;
++    }
++
++    const inst = render(<Probe />, {
++      internal_backend: backend,
++      exitOnCtrlC: false,
++      stdin,
++      patchConsole: false,
++    });
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const hook = stdinHook as {
++      setRawMode: (enabled: boolean) => void;
++      isRawModeSupported: boolean;
++    };
++    assert.equal(hook.isRawModeSupported, true);
++
++    hook.setRawMode(true);
++    hook.setRawMode(true);
++    hook.setRawMode(false);
++    hook.setRawMode(false);
++
++    assert.deepEqual(calls, [
++      "setEncoding:utf8",
++      "ref",
++      "setRawMode:true",
++      "setRawMode:false",
++      "unref",
++    ]);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++
++  test("useStdin throws on unsupported raw mode", async () => {
++    const backend = new StubBackend();
++    let stdinHook:
++      | {
++          setRawMode: (enabled: boolean) => void;
++          isRawModeSupported: boolean;
++        }
++      | undefined;
++
++    const stdin = {
++      isTTY: false,
++    } as unknown as NodeJS.ReadStream;
++
++    function Probe() {
++      stdinHook = useStdin();
++      return <Text>stdin</Text>;
++    }
++
++    const inst = render(<Probe />, {
++      internal_backend: backend,
++      exitOnCtrlC: false,
++      stdin,
++      patchConsole: false,
++    });
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const hook = stdinHook as {
++      setRawMode: (enabled: boolean) => void;
++      isRawModeSupported: boolean;
++    };
++    assert.equal(hook.isRawModeSupported, false);
++    assert.throws(() => {
++      hook.setRawMode(true);
++    }, /Raw mode is not supported/);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++});
+diff --git a/packages/ink-compat/src/__tests__/resizeObserver.test.tsx b/packages/ink-compat/src/__tests__/resizeObserver.test.tsx
+new file mode 100644
+index 0000000..c6c8091
+--- /dev/null
++++ b/packages/ink-compat/src/__tests__/resizeObserver.test.tsx
+@@ -0,0 +1,97 @@
++import { assert, describe, test } from "@rezi-ui/testkit";
++import React from "react";
++import { Box, type DOMElement, ResizeObserver, Text, render } from "../index.js";
++import {
++  StubBackend,
++  encodeZrevBatchV1,
++  flushMicrotasks,
++  makeBackendBatch,
++} from "./testBackend.js";
++
++async function pushInitialResize(backend: StubBackend): Promise<void> {
++  backend.pushBatch(
++    makeBackendBatch(
++      encodeZrevBatchV1({ events: [{ kind: "resize", timeMs: 1, cols: 80, rows: 24 }] }),
++    ),
++  );
++  await flushMicrotasks(10);
++}
++
++describe("ResizeObserver", () => {
++  test("observe/unobserve/disconnect on committed layout changes", async () => {
++    const backend = new StubBackend();
++    const ref = React.createRef<DOMElement>();
++    const seen: Array<Readonly<{ width: number; height: number }>> = [];
++
++    const inst = render(
++      <Box width={20} height={5}>
++        <Box ref={ref} width={4} height={2}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++      { internal_backend: backend, exitOnCtrlC: false },
++    );
++
++    await flushMicrotasks(10);
++    await pushInitialResize(backend);
++
++    const node = ref.current;
++    assert.ok(node);
++
++    const observer = new ResizeObserver((entries) => {
++      for (const entry of entries) {
++        seen.push(entry.contentRect);
++      }
++    });
++
++    observer.observe(node);
++    assert.equal(seen.length, 1);
++    assert.equal(seen[0]?.width, 4);
++    assert.equal(seen[0]?.height, 2);
++
++    inst.rerender(
++      <Box width={20} height={5}>
++        <Box ref={ref} width={8} height={3}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++    );
++    await flushMicrotasks(10);
++
++    assert.equal(seen.length, 2);
++    assert.equal(seen[1]?.width, 8);
++    assert.equal(seen[1]?.height, 3);
++
++    observer.unobserve(node);
++    inst.rerender(
++      <Box width={20} height={5}>
++        <Box ref={ref} width={10} height={4}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++    );
++    await flushMicrotasks(10);
++
++    assert.equal(seen.length, 2);
++
++    observer.observe(node);
++    assert.equal(seen.length, 3);
++    assert.equal(seen[2]?.width, 10);
++    assert.equal(seen[2]?.height, 4);
++
++    observer.disconnect();
++    inst.rerender(
++      <Box width={20} height={5}>
++        <Box ref={ref} width={12} height={4}>
++          <Text>x</Text>
++        </Box>
++      </Box>,
++    );
++    await flushMicrotasks(10);
++
++    assert.equal(seen.length, 3);
++
++    inst.unmount();
++    await inst.waitUntilExit();
++  });
++});
+diff --git a/packages/ink-compat/src/context/AccessibilityContext.ts b/packages/ink-compat/src/context/AccessibilityContext.ts
+new file mode 100644
+index 0000000..66e8f66
+--- /dev/null
++++ b/packages/ink-compat/src/context/AccessibilityContext.ts
+@@ -0,0 +1,5 @@
++import React from "react";
++
++const AccessibilityContext = React.createContext<boolean>(false);
++
++export default AccessibilityContext;
+diff --git a/packages/ink-compat/src/hooks/useIsScreenReaderEnabled.ts b/packages/ink-compat/src/hooks/useIsScreenReaderEnabled.ts
+new file mode 100644
+index 0000000..2bcb976
+--- /dev/null
++++ b/packages/ink-compat/src/hooks/useIsScreenReaderEnabled.ts
+@@ -0,0 +1,6 @@
++import React from "react";
++import AccessibilityContext from "../context/AccessibilityContext.js";
++
++export default function useIsScreenReaderEnabled(): boolean {
++  return React.useContext(AccessibilityContext);
++}
+diff --git a/packages/ink-compat/src/index.ts b/packages/ink-compat/src/index.ts
+index 0d40c24..6f64cb6 100644
+--- a/packages/ink-compat/src/index.ts
++++ b/packages/ink-compat/src/index.ts
+@@ -18,0 +19 @@ export { default as useFocusManager } from "./hooks/useFocusManager.js";
++export { default as useIsScreenReaderEnabled } from "./hooks/useIsScreenReaderEnabled.js";
+@@ -24,0 +26,2 @@ export { default as measureElement } from "./measureElement.js";
++export { getBoundingBox, getScrollHeight, getScrollWidth } from "./measureElement.js";
++export { default as ResizeObserver, ResizeObserverEntry } from "./resizeObserver.js";
+diff --git a/packages/ink-compat/src/measureElement.ts b/packages/ink-compat/src/measureElement.ts
+index f5b7674..682f014 100644
+--- a/packages/ink-compat/src/measureElement.ts
++++ b/packages/ink-compat/src/measureElement.ts
+@@ -1 +1,6 @@
+-import { warnOnce } from "./internal/warn.js";
++import {
++  getBoundingBox,
++  getScrollHeight,
++  getScrollWidth,
++  measureElementFromLayout,
++} from "./measurement.js";
+@@ -3,9 +8 @@ import type { DOMElement } from "./types.js";
+-
+-type Output = {
+-  width: number;
+-  height: number;
+-};
+-type MeasuredAttrs = {
+-  width?: unknown;
+-  height?: unknown;
+-};
++export { getBoundingBox, getScrollHeight, getScrollWidth } from "./measurement.js";
+@@ -16,4 +13 @@ type MeasuredAttrs = {
+- * In Ink this reads computed layout from the Yoga node. In ink-compat,
+- * layout is computed by the Zireael C engine and not exposed back to JS,
+- * so this function returns explicitly-set `width`/`height` props when
+- * available, or `0` with a one-time warning.
++ * In ink-compat this reads committed layout from the latest renderer frame.
+@@ -21,17 +15,2 @@ type MeasuredAttrs = {
+-export default function measureElement(node: DOMElement): Output {
+-  const attrs = ((node as { props?: Record<string, unknown> }).props ??
+-    node.attributes) as MeasuredAttrs;
+-
+-  const widthValue = attrs.width;
+-  const heightValue = attrs.height;
+-  const width = typeof widthValue === "number" ? widthValue : 0;
+-  const height = typeof heightValue === "number" ? heightValue : 0;
+-
+-  if (width === 0 && height === 0) {
+-    warnOnce(
+-      "measureElement: Rezi computes layout in the native engine. " +
+-        "Measurements are only available when explicit width/height props are set on the <Box>.",
+-    );
+-  }
+-
+-  return { width, height };
++export default function measureElement(node: DOMElement): { width: number; height: number } {
++  return measureElementFromLayout(node);
+diff --git a/packages/ink-compat/src/measurement.ts b/packages/ink-compat/src/measurement.ts
+new file mode 100644
+index 0000000..da5b96f
+--- /dev/null
++++ b/packages/ink-compat/src/measurement.ts
+@@ -0,0 +1,168 @@
++import type { HostElement, HostLayoutRect, HostRoot } from "./reconciler/types.js";
++import { ResizeObserverEntry } from "./resizeObserver.js";
++import type { DOMElement } from "./types.js";
++
++type CoreRect = Readonly<{ x: number; y: number; w: number; h: number }>;
++
++type ResizeObserverLike = Readonly<{
++  internalTrigger: (entries: ResizeObserverEntry[]) => void;
++}>;
++
++const ZERO_LAYOUT: HostLayoutRect = Object.freeze({ x: 0, y: 0, width: 0, height: 0 });
++
++function toLayout(rect: CoreRect | undefined): HostLayoutRect {
++  if (!rect) return ZERO_LAYOUT;
++  const width = Number.isFinite(rect.w) ? Math.max(0, rect.w) : 0;
++  const height = Number.isFinite(rect.h) ? Math.max(0, rect.h) : 0;
++  return {
++    x: Number.isFinite(rect.x) ? rect.x : 0,
++    y: Number.isFinite(rect.y) ? rect.y : 0,
++    width,
++    height,
++  };
++}
++
++function readLayout(node: DOMElement): HostLayoutRect {
++  const layout = (node as HostElement).internal_layout;
++  return layout ?? ZERO_LAYOUT;
++}
++
++export function measureElementFromLayout(
++  node: DOMElement,
++): Readonly<{ width: number; height: number }> {
++  const layout = readLayout(node);
++  return { width: layout.width, height: layout.height };
++}
++
++export function getBoundingBox(node: DOMElement): Readonly<{
++  x: number;
++  y: number;
++  width: number;
++  height: number;
++}> {
++  const layout = readLayout(node);
++  return {
++    x: layout.x,
++    y: layout.y,
++    width: layout.width,
++    height: layout.height,
++  };
++}
++
++export function getScrollHeight(node: DOMElement): number {
++  const st = (node as HostElement).internal_scrollState;
++  return st?.scrollHeight ?? 0;
++}
++
++export function getScrollWidth(node: DOMElement): number {
++  const st = (node as HostElement).internal_scrollState;
++  return st?.scrollWidth ?? 0;
++}
++
++function collectObserverEntry(
++  batches: Map<ResizeObserverLike, ResizeObserverEntry[]>,
++  observer: ResizeObserverLike,
++  entry: ResizeObserverEntry,
++): void {
++  const prev = batches.get(observer);
++  if (prev) {
++    prev.push(entry);
++    return;
++  }
++  batches.set(observer, [entry]);
++}
++
++function updateNodeLayout(
++  node: HostElement,
++  idRects: ReadonlyMap<string, CoreRect>,
++  observerBatches: Map<ResizeObserverLike, ResizeObserverEntry[]>,
++): HostLayoutRect {
++  let layout = node.type === "ink-box" ? toLayout(idRects.get(node.internal_id)) : ZERO_LAYOUT;
++
++  let haveChildBounds = false;
++  let minChildX = 0;
++  let minChildY = 0;
++  let maxChildX = 0;
++  let maxChildY = 0;
++
++  let maxRelRight = 0;
++  let maxRelBottom = 0;
++
++  for (const child of node.children) {
++    if (child.kind !== "element") continue;
++
++    const childRect = updateNodeLayout(child, idRects, observerBatches);
++
++    if (!haveChildBounds) {
++      haveChildBounds = true;
++      minChildX = childRect.x;
++      minChildY = childRect.y;
++      maxChildX = childRect.x + childRect.width;
++      maxChildY = childRect.y + childRect.height;
++    } else {
++      minChildX = Math.min(minChildX, childRect.x);
++      minChildY = Math.min(minChildY, childRect.y);
++      maxChildX = Math.max(maxChildX, childRect.x + childRect.width);
++      maxChildY = Math.max(maxChildY, childRect.y + childRect.height);
++    }
++
++    const relRight = childRect.x - layout.x + childRect.width;
++    const relBottom = childRect.y - layout.y + childRect.height;
++    if (relRight > maxRelRight) maxRelRight = relRight;
++    if (relBottom > maxRelBottom) maxRelBottom = relBottom;
++  }
++
++  if (node.type !== "ink-box") {
++    layout = haveChildBounds
++      ? {
++          x: minChildX,
++          y: minChildY,
++          width: Math.max(0, maxChildX - minChildX),
++          height: Math.max(0, maxChildY - minChildY),
++        }
++      : ZERO_LAYOUT;
++  }
++
++  node.internal_layout = layout;
++
++  const clientWidth = layout.width;
++  const clientHeight = layout.height;
++  node.internal_scrollState = {
++    scrollHeight: Math.max(clientHeight, maxRelBottom),
++    scrollWidth: Math.max(clientWidth, maxRelRight),
++    clientHeight,
++    clientWidth,
++  };
++
++  const nextSize = { width: layout.width, height: layout.height };
++  const lastSize = node.internal_lastMeasuredSize;
++  if (!lastSize || lastSize.width !== nextSize.width || lastSize.height !== nextSize.height) {
++    node.internal_lastMeasuredSize = nextSize;
++
++    if (node.resizeObservers && node.resizeObservers.size > 0) {
++      const entry = new ResizeObserverEntry(node as unknown as DOMElement, nextSize);
++      for (const observer of node.resizeObservers) {
++        collectObserverEntry(observerBatches, observer as unknown as ResizeObserverLike, entry);
++      }
++    }
++  }
++
++  return layout;
++}
++
++export function applyLayoutSnapshot(root: HostRoot, idRects: ReadonlyMap<string, CoreRect>): void {
++  const observerBatches = new Map<ResizeObserverLike, ResizeObserverEntry[]>();
++
++  for (const child of root.children) {
++    if (child.kind !== "element") continue;
++    updateNodeLayout(child, idRects, observerBatches);
++  }
++
++  for (const [observer, entries] of observerBatches) {
++    try {
++      observer.internalTrigger(entries);
++    } catch {
++      // ignore observer callback failures
++    }
++  }
++}
+diff --git a/packages/ink-compat/src/reconciler/convert.ts b/packages/ink-compat/src/reconciler/convert.ts
+index f973576..dee962e 100644
+--- a/packages/ink-compat/src/reconciler/convert.ts
++++ b/packages/ink-compat/src/reconciler/convert.ts
+@@ -39,0 +40,4 @@ function convertNode(node: HostNode, ctx: ConvertCtx): VNode | null {
++      const measuredId = node.internal_id;
++      const stackPropsWithId = mapped.wrapper
++        ? mapped.stackProps
++        : { ...mapped.stackProps, id: measuredId };
+@@ -42,2 +46,2 @@ function convertNode(node: HostNode, ctx: ConvertCtx): VNode | null {
+-          ? ui.row(mapped.stackProps, childVNodes)
+-          : ui.column(mapped.stackProps, childVNodes);
++          ? ui.row(stackPropsWithId, childVNodes)
++          : ui.column(stackPropsWithId, childVNodes);
+@@ -45 +49,2 @@ function convertNode(node: HostNode, ctx: ConvertCtx): VNode | null {
+-      const vnode = mapped.wrapper ? ui.box(mapped.wrapper, [stack]) : stack;
++      const wrapperWithId = mapped.wrapper ? { ...mapped.wrapper, id: measuredId } : null;
++      const vnode = wrapperWithId ? ui.box(wrapperWithId, [stack]) : stack;
+diff --git a/packages/ink-compat/src/reconciler/hostConfig.ts b/packages/ink-compat/src/reconciler/hostConfig.ts
+index 81560b9..0689e0d 100644
+--- a/packages/ink-compat/src/reconciler/hostConfig.ts
++++ b/packages/ink-compat/src/reconciler/hostConfig.ts
+@@ -11,0 +12 @@ import {
++  allocateNodeId,
+@@ -64 +65 @@ const reconciler = createReconciler<
+-  createInstance(originalType, newProps, _root, hostContext) {
++  createInstance(originalType, newProps, root, hostContext) {
+@@ -72 +73,12 @@ const reconciler = createReconciler<
+-    return { kind: "element", type, props: { ...newProps }, children: [] };
++    const props = { ...newProps };
++    const children: HostNode[] = [];
++    return {
++      kind: "element",
++      type,
++      nodeName: type,
++      props,
++      attributes: props,
++      children,
++      childNodes: children,
++      internal_id: allocateNodeId(root),
++    };
+@@ -82 +94 @@ const reconciler = createReconciler<
+-    return { kind: "text", text };
++    return { kind: "text", text, nodeName: "#text", nodeValue: text };
+@@ -104 +116,3 @@ const reconciler = createReconciler<
+-    instance.props = { ...updatePayload };
++    const props = { ...updatePayload };
++    instance.props = props;
++    instance.attributes = props;
+@@ -107,0 +122 @@ const reconciler = createReconciler<
++    textInstance.nodeValue = newText;
+@@ -116,0 +132 @@ const reconciler = createReconciler<
++    textInstance.nodeValue = "";
+@@ -119,0 +136 @@ const reconciler = createReconciler<
++    textInstance.nodeValue = text;
+diff --git a/packages/ink-compat/src/reconciler/types.ts b/packages/ink-compat/src/reconciler/types.ts
+index d2e7cf5..3f4e179 100644
+--- a/packages/ink-compat/src/reconciler/types.ts
++++ b/packages/ink-compat/src/reconciler/types.ts
+@@ -4,0 +5,18 @@ export type HostType = "ink-box" | "ink-text" | "ink-virtual-text" | "ink-spacer
++export type HostLayoutRect = Readonly<{
++  x: number;
++  y: number;
++  width: number;
++  height: number;
++}>;
++
++export type HostScrollState = Readonly<{
++  scrollHeight: number;
++  scrollWidth: number;
++  clientHeight: number;
++  clientWidth: number;
++}>;
++
++export type HostResizeObserverLike = Readonly<{
++  internalTrigger: (entries: readonly unknown[]) => void;
++}>;
++
+@@ -7,0 +26,3 @@ export type HostText = {
++  nodeName: "#text";
++  nodeValue: string;
++  parentNode?: HostElement;
+@@ -12,0 +34 @@ export type HostElement = {
++  nodeName: HostType;
+@@ -14 +36,9 @@ export type HostElement = {
+-  children: Array<HostElement | HostText>;
++  attributes: Record<string, unknown>;
++  children: HostNode[];
++  childNodes: HostNode[];
++  parentNode?: HostElement;
++  internal_id: string;
++  internal_layout?: HostLayoutRect;
++  internal_scrollState?: HostScrollState;
++  resizeObservers?: Set<HostResizeObserverLike>;
++  internal_lastMeasuredSize?: Readonly<{ width: number; height: number }>;
+@@ -26,0 +57 @@ export type HostRoot = {
++  internal_nextNodeId?: number;
+@@ -31,0 +63,6 @@ export type HostContext = Readonly<{ isInsideText: boolean }>;
++export function allocateNodeId(root: HostRoot): string {
++  const next = root.internal_nextNodeId ?? 1;
++  root.internal_nextNodeId = next + 1;
++  return `ink-compat-${String(next)}`;
++}
++
+@@ -36,0 +74,2 @@ export function appendChildNode(
++  if (parent.kind === "element") child.parentNode = parent;
++  else Reflect.deleteProperty(child, "parentNode");
+@@ -46,0 +86,2 @@ export function insertBeforeNode(
++    if (parent.kind === "element") child.parentNode = parent;
++    else Reflect.deleteProperty(child, "parentNode");
+@@ -49,0 +91,2 @@ export function insertBeforeNode(
++  if (parent.kind === "element") child.parentNode = parent;
++  else Reflect.deleteProperty(child, "parentNode");
+@@ -58,0 +102 @@ export function removeChildNode(
++  Reflect.deleteProperty(child, "parentNode");
+diff --git a/packages/ink-compat/src/render.ts b/packages/ink-compat/src/render.ts
+index 952c5f6..892bae8 100644
+--- a/packages/ink-compat/src/render.ts
++++ b/packages/ink-compat/src/render.ts
+@@ -3,0 +4 @@ import React from "react";
++import AccessibilityContext from "./context/AccessibilityContext.js";
+@@ -8,0 +10 @@ import { enableWarnOnce } from "./internal/warn.js";
++import { applyLayoutSnapshot } from "./measurement.js";
+@@ -16,0 +19,23 @@ type AppState = Readonly<{ vnode: VNode; consoleLines: readonly string[] }>;
++const ANSI_ALTERNATE_BUFFER_ENTER = "\u001B[?1049h";
++const ANSI_ALTERNATE_BUFFER_EXIT = "\u001B[?1049l";
++
++function hasRawMode(stdin: NodeJS.ReadStream): stdin is NodeJS.ReadStream & {
++  isTTY: true;
++  setRawMode: (value: boolean) => void;
++  ref: () => void;
++  unref: () => void;
++} {
++  return (
++    (stdin as unknown as { isTTY?: unknown }).isTTY === true &&
++    typeof (stdin as unknown as { setRawMode?: unknown }).setRawMode === "function"
++  );
++}
++
++function writeBestEffort(stream: NodeJS.WriteStream, data: string): void {
++  try {
++    void stream.write(data);
++  } catch {
++    // ignore
++  }
++}
++
+@@ -25,2 +49,0 @@ export function render(
+-  // We currently can't plumb stdio into the Rezi backend without core/node changes.
+-  // We still expose the streams for compatibility with Ink hooks.
+@@ -32,0 +56,13 @@ export function render(
++  const isScreenReaderEnabled =
++    opts.isScreenReaderEnabled ??
++    // biome-ignore lint/complexity/useLiteralKeys: process.env is typed with an index signature under our TS config.
++    process.env["INK_SCREEN_READER"] === "true";
++
++  let alternateBufferActive = opts.alternateBufferAlreadyActive === true;
++  const canUseAlternateBuffer =
++    opts.alternateBuffer === true && (stdout as unknown as { isTTY?: unknown }).isTTY === true;
++
++  if (canUseAlternateBuffer && !alternateBufferActive) {
++    writeBestEffort(stdout, ANSI_ALTERNATE_BUFFER_ENTER);
++    alternateBufferActive = true;
++  }
+@@ -35,0 +72,2 @@ export function render(
++  let rootRef: HostRoot | null = null;
++
+@@ -41 +79,10 @@ export function render(
+-    config: { fpsCap: maxFps },
++    config: {
++      fpsCap: maxFps,
++      internal_onRender: (metrics) => {
++        opts.onRender?.(metrics);
++      },
++      internal_onLayout: (snapshot) => {
++        if (!rootRef) return;
++        applyLayoutSnapshot(rootRef, snapshot.idRects);
++      },
++    },
+@@ -56,0 +104,4 @@ export function render(
++  const supportsRawMode = hasRawMode(stdin);
++  const backendOwnsRawMode = stdin === process.stdin;
++  let rawModeEnabledCount = 0;
++
+@@ -76,0 +128,23 @@ export function render(
++  const cleanupRawMode = () => {
++    if (rawModeEnabledCount <= 0) return;
++    if (supportsRawMode && !backendOwnsRawMode) {
++      try {
++        stdin.setRawMode(false);
++      } catch {
++        // ignore
++      }
++      try {
++        stdin.unref();
++      } catch {
++        // ignore
++      }
++    }
++    rawModeEnabledCount = 0;
++  };
++
++  const cleanupAlternateBuffer = () => {
++    if (!canUseAlternateBuffer || !alternateBufferActive) return;
++    writeBestEffort(stdout, ANSI_ALTERNATE_BUFFER_EXIT);
++    alternateBufferActive = false;
++  };
++
+@@ -92,0 +167,2 @@ export function render(
++    cleanupRawMode();
++    cleanupAlternateBuffer();
+@@ -124,3 +200,36 @@ export function render(
+-    // Rezi owns terminal mode; Ink-style raw mode toggling is intentionally a no-op.
+-    setRawMode: () => {},
+-    isRawModeSupported: false,
++    setRawMode: (enabled: boolean) => {
++      if (!supportsRawMode) {
++        if (stdin === process.stdin) {
++          throw new Error(
++            "Raw mode is not supported on the current process.stdin, which Ink uses as input stream by default.",
++          );
++        }
++        throw new Error("Raw mode is not supported on the stdin provided to Ink.");
++      }
++
++      if (enabled) {
++        if (rawModeEnabledCount === 0 && !backendOwnsRawMode) {
++          stdin.setEncoding("utf8");
++          try {
++            stdin.ref();
++          } catch {
++            // ignore
++          }
++          stdin.setRawMode(true);
++        }
++        rawModeEnabledCount++;
++        return;
++      }
++
++      if (rawModeEnabledCount <= 0) return;
++      rawModeEnabledCount--;
++      if (rawModeEnabledCount === 0 && !backendOwnsRawMode) {
++        stdin.setRawMode(false);
++        try {
++          stdin.unref();
++        } catch {
++          // ignore
++        }
++      }
++    },
++    isRawModeSupported: supportsRawMode,
+@@ -136,3 +245,7 @@ export function render(
+-        StdioContext.Provider,
+-        { value: stdioValue },
+-        React.createElement(FocusProvider, null, node),
++        AccessibilityContext.Provider,
++        { value: isScreenReaderEnabled },
++        React.createElement(
++          StdioContext.Provider,
++          { value: stdioValue },
++          React.createElement(FocusProvider, null, node),
++        ),
+@@ -149,0 +263 @@ export function render(
++  rootRef = root;
+@@ -158,0 +273,2 @@ export function render(
++    cleanupRawMode();
++    cleanupAlternateBuffer();
+diff --git a/packages/ink-compat/src/resizeObserver.ts b/packages/ink-compat/src/resizeObserver.ts
+new file mode 100644
+index 0000000..64dcd6a
+--- /dev/null
++++ b/packages/ink-compat/src/resizeObserver.ts
+@@ -0,0 +1,71 @@
++import type { DOMElement } from "./types.js";
++
++export type ResizeObserverCallback = (
++  entries: ResizeObserverEntry[],
++  observer: ResizeObserver,
++) => void;
++
++export class ResizeObserverEntry {
++  readonly target: DOMElement;
++  readonly contentRect: Readonly<{ width: number; height: number }>;
++
++  constructor(target: DOMElement, contentRect: Readonly<{ width: number; height: number }>) {
++    this.target = target;
++    this.contentRect = contentRect;
++  }
++}
++
++export default class ResizeObserver {
++  private readonly callback: ResizeObserverCallback;
++  private readonly observedElements = new Set<DOMElement>();
++
++  constructor(callback: ResizeObserverCallback) {
++    this.callback = callback;
++  }
++
++  observe(element: DOMElement): void {
++    if (this.observedElements.has(element)) return;
++
++    this.observedElements.add(element);
++    const target = element as DOMElement & {
++      resizeObservers?: Set<unknown>;
++      internal_lastMeasuredSize?: Readonly<{ width: number; height: number }>;
++    };
++    if (!target.resizeObservers) target.resizeObservers = new Set<unknown>();
++    target.resizeObservers.add(this as unknown);
++
++    const size = target.internal_lastMeasuredSize;
++    if (size) {
++      this.safeTrigger([new ResizeObserverEntry(element, size)]);
++    }
++  }
++
++  unobserve(element: DOMElement): void {
++    this.observedElements.delete(element);
++
++    const target = element as DOMElement & { resizeObservers?: Set<unknown> };
++    target.resizeObservers?.delete(this as unknown);
++  }
++
++  disconnect(): void {
++    for (const element of this.observedElements) {
++      const target = element as DOMElement & { resizeObservers?: Set<unknown> };
++      target.resizeObservers?.delete(this as unknown);
++    }
++    this.observedElements.clear();
++  }
++
++  internalTrigger(entries: ResizeObserverEntry[]): void {
++    this.safeTrigger(entries);
++  }
++
++  private safeTrigger(entries: ResizeObserverEntry[]): void {
++    try {
++      this.callback(entries, this);
++    } catch (error) {
++      // Keep observer failures isolated, matching Ink's behavior.
++      // eslint-disable-next-line no-console
++      console.error(error);
++    }
++  }
++}
+diff --git a/packages/ink-compat/src/types.ts b/packages/ink-compat/src/types.ts
+index 065f95f..fb3b4d8 100644
+--- a/packages/ink-compat/src/types.ts
++++ b/packages/ink-compat/src/types.ts
+@@ -118,0 +119,5 @@ export type RenderOptions = Readonly<{
++  onRender?: (metrics: Readonly<{ renderTime: number }>) => void;
++  isScreenReaderEnabled?: boolean;
++  alternateBuffer?: boolean;
++  alternateBufferAlreadyActive?: boolean;
++  incrementalRendering?: boolean;
+@@ -184,3 +189,2 @@ export type NewlineProps = Readonly<{
+- * In ink-compat it wraps the reconciler's HostElement — layout is
+- * computed by the Zireael C engine, so `measureElement` returns
+- * explicitly-set dimensions or zero with a warning.
++ * In ink-compat it wraps the reconciler's HostElement and carries
++ * committed layout metadata populated after each render frame.
+@@ -191,0 +196,10 @@ export type DOMElement = {
++  parentNode?: DOMElement;
++  internal_layout?: Readonly<{ x: number; y: number; width: number; height: number }>;
++  internal_scrollState?: Readonly<{
++    scrollHeight: number;
++    scrollWidth: number;
++    clientHeight: number;
++    clientWidth: number;
++  }>;
++  resizeObservers?: Set<unknown>;
++  internal_lastMeasuredSize?: Readonly<{ width: number; height: number }>;

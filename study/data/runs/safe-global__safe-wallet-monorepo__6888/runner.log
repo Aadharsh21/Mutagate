@@ -1,0 +1,8 @@
+[phase0 17:04:52] $ git clone --filter=blob:none --no-tags -q https://github.com/safe-global/safe-wallet-monorepo.git /tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:04:58] $ git fetch -q origin refs/pull/6888/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)
+[phase0 17:05:00] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)
+[phase0 17:05:00] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)
+[phase0 17:05:00] $ git merge-base --is-ancestor a01fe9b81ff669d72557f363fe7ec7bacd9970c6 origin/dev  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=120s)
+[phase0 17:05:00] $ git merge-base a01fe9b81ff669d72557f363fe7ec7bacd9970c6 origin/dev  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)
+[phase0 17:05:00] $ git -c core.quotePath=false checkout -q --detach a01fe9b81ff669d72557f363fe7ec7bacd9970c6  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)
+[phase0 17:05:02] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames a62a54b6cb13b49f657f872b12bc2457dd682387 a01fe9b81ff669d72557f363fe7ec7bacd9970c6  (cwd=/tmp/mutagate-phase0-work/safe-global__safe-wallet-monorepo__6888, net=on, timeout=600s)

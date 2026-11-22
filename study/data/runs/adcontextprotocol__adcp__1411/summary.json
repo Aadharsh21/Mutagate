@@ -1,0 +1,8 @@
+{
+  "repo": "adcontextprotocol/adcp",
+  "pr": 1411,
+  "agent": "Claude_Code",
+  "outcome": "disk-full",
+  "detail": "clone ran out of disk: mas/3.1.5/bundled/media-buy/update-media-buy-request.json\nerror: unable to write file dist/schemas/3.1.5/bundled/media-buy/update-media-buy-response.json\nfatal: cannot create directory at 'dist/schemas/3.1.5/bundled/property': No space left on device\nwarning: Clone succeeded, but checkout failed.\nYou can inspect what was checked out with 'git status'\nand retry with 'git restore --source=HEAD :/'\n\n",
+  "wall_seconds": 131.0
+}

@@ -1,0 +1,1 @@
+[phase0 15:36:27] $ git clone --filter=blob:none --no-tags -q https://github.com/adcontextprotocol/adcp.git /tmp/mutagate-phase0-work/adcontextprotocol__adcp__382  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)

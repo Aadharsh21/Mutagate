@@ -1,0 +1,7 @@
+diff --git a/get-shit-done/workflows/next.md b/get-shit-done/workflows/next.md
+index 80e2f362..f1ba4367 100644
+--- a/get-shit-done/workflows/next.md
++++ b/get-shit-done/workflows/next.md
+@@ -58 +58 @@ If all plans in the current phase have summaries:
+-→ Next action: `/gsd:verify-work` then `/gsd:complete-phase`
++→ Next action: `/gsd:verify-work`

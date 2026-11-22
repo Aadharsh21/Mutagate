@@ -1,0 +1,8 @@
+[phase0 15:22:07] $ git clone --filter=blob:none --no-tags -q https://github.com/zylos-ai/zylos-core.git /tmp/mutagate-phase0-work/zylos-ai__zylos-core__365  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:22:09] $ git fetch -q origin refs/pull/365/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)
+[phase0 15:22:10] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)
+[phase0 15:22:10] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)
+[phase0 15:22:10] $ git merge-base --is-ancestor 07cc071fc3f9bffd41c1d111267595fdfe64a08e origin/main  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=120s)
+[phase0 15:22:10] $ git merge-base 07cc071fc3f9bffd41c1d111267595fdfe64a08e origin/main  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)
+[phase0 15:22:10] $ git -c core.quotePath=false checkout -q --detach 07cc071fc3f9bffd41c1d111267595fdfe64a08e  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)
+[phase0 15:22:10] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 79928293daa260c16e93759be4133e4048969528 07cc071fc3f9bffd41c1d111267595fdfe64a08e  (cwd=/tmp/mutagate-phase0-work/zylos-ai__zylos-core__365, net=on, timeout=600s)

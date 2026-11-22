@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:348-375",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:409-409",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:421-425",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:427-428",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:440-440",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:445-451",
+    "src/client/components/top-page/features/charts/SankeyChart.tsx:468-468"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-63pq4r7s",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "corepack pnpm@8.15.9 run test"
+  }
+}

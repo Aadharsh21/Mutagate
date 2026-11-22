@@ -1,0 +1,8 @@
+{
+  "repo": "Doezer/Questarr",
+  "pr": 67,
+  "agent": "Copilot",
+  "outcome": "base-not-found",
+  "detail": "head shares no commit with origin/main",
+  "wall_seconds": 3.6
+}

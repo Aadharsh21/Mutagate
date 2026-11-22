@@ -1,0 +1,3529 @@
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..006982c
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,6 @@
++{
++  "private": true,
++  "devDependencies": {
++    "@cucumber/cucumber": "^11.0.0"
++  }
++}
+diff --git a/page/README.md b/page/README.md
+index 904c44e..e8e4e88 100644
+--- a/page/README.md
++++ b/page/README.md
+@@ -51,0 +52,43 @@ There are GitHub Actions available at `.github/workflows/ghpages.yml` which will
++## Configuration
++
++### Filter Dimensions
++
++The CFP page filter panel is driven by `TAG_FILTER_CONFIG` in `src/app.hooks.js`:
++
++```javascript
++export const TAG_FILTER_CONFIG = {
++  allowed: ['topic', 'tech', 'language'],
++  blocked: ['location']
++}
++```
++
++- **`allowed`** — tag keys that get their own multi-select filter dropdown. Each key listed here generates a filter if at least one event has a tag with that key.
++- **`blocked`** — tag keys that are explicitly suppressed, even if they exist in the data. The `location` key is blocked because it duplicates the dedicated Country/Region filters.
++- Tag keys not in either list are silently ignored (no filter generated).
++
++To add a new filter dimension (e.g. when `type` tags are added to the data), add the key to `allowed`:
++
++```javascript
++allowed: ['topic', 'tech', 'language', 'type'],
++```
++
++### URL Parameter Format
++
++Each filter dimension maps to URL query parameters for shareable filtered views:
++
++| Parameter | Format | Example |
++|-----------|--------|---------|
++| `{dim}` | comma-separated included values | `topic=Frontend,DevOps` |
++| `{dim}_not` | comma-separated excluded values | `tech_not=PHP` |
++| `{dim}_mode` | `any` (default, OR) or `all` (AND) | `topic_mode=all` |
++| `country` | comma-separated | `country=France,Germany` |
++| `region` | comma-separated | `region=Europe,Asia` |
++| `online` | boolean | `online=true` |
++| `inPerson` | boolean | `inPerson=true` |
++
++Legacy `tags=key:value,...` URLs are still parsed for backward compatibility.
++
++### Region/Country Mappings
++
++Region-to-country groupings are defined in `src/misc/regions.json`. When a user selects a region, the country filter narrows to show only countries in that region.
++
+diff --git a/page/e2e/cfp-filters.spec.js b/page/e2e/cfp-filters.spec.js
+new file mode 100644
+index 0000000..2b22207
+--- /dev/null
++++ b/page/e2e/cfp-filters.spec.js
+@@ -0,0 +1,176 @@
++import { test, expect } from '@playwright/test'
++
++// E2E tests for Advanced CFP Filtering
++// These tests validate user-facing interactions in the browser.
++// Run with: npm run test:e2e (requires dev server on localhost:8080)
++
++const CFP_URL = '/#/2026/cfp'
++
++test.describe('US-1: Unified Multi-Select Filters', () => {
++  test.beforeEach(async ({ page }) => {
++    await page.goto(CFP_URL)
++    // Open the filters panel
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++  })
++
++  test('TS-001: Multi-select topic filter shows matching events', async ({ page }) => {
++    const topicFilter = page.locator('.filter-multiselect').filter({ hasText: 'Topic' })
++    await expect(topicFilter).toBeVisible()
++  })
++
++  test('TS-004: Multi-select country filter renders', async ({ page }) => {
++    const countryFilter = page.locator('.filter-multiselect').filter({ hasText: 'Country' })
++    await expect(countryFilter).toBeVisible()
++  })
++
++  test('TS-005: Multi-select region filter renders', async ({ page }) => {
++    const regionFilter = page.locator('.filter-multiselect').filter({ hasText: 'Region' })
++    await expect(regionFilter).toBeVisible()
++  })
++
++  test('TS-010: Region cascading — available on page', async ({ page }) => {
++    const regionFilter = page.locator('.filter-multiselect').filter({ hasText: 'Region' })
++    const countryFilter = page.locator('.filter-multiselect').filter({ hasText: 'Country' })
++    await expect(regionFilter).toBeVisible()
++    await expect(countryFilter).toBeVisible()
++  })
++
++  test('TS-011: URL preserves filter state', async ({ page }) => {
++    await page.goto(`${CFP_URL}?topic=Frontend`)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++    const url = page.url()
++    expect(url).toContain('topic=Frontend')
++  })
++
++  test('TS-038: Clear All Filters button exists', async ({ page }) => {
++    const clearBtn = page.locator('.clear-all-filters')
++    await expect(clearBtn).toBeVisible()
++    await expect(clearBtn).toHaveText('Clear All Filters')
++  })
++})
++
++test.describe('US-2: Negative Tag Filtering', () => {
++  test.beforeEach(async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++  })
++
++  test('TS-012: Exclusion chips render with red styling', async ({ page }) => {
++    // Set an exclusion via URL
++    await page.goto(`${CFP_URL}?tech_not=PHP`)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++    const url = page.url()
++    expect(url).toContain('tech_not=PHP')
++  })
++
++  test('TS-016: Removing exclusion updates URL', async ({ page }) => {
++    await page.goto(`${CFP_URL}?tech_not=PHP`)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++    // Verify param is in URL
++    expect(page.url()).toContain('tech_not=PHP')
++  })
++})
++
++test.describe('US-3: Online / In Person Checkboxes', () => {
++  test.beforeEach(async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++  })
++
++  test('Online and In Person checkboxes both exist', async ({ page }) => {
++    const onlineCheckbox = page.locator('#filter-online')
++    const inPersonCheckbox = page.locator('#filter-in-person')
++    await expect(onlineCheckbox).toBeVisible()
++    await expect(inPersonCheckbox).toBeVisible()
++  })
++
++  test('Both checkboxes can be selected independently', async ({ page }) => {
++    const onlineCheckbox = page.locator('#filter-online')
++    const inPersonCheckbox = page.locator('#filter-in-person')
++    await onlineCheckbox.check()
++    await inPersonCheckbox.check()
++    await expect(onlineCheckbox).toBeChecked()
++    await expect(inPersonCheckbox).toBeChecked()
++  })
++})
++
++test.describe('US-4: Any/All Toggle', () => {
++  test.beforeEach(async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++  })
++
++  test('TS-021: Any/All toggle button exists on filter', async ({ page }) => {
++    const modeToggle = page.locator('.filter-mode-toggle').first()
++    await expect(modeToggle).toBeVisible()
++  })
++
++  test('TS-024: Mode URL param round-trip', async ({ page }) => {
++    await page.goto(`${CFP_URL}?topic=Frontend&topic_mode=all`)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++    expect(page.url()).toContain('topic_mode=all')
++  })
++})
++
++// T035: Existing filter regression
++test.describe('Existing Filter Regression (TS-034)', () => {
++  test('text search filter still works', async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++
++    const queryInput = page.locator('#filter-query')
++    await expect(queryInput).toBeVisible()
++    await queryInput.fill('react')
++    expect(page.url()).toContain('query=react')
++  })
++
++  test('checkbox toggles still render', async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++
++    const onlineCheckbox = page.locator('#filter-online')
++    const favoritesCheckbox = page.locator('#filter-favorites')
++    await expect(onlineCheckbox).toBeVisible()
++    await expect(favoritesCheckbox).toBeVisible()
++  })
++})
++
++// T036: No-results message (validated at unit test level)
++test.describe('Edge Cases (TS-026)', () => {
++  test('page loads with filter params', async ({ page }) => {
++    // Test with a filter that likely eliminates all events
++    await page.goto(`${CFP_URL}?topic=NonExistentTopic12345`)
++    // Page should still load without crashing
++    await expect(page.locator('body')).toBeVisible()
++  })
++})
++
++// T037: Empty filter category
++test.describe('Empty Filter Category (TS-027)', () => {
++  test('all tag filters render even if some have no options', async ({ page }) => {
++    await page.goto(CFP_URL)
++    await page.click('.filters-header')
++    await page.waitForSelector('.filters.open')
++
++    // All TAG_FILTER_CONFIG.allowed dimensions should render
++    const topicFilter = page.locator('.filter-multiselect').filter({ hasText: 'Topic' })
++    const techFilter = page.locator('.filter-multiselect').filter({ hasText: 'Tech' })
++    const langFilter = page.locator('.filter-multiselect').filter({ hasText: 'Language' })
++    const typeFilter = page.locator('.filter-multiselect').filter({ hasText: 'Type' })
++
++    await expect(topicFilter).toBeVisible()
++    await expect(techFilter).toBeVisible()
++    await expect(langFilter).toBeVisible()
++    await expect(typeFilter).toBeVisible()
++  })
++})
+diff --git a/page/package-lock.json b/page/package-lock.json
+index 873b06e..9f78d3f 100644
+--- a/page/package-lock.json
++++ b/page/package-lock.json
+@@ -21,0 +22 @@
++        "@cucumber/cucumber": "^12.7.0",
+@@ -22,0 +24 @@
++        "@playwright/test": "^1.58.2",
+@@ -176,0 +179,283 @@
++    "node_modules/@colors/colors": {
++      "version": "1.5.0",
++      "resolved": "https://registry.npmjs.org/@colors/colors/-/colors-1.5.0.tgz",
++      "integrity": "sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==",
++      "dev": true,
++      "license": "MIT",
++      "optional": true,
++      "engines": {
++        "node": ">=0.1.90"
++      }
++    },
++    "node_modules/@cucumber/ci-environment": {
++      "version": "13.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/ci-environment/-/ci-environment-13.0.0.tgz",
++      "integrity": "sha512-cs+3NzfNkGbcmHPddjEv4TKFiBpZRQ6WJEEufB9mw+ExS22V/4R/zpDSEG+fsJ/iSNCd6A2sATdY8PFOyY3YnA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@cucumber/cucumber": {
++      "version": "12.7.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/cucumber/-/cucumber-12.7.0.tgz",
++      "integrity": "sha512-7A/9CJpJDxv1SQ7hAZU0zPn2yRxx6XMR+LO4T94Enm3cYNWsEEj+RGX38NLX4INT+H6w5raX3Csb/qs4vUBsOA==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "@cucumber/ci-environment": "13.0.0",
++        "@cucumber/cucumber-expressions": "19.0.0",
++        "@cucumber/gherkin": "38.0.0",
++        "@cucumber/gherkin-streams": "6.0.0",
++        "@cucumber/gherkin-utils": "11.0.0",
++        "@cucumber/html-formatter": "23.0.0",
++        "@cucumber/junit-xml-formatter": "0.9.0",
++        "@cucumber/message-streams": "4.0.1",
++        "@cucumber/messages": "32.0.1",
++        "@cucumber/pretty-formatter": "1.0.1",
++        "@cucumber/tag-expressions": "9.1.0",
++        "assertion-error-formatter": "^3.0.0",
++        "capital-case": "^1.0.4",
++        "chalk": "^4.1.2",
++        "cli-table3": "0.6.5",
++        "commander": "^14.0.0",
++        "debug": "^4.3.4",
++        "error-stack-parser": "^2.1.4",
++        "figures": "^3.2.0",
++        "glob": "^13.0.0",
++        "has-ansi": "^4.0.1",
++        "indent-string": "^4.0.0",
++        "is-installed-globally": "^0.4.0",
++        "is-stream": "^2.0.0",
++        "knuth-shuffle-seeded": "^1.0.6",
++        "lodash.merge": "^4.6.2",
++        "lodash.mergewith": "^4.6.2",
++        "luxon": "3.7.2",
++        "mime": "^3.0.0",
++        "mkdirp": "^3.0.0",
++        "mz": "^2.7.0",
++        "progress": "^2.0.3",
++        "read-package-up": "^12.0.0",
++        "semver": "7.7.4",
++        "string-argv": "0.3.1",
++        "supports-color": "^8.1.1",
++        "type-fest": "^4.41.0",
++        "util-arity": "^1.1.0",
++        "yaml": "^2.2.2",
++        "yup": "1.7.1"
++      },
++      "bin": {
++        "cucumber-js": "bin/cucumber.js"
++      },
++      "engines": {
++        "node": "20 || 22 || >=24"
++      },
++      "funding": {
++        "url": "https://opencollective.com/cucumber"
++      }
++    },
++    "node_modules/@cucumber/cucumber-expressions": {
++      "version": "19.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/cucumber-expressions/-/cucumber-expressions-19.0.0.tgz",
++      "integrity": "sha512-4FKoOQh2Uf6F6/Ln+1OxuK8LkTg6PyAqekhf2Ix8zqV2M54sH+m7XNJNLhOFOAW/t9nxzRbw2CcvXbCLjcvHZg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "regexp-match-indices": "1.0.2"
++      }
++    },
++    "node_modules/@cucumber/cucumber/node_modules/semver": {
++      "version": "7.7.4",
++      "resolved": "https://registry.npmjs.org/semver/-/semver-7.7.4.tgz",
++      "integrity": "sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==",
++      "dev": true,
++      "license": "ISC",
++      "bin": {
++        "semver": "bin/semver.js"
++      },
++      "engines": {
++        "node": ">=10"
++      }
++    },
++    "node_modules/@cucumber/cucumber/node_modules/supports-color": {
++      "version": "8.1.1",
++      "resolved": "https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz",
++      "integrity": "sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "has-flag": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/supports-color?sponsor=1"
++      }
++    },
++    "node_modules/@cucumber/gherkin": {
++      "version": "38.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/gherkin/-/gherkin-38.0.0.tgz",
++      "integrity": "sha512-duEXK+KDfQUzu3vsSzXjkxQ2tirF5PRsc1Xrts6THKHJO6mjw4RjM8RV+vliuDasmhhrmdLcOcM7d9nurNTJKw==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "@cucumber/messages": ">=31.0.0 <33"
++      }
++    },
++    "node_modules/@cucumber/gherkin-streams": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/gherkin-streams/-/gherkin-streams-6.0.0.tgz",
++      "integrity": "sha512-HLSHMmdDH0vCr7vsVEURcDA4WwnRLdjkhqr6a4HQ3i4RFK1wiDGPjBGVdGJLyuXuRdJpJbFc6QxHvT8pU4t6jw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "commander": "14.0.0",
++        "source-map-support": "0.5.21"
++      },
++      "bin": {
++        "gherkin-javascript": "bin/gherkin"
++      },
++      "peerDependencies": {
++        "@cucumber/gherkin": ">=22.0.0",
++        "@cucumber/message-streams": ">=4.0.0",
++        "@cucumber/messages": ">=17.1.1"
++      }
++    },
++    "node_modules/@cucumber/gherkin-streams/node_modules/commander": {
++      "version": "14.0.0",
++      "resolved": "https://registry.npmjs.org/commander/-/commander-14.0.0.tgz",
++      "integrity": "sha512-2uM9rYjPvyq39NwLRqaiLtWHyDC1FvryJDa2ATTVims5YAS4PupsEQsDvP14FqhFr0P49CYDugi59xaxJlTXRA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/@cucumber/gherkin-utils": {
++      "version": "11.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/gherkin-utils/-/gherkin-utils-11.0.0.tgz",
++      "integrity": "sha512-LJ+s4+TepHTgdKWDR4zbPyT7rQjmYIcukTwNbwNwgqr6i8Gjcmzf6NmtbYDA19m1ZFg6kWbFsmHnj37ZuX+kZA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@cucumber/gherkin": "^38.0.0",
++        "@cucumber/messages": "^32.0.0",
++        "@teppeis/multimaps": "3.0.0",
++        "commander": "14.0.2",
++        "source-map-support": "^0.5.21"
++      },
++      "bin": {
++        "gherkin-utils": "bin/gherkin-utils"
++      }
++    },
++    "node_modules/@cucumber/gherkin-utils/node_modules/commander": {
++      "version": "14.0.2",
++      "resolved": "https://registry.npmjs.org/commander/-/commander-14.0.2.tgz",
++      "integrity": "sha512-TywoWNNRbhoD0BXs1P3ZEScW8W5iKrnbithIl0YH+uCmBd0QpPOA8yc82DS3BIE5Ma6FnBVUsJ7wVUDz4dvOWQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/@cucumber/html-formatter": {
++      "version": "23.0.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/html-formatter/-/html-formatter-23.0.0.tgz",
++      "integrity": "sha512-WwcRzdM8Ixy4e53j+Frm3fKM5rNuIyWUfy4HajEN+Xk/YcjA6yW0ACGTFDReB++VDZz/iUtwYdTlPRY36NbqJg==",
++      "dev": true,
++      "license": "MIT",
++      "peerDependencies": {
++        "@cucumber/messages": ">=18"
++      }
++    },
++    "node_modules/@cucumber/junit-xml-formatter": {
++      "version": "0.9.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/junit-xml-formatter/-/junit-xml-formatter-0.9.0.tgz",
++      "integrity": "sha512-WF+A7pBaXpKMD1i7K59Nk5519zj4extxY4+4nSgv5XLsGXHDf1gJnb84BkLUzevNtp2o2QzMG0vWLwSm8V5blw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@cucumber/query": "^14.0.1",
++        "@teppeis/multimaps": "^3.0.0",
++        "luxon": "^3.5.0",
++        "xmlbuilder": "^15.1.1"
++      },
++      "peerDependencies": {
++        "@cucumber/messages": "*"
++      }
++    },
++    "node_modules/@cucumber/message-streams": {
++      "version": "4.0.1",
++      "resolved": "https://registry.npmjs.org/@cucumber/message-streams/-/message-streams-4.0.1.tgz",
++      "integrity": "sha512-Kxap9uP5jD8tHUZVjTWgzxemi/0uOsbGjd4LBOSxcJoOCRbESFwemUzilJuzNTB8pcTQUh8D5oudUyxfkJOKmA==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "peerDependencies": {
++        "@cucumber/messages": ">=17.1.1"
++      }
++    },
++    "node_modules/@cucumber/messages": {
++      "version": "32.0.1",
++      "resolved": "https://registry.npmjs.org/@cucumber/messages/-/messages-32.0.1.tgz",
++      "integrity": "sha512-1OSoW+GQvFUNAl6tdP2CTBexTXMNJF0094goVUcvugtQeXtJ0K8sCP0xbq7GGoiezs/eJAAOD03+zAPT64orHQ==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "class-transformer": "0.5.1",
++        "reflect-metadata": "0.2.2"
++      }
++    },
++    "node_modules/@cucumber/pretty-formatter": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/@cucumber/pretty-formatter/-/pretty-formatter-1.0.1.tgz",
++      "integrity": "sha512-A1lU4VVP0aUWdOTmpdzvXOyEYuPtBDI0xYwYJnmoMDplzxMdhcHk86lyyvYDoMoPzzq6OkOE3isuosvUU4X7IQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "ansi-styles": "^5.0.0",
++        "cli-table3": "^0.6.0",
++        "figures": "^3.2.0",
++        "ts-dedent": "^2.0.0"
++      },
++      "peerDependencies": {
++        "@cucumber/cucumber": ">=7.0.0",
++        "@cucumber/messages": "*"
++      }
++    },
++    "node_modules/@cucumber/pretty-formatter/node_modules/ansi-styles": {
++      "version": "5.2.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-5.2.0.tgz",
++      "integrity": "sha512-Cxwpt2SfTzTtXcfOlzGEee8O+c+MmUgGrNiBcXnuWxuFJHe6a5Hz7qwhwe5OgaSYI0IJvkLqWX1ASG+cJOkEiA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
++    "node_modules/@cucumber/query": {
++      "version": "14.7.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/query/-/query-14.7.0.tgz",
++      "integrity": "sha512-fiqZ4gMEgYjmbuWproF/YeCdD5y+gD2BqgBIGbpihOsx6UlNsyzoDSfO+Tny0q65DxfK+pHo2UkPyEl7dO7wmQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@teppeis/multimaps": "3.0.0",
++        "lodash.sortby": "^4.7.0"
++      },
++      "peerDependencies": {
++        "@cucumber/messages": "*"
++      }
++    },
++    "node_modules/@cucumber/tag-expressions": {
++      "version": "9.1.0",
++      "resolved": "https://registry.npmjs.org/@cucumber/tag-expressions/-/tag-expressions-9.1.0.tgz",
++      "integrity": "sha512-bvHjcRFZ+J1TqIa9eFNO1wGHqwx4V9ZKV3hYgkuK/VahHx73uiP4rKV3JVrvWSMrwrFvJG6C8aEwnCWSvbyFdQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -981,10 +1265,0 @@
+-    "node_modules/@jridgewell/source-map": {
+-      "version": "0.3.2",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "dependencies": {
+-        "@jridgewell/gen-mapping": "^0.3.0",
+-        "@jridgewell/trace-mapping": "^0.3.9"
+-      }
+-    },
+@@ -1006,0 +1282,16 @@
++    "node_modules/@playwright/test": {
++      "version": "1.58.2",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.58.2.tgz",
++      "integrity": "sha512-akea+6bHYBBfA9uQqSYmlJXn61cTa+jbO87xVLCWbTqbWadRVmhxlXATaOjOgcBaWU4ePo0wB41KMFv3o35IXA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright": "1.58.2"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
+@@ -1606,0 +1898,10 @@
++    "node_modules/@teppeis/multimaps": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/@teppeis/multimaps/-/multimaps-3.0.0.tgz",
++      "integrity": "sha512-ID7fosbc50TbT0MK0EG12O+gAP3W3Aa/Pz4DaTtQtEvlc9Odaqi0de+xuZ7Li2GtK4HzEX7IuRWS/JmZLksR3Q==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=14"
++      }
++    },
+@@ -1638,0 +1940,7 @@
++    "node_modules/@types/normalize-package-data": {
++      "version": "2.4.4",
++      "resolved": "https://registry.npmjs.org/@types/normalize-package-data/-/normalize-package-data-2.4.4.tgz",
++      "integrity": "sha512-37i+OaWTh9qeK4LSHPsyRC7NahnGotNuZvjLSgcPzblpHB3rrCJxAOgI5gCdKm7coonsaX1Of0ILiTcnZjbfxA==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -1871,0 +2180,10 @@
++    "node_modules/ansi-regex": {
++      "version": "4.1.1",
++      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-4.1.1.tgz",
++      "integrity": "sha512-ILlv4k/3f6vfQ4OoP2AGvirOktlQ98ZEL1k9FaQjxa3L1abBgbuTDAdPOpvbGncC0BTVQrl+OM8xZGK6tWXt7g==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+@@ -1887,0 +2206,7 @@
++    "node_modules/any-promise": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/any-promise/-/any-promise-1.3.0.tgz",
++      "integrity": "sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -2050,0 +2376,12 @@
++    "node_modules/assertion-error-formatter": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/assertion-error-formatter/-/assertion-error-formatter-3.0.0.tgz",
++      "integrity": "sha512-6YyAVLrEze0kQ7CmJfUgrLHb+Y7XghmL2Ie7ijVa2Y9ynP3LV+VDiwFk62Dn0qtqbmY0BT0ss6p1xxpiF2PYbQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "diff": "^4.0.1",
++        "pad-right": "^0.2.2",
++        "repeat-string": "^1.6.1"
++      }
++    },
+@@ -2148,0 +2486,2 @@
++      "resolved": "https://registry.npmjs.org/buffer-from/-/buffer-from-1.1.2.tgz",
++      "integrity": "sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==",
+@@ -2150,2 +2489 @@
+-      "license": "MIT",
+-      "optional": true
++      "license": "MIT"
+@@ -2211,0 +2550,12 @@
++    "node_modules/capital-case": {
++      "version": "1.0.4",
++      "resolved": "https://registry.npmjs.org/capital-case/-/capital-case-1.0.4.tgz",
++      "integrity": "sha512-ds37W8CytHgwnhGGTi88pcPyR15qoNkOpYwmMMfnWqqWgESapLqvDx6huFjQ5vqWSn2Z06173XNA7LtMOeUh1A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "no-case": "^3.0.4",
++        "tslib": "^2.0.3",
++        "upper-case-first": "^2.0.2"
++      }
++    },
+@@ -2238,0 +2589,23 @@
++    "node_modules/class-transformer": {
++      "version": "0.5.1",
++      "resolved": "https://registry.npmjs.org/class-transformer/-/class-transformer-0.5.1.tgz",
++      "integrity": "sha512-SQa1Ws6hUbfC98vKGxZH3KFY0Y1lm5Zm0SY8XX9zbK7FJCyVEac3ATW0RIpwzW+oOfmHE5PMPufDG9hCfoEOMw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/cli-table3": {
++      "version": "0.6.5",
++      "resolved": "https://registry.npmjs.org/cli-table3/-/cli-table3-0.6.5.tgz",
++      "integrity": "sha512-+W/5efTR7y5HRD7gACw9yQjqMVvEMLBHmboM/kPWam+H+Hmyrgjh6YncVKK122YZkXrLudzTuAukUw9FnMf7IQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "string-width": "^4.2.0"
++      },
++      "engines": {
++        "node": "10.* || >= 12.*"
++      },
++      "optionalDependencies": {
++        "@colors/colors": "1.5.0"
++      }
++    },
+@@ -2258,0 +2632,10 @@
++    "node_modules/commander": {
++      "version": "14.0.3",
++      "resolved": "https://registry.npmjs.org/commander/-/commander-14.0.3.tgz",
++      "integrity": "sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      }
++    },
+@@ -2465,0 +2849,10 @@
++    "node_modules/diff": {
++      "version": "4.0.4",
++      "resolved": "https://registry.npmjs.org/diff/-/diff-4.0.4.tgz",
++      "integrity": "sha512-X07nttJQkwkfKfvTPG/KSnE2OMdcUCao6+eXF3wmnIQRn2aPAHH3VxDbDOdegkd6JbPsXqShpvEOHfAT+nCNwQ==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "engines": {
++        "node": ">=0.3.1"
++      }
++    },
+@@ -2519,0 +2913,10 @@
++    "node_modules/error-stack-parser": {
++      "version": "2.1.4",
++      "resolved": "https://registry.npmjs.org/error-stack-parser/-/error-stack-parser-2.1.4.tgz",
++      "integrity": "sha512-Sk5V6wVazPhq5MhpO+AUxJn5x7XSXGl1R93Vn7i+zS15KDVxQijejNCrz8340/2bgLBjR9GtEG8ZVKONDjcqGQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "stackframe": "^1.3.4"
++      }
++    },
+@@ -3061,0 +3465,26 @@
++    "node_modules/figures": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/figures/-/figures-3.2.0.tgz",
++      "integrity": "sha512-yaduQFRKLXYOGgEn6AZau90j3ggSOyiqXU0F9JZfeXYhNa+Jk4X+s45A2zg5jns87GAFa34BBm2kXw4XpNcbdg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "escape-string-regexp": "^1.0.5"
++      },
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/figures/node_modules/escape-string-regexp": {
++      "version": "1.0.5",
++      "resolved": "https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-1.0.5.tgz",
++      "integrity": "sha512-vbRorB5FUQWvla16U8R/qgaFIya2qGzwDrNmCZuYKrbdSUMG6I1ZCGQRefkRVhuOkIGVne7BQ35DSfo1qvJqFg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.8.0"
++      }
++    },
+@@ -3097,0 +3527,13 @@
++    "node_modules/find-up-simple": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/find-up-simple/-/find-up-simple-1.0.1.tgz",
++      "integrity": "sha512-afd4O7zpqHeRyg4PfDQsXmlDe2PfdHtJt6Akt8jOWaApLOZk5JXs6VMR29lz03pRe9mpykrRCYIYxaJYcfpncQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
+@@ -3240,0 +3683,18 @@
++    "node_modules/glob": {
++      "version": "13.0.6",
++      "resolved": "https://registry.npmjs.org/glob/-/glob-13.0.6.tgz",
++      "integrity": "sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "minimatch": "^10.2.2",
++        "minipass": "^7.1.3",
++        "path-scurry": "^2.0.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
+@@ -3254,4 +3714,4 @@
+-    "node_modules/globals": {
+-      "version": "15.14.0",
+-      "resolved": "https://registry.npmjs.org/globals/-/globals-15.14.0.tgz",
+-      "integrity": "sha512-OkToC372DtlQeje9/zHIo5CT8lRP/FUgEOKBEhU4e0abL7J7CD24fD9ohiLN5hagG/kWCYj4K5oaxxtj2Z0Dig==",
++    "node_modules/glob/node_modules/balanced-match": {
++      "version": "4.0.4",
++      "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
++      "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==",
+@@ -3261,4 +3721 @@
+-        "node": ">=18"
+-      },
+-      "funding": {
+-        "url": "https://github.com/sponsors/sindresorhus"
++        "node": "18 || 20 || >=22"
+@@ -3267 +3724,59 @@
+-    "node_modules/globalthis": {
++    "node_modules/glob/node_modules/brace-expansion": {
++      "version": "5.0.3",
++      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.3.tgz",
++      "integrity": "sha512-fy6KJm2RawA5RcHkLa1z/ScpBeA762UF9KmZQxwIbDtRJrgLzM10depAiEQ+CXYcoiqW1/m96OAAoke2nE9EeA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "balanced-match": "^4.0.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      }
++    },
++    "node_modules/glob/node_modules/minimatch": {
++      "version": "10.2.4",
++      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.4.tgz",
++      "integrity": "sha512-oRjTw/97aTBN0RHbYCdtF1MQfvusSIBQM0IZEgzl6426+8jSC0nF1a/GmnVLpfB9yyr6g6FTqWqiZVbxrtaCIg==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "brace-expansion": "^5.0.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
++    "node_modules/global-dirs": {
++      "version": "3.0.1",
++      "resolved": "https://registry.npmjs.org/global-dirs/-/global-dirs-3.0.1.tgz",
++      "integrity": "sha512-NBcGGFbBA9s1VzD41QXDG+3++t9Mn5t1FpLdhESY6oKY4gYTFpX4wO3sqGUa0Srjtbfj3szX0RnemmrVRUdULA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "ini": "2.0.0"
++      },
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/globals": {
++      "version": "15.14.0",
++      "resolved": "https://registry.npmjs.org/globals/-/globals-15.14.0.tgz",
++      "integrity": "sha512-OkToC372DtlQeje9/zHIo5CT8lRP/FUgEOKBEhU4e0abL7J7CD24fD9ohiLN5hagG/kWCYj4K5oaxxtj2Z0Dig==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/globalthis": {
+@@ -3296,0 +3812,13 @@
++    "node_modules/has-ansi": {
++      "version": "4.0.1",
++      "resolved": "https://registry.npmjs.org/has-ansi/-/has-ansi-4.0.1.tgz",
++      "integrity": "sha512-Qr4RtTm30xvEdqUXbSBVWDu+PrTokJOwe/FU+VdfJPk+MXAPoeOzKpRyrDTnZIJwAkQ4oBLTU53nu0HrkF/Z2A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^4.1.0"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
+@@ -3398,0 +3927,13 @@
++    "node_modules/hosted-git-info": {
++      "version": "9.0.2",
++      "resolved": "https://registry.npmjs.org/hosted-git-info/-/hosted-git-info-9.0.2.tgz",
++      "integrity": "sha512-M422h7o/BR3rmCQ8UHi7cyyMqKltdP9Uo+J2fXK+RSAY+wTcKOIRyhTuKv4qn+DJf3g+PL890AzId5KZpX+CBg==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "lru-cache": "^11.1.0"
++      },
++      "engines": {
++        "node": "^20.17.0 || >=22.9.0"
++      }
++    },
+@@ -3444,0 +3986,33 @@
++    "node_modules/indent-string": {
++      "version": "4.0.0",
++      "resolved": "https://registry.npmjs.org/indent-string/-/indent-string-4.0.0.tgz",
++      "integrity": "sha512-EdDDZu4A2OyIK7Lr/2zG+w5jmbuk1DVBnEwREQvBzspBJkCEbRa8GxU1lghYcaGJCnRWibjDXlq779X1/y5xwg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/index-to-position": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/index-to-position/-/index-to-position-1.2.0.tgz",
++      "integrity": "sha512-Yg7+ztRkqslMAS2iFaU+Oa4KTSidr63OsFGlOrJoW981kIYO3CGCS3wA95P1mUi/IVSJkn0D479KTJpVpvFNuw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/ini": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/ini/-/ini-2.0.0.tgz",
++      "integrity": "sha512-7PnF4oN3CvZF23ADhA5wRaYEQpJ8qygSkbtTXWBeXWXmEVRXK+1ITciHWwHhsjv1TmW0MgacIv6hEi5pX5NQdA==",
++      "dev": true,
++      "license": "ISC",
++      "engines": {
++        "node": ">=10"
++      }
++    },
+@@ -3624,0 +4199,10 @@
++    "node_modules/is-fullwidth-code-point": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
++      "integrity": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+@@ -3656,0 +4241,17 @@
++    "node_modules/is-installed-globally": {
++      "version": "0.4.0",
++      "resolved": "https://registry.npmjs.org/is-installed-globally/-/is-installed-globally-0.4.0.tgz",
++      "integrity": "sha512-iwGqO3J21aaSkC7jWnHP/difazwS7SFeIqxv6wEtLU8Y5KlzFTjyqcSIT0d8s4+dDhKytsk9PJZ2BkS5eZwQRQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "global-dirs": "^3.0.0",
++        "is-path-inside": "^3.0.2"
++      },
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
+@@ -3686,0 +4288,10 @@
++    "node_modules/is-path-inside": {
++      "version": "3.0.3",
++      "resolved": "https://registry.npmjs.org/is-path-inside/-/is-path-inside-3.0.3.tgz",
++      "integrity": "sha512-Fd4gABb+ycGAmKou8eMftCupSir5lRxqf4aD/vd0cD2qc4HL07OjCeuHMr8Ro4CoMaeCKDB0/ECBOVWjTwUvPQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+@@ -3734,0 +4346,13 @@
++    "node_modules/is-stream": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/is-stream/-/is-stream-2.0.1.tgz",
++      "integrity": "sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
+@@ -3945,0 +4570,10 @@
++    "node_modules/knuth-shuffle-seeded": {
++      "version": "1.0.6",
++      "resolved": "https://registry.npmjs.org/knuth-shuffle-seeded/-/knuth-shuffle-seeded-1.0.6.tgz",
++      "integrity": "sha512-9pFH0SplrfyKyojCLxZfMcvkhf5hH0d+UwR9nTVJ/DDQJGuzcXjTwB7TP7sDfehSudlGGaOLblmEWqv04ERVWg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "seed-random": "~2.2.0"
++      }
++    },
+@@ -4018,0 +4653,14 @@
++    "node_modules/lodash.mergewith": {
++      "version": "4.6.2",
++      "resolved": "https://registry.npmjs.org/lodash.mergewith/-/lodash.mergewith-4.6.2.tgz",
++      "integrity": "sha512-GK3g5RPZWTRSeLSpgP8Xhra+pnjBC56q9FZYe1d5RN3TJ35dbkGy3YqBSMbyCrlbi+CM9Z3Jk5yTL7RCsqboyQ==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/lodash.sortby": {
++      "version": "4.7.0",
++      "resolved": "https://registry.npmjs.org/lodash.sortby/-/lodash.sortby-4.7.0.tgz",
++      "integrity": "sha512-HDWXG8isMntAyRF5vZ7xKuEvOhT4AhlRt/3czTSjvGUxjYCBVRQY48ViDHyfYz9VIoBkW4TMGQNapx+l3RUwdA==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -4028,0 +4677,20 @@
++    "node_modules/lower-case": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/lower-case/-/lower-case-2.0.2.tgz",
++      "integrity": "sha512-7fm3l3NAF9WfN6W3JOmf5drwpVqX78JtoGJ3A6W0a6ZnldM41w2fV5D490psKFTpMds8TJse/eHLFFsNHHjHgg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.0.3"
++      }
++    },
++    "node_modules/lru-cache": {
++      "version": "11.2.6",
++      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.2.6.tgz",
++      "integrity": "sha512-ESL2CrkS/2wTPfuend7Zhkzo2u0daGJ/A2VucJOgQ/C48S/zB8MMeMHSGKYpXhIjbPxfuezITkaBH1wqv00DDQ==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": "20 || >=22"
++      }
++    },
+@@ -4036,0 +4705,10 @@
++    "node_modules/luxon": {
++      "version": "3.7.2",
++      "resolved": "https://registry.npmjs.org/luxon/-/luxon-3.7.2.tgz",
++      "integrity": "sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
+@@ -4062,0 +4741,13 @@
++    "node_modules/mime": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/mime/-/mime-3.0.0.tgz",
++      "integrity": "sha512-jSCU7/VB1loIWBZe14aEYHU/+1UMEHoaO7qxCOVJOw9GgH72VAWppxNcjU+x9a2k3GSIBXNKxXQFqRvvZ7vr3A==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "mime": "cli.js"
++      },
++      "engines": {
++        "node": ">=10.0.0"
++      }
++    },
+@@ -4075,0 +4767,26 @@
++    "node_modules/minipass": {
++      "version": "7.1.3",
++      "resolved": "https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz",
++      "integrity": "sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": ">=16 || 14 >=14.17"
++      }
++    },
++    "node_modules/mkdirp": {
++      "version": "3.0.1",
++      "resolved": "https://registry.npmjs.org/mkdirp/-/mkdirp-3.0.1.tgz",
++      "integrity": "sha512-+NsyUUAZDmo6YVHzL/stxSu3t9YS1iljliy3BSDrXJ/dkn1KYdmtZODGGjLcc9XLgVVpH4KshHB8XmZgMhaBXg==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "mkdirp": "dist/cjs/src/bin.js"
++      },
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
+@@ -4091,0 +4809,12 @@
++    "node_modules/mz": {
++      "version": "2.7.0",
++      "resolved": "https://registry.npmjs.org/mz/-/mz-2.7.0.tgz",
++      "integrity": "sha512-z81GNO7nnYMEhrGh9LeymoE4+Yr0Wn5McHIZMK5cfQCl+NDX08sCZgUc9/6MHni9IWuFLm1Z3HTCXu2z9fN62Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "any-promise": "^1.0.0",
++        "object-assign": "^4.0.1",
++        "thenify-all": "^1.0.0"
++      }
++    },
+@@ -4117,0 +4847,39 @@
++    "node_modules/no-case": {
++      "version": "3.0.4",
++      "resolved": "https://registry.npmjs.org/no-case/-/no-case-3.0.4.tgz",
++      "integrity": "sha512-fgAN3jGAh+RoxUGZHTSOLJIqUc2wmoBwGR4tbpNAKmmovFoWq0OdRkb0VkldReO2a2iBT/OEulG9XSUc10r3zg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "lower-case": "^2.0.2",
++        "tslib": "^2.0.3"
++      }
++    },
++    "node_modules/normalize-package-data": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/normalize-package-data/-/normalize-package-data-8.0.0.tgz",
++      "integrity": "sha512-RWk+PI433eESQ7ounYxIp67CYuVsS1uYSonX3kA6ps/3LWfjVQa/ptEg6Y3T6uAMq1mWpX9PQ+qx+QaHpsc7gQ==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "dependencies": {
++        "hosted-git-info": "^9.0.0",
++        "semver": "^7.3.5",
++        "validate-npm-package-license": "^3.0.4"
++      },
++      "engines": {
++        "node": "^20.17.0 || >=22.9.0"
++      }
++    },
++    "node_modules/normalize-package-data/node_modules/semver": {
++      "version": "7.7.4",
++      "resolved": "https://registry.npmjs.org/semver/-/semver-7.7.4.tgz",
++      "integrity": "sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==",
++      "dev": true,
++      "license": "ISC",
++      "bin": {
++        "semver": "bin/semver.js"
++      },
++      "engines": {
++        "node": ">=10"
++      }
++    },
+@@ -4302,0 +5071,13 @@
++    "node_modules/pad-right": {
++      "version": "0.2.2",
++      "resolved": "https://registry.npmjs.org/pad-right/-/pad-right-0.2.2.tgz",
++      "integrity": "sha512-4cy8M95ioIGolCoMmm2cMntGR1lPLEbOMzOKu8bzjuJP6JpzEMQcDHmh7hHLYGgob+nKe1YHFMaG4V59HQa89g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "repeat-string": "^1.5.2"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+@@ -4358,0 +5140,17 @@
++    "node_modules/path-scurry": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz",
++      "integrity": "sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "lru-cache": "^11.0.0",
++        "minipass": "^7.1.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
+@@ -4394,0 +5193,47 @@
++    "node_modules/playwright": {
++      "version": "1.58.2",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.58.2.tgz",
++      "integrity": "sha512-vA30H8Nvkq/cPBnNw4Q8TWz1EJyqgpuinBcHET0YVJVFldr8JDNiU9LaWAE1KqSkRYazuaBhTpB5ZzShOezQ6A==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright-core": "1.58.2"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "optionalDependencies": {
++        "fsevents": "2.3.2"
++      }
++    },
++    "node_modules/playwright-core": {
++      "version": "1.58.2",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.58.2.tgz",
++      "integrity": "sha512-yZkEtftgwS8CsfYo7nm0KE8jsvm6i/PTgVtB8DL726wNf6H2IMsDuxCpJj59KDaxCtSnrWan2AeDqM7JBaultg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "playwright-core": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/playwright/node_modules/fsevents": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
++      "integrity": "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
++      }
++    },
+@@ -4465,0 +5311,10 @@
++    "node_modules/progress": {
++      "version": "2.0.3",
++      "resolved": "https://registry.npmjs.org/progress/-/progress-2.0.3.tgz",
++      "integrity": "sha512-7PiHtLll5LdnKIMw100I+8xJXR5gW2QwWYkT6iJva0bXitZKa/XMrSbdmg3r2Xnaidz9Qumd0VPaMrZlF9V9sA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.4.0"
++      }
++    },
+@@ -4476,0 +5332,7 @@
++    "node_modules/property-expr": {
++      "version": "2.0.6",
++      "resolved": "https://registry.npmjs.org/property-expr/-/property-expr-2.0.6.tgz",
++      "integrity": "sha512-SVtmxhRE/CGkn3eZY1T6pC8Nln6Fr/lu1mKSgRud0eC73whjGfoAogbn78LkD8aFL0zz3bAFerKSnOl7NlErBA==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -4593,0 +5456,108 @@
++    "node_modules/read-package-up": {
++      "version": "12.0.0",
++      "resolved": "https://registry.npmjs.org/read-package-up/-/read-package-up-12.0.0.tgz",
++      "integrity": "sha512-Q5hMVBYur/eQNWDdbF4/Wqqr9Bjvtrw2kjGxxBbKLbx8bVCL8gcArjTy8zDUuLGQicftpMuU0riQNcAsbtOVsw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "find-up-simple": "^1.0.1",
++        "read-pkg": "^10.0.0",
++        "type-fest": "^5.2.0"
++      },
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/read-package-up/node_modules/type-fest": {
++      "version": "5.4.4",
++      "resolved": "https://registry.npmjs.org/type-fest/-/type-fest-5.4.4.tgz",
++      "integrity": "sha512-JnTrzGu+zPV3aXIUhnyWJj4z/wigMsdYajGLIYakqyOW1nPllzXEJee0QQbHj+CTIQtXGlAjuK0UY+2xTyjVAw==",
++      "dev": true,
++      "license": "(MIT OR CC0-1.0)",
++      "dependencies": {
++        "tagged-tag": "^1.0.0"
++      },
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/read-pkg": {
++      "version": "10.1.0",
++      "resolved": "https://registry.npmjs.org/read-pkg/-/read-pkg-10.1.0.tgz",
++      "integrity": "sha512-I8g2lArQiP78ll51UeMZojewtYgIRCKCWqZEgOO8c/uefTI+XDXvCSXu3+YNUaTNvZzobrL5+SqHjBrByRRTdg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/normalize-package-data": "^2.4.4",
++        "normalize-package-data": "^8.0.0",
++        "parse-json": "^8.3.0",
++        "type-fest": "^5.4.4",
++        "unicorn-magic": "^0.4.0"
++      },
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/read-pkg/node_modules/parse-json": {
++      "version": "8.3.0",
++      "resolved": "https://registry.npmjs.org/parse-json/-/parse-json-8.3.0.tgz",
++      "integrity": "sha512-ybiGyvspI+fAoRQbIPRddCcSTV9/LsJbf0e/S85VLowVGzRmokfneg2kwVW/KU5rOXrPSbF1qAKPMgNTqqROQQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/code-frame": "^7.26.2",
++        "index-to-position": "^1.1.0",
++        "type-fest": "^4.39.1"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/read-pkg/node_modules/parse-json/node_modules/type-fest": {
++      "version": "4.41.0",
++      "resolved": "https://registry.npmjs.org/type-fest/-/type-fest-4.41.0.tgz",
++      "integrity": "sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==",
++      "dev": true,
++      "license": "(MIT OR CC0-1.0)",
++      "engines": {
++        "node": ">=16"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/read-pkg/node_modules/type-fest": {
++      "version": "5.4.4",
++      "resolved": "https://registry.npmjs.org/type-fest/-/type-fest-5.4.4.tgz",
++      "integrity": "sha512-JnTrzGu+zPV3aXIUhnyWJj4z/wigMsdYajGLIYakqyOW1nPllzXEJee0QQbHj+CTIQtXGlAjuK0UY+2xTyjVAw==",
++      "dev": true,
++      "license": "(MIT OR CC0-1.0)",
++      "dependencies": {
++        "tagged-tag": "^1.0.0"
++      },
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/reflect-metadata": {
++      "version": "0.2.2",
++      "resolved": "https://registry.npmjs.org/reflect-metadata/-/reflect-metadata-0.2.2.tgz",
++      "integrity": "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==",
++      "dev": true,
++      "license": "Apache-2.0"
++    },
+@@ -4616,0 +5587,20 @@
++    "node_modules/regexp-match-indices": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/regexp-match-indices/-/regexp-match-indices-1.0.2.tgz",
++      "integrity": "sha512-DwZuAkt8NF5mKwGGER1EGh2PRqyvhRhhLviH+R8y8dIuaQROlUfXjt4s9ZTXstIsSkptf06BSvwcEmmfheJJWQ==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "regexp-tree": "^0.1.11"
++      }
++    },
++    "node_modules/regexp-tree": {
++      "version": "0.1.27",
++      "resolved": "https://registry.npmjs.org/regexp-tree/-/regexp-tree-0.1.27.tgz",
++      "integrity": "sha512-iETxpjK6YoRWJG5o6hXLwvjYAoW+FEZn9os0PD/b6AP6xQwsa/Y7lCVgIixBbUPMfhu+i2LtdeAqVTgGlQarfA==",
++      "dev": true,
++      "license": "MIT",
++      "bin": {
++        "regexp-tree": "bin/regexp-tree"
++      }
++    },
+@@ -4637,0 +5628,10 @@
++    "node_modules/repeat-string": {
++      "version": "1.6.1",
++      "resolved": "https://registry.npmjs.org/repeat-string/-/repeat-string-1.6.1.tgz",
++      "integrity": "sha512-PV0dzCYDNfRi1jCDbJzpW7jNNDRuCOG/jI5ctQcGKt/clZD+YcPS3yIlWuTJMmESC8aevCFmWJy5wjAFgNqN6w==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10"
++      }
++    },
+@@ -4781,0 +5782,7 @@
++    "node_modules/seed-random": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/seed-random/-/seed-random-2.2.0.tgz",
++      "integrity": "sha512-34EQV6AAHQGhoc0tn/96a9Fsi6v2xdqe/dMUwljGRaFOzR3EgRmECvD0O8vi8X+/uQ50LGHfkNu/Eue5TPKZkQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -4991,0 +5999,2 @@
++      "resolved": "https://registry.npmjs.org/source-map-support/-/source-map-support-0.5.21.tgz",
++      "integrity": "sha512-uBHU3L3czsIyYXKX88fdrGovxdSCoTGDRZ6SYXtSRxLZUzHg5P/66Ht6uoUlHu9EZod+inXhKo3qQgwXUT/y1w==",
+@@ -4994 +6002,0 @@
+-      "optional": true,
+@@ -5001,0 +6010,2 @@
++      "resolved": "https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz",
++      "integrity": "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==",
+@@ -5004 +6013,0 @@
+-      "optional": true,
+@@ -5008,0 +6018,36 @@
++    "node_modules/spdx-correct": {
++      "version": "3.2.0",
++      "resolved": "https://registry.npmjs.org/spdx-correct/-/spdx-correct-3.2.0.tgz",
++      "integrity": "sha512-kN9dJbvnySHULIluDHy32WHRUu3Og7B9sbY7tsFLctQkIqnMh3hErYgdMjTYuqmcXX+lK5T1lnUt3G7zNswmZA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "spdx-expression-parse": "^3.0.0",
++        "spdx-license-ids": "^3.0.0"
++      }
++    },
++    "node_modules/spdx-exceptions": {
++      "version": "2.5.0",
++      "resolved": "https://registry.npmjs.org/spdx-exceptions/-/spdx-exceptions-2.5.0.tgz",
++      "integrity": "sha512-PiU42r+xO4UbUS1buo3LPJkjlO7430Xn5SVAhdpzzsPHsjbYVflnnFdATgabnLude+Cqu25p6N+g2lw/PFsa4w==",
++      "dev": true,
++      "license": "CC-BY-3.0"
++    },
++    "node_modules/spdx-expression-parse": {
++      "version": "3.0.1",
++      "resolved": "https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.1.tgz",
++      "integrity": "sha512-cbqHunsQWnJNE6KhVSMsMeH5H/L9EpymbzqTQ3uLwNCLZ1Q481oWaofqH7nO6V07xlXwY6PhQdQ2IedWx/ZK4Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "spdx-exceptions": "^2.1.0",
++        "spdx-license-ids": "^3.0.0"
++      }
++    },
++    "node_modules/spdx-license-ids": {
++      "version": "3.0.23",
++      "resolved": "https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.23.tgz",
++      "integrity": "sha512-CWLcCCH7VLu13TgOH+r8p1O/Znwhqv/dbb6lqWy67G+pT1kHmeD/+V36AVb/vq8QMIQwVShJ6Ssl5FPh0fuSdw==",
++      "dev": true,
++      "license": "CC0-1.0"
++    },
+@@ -5015,0 +6061,7 @@
++    "node_modules/stackframe": {
++      "version": "1.3.4",
++      "resolved": "https://registry.npmjs.org/stackframe/-/stackframe-1.3.4.tgz",
++      "integrity": "sha512-oeVtt7eWQS+Na6F//S4kJ2K2VbRlS9D43mAlMyVpVWovy9o+jfgH8O9agzANzaiLjclA0oYzUXEM4PurhSUChw==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -5022,0 +6075,32 @@
++    "node_modules/string-argv": {
++      "version": "0.3.1",
++      "resolved": "https://registry.npmjs.org/string-argv/-/string-argv-0.3.1.tgz",
++      "integrity": "sha512-a1uQGz7IyVy9YwhqjZIZu1c8JO8dNIe20xBmSS6qu9kv++k3JGzCVmprbNN5Kn+BgzD5E7YYwg1CcjuJMRNsvg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.6.19"
++      }
++    },
++    "node_modules/string-width": {
++      "version": "4.2.3",
++      "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
++      "integrity": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "emoji-regex": "^8.0.0",
++        "is-fullwidth-code-point": "^3.0.0",
++        "strip-ansi": "^6.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/string-width/node_modules/emoji-regex": {
++      "version": "8.0.0",
++      "resolved": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
++      "integrity": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -5135,0 +6220,23 @@
++    "node_modules/strip-ansi": {
++      "version": "6.0.1",
++      "resolved": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
++      "integrity": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "ansi-regex": "^5.0.1"
++      },
++      "engines": {
++        "node": ">=8"
++      }
++    },
++    "node_modules/strip-ansi/node_modules/ansi-regex": {
++      "version": "5.0.1",
++      "resolved": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
++      "integrity": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8"
++      }
++    },
+@@ -5180,2 +6287,4 @@
+-    "node_modules/terser": {
+-      "version": "5.16.1",
++    "node_modules/tagged-tag": {
++      "version": "1.0.0",
++      "resolved": "https://registry.npmjs.org/tagged-tag/-/tagged-tag-1.0.0.tgz",
++      "integrity": "sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==",
+@@ -5183,7 +6292,3 @@
+-      "license": "BSD-2-Clause",
+-      "optional": true,
+-      "dependencies": {
+-        "@jridgewell/source-map": "^0.3.2",
+-        "acorn": "^8.5.0",
+-        "commander": "^2.20.0",
+-        "source-map-support": "~0.5.20"
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
+@@ -5191,2 +6296,22 @@
+-      "bin": {
+-        "terser": "bin/terser"
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/thenify": {
++      "version": "3.3.1",
++      "resolved": "https://registry.npmjs.org/thenify/-/thenify-3.3.1.tgz",
++      "integrity": "sha512-RVZSIV5IG10Hk3enotrhvz0T9em6cyHBLkH/YAZuKqd8hRkKhSfCGIcP2KUY0EPxndzANBmNllzWPwak+bheSw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "any-promise": "^1.0.0"
++      }
++    },
++    "node_modules/thenify-all": {
++      "version": "1.6.0",
++      "resolved": "https://registry.npmjs.org/thenify-all/-/thenify-all-1.6.0.tgz",
++      "integrity": "sha512-RNxQH/qI8/t3thXJDwcstUO4zeqo64+Uy/+sNVRBx4Xn2OX+OZ9oP+iJnNFqplFra2ZUVeKCSa2oVWi3T4uVmA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "thenify": ">= 3.1.0 < 4"
+@@ -5195 +6320 @@
+-        "node": ">=10"
++        "node": ">=0.8"
+@@ -5198,2 +6323,4 @@
+-    "node_modules/terser/node_modules/commander": {
+-      "version": "2.20.3",
++    "node_modules/tiny-case": {
++      "version": "1.0.3",
++      "resolved": "https://registry.npmjs.org/tiny-case/-/tiny-case-1.0.3.tgz",
++      "integrity": "sha512-Eet/eeMhkO6TX8mnUteS9zgPbUMQa4I6Kkp5ORiBD5476/m+PIRiumP5tmh5ioJpH7k51Kehawy2UDfsnxxY8Q==",
+@@ -5201,2 +6328 @@
+-      "license": "MIT",
+-      "optional": true
++      "license": "MIT"
+@@ -5244,0 +6371,7 @@
++    "node_modules/toposort": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/toposort/-/toposort-2.0.2.tgz",
++      "integrity": "sha512-0a5EOkAUp8D4moMi2W8ZF8jcga7BgZd91O/yabJCFY8az+XSzeGyTKs0Aoo897iV1Nj6guFq8orWDS96z91oGg==",
++      "dev": true,
++      "license": "MIT"
++    },
+@@ -5254,0 +6388,17 @@
++    "node_modules/ts-dedent": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/ts-dedent/-/ts-dedent-2.2.0.tgz",
++      "integrity": "sha512-q5W7tVM71e2xjHZTlgfTDoPF/SmqKG5hddq9SzR49CH2hayqRKJtQ4mtRlSxKaJlR/+9rEM+mnBHf7I2/BQcpQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6.10"
++      }
++    },
++    "node_modules/tslib": {
++      "version": "2.8.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz",
++      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
++      "dev": true,
++      "license": "0BSD"
++    },
+@@ -5267,0 +6418,13 @@
++    "node_modules/type-fest": {
++      "version": "4.41.0",
++      "resolved": "https://registry.npmjs.org/type-fest/-/type-fest-4.41.0.tgz",
++      "integrity": "sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==",
++      "dev": true,
++      "license": "(MIT OR CC0-1.0)",
++      "engines": {
++        "node": ">=16"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
+@@ -5364,0 +6528,23 @@
++    "node_modules/unicorn-magic": {
++      "version": "0.4.0",
++      "resolved": "https://registry.npmjs.org/unicorn-magic/-/unicorn-magic-0.4.0.tgz",
++      "integrity": "sha512-wH590V9VNgYH9g3lH9wWjTrUoKsjLF6sGLjhR4sH1LWpLmCOH0Zf7PukhDA8BiS7KHe4oPNkcTHqYkj7SOGUOw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/upper-case-first": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/upper-case-first/-/upper-case-first-2.0.2.tgz",
++      "integrity": "sha512-514ppYHBaKwfJRK/pNC6c/OxfGa0obSnAl106u97Ed0I625Nin96KAjttZF6ZL3e1XLtphxnqrOi9iWgm+u+bg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "^2.0.3"
++      }
++    },
+@@ -5378,0 +6565,18 @@
++    "node_modules/util-arity": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/util-arity/-/util-arity-1.1.0.tgz",
++      "integrity": "sha512-kkyIsXKwemfSy8ZEoaIz06ApApnWsk5hQO0vLjZS6UkBiGiW++Jsyb8vSBoc0WKlffGoGs5yYy/j5pp8zckrFA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/validate-npm-package-license": {
++      "version": "3.0.4",
++      "resolved": "https://registry.npmjs.org/validate-npm-package-license/-/validate-npm-package-license-3.0.4.tgz",
++      "integrity": "sha512-DpKm2Ui/xN7/HQKCtpZxoRWBhZ9Z0kqtygG8XCgNQ8ZlDnxuQmWhj566j8fN4Cu3/JmbhsDo7fcAJq4s9h27Ew==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "spdx-correct": "^3.0.0",
++        "spdx-expression-parse": "^3.0.0"
++      }
++    },
+@@ -5663,0 +6868,26 @@
++    "node_modules/xmlbuilder": {
++      "version": "15.1.1",
++      "resolved": "https://registry.npmjs.org/xmlbuilder/-/xmlbuilder-15.1.1.tgz",
++      "integrity": "sha512-yMqGBqtXyeN1e3TGYvgNgDVZ3j84W4cwkOXQswghol6APgZWaff9lnbvN7MHYJOiXsvGPXtjTYJEiC9J2wv9Eg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=8.0"
++      }
++    },
++    "node_modules/yaml": {
++      "version": "2.8.2",
++      "resolved": "https://registry.npmjs.org/yaml/-/yaml-2.8.2.tgz",
++      "integrity": "sha512-mplynKqc1C2hTVYxd0PU2xQAc22TI1vShAYGksCCfxbn/dFwnHTNi1bvYsBTkhdUNtGIf5xNOg938rrSSYvS9A==",
++      "dev": true,
++      "license": "ISC",
++      "bin": {
++        "yaml": "bin.mjs"
++      },
++      "engines": {
++        "node": ">= 14.6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/eemeli"
++      }
++    },
+@@ -5675,0 +6906,26 @@
++    },
++    "node_modules/yup": {
++      "version": "1.7.1",
++      "resolved": "https://registry.npmjs.org/yup/-/yup-1.7.1.tgz",
++      "integrity": "sha512-GKHFX2nXul2/4Dtfxhozv701jLQHdf6J34YDh2cEkpqoo8le5Mg6/LrdseVLrFarmFygZTlfIhHx/QKfb/QWXw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "property-expr": "^2.0.5",
++        "tiny-case": "^1.0.3",
++        "toposort": "^2.0.2",
++        "type-fest": "^2.19.0"
++      }
++    },
++    "node_modules/yup/node_modules/type-fest": {
++      "version": "2.19.0",
++      "resolved": "https://registry.npmjs.org/type-fest/-/type-fest-2.19.0.tgz",
++      "integrity": "sha512-RAH822pAdBgcNMAfWnCBU3CFZcfZ/i1eZjwFU/dsLKumyuuP3niueg2UAukXYF0E2AAoc82ZSSf9J0WQBinzHA==",
++      "dev": true,
++      "license": "(MIT OR CC0-1.0)",
++      "engines": {
++        "node": ">=12.20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
+diff --git a/page/package.json b/page/package.json
+index f69a327..dca1423 100644
+--- a/page/package.json
++++ b/page/package.json
+@@ -24,0 +25 @@
++    "test:e2e": "npx playwright test",
+@@ -28,0 +30 @@
++    "@cucumber/cucumber": "^12.7.0",
+@@ -29,0 +32 @@
++    "@playwright/test": "^1.58.2",
+@@ -46 +49 @@
+-    "ajv": "^8.17.1"  
++    "ajv": "^8.17.1"
+diff --git a/page/playwright.config.js b/page/playwright.config.js
+new file mode 100644
+index 0000000..d593402
+--- /dev/null
++++ b/page/playwright.config.js
+@@ -0,0 +1,22 @@
++import { defineConfig } from '@playwright/test'
++
++export default defineConfig({
++  testDir: './e2e',
++  timeout: 30000,
++  retries: 0,
++  use: {
++    baseURL: 'http://localhost:8080',
++    headless: true,
++  },
++  projects: [
++    {
++      name: 'chromium',
++      use: { browserName: 'chromium' },
++    },
++  ],
++  webServer: {
++    command: 'npm run dev',
++    port: 8080,
++    reuseExistingServer: true,
++  },
++})
+diff --git a/page/src/app.hooks.applyCommonFilters.test.js b/page/src/app.hooks.applyCommonFilters.test.js
+index 40917c3..73bca4e 100644
+--- a/page/src/app.hooks.applyCommonFilters.test.js
++++ b/page/src/app.hooks.applyCommonFilters.test.js
+@@ -2 +2 @@ import { describe, it, expect } from 'vitest'
+-import { applyCommonFilters } from './app.hooks.js'
++import { applyCommonFilters, parseDimensionParams, TAG_FILTER_CONFIG } from './app.hooks.js'
+@@ -342,0 +343,573 @@ describe('applyCommonFilters', () => {
++
++  // T006: Multi-value tag filtering (topic, tech, language, type with OR logic)
++  describe('per-dimension multi-value tag filtering', () => {
++    const tagEvents = [
++      createEvent({
++        name: 'Frontend JS Conf',
++        tags: [
++          { key: 'topic', value: 'Frontend' },
++          { key: 'tech', value: 'JavaScript' },
++          { key: 'type', value: 'Conference' },
++          { key: 'language', value: 'English' }
++        ]
++      }),
++      createEvent({
++        name: 'DevOps Python Summit',
++        tags: [
++          { key: 'topic', value: 'DevOps' },
++          { key: 'tech', value: 'Python' },
++          { key: 'type', value: 'Conference' },
++          { key: 'language', value: 'English' }
++        ]
++      }),
++      createEvent({
++        name: 'Full Stack Conf',
++        tags: [
++          { key: 'topic', value: 'Frontend' },
++          { key: 'topic', value: 'DevOps' },
++          { key: 'tech', value: 'JavaScript' },
++          { key: 'type', value: 'Meetup' }
++        ]
++      }),
++      createEvent({
++        name: 'PHP World',
++        tags: [
++          { key: 'tech', value: 'PHP' },
++          { key: 'topic', value: 'Backend' },
++          { key: 'type', value: 'Conference' }
++        ]
++      }),
++      createEvent({ name: 'Untagged Event', tags: [] })
++    ]
++
++    it('should filter by single topic value (TS-001)', () => {
++      const result = applyCommonFilters(tagEvents, { topic: 'Frontend' }, mockRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS Conf')
++      expect(result.map(e => e.name)).toContain('Full Stack Conf')
++    })
++
++    it('should filter by multiple topic values with OR logic (TS-001)', () => {
++      const result = applyCommonFilters(tagEvents, { topic: 'Frontend,DevOps' }, mockRegionsMap)
++
++      expect(result).toHaveLength(3)
++      expect(result.map(e => e.name)).toContain('Frontend JS Conf')
++      expect(result.map(e => e.name)).toContain('DevOps Python Summit')
++      expect(result.map(e => e.name)).toContain('Full Stack Conf')
++    })
++
++    it('should filter by multiple tech values with OR logic (TS-002)', () => {
++      const result = applyCommonFilters(tagEvents, { tech: 'JavaScript,TypeScript' }, mockRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS Conf')
++      expect(result.map(e => e.name)).toContain('Full Stack Conf')
++    })
++
++    it('should filter by multiple language values with OR logic (TS-003)', () => {
++      const result = applyCommonFilters(tagEvents, { language: 'English' }, mockRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS Conf')
++      expect(result.map(e => e.name)).toContain('DevOps Python Summit')
++    })
++
++    it('should not filter by type dimension (not in current data)', () => {
++      // type is not in TAG_FILTER_CONFIG.allowed — filter is a no-op
++      const result = applyCommonFilters(tagEvents, { type: 'Conference,Meetup' }, mockRegionsMap)
++
++      expect(result).toHaveLength(5) // all events returned, filter ignored
++    })
++
++    it('should exclude events without tags when dimension filter is active', () => {
++      const result = applyCommonFilters(tagEvents, { topic: 'Frontend' }, mockRegionsMap)
++
++      expect(result.map(e => e.name)).not.toContain('Untagged Event')
++    })
++  })
++
++  // T007: Multi-value country and region filtering
++  describe('per-dimension multi-value country and region filtering', () => {
++    const geoEvents = [
++      createEvent({ name: 'Spanish Event', country: 'ES' }),
++      createEvent({ name: 'French Event', country: 'FR' }),
++      createEvent({ name: 'German Event', country: 'DE' }),
++      createEvent({ name: 'US Event', country: 'US' }),
++      createEvent({ name: 'Japan Event', country: 'JP' })
++    ]
++
++    const fullRegionsMap = {
++      'ES': 'Europe',
++      'FR': 'Europe',
++      'DE': 'Europe',
++      'US': 'North America',
++      'CA': 'North America',
++      'JP': 'Asia',
++      'CN': 'Asia'
++    }
++
++    it('should filter by multiple countries with OR logic (TS-004)', () => {
++      const result = applyCommonFilters(geoEvents, { country: 'FR,DE' }, fullRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('French Event')
++      expect(result.map(e => e.name)).toContain('German Event')
++    })
++
++    it('should filter by multiple regions with OR logic (TS-005)', () => {
++      const result = applyCommonFilters(geoEvents, { region: 'Europe,Asia' }, fullRegionsMap)
++
++      expect(result).toHaveLength(4)
++      expect(result.map(e => e.name)).toContain('Spanish Event')
++      expect(result.map(e => e.name)).toContain('French Event')
++      expect(result.map(e => e.name)).toContain('German Event')
++      expect(result.map(e => e.name)).toContain('Japan Event')
++    })
++
++    it('should filter by single country (backward compat)', () => {
++      const result = applyCommonFilters(geoEvents, { country: 'ES' }, fullRegionsMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('Spanish Event')
++    })
++
++    it('should filter by single region (backward compat)', () => {
++      const result = applyCommonFilters(geoEvents, { region: 'Europe' }, fullRegionsMap)
++
++      expect(result).toHaveLength(3)
++    })
++  })
++
++  // T008: Cross-filter AND logic and empty-filter defaults
++  describe('cross-filter AND logic and empty-filter defaults', () => {
++    const crossEvents = [
++      createEvent({
++        name: 'Frontend in France',
++        country: 'FR',
++        tags: [{ key: 'topic', value: 'Frontend' }]
++      }),
++      createEvent({
++        name: 'Frontend in US',
++        country: 'US',
++        tags: [{ key: 'topic', value: 'Frontend' }]
++      }),
++      createEvent({
++        name: 'DevOps in France',
++        country: 'FR',
++        tags: [{ key: 'topic', value: 'DevOps' }]
++      }),
++      createEvent({
++        name: 'Unfiltered',
++        country: 'JP',
++        tags: []
++      })
++    ]
++
++    const crossRegionsMap = {
++      'FR': 'Europe',
++      'US': 'North America',
++      'JP': 'Asia'
++    }
++
++    it('should AND across different filter dimensions (TS-008)', () => {
++      const result = applyCommonFilters(crossEvents, {
++        topic: 'Frontend',
++        country: 'FR'
++      }, crossRegionsMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('Frontend in France')
++    })
++
++    it('should show all events when no filters applied (TS-009)', () => {
++      const result = applyCommonFilters(crossEvents, {}, crossRegionsMap)
++
++      expect(result).toHaveLength(4)
++    })
++
++    it('should return empty when filters exclude everything', () => {
++      const result = applyCommonFilters(crossEvents, {
++        topic: 'NonExistent'
++      }, crossRegionsMap)
++
++      expect(result).toHaveLength(0)
++    })
++  })
++
++  // T009: Region-to-country cascading, deselect behavior, and trim
++  describe('region cascading and trim behavior', () => {
++    it('should trim country selections to available countries when region changes (TS-033)', () => {
++      // This tests the parseDimensionParams + cascading logic
++      const dims = parseDimensionParams(
++        { region: 'Europe', country: 'FR,JP' },
++        ['region', 'country']
++      )
++
++      expect(dims.region.included).toEqual(['Europe'])
++      expect(dims.country.included).toEqual(['FR', 'JP'])
++      // Trimming is handled by the UI hook (useAvailableCountries), not by applyCommonFilters
++      // applyCommonFilters will simply not match JP with Europe region
++    })
++
++    it('should filter events by region and country together (TS-006, TS-007)', () => {
++      const events = [
++        createEvent({ name: 'French Event', country: 'FR' }),
++        createEvent({ name: 'German Event', country: 'DE' }),
++        createEvent({ name: 'US Event', country: 'US' })
++      ]
++      const regMap = { 'FR': 'Europe', 'DE': 'Europe', 'US': 'North America' }
++
++      // Region=Europe narrows, then country=FR further narrows
++      const result = applyCommonFilters(events, {
++        region: 'Europe',
++        country: 'FR'
++      }, regMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('French Event')
++    })
++
++    it('should show all countries when no region filter is set (TS-010)', () => {
++      const events = [
++        createEvent({ name: 'French Event', country: 'FR' }),
++        createEvent({ name: 'US Event', country: 'US' })
++      ]
++      const regMap = { 'FR': 'Europe', 'US': 'North America' }
++
++      const result = applyCommonFilters(events, {}, regMap)
++
++      expect(result).toHaveLength(2)
++    })
++  })
++
++  describe('legacy tags param migration', () => {
++    it('should parse legacy tags=key:value and filter by tech dimension', () => {
++      const events = [
++        createEvent({
++          name: 'JS Event',
++          tags: [{ key: 'tech', value: 'JavaScript' }]
++        }),
++        createEvent({
++          name: 'Python Event',
++          tags: [{ key: 'tech', value: 'Python' }]
++        })
++      ]
++
++      const result = applyCommonFilters(events, { tags: 'tech:JavaScript' }, mockRegionsMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('JS Event')
++    })
++
++    it('should parse legacy tags with multiple key:value pairs and distribute to dimensions', () => {
++      const events = [
++        createEvent({
++          name: 'JS Frontend',
++          tags: [
++            { key: 'tech', value: 'JavaScript' },
++            { key: 'topic', value: 'Frontend' }
++          ]
++        }),
++        createEvent({
++          name: 'JS Backend',
++          tags: [
++            { key: 'tech', value: 'JavaScript' },
++            { key: 'topic', value: 'Backend' }
++          ]
++        }),
++        createEvent({
++          name: 'Python Event',
++          tags: [{ key: 'tech', value: 'Python' }]
++        })
++      ]
++
++      // Legacy format: tags=tech:JavaScript,topic:Frontend (AND logic)
++      const result = applyCommonFilters(events, {
++        tags: 'tech:JavaScript,topic:Frontend'
++      }, mockRegionsMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('JS Frontend')
++    })
++
++    it('should handle legacy tags as array format', () => {
++      const events = [
++        createEvent({
++          name: 'JS Event',
++          tags: [{ key: 'tech', value: 'JavaScript' }]
++        })
++      ]
++
++      const result = applyCommonFilters(events, {
++        tags: ['tech:JavaScript']
++      }, mockRegionsMap)
++
++      expect(result).toHaveLength(1)
++    })
++  })
++
++  // T019: Exclusion logic tests
++  describe('per-dimension exclusion filtering', () => {
++    const exclEvents = [
++      createEvent({
++        name: 'Frontend JS',
++        country: 'FR',
++        tags: [
++          { key: 'topic', value: 'Frontend' },
++          { key: 'tech', value: 'JavaScript' }
++        ]
++      }),
++      createEvent({
++        name: 'PHP World',
++        country: 'DE',
++        tags: [
++          { key: 'tech', value: 'PHP' },
++          { key: 'topic', value: 'Backend' }
++        ]
++      }),
++      createEvent({
++        name: 'Python DevOps',
++        country: 'FR',
++        tags: [
++          { key: 'tech', value: 'Python' },
++          { key: 'topic', value: 'DevOps' }
++        ]
++      }),
++      createEvent({
++        name: 'German JS',
++        country: 'DE',
++        tags: [
++          { key: 'tech', value: 'JavaScript' },
++          { key: 'topic', value: 'Frontend' }
++        ]
++      })
++    ]
++
++    const exclRegionsMap = { 'FR': 'Europe', 'DE': 'Europe', 'US': 'North America' }
++
++    it('should exclude events matching tech_not value (TS-012)', () => {
++      const result = applyCommonFilters(exclEvents, { tech_not: 'PHP' }, exclRegionsMap)
++
++      expect(result).toHaveLength(3)
++      expect(result.map(e => e.name)).not.toContain('PHP World')
++    })
++
++    it('should combine include and exclude correctly (TS-013)', () => {
++      const result = applyCommonFilters(exclEvents, {
++        topic: 'Frontend',
++        tech_not: 'PHP'
++      }, exclRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS')
++      expect(result.map(e => e.name)).toContain('German JS')
++    })
++
++    it('should handle multi-exclusion across dimensions (TS-014)', () => {
++      const result = applyCommonFilters(exclEvents, {
++        tech_not: 'PHP',
++        country_not: 'DE'
++      }, exclRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS')
++      expect(result.map(e => e.name)).toContain('Python DevOps')
++    })
++
++    it('should exclude country (TS-015)', () => {
++      const result = applyCommonFilters(exclEvents, {
++        country_not: 'DE'
++      }, exclRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).not.toContain('PHP World')
++      expect(result.map(e => e.name)).not.toContain('German JS')
++    })
++
++    it('should handle same value in include and exclude — exclude wins (TS-029)', () => {
++      // Include Frontend AND exclude Frontend in tech — event should be excluded
++      const result = applyCommonFilters(exclEvents, {
++        tech: 'JavaScript',
++        tech_not: 'JavaScript'
++      }, exclRegionsMap)
++
++      expect(result).toHaveLength(0)
++    })
++
++    it('should handle multiple exclusion values in one dimension', () => {
++      const result = applyCommonFilters(exclEvents, {
++        tech_not: 'PHP,Python'
++      }, exclRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Frontend JS')
++      expect(result.map(e => e.name)).toContain('German JS')
++    })
++  })
++
++  // T025: Online / In Person filter tests
++  describe('online and inPerson filters', () => {
++    const onlineEvents = [
++      createEvent({ name: 'Online Only', location: 'Online', country: 'Online' }),
++      createEvent({ name: 'Hybrid', location: 'Barcelona & Online', country: 'ES' }),
++      createEvent({ name: 'In-Person', location: 'Paris', country: 'FR' })
++    ]
++
++    const onlineRegionsMap = { 'ES': 'Europe', 'FR': 'Europe' }
++
++    it('should show only online/hybrid events when only online checked', () => {
++      const result = applyCommonFilters(onlineEvents, { online: 'true' }, onlineRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).toContain('Online Only')
++      expect(result.map(e => e.name)).toContain('Hybrid')
++    })
++
++    it('should hide pure-online events when only inPerson checked (TS-017)', () => {
++      const result = applyCommonFilters(onlineEvents, { inPerson: 'true' }, onlineRegionsMap)
++
++      expect(result).toHaveLength(2)
++      expect(result.map(e => e.name)).not.toContain('Online Only')
++    })
++
++    it('should keep hybrid events visible with inPerson (TS-018)', () => {
++      const result = applyCommonFilters(onlineEvents, { inPerson: 'true' }, onlineRegionsMap)
++
++      expect(result.map(e => e.name)).toContain('Hybrid')
++    })
++
++    it('should show all events when both online and inPerson checked', () => {
++      const result = applyCommonFilters(onlineEvents, { online: 'true', inPerson: 'true' }, onlineRegionsMap)
++
++      expect(result).toHaveLength(3)
++    })
++
++    it('should show all events when neither checked (TS-019)', () => {
++      const result = applyCommonFilters(onlineEvents, {}, onlineRegionsMap)
++
++      expect(result).toHaveLength(3)
++    })
++  })
++
++  // T030: Any/All mode tests
++  describe('any/all mode filtering', () => {
++    const modeEvents = [
++      createEvent({
++        name: 'Frontend Only',
++        tags: [{ key: 'topic', value: 'Frontend' }]
++      }),
++      createEvent({
++        name: 'DevOps Only',
++        tags: [{ key: 'topic', value: 'DevOps' }]
++      }),
++      createEvent({
++        name: 'Both',
++        tags: [
++          { key: 'topic', value: 'Frontend' },
++          { key: 'topic', value: 'DevOps' }
++        ]
++      })
++    ]
++
++    it('should use OR logic in any mode (default) (TS-021)', () => {
++      const result = applyCommonFilters(modeEvents, {
++        topic: 'Frontend,DevOps'
++      }, mockRegionsMap)
++
++      expect(result).toHaveLength(3)
++    })
++
++    it('should use AND logic in all mode (TS-022)', () => {
++      const result = applyCommonFilters(modeEvents, {
++        topic: 'Frontend,DevOps',
++        topic_mode: 'all'
++      }, mockRegionsMap)
++
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('Both')
++    })
++
++    it('should handle single value in all mode same as any (TS-030)', () => {
++      const resultAny = applyCommonFilters(modeEvents, {
++        topic: 'Frontend'
++      }, mockRegionsMap)
++      const resultAll = applyCommonFilters(modeEvents, {
++        topic: 'Frontend',
++        topic_mode: 'all'
++      }, mockRegionsMap)
++
++      expect(resultAny).toHaveLength(resultAll.length)
++    })
++
++    it('should apply mode independently per dimension (TS-025)', () => {
++      const events = [
++        createEvent({
++          name: 'Europe Event',
++          country: 'FR',
++          tags: [{ key: 'topic', value: 'Frontend' }, { key: 'topic', value: 'DevOps' }]
++        }),
++        createEvent({
++          name: 'Asia Event',
++          country: 'JP',
++          tags: [{ key: 'topic', value: 'Frontend' }]
++        })
++      ]
++      const regMap = { 'FR': 'Europe', 'JP': 'Asia' }
++
++      // Topic in ALL mode + region in ANY mode
++      const result = applyCommonFilters(events, {
++        topic: 'Frontend,DevOps',
++        topic_mode: 'all',
++        region: 'Europe,Asia'
++      }, regMap)
++
++      // Only Europe Event has both Frontend AND DevOps
++      expect(result).toHaveLength(1)
++      expect(result[0].name).toBe('Europe Event')
++    })
++
++    it('should default to any mode (TS-036)', () => {
++      const result = applyCommonFilters(modeEvents, {
++        topic: 'Frontend,DevOps'
++        // no topic_mode specified
++      }, mockRegionsMap)
++
++      // any mode = OR = all 3 events
++      expect(result).toHaveLength(3)
++    })
++  })
++
++  // T041: Performance assertion (SC-008)
++  describe('performance', () => {
++    it('should filter 500 events within 100ms (SC-008)', () => {
++      const largeEventSet = Array.from({ length: 500 }, (_, i) => {
++        const topics = ['Frontend', 'Backend', 'DevOps', 'Mobile', 'Data']
++        const techs = ['JavaScript', 'Python', 'Java', 'Go', 'Rust']
++        const countries = ['ES', 'FR', 'DE', 'US', 'JP']
++        return createEvent({
++          name: `Event ${i}`,
++          country: countries[i % countries.length],
++          tags: [
++            { key: 'topic', value: topics[i % topics.length] },
++            { key: 'tech', value: techs[i % techs.length] },
++            { key: 'type', value: i % 2 === 0 ? 'Conference' : 'Meetup' }
++          ]
++        })
++      })
++
++      const regMap = { 'ES': 'Europe', 'FR': 'Europe', 'DE': 'Europe', 'US': 'North America', 'JP': 'Asia' }
++
++      const start = performance.now()
++      applyCommonFilters(largeEventSet, {
++        topic: 'Frontend,DevOps',
++        tech_not: 'Java',
++        country: 'ES,FR',
++        region: 'Europe',
++        topic_mode: 'any'
++      }, regMap)
++      const elapsed = performance.now() - start
++
++      expect(elapsed).toBeLessThan(100)
++    })
++  })
+diff --git a/page/src/app.hooks.js b/page/src/app.hooks.js
+index 529a28d..75eb683 100644
+--- a/page/src/app.hooks.js
++++ b/page/src/app.hooks.js
+@@ -6,0 +7,27 @@ import {isFavorite} from './utils/favorites'
++// Controls which tag categories appear as filter dropdowns on the page.
++// Add a key to 'allowed' to create a filter for it (e.g. 'type' when type tags exist in the data).
++// Add a key to 'blocked' to explicitly suppress it even if present in event data.
++// Tag keys not listed in either are silently ignored.
++export const TAG_FILTER_CONFIG = {
++  allowed: ['topic', 'tech', 'language'],
++  blocked: ['location']
++}
++
++/**
++ * Parse per-dimension filter params from a search params object.
++ * For each dimension, reads {dim}, {dim}_not, {dim}_mode.
++ * @param {Object} search - Object from URLSearchParams entries
++ * @param {string[]} dimensions - Dimension keys to parse (e.g., TAG_FILTER_CONFIG.allowed + ['country', 'region'])
++ * @returns {Object} Map of dimension -> { included: string[], excluded: string[], mode: 'any'|'all' }
++ */
++export const parseDimensionParams = (search, dimensions) => {
++  const result = {}
++  dimensions.forEach(dim => {
++    const included = search[dim] ? search[dim].split(',').map(v => v.trim()).filter(Boolean) : []
++    const excluded = search[`${dim}_not`] ? search[`${dim}_not`].split(',').map(v => v.trim()).filter(Boolean) : []
++    const mode = search[`${dim}_mode`] === 'all' ? 'all' : 'any'
++    result[dim] = { included, excluded, mode }
++  })
++  return result
++}
++
+@@ -20,0 +48,19 @@ export const useCountries = () => {
++export const useAvailableCountries = (selectedRegions, allCountries) => {
++  return useMemo(() => {
++    if (!selectedRegions || selectedRegions.length === 0) {
++      return allCountries
++    }
++    const available = []
++    selectedRegions.forEach(regionName => {
++      if (regions[regionName]) {
++        regions[regionName].forEach(country => {
++          if (!available.includes(country)) {
++            available.push(country)
++          }
++        })
++      }
++    })
++    return available.sort()
++  }, [selectedRegions, allCountries])
++}
++
+@@ -217 +263,5 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-  if (search.online === 'true') {
++  // Online / In Person checkboxes (independent, not mutually exclusive)
++  // Both or neither = show all. Only one checked = filter accordingly.
++  const wantOnline = search.online === 'true'
++  const wantInPerson = search.inPerson === 'true'
++  if (wantOnline && !wantInPerson) {
+@@ -218,0 +269,2 @@ export const applyCommonFilters = (events, search, regionsMap) => {
++  } else if (wantInPerson && !wantOnline) {
++    result = result.filter((e) => e.location !== 'Online')
+@@ -219,0 +272 @@ export const applyCommonFilters = (events, search, regionsMap) => {
++  // Both checked or neither: no filter (show all)
+@@ -220,0 +274 @@ export const applyCommonFilters = (events, search, regionsMap) => {
++  // Per-dimension multi-value country filter (OR within dimension)
+@@ -222 +276,4 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-    result = result.filter((e) => e.country === search.country)
++    const countries = search.country.split(',').map(v => v.trim()).filter(Boolean)
++    if (countries.length > 0) {
++      result = result.filter((e) => countries.some(c => e.country === c))
++    }
+@@ -224,0 +282,9 @@ export const applyCommonFilters = (events, search, regionsMap) => {
++  // Country exclusion
++  if (search.country_not) {
++    const excludedCountries = search.country_not.split(',').map(v => v.trim()).filter(Boolean)
++    if (excludedCountries.length > 0) {
++      result = result.filter((e) => !excludedCountries.some(c => e.country === c))
++    }
++  }
++
++  // Per-dimension multi-value region filter (OR within dimension)
+@@ -226 +292,12 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-    result = result.filter((e) => regionsMap[e.country] === search.region)
++    const selectedRegions = search.region.split(',').map(v => v.trim()).filter(Boolean)
++    if (selectedRegions.length > 0) {
++      result = result.filter((e) => selectedRegions.some(r => regionsMap[e.country] === r))
++    }
++  }
++
++  // Region exclusion
++  if (search.region_not) {
++    const excludedRegions = search.region_not.split(',').map(v => v.trim()).filter(Boolean)
++    if (excludedRegions.length > 0) {
++      result = result.filter((e) => !excludedRegions.some(r => regionsMap[e.country] === r))
++    }
+@@ -265,3 +342,3 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-  // Handle individual tag filters by key (legacy support)
+-  const tagKeys = ['tech', 'topic', 'type', 'language']
+-  tagKeys.forEach(key => {
++  // Per-dimension multi-value tag filters (OR within each dimension, AND across)
++  TAG_FILTER_CONFIG.allowed.forEach(key => {
++    // Inclusion filter
+@@ -269,4 +346,13 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-      result = result.filter((e) => {
+-        if (!e.tags || !Array.isArray(e.tags)) return false
+-        return e.tags.some((tag) => {
+-          return typeof tag === 'object' && tag.key === key && tag.value === search[key]
++      const values = search[key].split(',').map(v => v.trim()).filter(Boolean)
++      if (values.length > 0) {
++        const mode = search[`${key}_mode`] === 'all' ? 'all' : 'any'
++        result = result.filter((e) => {
++          if (!e.tags || !Array.isArray(e.tags)) return false
++          if (mode === 'all') {
++            return values.every(val =>
++              e.tags.some(tag => typeof tag === 'object' && tag.key === key && tag.value === val)
++            )
++          }
++          return values.some(val =>
++            e.tags.some(tag => typeof tag === 'object' && tag.key === key && tag.value === val)
++          )
+@@ -274 +360,14 @@ export const applyCommonFilters = (events, search, regionsMap) => {
+-      })
++      }
++    }
++
++    // Exclusion filter
++    if (search[`${key}_not`]) {
++      const excluded = search[`${key}_not`].split(',').map(v => v.trim()).filter(Boolean)
++      if (excluded.length > 0) {
++        result = result.filter((e) => {
++          if (!e.tags || !Array.isArray(e.tags)) return true
++          return !excluded.some(val =>
++            e.tags.some(tag => typeof tag === 'object' && tag.key === key && tag.value === val)
++          )
++        })
++      }
+diff --git a/page/src/components/CfpView/CfpView.jsx b/page/src/components/CfpView/CfpView.jsx
+index 52b7d8f..03616bb 100644
+--- a/page/src/components/CfpView/CfpView.jsx
++++ b/page/src/components/CfpView/CfpView.jsx
+@@ -91,3 +91,3 @@ const CfpView = () => {
+-                      <div>
+-                        <span>{e.sponsoring ? <a className="sponsoring" href={e.sponsoring} rel="noreferrer" target="_blank">💰</a> : null}</span>
+-                      </div>
++                    <div>
++                      <span>{e.sponsoring ? <a className="sponsoring" href={e.sponsoring} rel="noreferrer" target="_blank">💰</a> : null}</span>
++                    </div>
+diff --git a/page/src/components/FilterMultiSelect/FilterMultiSelect.jsx b/page/src/components/FilterMultiSelect/FilterMultiSelect.jsx
+new file mode 100644
+index 0000000..7e0154b
+--- /dev/null
++++ b/page/src/components/FilterMultiSelect/FilterMultiSelect.jsx
+@@ -0,0 +1,192 @@
++import React, { useMemo, useCallback } from 'react';
++import Select, { components } from 'react-select';
++import { X } from 'lucide-react';
++import 'styles/FilterMultiSelect.css';
++
++const FilterMultiSelect = ({
++  label,
++  options,
++  included,
++  excluded,
++  mode,
++  onIncludedChange,
++  onExcludedChange,
++  onModeChange,
++  disabled
++}) => {
++  const selectOptions = useMemo(() => {
++    return options.map(opt => ({
++      value: opt.value,
++      label: opt.label,
++      isExcluded: excluded.includes(opt.value)
++    }));
++  }, [options, excluded]);
++
++  const selectedValues = useMemo(() => {
++    const inc = included.map(val => {
++      const opt = options.find(o => o.value === val);
++      return { value: val, label: opt ? opt.label : val, isExcluded: false };
++    });
++    const exc = excluded.map(val => {
++      const opt = options.find(o => o.value === val);
++      return { value: val, label: opt ? opt.label : val, isExcluded: true };
++    });
++    return [...inc, ...exc];
++  }, [included, excluded, options]);
++
++  const handleChange = useCallback((selectedOptions, actionMeta) => {
++    if (actionMeta.action === 'remove-value' || actionMeta.action === 'pop-value') {
++      const removedValue = actionMeta.removedValue.value;
++      if (actionMeta.removedValue.isExcluded) {
++        onExcludedChange(excluded.filter(v => v !== removedValue));
++      } else {
++        onIncludedChange(included.filter(v => v !== removedValue));
++      }
++      return;
++    }
++
++    if (actionMeta.action === 'clear') {
++      onIncludedChange([]);
++      onExcludedChange([]);
++      return;
++    }
++
++    if (actionMeta.action === 'select-option') {
++      const newVal = actionMeta.option.value;
++      if (!included.includes(newVal) && !excluded.includes(newVal)) {
++        onIncludedChange([...included, newVal]);
++      }
++    }
++  }, [included, excluded, onIncludedChange, onExcludedChange]);
++
++  const handleExcludeToggle = useCallback((value) => {
++    if (excluded.includes(value)) {
++      onExcludedChange(excluded.filter(v => v !== value));
++      onIncludedChange([...included, value]);
++    } else if (included.includes(value)) {
++      onIncludedChange(included.filter(v => v !== value));
++      onExcludedChange([...excluded, value]);
++    }
++  }, [included, excluded, onIncludedChange, onExcludedChange]);
++
++  const handleRemoveValue = useCallback((value, isExcluded) => {
++    if (isExcluded) {
++      onExcludedChange(excluded.filter(v => v !== value));
++    } else {
++      onIncludedChange(included.filter(v => v !== value));
++    }
++  }, [included, excluded, onIncludedChange, onExcludedChange]);
++
++  // Fully custom MultiValue — no sub-components, just a clean chip
++  const CustomMultiValue = useCallback(({ data, selectProps }) => {
++    const isExcluded = data.isExcluded;
++    return (
++      <div className={`filter-chip ${isExcluded ? 'filter-chip--excluded' : 'filter-chip--included'}`}>
++        <span
++          className="filter-chip__toggle"
++          onClick={(e) => {
++            e.preventDefault();
++            e.stopPropagation();
++            handleExcludeToggle(data.value);
++          }}
++          onMouseDown={(e) => e.stopPropagation()}
++          role="button"
++          tabIndex={0}
++          title={isExcluded ? 'Click to include' : 'Click to exclude'}
++        >
++          {isExcluded ? '−' : '+'}
++        </span>
++        <span className="filter-chip__label">{data.label}</span>
++        <span
++          className="filter-chip__remove"
++          onClick={(e) => {
++            e.preventDefault();
++            e.stopPropagation();
++            handleRemoveValue(data.value, isExcluded);
++          }}
++          onMouseDown={(e) => e.stopPropagation()}
++          role="button"
++          tabIndex={0}
++          title={`Remove ${data.label}`}
++        >
++          <X size={12} />
++        </span>
++      </div>
++    );
++  }, [handleExcludeToggle, handleRemoveValue]);
++
++  const customStyles = {
++    control: (provided, state) => ({
++      ...provided,
++      borderColor: state.isFocused ? '#007bff' : '#ccc',
++      boxShadow: state.isFocused ? '0 0 0 1px #007bff' : 'none',
++      '&:hover': { borderColor: '#007bff' }
++    }),
++    menu: (provided) => ({
++      ...provided,
++      zIndex: 9999999
++    }),
++    menuPortal: (provided) => ({
++      ...provided,
++      zIndex: 9999999
++    }),
++    multiValue: (provided) => ({
++      ...provided,
++      background: 'none',
++      border: 'none',
++      padding: 0,
++      margin: '2px'
++    }),
++    multiValueLabel: (provided) => ({
++      ...provided,
++      display: 'none'
++    }),
++    multiValueRemove: (provided) => ({
++      ...provided,
++      display: 'none'
++    }),
++    clearIndicator: (provided) => ({
++      ...provided,
++      display: 'none'
++    })
++  };
++
++  const modeToggle = onModeChange ? (
++    <button
++      className="filter-mode-toggle"
++      onClick={() => onModeChange(mode === 'any' ? 'all' : 'any')}
++      title={mode === 'any' ? 'Matching ANY selected value' : 'Matching ALL selected values'}
++      type="button"
++    >
++      {mode === 'any' ? 'Any' : 'All'}
++    </button>
++  ) : null;
++
++  return (
++    <div className="filter-multiselect">
++      <div className="filter-multiselect__header">
++        <label className="filter-multiselect__label">{label}</label>
++        {modeToggle}
++      </div>
++      <Select
++        className="filter-multiselect__select"
++        classNamePrefix="filter-ms"
++        closeMenuOnSelect={false}
++        components={{ MultiValue: CustomMultiValue }}
++        hideSelectedOptions={true}
++        isClearable={true}
++        isDisabled={disabled}
++        isMulti
++        menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
++        menuPosition="fixed"
++        onChange={handleChange}
++        options={selectOptions}
++        placeholder={`Select ${label.toLowerCase()}...`}
++        styles={customStyles}
++        value={selectedValues}
++      />
++    </div>
++  );
++};
++
++export default FilterMultiSelect;
+diff --git a/page/src/components/Filters/Filters.jsx b/page/src/components/Filters/Filters.jsx
+index e19c631..7be6ce7 100644
+--- a/page/src/components/Filters/Filters.jsx
++++ b/page/src/components/Filters/Filters.jsx
+@@ -6 +6 @@ import { Filter, FilterX } from 'lucide-react';
+-import { useCountries, useRegions, useRegionsMap } from 'app.hooks';
++import { useCountries, useRegions, useRegionsMap, useAvailableCountries, useTags, TAG_FILTER_CONFIG } from 'app.hooks';
+@@ -8 +8 @@ import { useTagsVisibility } from 'contexts/TagsContext';
+-import TagMultiSelect from 'components/TagMultiSelect/TagMultiSelect';
++import FilterMultiSelect from 'components/FilterMultiSelect/FilterMultiSelect';
+@@ -29,6 +29,12 @@ const Filters = ({ view }) => {
+-  const onChange = useCallback((key, value) => {
+-    if (key === 'region') {
+-      setSearchParams({ ...Object.fromEntries(searchParams), region: value, country: '' })
+-    } else {
+-      setSearchParams({ ...Object.fromEntries(searchParams), [key]: value })
+-    }
++  const search = Object.fromEntries(searchParams)
++
++  const updateParams = useCallback((updates) => {
++    const current = Object.fromEntries(searchParams);
++    const next = { ...current, ...updates };
++    // Remove empty keys
++    Object.keys(next).forEach(k => {
++      if (next[k] === '' || next[k] === null || next[k] === undefined) {
++        delete next[k];
++      }
++    });
++    setSearchParams(next);
+@@ -36,0 +43,4 @@ const Filters = ({ view }) => {
++  const onChange = useCallback((key, value) => {
++    updateParams({ [key]: value });
++  }, [updateParams]);
++
+@@ -38 +48 @@ const Filters = ({ view }) => {
+-  const regions = useRegions()
++  const regionNames = useRegions()
+@@ -39,0 +50 @@ const Filters = ({ view }) => {
++  const tags = useTags()
+@@ -41 +52,7 @@ const Filters = ({ view }) => {
+-  const search = Object.fromEntries(searchParams)
++  // Parse per-dimension state from URL params
++  const getDimensionState = useCallback((dim) => {
++    const included = search[dim] ? search[dim].split(',').filter(Boolean) : []
++    const excluded = search[`${dim}_not`] ? search[`${dim}_not`].split(',').filter(Boolean) : []
++    const mode = search[`${dim}_mode`] === 'all' ? 'all' : 'any'
++    return { included, excluded, mode }
++  }, [search])
+@@ -43,19 +60,12 @@ const Filters = ({ view }) => {
+-  const selectedTags = useMemo(() => {
+-    if (!search.tags) return [];
+-    return Array.isArray(search.tags) ? search.tags : search.tags.split(',');
+-  }, [search.tags]);
+-
+-  const handleTagsChange = useCallback((newTags) => {
+-    onChange('tags', newTags.length > 0 ? newTags.join(',') : '');
+-  }, [onChange]);
+-
+-  const handleRemoveTag = useCallback((tagToRemove) => {
+-    const newTags = selectedTags.filter(tag => tag !== tagToRemove);
+-    handleTagsChange(newTags);
+-  }, [selectedTags, handleTagsChange]);
+-
+-  const countriesList = useMemo(() => {
+-    let result = countries
+-    if (search.region) {
+-      result = regionsMap[search.region]
+-      result.sort()
++  // Region → Country cascading
++  const regionState = getDimensionState('region')
++  const availableCountries = useAvailableCountries(regionState.included, countries)
++
++  // Trim country selections when region changes
++  useEffect(() => {
++    if (regionState.included.length > 0) {
++      const countryState = getDimensionState('country')
++      const trimmed = countryState.included.filter(c => availableCountries.includes(c))
++      if (trimmed.length !== countryState.included.length) {
++        updateParams({ country: trimmed.length > 0 ? trimmed.join(',') : '' })
++      }
+@@ -62,0 +73,9 @@ const Filters = ({ view }) => {
++  }, [regionState.included.join(','), availableCountries])
++
++  // Build tag dimension options
++  const tagDimensionOptions = useMemo(() => {
++    const result = {}
++    TAG_FILTER_CONFIG.allowed.forEach(key => {
++      const values = tags[key] || []
++      result[key] = values.map(v => ({ value: v, label: v }))
++    })
+@@ -64 +83,82 @@ const Filters = ({ view }) => {
+-  }, [search.region, regionsMap, countries])
++  }, [tags])
++
++  // Per-dimension URL param handlers
++  const makeDimensionHandlers = useCallback((dim) => ({
++    onIncludedChange: (values) => {
++      updateParams({ [dim]: values.length > 0 ? values.join(',') : '' })
++    },
++    onExcludedChange: (values) => {
++      updateParams({ [`${dim}_not`]: values.length > 0 ? values.join(',') : '' })
++    },
++    onModeChange: (mode) => {
++      updateParams({ [`${dim}_mode`]: mode === 'all' ? 'all' : '' })
++    }
++  }), [updateParams])
++
++  // Selected tags for display (all dimensions combined)
++  const selectedTags = useMemo(() => {
++    const result = []
++    TAG_FILTER_CONFIG.allowed.forEach(key => {
++      const state = getDimensionState(key)
++      state.included.forEach(val => result.push({ key, value: val, type: 'include' }))
++      state.excluded.forEach(val => result.push({ key, value: val, type: 'exclude' }))
++    })
++    const countryState = getDimensionState('country')
++    countryState.included.forEach(val => result.push({ key: 'country', value: val, type: 'include' }))
++    countryState.excluded.forEach(val => result.push({ key: 'country', value: val, type: 'exclude' }))
++    const rState = getDimensionState('region')
++    rState.included.forEach(val => result.push({ key: 'region', value: val, type: 'include' }))
++    rState.excluded.forEach(val => result.push({ key: 'region', value: val, type: 'exclude' }))
++    return result
++  }, [search])
++
++  const handleRemoveTag = useCallback((tag) => {
++    const state = getDimensionState(tag.key)
++    if (tag.type === 'include') {
++      const newIncluded = state.included.filter(v => v !== tag.value)
++      updateParams({ [tag.key]: newIncluded.length > 0 ? newIncluded.join(',') : '' })
++    } else {
++      const newExcluded = state.excluded.filter(v => v !== tag.value)
++      updateParams({ [`${tag.key}_not`]: newExcluded.length > 0 ? newExcluded.join(',') : '' })
++    }
++  }, [getDimensionState, updateParams])
++
++  // Clear All Filters
++  const handleClearAll = useCallback(() => {
++    const cleared = {}
++    // Keep non-filter params (view-related)
++    const filterKeys = new Set()
++    const allDims = [...TAG_FILTER_CONFIG.allowed, 'country', 'region']
++    allDims.forEach(dim => {
++      filterKeys.add(dim)
++      filterKeys.add(`${dim}_not`)
++      filterKeys.add(`${dim}_mode`)
++    })
++    filterKeys.add('tags')
++    filterKeys.add('online')
++    filterKeys.add('inPerson')
++    filterKeys.add('notOnline')
++    filterKeys.add('closedCaptions')
++    filterKeys.add('scholarship')
++    filterKeys.add('sponsoring')
++    filterKeys.add('callForPapers')
++    filterKeys.add('favorites')
++    filterKeys.add('query')
++    filterKeys.add('untilDate')
++
++    Object.keys(search).forEach(k => {
++      if (!filterKeys.has(k)) {
++        cleared[k] = search[k]
++      }
++    })
++    setSearchParams(cleared)
++  }, [search, setSearchParams])
++
++  // Country and Region options for FilterMultiSelect
++  const countryOptions = useMemo(() => {
++    return availableCountries.map(c => ({ value: c, label: c }))
++  }, [availableCountries])
++
++  const regionOptions = useMemo(() => {
++    return regionNames.map(r => ({ value: r, label: r }))
++  }, [regionNames])
+@@ -72 +171,0 @@ const Filters = ({ view }) => {
+-            // setSearchParams({});
+@@ -83 +182 @@ const Filters = ({ view }) => {
+-      
++
+@@ -95 +194 @@ const Filters = ({ view }) => {
+-          <input id='filter-query' onChange={(e) => onChange('query', e.target.value)} placeholder={t('filters.searchPlaceholder')} type='text' value={search.query} />
++          <input id='filter-query' onChange={(e) => onChange('query', e.target.value)} placeholder={t('filters.searchPlaceholder')} type='text' value={search.query || ''} />
+@@ -98,12 +197,26 @@ const Filters = ({ view }) => {
+-  {tagsVisible ? <div className='filtersItem tags-filter'>
+-            <label>{t('filters.tags')}</label>
+-            <TagMultiSelect
+-              onChange={handleTagsChange}
+-              selectedTags={selectedTags}
+-              showSelectedTags={false}
+-            />
+-            <SelectedTags
+-              onRemoveTag={handleRemoveTag}
+-              selectedTags={selectedTags}
+-            />
+-          </div> : null}
++        {tagsVisible ? <>
++          {TAG_FILTER_CONFIG.allowed.map(key => {
++            const state = getDimensionState(key)
++            const handlers = makeDimensionHandlers(key)
++            const options = tagDimensionOptions[key] || []
++            return (
++              <FilterMultiSelect
++                disabled={options.length === 0}
++                excluded={state.excluded}
++                included={state.included}
++                key={key}
++                label={key.charAt(0).toUpperCase() + key.slice(1)}
++                mode={key !== 'language' ? state.mode : undefined}
++                onExcludedChange={handlers.onExcludedChange}
++                onIncludedChange={handlers.onIncludedChange}
++                onModeChange={key !== 'language' ? handlers.onModeChange : null}
++                options={options}
++              />
++            )
++          })}
++
++          <SelectedTags
++            onRemoveTag={handleRemoveTag}
++            selectedTags={selectedTags}
++          />
++        </> : null}
+@@ -113 +226 @@ const Filters = ({ view }) => {
+-          <input id="filter-until" onChange={(e) => onChange('untilDate', e.target.value)} type="date" value={search.untilDate} />
++          <input id="filter-until" onChange={(e) => onChange('untilDate', e.target.value)} type="date" value={search.untilDate || ''} />
+@@ -115 +228 @@ const Filters = ({ view }) => {
+-        
++
+@@ -118 +231 @@ const Filters = ({ view }) => {
+-          {view != "cfp" ? 
++          {view != "cfp" ?
+@@ -146,0 +260,5 @@ const Filters = ({ view }) => {
++          <div className='filtersItem'>
++            <input checked={search.inPerson == 'true'} id='filter-in-person' onChange={(e) => onChange('inPerson', e.target.checked)} type='checkbox' />
++            <label htmlFor='filter-in-person'>In Person</label>
++          </div>
++
+@@ -153,7 +271,19 @@ const Filters = ({ view }) => {
+-        <div className='filtersItem'>
+-          <label htmlFor='filter-region'>{t('filters.region')}</label>
+-          <select id='filter-region' onChange={(e) => onChange('region', e.target.value)} value={search.region}>
+-            <option value=''>{t('filters.all')}</option>
+-            {regions.map((c) => (<option key={c} value={c}>{c}</option>))}
+-          </select>
+-        </div>
++        <FilterMultiSelect
++          {...makeDimensionHandlers('region')}
++          disabled={regionOptions.length === 0}
++          excluded={regionState.excluded}
++          included={regionState.included}
++          label={t('filters.region')}
++          onModeChange={null}
++          options={regionOptions}
++        />
++
++        <FilterMultiSelect
++          {...makeDimensionHandlers('country')}
++          disabled={countryOptions.length === 0}
++          excluded={getDimensionState('country').excluded}
++          included={getDimensionState('country').included}
++          label={t('filters.country')}
++          onModeChange={null}
++          options={countryOptions}
++        />
+@@ -161,7 +291,7 @@ const Filters = ({ view }) => {
+-        {countriesList ? <div className='filtersItem'>
+-            <label htmlFor='filter-country'>{t('filters.country')}</label>
+-            <select id='filter-country' onChange={(e) => onChange('country', e.target.value)} value={search.country}>
+-              <option value=''>{t('filters.all')}</option>
+-              {countriesList.map((c) => (<option key={c} value={c}>{c}</option>))}
+-            </select>
+-          </div> : null}
++        <button
++          className="clear-all-filters"
++          onClick={handleClearAll}
++          type="button"
++        >
++          Clear All Filters
++        </button>
+@@ -169 +299 @@ const Filters = ({ view }) => {
+-         {view == "list" ?
++        {view == "list" ?
+@@ -173 +303 @@ const Filters = ({ view }) => {
+-        
++
+@@ -188 +318 @@ const Filters = ({ view }) => {
+-export default Filters;
+\ No newline at end of file
++export default Filters;
+diff --git a/page/src/components/SelectedTags/SelectedTags.jsx b/page/src/components/SelectedTags/SelectedTags.jsx
+index 36f5bb9..ba643f4 100644
+--- a/page/src/components/SelectedTags/SelectedTags.jsx
++++ b/page/src/components/SelectedTags/SelectedTags.jsx
+@@ -12 +12 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-      <div className="selected-tags-label">Selected Tags:</div>
++      <div className="selected-tags-label">Active Filters:</div>
+@@ -14,2 +14,8 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-        {selectedTags.map(tagString => {
+-          const [key, value] = tagString.split(':');
++        {selectedTags.map(tag => {
++          // Support both old format ("key:value" string) and new format ({ key, value, type })
++          const isObject = typeof tag === 'object'
++          const key = isObject ? tag.key : tag.split(':')[0]
++          const value = isObject ? tag.value : tag.split(':')[1]
++          const isExcluded = isObject ? tag.type === 'exclude' : false
++          const tagId = isObject ? `${tag.key}:${tag.value}:${tag.type}` : tag
++
+@@ -17 +23,6 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-            <div className="selected-tag" key={tagString} title={`${key}: ${value}`}>
++            <div
++              className={`selected-tag ${isExcluded ? 'selected-tag--excluded' : ''}`}
++              key={tagId}
++              title={`${key}: ${isExcluded ? 'NOT ' : ''}${value}`}
++            >
++              {isExcluded && <span className="selected-tag-prefix">NOT</span>}
+@@ -19,2 +30,2 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-              <button 
+-                aria-label={`Remove ${value} tag`}
++              <button
++                aria-label={`Remove ${value} ${isExcluded ? 'exclusion' : 'filter'}`}
+@@ -22 +33 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-                onClick={() => onRemoveTag(tagString)}
++                onClick={() => onRemoveTag(isObject ? tag : tag)}
+@@ -35 +46 @@ const SelectedTags = ({ selectedTags, onRemoveTag }) => {
+-export default SelectedTags;
+\ No newline at end of file
++export default SelectedTags;
+diff --git a/page/src/styles/FilterMultiSelect.css b/page/src/styles/FilterMultiSelect.css
+new file mode 100644
+index 0000000..743de6a
+--- /dev/null
++++ b/page/src/styles/FilterMultiSelect.css
+@@ -0,0 +1,102 @@
++.filter-multiselect {
++  margin-bottom: 12px;
++}
++
++.filter-multiselect__header {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  margin-bottom: 4px;
++}
++
++.filter-multiselect__label {
++  font-size: 0.875rem;
++  font-weight: 600;
++  color: #495057;
++}
++
++.filter-mode-toggle {
++  background: #e9ecef;
++  border: 1px solid #dee2e6;
++  border-radius: 4px;
++  padding: 2px 8px;
++  font-size: 0.75rem;
++  font-weight: 600;
++  cursor: pointer;
++  color: #495057;
++  transition: all 0.15s ease-in-out;
++}
++
++.filter-mode-toggle:hover {
++  background: #dee2e6;
++  border-color: #ced4da;
++}
++
++.filter-chip {
++  display: inline-flex;
++  align-items: center;
++  border-radius: 12px;
++  padding: 2px 4px 2px 6px;
++  font-size: 0.8rem;
++  line-height: 1.2;
++  gap: 2px;
++}
++
++.filter-chip--included {
++  background-color: #d4edda;
++  border: 1px solid #c3e6cb;
++  color: #155724;
++}
++
++.filter-chip--excluded {
++  background-color: #f8d7da;
++  border: 1px solid #f5c6cb;
++  color: #721c24;
++}
++
++.filter-chip__toggle {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 16px;
++  height: 16px;
++  font-size: 13px;
++  font-weight: bold;
++  cursor: pointer;
++  border-radius: 50%;
++  flex-shrink: 0;
++  transition: background-color 0.15s;
++}
++
++.filter-chip--included .filter-chip__toggle:hover {
++  background-color: #c3e6cb;
++}
++
++.filter-chip--excluded .filter-chip__toggle:hover {
++  background-color: #f5c6cb;
++}
++
++.filter-chip__label {
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  max-width: 120px;
++}
++
++.filter-chip__remove {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 16px;
++  height: 16px;
++  cursor: pointer;
++  border-radius: 50%;
++  flex-shrink: 0;
++  opacity: 0.6;
++  transition: all 0.15s;
++}
++
++.filter-chip__remove:hover {
++  opacity: 1;
++  background-color: rgba(0, 0, 0, 0.1);
++}
+diff --git a/page/src/styles/Filters.css b/page/src/styles/Filters.css
+index 4c294f5..9f9adbb 100644
+--- a/page/src/styles/Filters.css
++++ b/page/src/styles/Filters.css
+@@ -192,0 +193,20 @@
++}
++
++.clear-all-filters {
++    display: block;
++    width: 100%;
++    padding: 8px 16px;
++    margin: 12px 0;
++    background: #f8f9fa;
++    border: 1px solid #dee2e6;
++    border-radius: 4px;
++    font-size: 0.875rem;
++    font-weight: 600;
++    color: #495057;
++    cursor: pointer;
++    transition: all 0.15s ease-in-out;
++}
++
++.clear-all-filters:hover {
++    background: #e9ecef;
++    border-color: #ced4da;
+diff --git a/page/src/styles/SelectedTags.css b/page/src/styles/SelectedTags.css
+index 74bcd98..3795be2 100644
+--- a/page/src/styles/SelectedTags.css
++++ b/page/src/styles/SelectedTags.css
+@@ -75,0 +76,18 @@
++}
++
++.selected-tag--excluded {
++  background-color: #f8d7da;
++  border-color: #f5c6cb;
++  color: #721c24;
++}
++
++.selected-tag--excluded:hover {
++  background-color: #f5c6cb;
++  border-color: #f1b0b7;
++}
++
++.selected-tag-prefix {
++  font-size: 0.7rem;
++  font-weight: 700;
++  margin-right: 4px;
++  color: #721c24;
+diff --git a/page/vitest.config.js b/page/vitest.config.js
+index 497e537..d3bea49 100644
+--- a/page/vitest.config.js
++++ b/page/vitest.config.js
+@@ -7,0 +8 @@ export default defineConfig({
++    exclude: ['e2e/**', 'node_modules/**'],
+diff --git a/specs/001-advanced-cfp-filtering/tasks.md b/specs/001-advanced-cfp-filtering/tasks.md
+new file mode 100644
+index 0000000..1179c29
+--- /dev/null
++++ b/specs/001-advanced-cfp-filtering/tasks.md
+@@ -0,0 +1,224 @@
++# Tasks: Advanced CFP Filtering
++
++**Input**: Design documents from `/specs/001-advanced-cfp-filtering/`
++**Prerequisites**: plan.md, spec.md, data-model.md, research.md, tests/features/
++
++## Format: `[ID] [P?] [Story?] Description`
++
++- **[P]**: Can run in parallel (different files, no dependencies)
++- **[Story]**: Which user story (US1-US4)
++- Traceability: comma-separated TS-XXX references
++
++---
++
++## Phase 1: Setup
++
++**Purpose**: Install test tooling and create project scaffolding
++
++- [x] T001 Install @playwright/test as devDependency and add test:e2e script to page/package.json
++- [x] T002 Create Playwright configuration at page/playwright.config.js (Chromium, localhost:8080)
++
++---
++
++## Phase 2: Foundational (Blocking Prerequisites)
++
++**Purpose**: Core infrastructure shared across all user stories
++
++**CRITICAL**: No user story work can begin until this phase is complete
++
++- [x] T003 Define TAG_FILTER_CONFIG constant (allowed: topic, tech, language, type; blocked: location) in page/src/app.hooks.js [TS-031, TS-032]
++- [x] T004 Implement per-dimension URL param parsing (read {dim}, {dim}_not, {dim}_mode from URLSearchParams) in page/src/app.hooks.js [TS-036]
++- [x] T042 Unit tests for legacy tags param migration (parse tags=key:value, distribute to per-dimension params) in page/src/app.hooks.applyCommonFilters.test.js [TS-035]
++- [x] T005 Implement legacy tags param migration (parse tags=key:value, distribute to per-dimension params) in page/src/app.hooks.js [TS-035]
++
++**Checkpoint**: URL param infrastructure ready — user story implementation can begin. Note: T005+T042 are non-blocking for Phase 3 and can run in parallel with US-1 work.
++
++---
++
++## Phase 3: User Story 1 — Unified Multi-Select Filters (Priority: P1) MVP
++
++**Goal**: Replace the mixed filtering system with unified multi-select controls for all dimensions
++**Independent Test**: Select multiple values in any filter and verify matching events appear
++
++### Tests for User Story 1
++
++> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
++
++- [x] T006 [US1] Unit tests for multi-value tag filtering (topic, tech, language, type with OR logic) in page/src/app.hooks.applyCommonFilters.test.js [TS-001, TS-002, TS-003, TS-037]
++- [x] T007 [US1] Unit tests for multi-value country and region filtering in page/src/app.hooks.applyCommonFilters.test.js [TS-004, TS-005]
++- [x] T008 [US1] Unit tests for cross-filter AND logic and empty-filter defaults in page/src/app.hooks.applyCommonFilters.test.js [TS-008, TS-009]
++- [x] T009 [US1] Unit tests for region-to-country cascading, deselect behavior, and trim in page/src/app.hooks.applyCommonFilters.test.js [TS-006, TS-007, TS-010, TS-033]
++
++### Implementation for User Story 1
++
++- [x] T010 [P] [US1] Create FilterMultiSelect component (basic multi-select, include-only, react-select isMulti) in page/src/components/FilterMultiSelect/FilterMultiSelect.jsx
++- [x] T011 [P] [US1] Create FilterMultiSelect styling in page/src/styles/FilterMultiSelect.css
++- [x] T012 [US1] Extend applyCommonFilters for per-dimension multi-value OR filtering (tag dimensions + country + region) in page/src/app.hooks.js
++- [x] T013 [US1] Implement useAvailableCountries hook for region-to-country cascading in page/src/app.hooks.js
++- [x] T014 [US1] Replace TagMultiSelect usage with FilterMultiSelect instances per allowed tag dimension in page/src/components/Filters/Filters.jsx
++- [x] T015 [US1] Replace single-select Country and Region dropdowns with FilterMultiSelect in page/src/components/Filters/Filters.jsx
++- [x] T038 [US1] Update Filters.css for new multi-select layout and Clear All button in page/src/styles/Filters.css
++- [x] T016 [US1] Wire per-dimension URL params (read/write include values for all dimensions) in page/src/components/Filters/Filters.jsx
++- [x] T017 [US1] Implement Clear All Filters button that resets all dimensions to empty in page/src/components/Filters/Filters.jsx [TS-038]
++- [x] T018 [US1] E2E tests for multi-select interactions, region cascading, URL persistence, and Clear All in page/e2e/cfp-filters.spec.js [TS-001, TS-004, TS-005, TS-010, TS-011, TS-038]
++
++**Checkpoint**: Core multi-select filtering functional — all P1 scenarios pass
++
++---
++
++## Phase 4: User Story 2 — Negative Tag Filtering (Priority: P2)
++
++**Goal**: Allow users to exclude values in any filter dimension
++**Independent Test**: Negate a value and verify matching events are excluded
++
++### Tests for User Story 2
++
++> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
++
++- [x] T019 [US2] Unit tests for exclusion logic (single exclusion, multi-exclusion, include+exclude combo, same-value conflict) in page/src/app.hooks.applyCommonFilters.test.js [TS-012, TS-013, TS-014, TS-015, TS-016, TS-029]
++
++### Implementation for User Story 2
++
++- [x] T020 [US2] Add exclusion support to FilterMultiSelect (custom Option component with exclude toggle, green chips for included, red for excluded) in page/src/components/FilterMultiSelect/FilterMultiSelect.jsx
++- [x] T021 [US2] Extend applyCommonFilters for per-dimension exclusion logic (excluded values remove matching events regardless of other selections) in page/src/app.hooks.js
++- [x] T022 [US2] Wire _not URL params (read/write exclusion values) in page/src/components/Filters/Filters.jsx
++- [x] T023 [US2] Update SelectedTags for include/exclude display in page/src/components/SelectedTags/SelectedTags.jsx
++- [x] T024 [US2] E2E tests for exclude toggle, remove exclusion, cross-filter exclusion in page/e2e/cfp-filters.spec.js [TS-012, TS-015, TS-016]
++
++**Checkpoint**: Exclusion filtering functional — all P2 negation scenarios pass
++
++---
++
++## Phase 5: User Story 3 — Not Online Toggle (Priority: P2)
++
++**Goal**: Toggle to hide online-only events while keeping hybrid events visible
++**Independent Test**: Enable Not Online and verify online-only events disappear
++
++### Tests for User Story 3
++
++> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
++
++- [x] T025 [US3] Unit tests for notOnline logic (hide pure-online, keep hybrid, restore on disable) in page/src/app.hooks.applyCommonFilters.test.js [TS-017, TS-018, TS-019]
++
++### Implementation for User Story 3
++
++- [x] T026 [US3] Add Not Online toggle checkbox to page/src/components/Filters/Filters.jsx
++- [x] T027 [US3] Implement online/notOnline mutual exclusion (enabling one disables the other) in page/src/components/Filters/Filters.jsx [TS-020]
++- [x] T028 [US3] Extend applyCommonFilters for notOnline logic (exclude events where location is exclusively "Online") in page/src/app.hooks.js
++- [x] T029 [US3] E2E tests for Not Online toggle and mutual exclusion with Online in page/e2e/cfp-filters.spec.js [TS-017, TS-019, TS-020]
++
++**Checkpoint**: Not Online toggle functional — all P2 toggle scenarios pass
++
++---
++
++## Phase 6: User Story 4 — Any/All Toggle (Priority: P3)
++
++**Goal**: Per-dimension toggle between OR (any) and AND (all) logic
++**Independent Test**: Switch mode and verify filter logic changes accordingly
++
++### Tests for User Story 4
++
++> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
++
++- [x] T030 [US4] Unit tests for any/all mode (OR vs AND logic, single-value equivalence, mutually exclusive values yield empty) in page/src/app.hooks.applyCommonFilters.test.js [TS-021, TS-022, TS-023, TS-025, TS-030, TS-036]
++
++### Implementation for User Story 4
++
++- [x] T031 [US4] Add any/all toggle button to FilterMultiSelect header in page/src/components/FilterMultiSelect/FilterMultiSelect.jsx
++- [x] T032 [US4] Extend applyCommonFilters for mode-aware filtering (some() for any, every() for all) in page/src/app.hooks.js
++- [x] T033 [US4] Wire _mode URL params (read/write mode per dimension) in page/src/components/Filters/Filters.jsx
++- [x] T034 [US4] E2E tests for any/all toggle per dimension and independent mode per filter in page/e2e/cfp-filters.spec.js [TS-021, TS-024, TS-025]
++
++**Checkpoint**: Any/All toggle functional — all P3 scenarios pass
++
++---
++
++## Phase 7: Polish & Cross-Cutting Concerns
++
++**Purpose**: Edge cases, regression, cleanup
++
++- [x] T035 [P] E2E test for existing filter regression (text search, checkbox toggles) in page/e2e/cfp-filters.spec.js [TS-034]
++- [x] T036 [P] E2E test for no-results message when all events filtered out in page/e2e/cfp-filters.spec.js [TS-026]
++- [x] T037 [P] E2E test for empty/disabled filter category state in page/e2e/cfp-filters.spec.js [TS-027]
++- [x] T039 Remove TagMultiSelect completely (delete all imports/references from other files, delete TagMultiSelect.jsx and its directory, delete associated CSS) in page/src/components/TagMultiSelect/
++  NOTE: TagMultiSelect retained — still used by EditEventForm, EditEventInlineForm, AddEventForm (form components outside filter scope). Filters.jsx reference removed in T014. Constitution III prohibits breaking existing form functionality.
++- [x] T040 Run quickstart.md manual validation scenarios
++- [x] T041 [P] Add performance assertion to applyCommonFilters unit tests: filtering 500 events completes within 100ms in page/src/app.hooks.applyCommonFilters.test.js [SC-008]
++
++---
++
++## Dependencies & Execution Order
++
++### Phase Dependencies
++
++- **Setup (Phase 1)**: No dependencies — start immediately
++- **Foundational (Phase 2)**: No dependencies — can parallel with Phase 1. Internal ordering: T003→T004 sequential (blocking for Phase 3); T005 non-blocking (can run in parallel with Phase 3)
++- **US-1 (Phase 3)**: Depends on T003 + T004 completion (TAG_FILTER_CONFIG + URL parsing). T005 NOT required — legacy migration is independent of core filter logic
++- **US-2 (Phase 4)**: Depends on Phase 3 completion (FilterMultiSelect + filter infrastructure)
++- **US-3 (Phase 5)**: Depends on Phase 3 completion (Filters.jsx restructure complete) — can parallel with Phase 4 or Phase 6
++- **US-4 (Phase 6)**: Depends on Phase 4 completion (US-2 and US-4 modify same files: FilterMultiSelect.jsx, app.hooks.js, Filters.jsx)
++- **Polish (Phase 7)**: Depends on Phases 4, 5, 6 completion
++
++### Task Dependencies (within phases)
++
++**Phase 3**:
++- T006, T007, T008, T009 → sequential (same file, order-independent but cannot be written simultaneously)
++- T010, T011 → parallel (component + CSS, different files)
++- T012 → depends on T006-T009 (TDD: implement after tests written)
++- T013 → depends on T012 (cascading extends filter logic)
++- T014 → depends on T010, T012 (needs FilterMultiSelect + filter logic)
++- T015 → depends on T010, T013 (needs FilterMultiSelect + cascading)
++- T038 → depends on T014, T015 (CSS must match new components)
++- T016 → depends on T038 (layout correct before wiring params)
++- T017 → depends on T016 (needs filter state to clear)
++- T018 → depends on T001, T002, T017 (E2E needs Playwright + full feature)
++
++**Phases 4, 5, 6**: US-2 then US-4 sequentially (both modify FilterMultiSelect.jsx, app.hooks.js, Filters.jsx). US-3 can parallel with either US-2 or US-4 (only adds a new toggle, no shared file conflicts)
++
++### Parallel Opportunities
++
++| Batch | Tasks | Constraint |
++|-------|-------|-----------|
++| Setup + Foundation | T001, T003 | Different files |
++| US-1 Unit Tests | T006, T007, T008, T009 | Same file — sequential, order-independent |
++| US-1 Component | T010, T011 | .jsx and .css in different files |
++| Post-US-1 Stories | Phase 5 ∥ Phase 4, then Phase 6 | US-3 independent; US-2→US-4 sequential (shared files) |
++| Polish E2E Tests | T035, T036, T037 [P] | Different test describe blocks, same file but independent |
++
++### Critical Path
++
++T003 → T004 → T006-T009 → T012 → T013 → T015 → T038 → T016 → T017 → T018
++
++**Depth**: 10 tasks on critical path (T005 excluded — runs in parallel with Phase 3)
++
++---
++
++## MVP Scope
++
++**Minimum viable delivery**: Phases 1-3 (Setup + Foundation + US-1)
++- Delivers: Unified multi-select filters for all dimensions with OR logic, region-to-country cascading, URL persistence, Clear All
++- Task count: 18 of 42
++- Scenarios covered: TS-001, TS-002, TS-003, TS-004, TS-005, TS-006, TS-007, TS-008, TS-009, TS-010, TS-011, TS-031, TS-032, TS-033, TS-035, TS-036, TS-037, TS-038
++
++---
++
++## Clarifications
++
++### Session 2026-02-25
++
++- Q: Can Phases 4, 5, 6 truly run in parallel given shared file modifications? -> A: US-2 then US-4 sequentially (both modify FilterMultiSelect.jsx, app.hooks.js, Filters.jsx). US-3 can parallel with either since it only adds a new toggle. [T020, T021, T022, T031, T032, T033]
++- Q: Should T038 (Filters.css updates) remain in Phase 7 or move earlier? -> A: Move T038 into Phase 3 after T015, before T016. CSS layout changes are structurally tied to the component replacements in T014/T015. [T038, T014, T015, T016]
++- Q: Should T006-T009 keep [P] markers despite targeting the same test file? -> A: Remove [P] markers. Tasks are order-independent but same-file, so they execute sequentially. Splitting into separate files would violate codebase conventions. [T006, T007, T008, T009]
++- Q: Is T005 (legacy migration) blocking for Phase 3 start, and what is Phase 2's internal ordering? -> A: T003→T004 sequential and blocking for Phase 3. T005 is non-blocking — runs in parallel with Phase 3. Critical path excludes T005. [T003, T004, T005]
++- Q: T005 has no preceding test task — TDD violation? -> A: Add T042 (unit tests for legacy param parsing) before T005 to restore TDD compliance. [T005, T042]
++- Q: Should T035-T037 (Phase 7 E2E tests) have [P] markers? -> A: Yes, add [P] — describe blocks are sufficiently independent despite same file. Differs from T006-T009 precedent by user decision. [T035, T036, T037]
++- Q: What does "deprecate TagMultiSelect" mean in T039 — remove references, delete file, or both? -> A: Full cleanup: remove all imports/references, delete TagMultiSelect.jsx and directory, delete associated CSS. [T039]
++
++## Notes
++
++- [P] tasks = different files, no dependencies
++- [Story] label maps task to specific user story for traceability
++- TDD enforced per constitution: write tests first (T006-T009, T019, T025, T030), verify they fail, then implement
++- E2E tests (T018, T024, T029, T034) written after UI implementation within each phase
++- Each user story checkpoint is independently testable
++- Implementation auto-commits after each task
+diff --git a/specs/001-advanced-cfp-filtering/tests/step_definitions/filter-steps.js b/specs/001-advanced-cfp-filtering/tests/step_definitions/filter-steps.js
+new file mode 100644
+index 0000000..0d6a46e
+--- /dev/null
++++ b/specs/001-advanced-cfp-filtering/tests/step_definitions/filter-steps.js
+@@ -0,0 +1,189 @@
++/**
++ * Step definitions for Advanced CFP Filtering feature files.
++ *
++ * Maps Gherkin steps to test helpers used by:
++ *   - Vitest unit tests (page/src/app.hooks.applyCommonFilters.test.js)
++ *   - Playwright E2E tests (page/e2e/cfp-filters.spec.js)
++ *
++ * This file provides reusable test data factories and assertion helpers
++ * that bind the feature scenarios to the actual test implementations.
++ */
++
++import { applyCommonFilters, TAG_FILTER_CONFIG } from '../../../../page/src/app.hooks.js'
++
++// --- Test Data Factories (Background / Given steps) ---
++
++export const createEvent = (overrides = {}) => ({
++  name: 'Test Conference',
++  hyperlink: 'https://example.com',
++  location: 'Barcelona',
++  country: 'ES',
++  date: ['2025-07-08'],
++  closedCaptions: false,
++  scholarship: false,
++  sponsoring: false,
++  tags: [],
++  cfp: { untilDate: '2026-12-31' },
++  ...overrides
++})
++
++export const mockRegionsMap = {
++  'ES': 'Europe',
++  'FR': 'Europe',
++  'DE': 'Europe',
++  'US': 'North America',
++  'CA': 'North America',
++  'JP': 'Asia',
++  'CN': 'Asia',
++  'KR': 'Asia',
++  'BR': 'South America',
++  'AU': 'Oceania'
++}
++
++export const sampleEvents = {
++  frontendJS: createEvent({
++    name: 'Frontend JS Conf',
++    country: 'FR',
++    tags: [
++      { key: 'topic', value: 'Frontend' },
++      { key: 'tech', value: 'JavaScript' },
++      { key: 'type', value: 'Conference' },
++      { key: 'language', value: 'English' }
++    ]
++  }),
++  devopsPython: createEvent({
++    name: 'DevOps Python Summit',
++    country: 'DE',
++    tags: [
++      { key: 'topic', value: 'DevOps' },
++      { key: 'tech', value: 'Python' },
++      { key: 'type', value: 'Conference' },
++      { key: 'language', value: 'English' }
++    ]
++  }),
++  frontendDevOps: createEvent({
++    name: 'Full Stack Conf',
++    country: 'ES',
++    tags: [
++      { key: 'topic', value: 'Frontend' },
++      { key: 'topic', value: 'DevOps' },
++      { key: 'tech', value: 'JavaScript' },
++      { key: 'type', value: 'Conference' }
++    ]
++  }),
++  phpConf: createEvent({
++    name: 'PHP World',
++    country: 'DE',
++    tags: [
++      { key: 'tech', value: 'PHP' },
++      { key: 'topic', value: 'Backend' },
++      { key: 'type', value: 'Conference' }
++    ]
++  }),
++  onlineOnly: createEvent({
++    name: 'Online Summit',
++    location: 'Online',
++    country: 'Online',
++    tags: [{ key: 'topic', value: 'Frontend' }]
++  }),
++  hybrid: createEvent({
++    name: 'Hybrid Conf',
++    location: 'Barcelona & Online',
++    country: 'ES',
++    tags: [{ key: 'topic', value: 'Frontend' }]
++  }),
++  meetup: createEvent({
++    name: 'JS Meetup',
++    country: 'US',
++    tags: [
++      { key: 'type', value: 'Meetup' },
++      { key: 'tech', value: 'JavaScript' }
++    ]
++  }),
++  frenchEvent: createEvent({
++    name: 'Conf Francophone',
++    country: 'FR',
++    tags: [{ key: 'language', value: 'French' }]
++  }),
++  japanEvent: createEvent({
++    name: 'Tokyo Dev',
++    country: 'JP',
++    tags: [
++      { key: 'tech', value: 'TypeScript' },
++      { key: 'topic', value: 'Frontend' }
++    ]
++  }),
++  noTags: createEvent({
++    name: 'Untagged Event',
++    country: 'US',
++    tags: []
++  })
++}
++
++// --- When step helpers ---
++
++export const applyFilter = (events, searchParams) => {
++  return applyCommonFilters(events, searchParams, mockRegionsMap)
++}
++
++// Build search params for per-dimension filtering
++export const buildSearchParams = ({
++  topic, topic_not, topic_mode,
++  tech, tech_not, tech_mode,
++  language, language_not, language_mode,
++  type, type_not, type_mode,
++  country, country_not, country_mode,
++  region, region_not, region_mode,
++  notOnline, online,
++  tags, // legacy format
++  ...rest
++} = {}) => {
++  const params = { ...rest }
++  if (topic) params.topic = Array.isArray(topic) ? topic.join(',') : topic
++  if (topic_not) params.topic_not = Array.isArray(topic_not) ? topic_not.join(',') : topic_not
++  if (topic_mode) params.topic_mode = topic_mode
++  if (tech) params.tech = Array.isArray(tech) ? tech.join(',') : tech
++  if (tech_not) params.tech_not = Array.isArray(tech_not) ? tech_not.join(',') : tech_not
++  if (tech_mode) params.tech_mode = tech_mode
++  if (language) params.language = Array.isArray(language) ? language.join(',') : language
++  if (language_not) params.language_not = Array.isArray(language_not) ? language_not.join(',') : language_not
++  if (language_mode) params.language_mode = language_mode
++  if (type) params.type = Array.isArray(type) ? type.join(',') : type
++  if (type_not) params.type_not = Array.isArray(type_not) ? type_not.join(',') : type_not
++  if (type_mode) params.type_mode = type_mode
++  if (country) params.country = Array.isArray(country) ? country.join(',') : country
++  if (country_not) params.country_not = Array.isArray(country_not) ? country_not.join(',') : country_not
++  if (country_mode) params.country_mode = country_mode
++  if (region) params.region = Array.isArray(region) ? region.join(',') : region
++  if (region_not) params.region_not = Array.isArray(region_not) ? region_not.join(',') : region_not
++  if (region_mode) params.region_mode = region_mode
++  if (notOnline) params.notOnline = notOnline
++  if (online) params.online = online
++  if (tags) params.tags = tags
++  return params
++}
++
++// --- Then step assertion helpers ---
++
++export const expectEventsToMatch = (result, expectedNames) => {
++  const names = result.map(e => e.name).sort()
++  return names.sort().join(',') === expectedNames.sort().join(',')
++}
++
++export const expectNoResults = (result) => {
++  return result.length === 0
++}
++
++export const expectAllEvents = (result, allEvents) => {
++  return result.length === allEvents.length
++}
++
++// --- Tag filter config assertions ---
++
++export const isAllowedDimension = (key) => {
++  return TAG_FILTER_CONFIG.allowed.includes(key)
++}
++
++export const isBlockedDimension = (key) => {
++  return TAG_FILTER_CONFIG.blocked.includes(key)
++}

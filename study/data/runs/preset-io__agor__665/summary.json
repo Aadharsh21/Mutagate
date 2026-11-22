@@ -1,0 +1,39 @@
+{
+  "repo": "preset-io/agor",
+  "pr": 665,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "db5c55f8d969904224acf0f04321005d4ca34cbd",
+  "base": "260f62494fb4497256c4fee6ac616998dc2d6cd0",
+  "base_method": "merge-base",
+  "changed_files": [
+    "apps/agor-ui/src/components/SettingsModal/AudioSettingsTab.tsx",
+    "apps/agor-ui/src/components/SettingsModal/UserSettingsModal.tsx",
+    "apps/agor-ui/src/utils/audio.ts"
+  ],
+  "changed_source_lines": 15,
+  "packages": [
+    "apps/agor-ui"
+  ],
+  "package_results": [
+    {
+      "package": "apps/agor-ui",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 4.4
+        },
+        {
+          "exit": 1,
+          "seconds": 4.1
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 52.1
+}

@@ -1,0 +1,8 @@
+{
+  "repo": "RtlZeroMemory/Rezi",
+  "pr": 30,
+  "agent": "OpenAI_Codex",
+  "outcome": "too-large",
+  "detail": "544 changed source lines > 400",
+  "wall_seconds": 5.2
+}

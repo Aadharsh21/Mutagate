@@ -1,0 +1,8 @@
+{
+  "repo": "adcontextprotocol/adcp",
+  "pr": 382,
+  "agent": "Claude_Code",
+  "outcome": "clone-failed",
+  "detail": "/schemas/3.3.0-beta.5/mcp/2026-07-28/profiles/creative/media-buy/sync-catalogs-request.json\nerror: unable to write file dist/schemas/3.3.0-beta.5/mcp/2026-07-28/profiles/creative/media-buy/sync-catalogs-response.json\nfatal: cannot create directory at 'dist/schemas/3.3.0-beta.5/mcp/2026-07-28/profiles/creative/model-context': No space left on device\nwarning: Clone succeeded, but checkout failed.\nYou can inspect what was checked out with 'git status'\nand retry with 'git restore --source=HEAD :/'\n\n",
+  "wall_seconds": 148.5
+}

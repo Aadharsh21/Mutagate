@@ -1,0 +1,40 @@
+{
+  "repo": "dxos/dxos",
+  "pr": 10616,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "bc40c2aa0e683aac9e8e5345c9a0693f854462f1",
+  "base": "b78dda42dc6ac0d8acd13fa8be1a0bfc4ab8d241",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/apps/composer-app/src/plugin-defs.tsx",
+    "packages/plugins/plugin-client/src/ClientPlugin.ts",
+    "packages/plugins/plugin-client/src/capabilities/client/client.ts",
+    "packages/plugins/plugin-client/src/types/schema.ts"
+  ],
+  "changed_source_lines": 47,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 3.0
+        },
+        {
+          "exit": 1,
+          "seconds": 2.8
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 111.7
+}

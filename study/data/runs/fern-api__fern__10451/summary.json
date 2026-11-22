@@ -1,0 +1,8 @@
+{
+  "repo": "fern-api/fern",
+  "pr": 10451,
+  "agent": "Devin",
+  "outcome": "no-source-change",
+  "detail": "21 files changed, none JS/TS non-test source",
+  "wall_seconds": 125.7
+}

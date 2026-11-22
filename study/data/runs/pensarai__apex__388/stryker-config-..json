@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/tui/components/terminal-focus-handler.tsx:1-34",
+    "src/tui/index.tsx:63-64",
+    "src/tui/index.tsx:92-92",
+    "src/tui/index.tsx:500-500",
+    "src/tui/index.tsx:508-508",
+    "src/tui/index.tsx:516-516",
+    "src/tui/keybindings/registry.ts:6-6",
+    "src/tui/keybindings/registry.ts:61-61",
+    "src/tui/terminal-focus.ts:1-174"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-dgmgo60k",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "/root/.bun/bin/bun run test"
+  }
+}

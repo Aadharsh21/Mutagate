@@ -1,0 +1,32 @@
+{
+  "repo": "getsentry/sentry-javascript",
+  "pr": 19854,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "4b8c3e94ef811b36fdfe3012208ba2dd6d30f631",
+  "base": "b4b9e71ba532ec1a1ef6eaba232a853886ad5dd0",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/core/src/integrations/eventFilters.ts",
+    "packages/core/src/utils/baggage.ts",
+    "packages/core/src/utils/browser.ts",
+    "packages/core/src/utils/envelope.ts",
+    "packages/core/src/utils/object.ts"
+  ],
+  "changed_source_lines": 19,
+  "packages": [
+    "packages/core"
+  ],
+  "package_results": [
+    {
+      "package": "packages/core",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "yarn install v1.22.22\n[1/4] Resolving packages...\nwarning Resolution field \"minimatch@10.2.4\" is incompatible with requested version \"minimatch@10.1.1\"\nwarning Resolution field \"minimatch@5.1.9\" is incompatible with requested version \"minimatch@5.1.0\"\nwarning Resolution field \"minimatch@3.1.5\" is incompatible with requested version \"minimatch@~3.0.4\"\n[2/4] Fetching packages...\nerror Error: https://codeload.github.com/getsentry/sucrase/tar.gz/fd682f6129e507c00bb4e6319cc5d6b767e36061: Request failed \"403 Forbidden\"\n    at ResponseError.ExtendableBuiltin (/root/.cache/node/corepack/v1/yarn/1.22.22/lib/cli.js:696:66)\n    at new ResponseError (/root/.cache/node/corepack/v1/yarn/1.22.22/lib/cli.js:802:124)\n    at Request.<anonymous> (/root/.cache/node/corepack/v1/yarn/1.22.22/lib/cli.js:66750:16)\n    at Request.emit (node:events:519:28)\n    at module.exports.Request.onRequestResponse (/root/.cache/node/corepack/v1/yarn/1.22.22/lib/cli.js:142287:10)\n    at ClientRequest.emit (node:events:519:28)\n    at HTTPParser.parserOnIncomingClient (node:_http_client:780:27)\n    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)\n    at TLSSocket.socketOnData (node:_http_client:615:22)\n    at TLSSocket.emit (node:events:519:28)\ninfo Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command.\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 159.8
+}

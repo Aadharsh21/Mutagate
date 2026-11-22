@@ -1,0 +1,8 @@
+{
+  "repo": "sgoudelis/ground-station",
+  "pr": 24,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "2 files changed, none JS/TS non-test source",
+  "wall_seconds": 17.8
+}

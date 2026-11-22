@@ -1,0 +1,8 @@
+[phase0 16:02:32] $ git clone --filter=blob:none --no-tags -q https://github.com/mattlewis92/angular-calendar.git /tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 16:02:33] $ git fetch -q origin refs/pull/1783/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)
+[phase0 16:02:34] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)
+[phase0 16:02:34] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)
+[phase0 16:02:34] $ git merge-base --is-ancestor 963422e65388f5f6a92f9863abe422bba231f3df origin/main  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=120s)
+[phase0 16:02:34] $ git merge-base 963422e65388f5f6a92f9863abe422bba231f3df origin/main  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)
+[phase0 16:02:34] $ git -c core.quotePath=false checkout -q --detach 963422e65388f5f6a92f9863abe422bba231f3df  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)
+[phase0 16:02:34] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 128675d9c459f165b56fdb674ab19d2f67fefa1a 963422e65388f5f6a92f9863abe422bba231f3df  (cwd=/tmp/mutagate-phase0-work/mattlewis92__angular-calendar__1783, net=on, timeout=600s)

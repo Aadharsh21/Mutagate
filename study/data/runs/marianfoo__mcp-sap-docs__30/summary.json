@@ -1,0 +1,29 @@
+{
+  "repo": "marianfoo/mcp-sap-docs",
+  "pr": 30,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "4b046d162441ab7c56cd48bff0c74d250cbb8930",
+  "base": "6e276f8475414772de6ee9521c7b54d0cfdd5cc3",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/lib/BaseServerHandler.ts",
+    "src/server.ts"
+  ],
+  "changed_source_lines": 8,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "2.1.0 from lock file\nnpm error Missing: http-errors@2.0.1 from lock file\nnpm error Missing: statuses@2.0.2 from lock file\nnpm error Missing: content-type@2.1.0 from lock file\nnpm error Invalid: lock file's side-channel@1.1.0 does not satisfy side-channel@1.1.1\nnpm error Invalid: lock file's side-channel-list@1.0.0 does not satisfy side-channel-list@1.0.1\nnpm error Missing: content-type@2.1.0 from lock file\nnpm error Invalid: lock file's media-typer@1.1.0 does not satisfy media-typer@1.1.1\nnpm error Missing: ms@2.1.3 from lock file\nnpm error Missing: statuses@2.0.2 from lock file\nnpm error\nnpm error Clean install a project\nnpm error\nnpm error Usage:\nnpm error npm ci\nnpm error\nnpm error Options:\nnpm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]\nnpm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]\nnpm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]\nnpm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]\nnpm error [--no-bin-links] [--no-fund] [--dry-run]\nnpm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]\nnpm error [-ws|--workspaces] [--include-workspace-root] [--install-links]\nnpm error\nnpm error aliases: clean-install, ic, install-clean, isntall-clean\nnpm error\nnpm error Run \"npm help ci\" for more info\nnpm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-11-21T22_13_23_041Z-debug-0.log\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 5.6
+}

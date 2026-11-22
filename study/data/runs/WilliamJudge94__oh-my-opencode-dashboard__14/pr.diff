@@ -1,0 +1,395 @@
+diff --git a/package-lock.json b/package-lock.json
+index b491701..3704bac 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -3 +3 @@
+-  "version": "0.2.5",
++  "version": "0.3.3-beta.0",
+@@ -9 +9 @@
+-      "version": "0.2.5",
++      "version": "0.3.3-beta.0",
+diff --git a/package.json b/package.json
+index dd567e1..465bc26 100644
+--- a/package.json
++++ b/package.json
+@@ -3 +3 @@
+-  "version": "0.3.3-beta.0",
++  "version": "0.4.0",
+diff --git a/src/App.tsx b/src/App.tsx
+index 1e57b4e..2d013eb 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -364,0 +365,9 @@ export function TimeSeriesActivitySection(props: { timeSeries: TimeSeries }) {
++type TodoItem = {
++  content: string;
++  status: string;
++  priority: string;
++  position: number;
++};
++
++type PlanTodosView = "plan" | "todos";
++
+@@ -386,0 +396 @@ type DashboardPayload = {
++  todos: TodoItem[];
+@@ -540,0 +551 @@ const FALLBACK_DATA: DashboardPayload = {
++  todos: [],
+@@ -574,0 +586,5 @@ function statusTone(status: string): "teal" | "sand" | "red" {
++function isTodoDoneStatus(status: string): boolean {
++  const normalized = String(status ?? "").trim().toLowerCase();
++  return normalized === "completed" || normalized === "complete" || normalized === "done";
++}
++
+@@ -963,0 +980,16 @@ function toDashboardPayload(json: unknown): DashboardPayload {
++  const todosRaw = anyJson.todos;
++  const todos: TodoItem[] = Array.isArray(todosRaw)
++    ? todosRaw
++        .map((t): TodoItem | null => {
++          if (!t || typeof t !== "object") return null;
++          const rec = t as Record<string, unknown>;
++          const content = typeof rec.content === "string" ? rec.content : null;
++          const status = typeof rec.status === "string" ? rec.status : null;
++          const priority = typeof rec.priority === "string" ? rec.priority : null;
++          const position = typeof rec.position === "number" ? rec.position : null;
++          if (!content || !status || !priority || position === null) return null;
++          return { content, status, priority, position };
++        })
++        .filter((t): t is TodoItem => t !== null)
++    : [];
++
+@@ -985,0 +1018 @@ function toDashboardPayload(json: unknown): DashboardPayload {
++    todos,
+@@ -998,0 +1032 @@ export default function App() {
++  const [planTodosView, setPlanTodosView] = React.useState<PlanTodosView>("plan");
+@@ -1241,0 +1276,6 @@ export default function App() {
++  const todoSummary = React.useMemo(() => {
++    const total = data.todos.length;
++    const completed = data.todos.reduce((acc, todo) => acc + (isTodoDoneStatus(todo.status) ? 1 : 0), 0);
++    return { completed, total };
++  }, [data.todos]);
++
+@@ -1600,2 +1640,6 @@ export default function App() {
+-                <h2>Plan progress</h2>
+-                <span className={`pill pill-${statusTone(data.planProgress.statusPill)}`}>{data.planProgress.statusPill}</span>
++                <h2>Plan progress and todos</h2>
++                <span className="muted mono">
++                  {planTodosView === "plan"
++                    ? `todos ${todoSummary.completed}/${todoSummary.total || 0}`
++                    : `plan ${data.planProgress.completed}/${data.planProgress.total || 0}`}
++                </span>
+@@ -1603 +1647,10 @@ export default function App() {
+-              <div className="cardHeader" style={{ marginTop: 8 }}>
++              <div className="viewToggle" role="tablist" aria-label="Plan and todos view">
++                <button
++                  className={`viewToggleButton ${planTodosView === "plan" ? "isActive" : ""}`}
++                  type="button"
++                  role="tab"
++                  aria-selected={planTodosView === "plan"}
++                  onClick={() => setPlanTodosView("plan")}
++                >
++                  Plan {data.planProgress.completed}/{data.planProgress.total || 0}
++                </button>
+@@ -1605 +1658 @@ export default function App() {
+-                  className="button"
++                  className={`viewToggleButton ${planTodosView === "todos" ? "isActive" : ""}`}
+@@ -1607,2 +1660,3 @@ export default function App() {
+-                  onClick={() => setPlanOpen((v) => !v)}
+-                  aria-expanded={planOpen}
++                  role="tab"
++                  aria-selected={planTodosView === "todos"}
++                  onClick={() => setPlanTodosView("todos")}
+@@ -1610 +1664 @@ export default function App() {
+-                  {planOpen ? "Hide steps" : "Show steps"}
++                  Todos {todoSummary.completed}/{todoSummary.total || 0}
+@@ -1613,12 +1667,12 @@ export default function App() {
+-              <div className="kv">
+-                <div className="kvRow">
+-                  <div className="kvKey">NAME</div>
+-                  <div className="kvVal mono">{data.planProgress.name}</div>
+-                </div>
+-                <div className="kvRow">
+-                  <div className="kvKey">PROGRESS</div>
+-                  <div className="kvVal">
+-                    <span className="mono">
+-                      {data.planProgress.completed}/{data.planProgress.total || "?"}
+-                    </span>
+-                    <span className="muted"> - {Math.round(planPercent)}%</span>
++              {planTodosView === "plan" ? (
++                <>
++                  <div className="cardHeader" style={{ marginTop: 8 }}>
++                    <span className={`pill pill-${statusTone(data.planProgress.statusPill)}`}>{data.planProgress.statusPill}</span>
++                    <button
++                      className="button"
++                      type="button"
++                      onClick={() => setPlanOpen((v) => !v)}
++                      aria-expanded={planOpen}
++                    >
++                      {planOpen ? "Hide steps" : "Show steps"}
++                    </button>
+@@ -1626,4 +1680,34 @@ export default function App() {
+-                </div>
+-              </div>
+-              {planOpen ? (
+-                <div className="divider" />
++                  <div className="kv">
++                    <div className="kvRow">
++                      <div className="kvKey">NAME</div>
++                      <div className="kvVal mono">{data.planProgress.name}</div>
++                    </div>
++                    <div className="kvRow">
++                      <div className="kvKey">PROGRESS</div>
++                      <div className="kvVal">
++                        <span className="mono">
++                          {data.planProgress.completed}/{data.planProgress.total || "?"}
++                        </span>
++                        <span className="muted"> - {Math.round(planPercent)}%</span>
++                      </div>
++                    </div>
++                  </div>
++                  {planOpen ? (
++                    <div className="divider" />
++                  ) : null}
++                  {planOpen ? (
++                    <div className="mono" style={{ fontSize: 12, lineHeight: 1.5 }}>
++                      {(data.planProgress.steps ?? []).length > 0
++                        ? (data.planProgress.steps ?? []).map((s, idx) => (
++                            <div key={`${idx}-${s.checked ? "x" : "_"}-${s.text}`}>[{s.checked ? "x" : " "}] {s.text || "(empty)"}</div>
++                          ))
++                        : "(no steps detected)"}
++                    </div>
++                  ) : null}
++                  <div className="progressWrap">
++                    <div className="progressTrack">
++                      <div className="progressFill" style={{ width: `${planPercent}%` }} />
++                    </div>
++                  </div>
++                  <div className="mono path">{data.planProgress.path}</div>
++                </>
+@@ -1631,8 +1715,33 @@ export default function App() {
+-              {planOpen ? (
+-                <div className="mono" style={{ fontSize: 12, lineHeight: 1.5 }}>
+-                  {(data.planProgress.steps ?? []).length > 0
+-                    ? (data.planProgress.steps ?? []).map((s, idx) => (
+-                        <div key={`${idx}-${s.checked ? "x" : "_"}-${s.text}`}>[{s.checked ? "x" : " "}] {s.text || "(empty)"}</div>
+-                      ))
+-                    : "(no steps detected)"}
+-                </div>
++              {planTodosView === "todos" ? (
++                <>
++                  {data.todos.length > 0 ? (
++                    <div className="tableWrap">
++                      <table className="table">
++                        <thead>
++                          <tr>
++                            <th>CONTENT</th>
++                            <th>STATUS</th>
++                            <th>PRIORITY</th>
++                          </tr>
++                        </thead>
++                        <tbody>
++                          {data.todos.map((todo) => (
++                            <tr key={todo.position}>
++                              <td className="mono">{todo.content}</td>
++                              <td>
++                                <span className={`pill pill-${statusTone(todo.status)}`}>
++                                  {todo.status}
++                                </span>
++                              </td>
++                              <td className="mono">{todo.priority}</td>
++                            </tr>
++                          ))}
++                        </tbody>
++                      </table>
++                    </div>
++                  ) : (
++                    <div className="muted" style={{ padding: "16px 0" }}>
++                      No todos detected yet.
++                    </div>
++                  )}
++                </>
+@@ -1640,6 +1748,0 @@ export default function App() {
+-              <div className="progressWrap">
+-                <div className="progressTrack">
+-                  <div className="progressFill" style={{ width: `${planPercent}%` }} />
+-                </div>
+-              </div>
+-              <div className="mono path">{data.planProgress.path}</div>
+diff --git a/src/ingest/sqlite-derive.ts b/src/ingest/sqlite-derive.ts
+index 252aef4..9236ad8 100644
+--- a/src/ingest/sqlite-derive.ts
++++ b/src/ingest/sqlite-derive.ts
+@@ -8,0 +9 @@ import {
++  readTodosSqlite,
+@@ -10,0 +12 @@ import {
++  type TodoItem,
+@@ -804,0 +807,16 @@ export function deriveToolCallsSqlite(opts: {
++
++export function deriveTodosSqlite(opts: {
++  sqlitePath: string
++  sessionId: string
++}): SqliteDeriveResult<TodoItem[]> {
++  const result = readTodosSqlite({
++    sqlitePath: opts.sqlitePath,
++    sessionId: opts.sessionId,
++  })
++  if (!result.ok) return result
++
++  return {
++    ok: true,
++    value: result.rows,
++  }
++}
+diff --git a/src/ingest/storage-backend.ts b/src/ingest/storage-backend.ts
+index a03a1fc..84cfdfc 100644
+--- a/src/ingest/storage-backend.ts
++++ b/src/ingest/storage-backend.ts
+@@ -329,0 +330,51 @@ export function readToolPartsForMessagesSqlite(opts: {
++export type TodoItem = {
++  content: string
++  status: string
++  priority: string
++  position: number
++}
++
++export function readTodosSqlite(opts: {
++  sqlitePath: string
++  sessionId: string
++}): SqliteReadResult<TodoItem> {
++  const result = withReadonlyDb(opts.sqlitePath, (db) => {
++    try {
++      return db
++        .query("SELECT content, status, priority, position FROM todo WHERE session_id = ? ORDER BY position ASC")
++        .all(opts.sessionId) as Array<{
++        content: unknown
++        status: unknown
++        priority: unknown
++        position: unknown
++      }>
++    } catch (error) {
++      // If the todo table doesn't exist, return empty array
++      const message = error instanceof Error ? error.message.toLowerCase() : ""
++      if (message.includes("no such table")) {
++        return []
++      }
++      throw error
++    }
++  })
++  if (!result.ok) return result
++
++  const rows: TodoItem[] = []
++  for (const row of result.value) {
++    const content = asString(row.content)
++    const status = asString(row.status)
++    const priority = asString(row.priority)
++    const position = asFiniteNumber(row.position)
++    if (!content || !status || !priority || position === null) continue
++
++    rows.push({
++      content,
++      status,
++      priority,
++      position,
++    })
++  }
++
++  return { ok: true, rows }
++}
++
+diff --git a/src/server/api.test.ts b/src/server/api.test.ts
+index d9c41f5..8f0bcd3 100644
+--- a/src/server/api.test.ts
++++ b/src/server/api.test.ts
+@@ -113,0 +114 @@ const createStore = (): DashboardStore => ({
++    todos: [],
+diff --git a/src/server/dashboard.ts b/src/server/dashboard.ts
+index f2a442f..f8da023 100644
+--- a/src/server/dashboard.ts
++++ b/src/server/dashboard.ts
+@@ -12,0 +13 @@ import {
++  deriveTodosSqlite,
+@@ -62,0 +64,6 @@ export type DashboardPayload = {
++  todos: Array<{
++    content: string
++    status: string
++    priority: string
++    position: number
++  }>
+@@ -264,0 +272 @@ function buildDashboardPayloadFiles(opts: {
++    todos: [],
+@@ -420,0 +429,9 @@ export function buildDashboardPayload(opts: {
++  const todosResult = sessionId
++    ? deriveTodosSqlite({
++        sqlitePath: backend.sqlitePath,
++        sessionId,
++      })
++    : { ok: true as const, value: [] }
++  // Don't fail the entire payload if todos fail, just use empty array
++  const todos = todosResult.ok ? todosResult.value : []
++
+@@ -452,0 +470 @@ export function buildDashboardPayload(opts: {
++    todos,
+diff --git a/src/styles.css b/src/styles.css
+index 61f7b6b..f4ef9a7 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -152,0 +153,20 @@
++[data-theme="dark"] .viewToggle {
++  border: 1px solid rgba(232, 230, 227, 0.14);
++  background: rgba(40, 44, 48, 0.62);
++  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
++}
++
++[data-theme="dark"] .viewToggleButton {
++  color: rgba(232, 230, 227, 0.64);
++}
++
++[data-theme="dark"] .viewToggleButton:hover {
++  color: var(--ink);
++}
++
++[data-theme="dark"] .viewToggleButton.isActive {
++  color: var(--teal);
++  border-color: rgba(26, 181, 163, 0.3);
++  background: rgba(26, 181, 163, 0.15);
++}
++
+@@ -590,0 +611,40 @@ input.field {
++.viewToggle {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  padding: 4px;
++  border-radius: 999px;
++  border: 1px solid rgba(31, 36, 38, 0.12);
++  background: rgba(255, 255, 255, 0.56);
++  box-shadow: 0 6px 14px rgba(29, 32, 33, 0.05);
++}
++
++.viewToggleButton {
++  appearance: none;
++  border: 1px solid transparent;
++  background: transparent;
++  color: var(--muted);
++  border-radius: 999px;
++  padding: 7px 10px;
++  font-size: 12px;
++  line-height: 1;
++  cursor: pointer;
++  transition: color 120ms ease, background 120ms ease, border-color 120ms ease, transform 120ms ease;
++}
++
++.viewToggleButton:hover {
++  transform: translateY(-1px);
++  color: var(--ink);
++}
++
++.viewToggleButton.isActive {
++  color: var(--teal-ink);
++  border-color: rgba(15, 90, 81, 0.2);
++  background: var(--teal-soft);
++}
++
++.viewToggleButton:focus-visible {
++  outline: 2px solid rgba(15, 90, 81, 0.3);
++  outline-offset: 2px;
++}
++

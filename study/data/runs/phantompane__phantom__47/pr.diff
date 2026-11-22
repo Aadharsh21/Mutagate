@@ -1,0 +1,1302 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 22361bd..e991770 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -4 +4 @@
+-Phantom is a CLI tool for managing Git worktrees (called "gardens") with enhanced functionality. For detailed project information, features, and usage, see [](./README.md).
++Phantom is a CLI tool for managing Git worktrees (called "phantoms") with enhanced functionality. For detailed project information, features, and usage, see [](./README.md).
+@@ -19 +19 @@ Phantom is a CLI tool for managing Git worktrees (called "gardens") with enhance
+-    - `garden.ts` - Alias command for garden management
++    - `phantom.ts` - Alias command for phantom management
+@@ -21,8 +21,8 @@ Phantom is a CLI tool for managing Git worktrees (called "gardens") with enhance
+-    - `exec.ts` - Execute commands in a garden
+-    - `shell.ts` - Open interactive shell in a garden
+-  - `gardens/` - Garden (worktree) management
+-    - `commands/` - Garden-specific commands
+-      - `create.ts` - Create new gardens
+-      - `delete.ts` - Delete gardens
+-      - `list.ts` - List all gardens
+-      - `where.ts` - Get garden path
++    - `exec.ts` - Execute commands in a phantom
++    - `shell.ts` - Open interactive shell in a phantom
++  - `phantoms/` - Phantom (worktree) management
++    - `commands/` - Phantom-specific commands
++      - `create.ts` - Create new phantoms
++      - `delete.ts` - Delete phantoms
++      - `list.ts` - List all phantoms
++      - `where.ts` - Get phantom path
+diff --git a/README.ja.md b/README.ja.md
+index 88b505b..9f97314 100644
+--- a/README.ja.md
++++ b/README.ja.md
+@@ -35 +35 @@
+-- 1つのコマンドでworktreeとブランチの両方を作成: `phantom garden create feature-x`
++- 1つのコマンドでworktreeとブランチの両方を作成: `phantom create feature-x`
+@@ -46,2 +46,2 @@ npm install -g @aku11i/phantom
+-# 新しい開発スペース（ガーデン）を作成
+-phantom garden create feature-awesome
++# 新しいworktreeを作成
++phantom create feature-awesome
+@@ -49 +49 @@ phantom garden create feature-awesome
+-# 新しいスペースにジャンプ
++# worktreeにジャンプ
+@@ -56,2 +56,2 @@ phantom exec feature-awesome npm test
+-# すべてのガーデンをリスト表示
+-phantom garden list
++# すべてのworktreeをリスト表示
++phantom list
+@@ -60 +60 @@ phantom garden list
+-phantom garden delete feature-awesome
++phantom delete feature-awesome
+@@ -93,3 +93 @@ npm link
+-**ガーデン（Gardens）** 🌳 - Phantomによって管理されるGit worktree。各ガーデンは特定のブランチや機能のための独立したワークスペースです。
+-
+-**ファントム（Phantoms）** 👻 - ガーデン内で動作するプロセスやエージェント。
++**Worktree** 🌳 - Phantomによって管理されるGit worktree。各worktreeは特定のブランチや機能のための独立したワークスペースで、競合なしに並行開発が可能です。
+@@ -99 +97 @@ npm link
+-#### ガーデン管理
++#### Worktree管理
+@@ -102,2 +100,2 @@ npm link
+-# 対応するブランチを持つ新しいガーデンを作成
+-phantom garden create <name>
++# 対応するブランチを持つ新しいworktreeを作成
++phantom create <name>
+@@ -105,2 +103,2 @@ phantom garden create <name>
+-# すべてのガーデンとその現在のステータスをリスト表示
+-phantom garden list
++# すべてのworktreeとその現在のステータスをリスト表示
++phantom list
+@@ -108,2 +106,2 @@ phantom garden list
+-# ガーデンへの絶対パスを取得
+-phantom garden where <name>
++# worktreeへの絶対パスを取得
++phantom where <name>
+@@ -111,3 +109,3 @@ phantom garden where <name>
+-# ガーデンとそのブランチを削除
+-phantom garden delete <name>
+-phantom garden delete <name> --force  # コミットされていない変更がある場合の強制削除
++# worktreeとそのブランチを削除
++phantom delete <name>
++phantom delete <name> --force  # コミットされていない変更がある場合の強制削除
+@@ -116 +114 @@ phantom garden delete <name> --force  # コミットされていない変更が
+-#### ガーデンでの作業
++#### Worktreeでの作業
+@@ -119,2 +117,2 @@ phantom garden delete <name> --force  # コミットされていない変更が
+-# ガーデンのコンテキストで任意のコマンドを実行
+-phantom exec <garden> <command> [args...]
++# worktreeのコンテキストで任意のコマンドを実行
++phantom exec <name> <command> [args...]
+@@ -127,2 +125,2 @@ phantom exec feature-auth git status
+-# ガーデンでインタラクティブシェルセッションを開く
+-phantom shell <garden>
++# worktreeでインタラクティブシェルセッションを開く
++phantom shell <name>
+@@ -133 +131 @@ phantom shell <garden>
+-Phantomコンテキスト内で作業する際、以下の環境変数が利用可能です：
++Phantomで管理されたworktree内で作業する際、以下の環境変数が利用可能です：
+@@ -135,2 +133,2 @@ Phantomコンテキスト内で作業する際、以下の環境変数が利用
+-- `PHANTOM_GARDEN` - 現在のガーデンの名前
+-- `PHANTOM_GARDEN_PATH` - ガーデンディレクトリへの絶対パス
++- `PHANTOM_NAME` - 現在のworktreeの名前
++- `PHANTOM_PATH` - worktreeディレクトリへの絶対パス
+@@ -142,2 +140,2 @@ Phantomコンテキスト内で作業する際、以下の環境変数が利用
+-| worktree + ブランチの作成 | `git worktree add -b feature ../project-feature` | `phantom garden create feature` |
+-| worktreeのリスト表示 | `git worktree list` | `phantom garden list` |
++| worktree + ブランチの作成 | `git worktree add -b feature ../project-feature` | `phantom create feature` |
++| worktreeのリスト表示 | `git worktree list` | `phantom list` |
+@@ -146 +144 @@ Phantomコンテキスト内で作業する際、以下の環境変数が利用
+-| worktreeの削除 | `git worktree remove ../project-feature` | `phantom garden delete feature` |
++| worktreeの削除 | `git worktree remove ../project-feature` | `phantom delete feature` |
+diff --git a/README.md b/README.md
+index 78b527e..37dbbff 100644
+--- a/README.md
++++ b/README.md
+@@ -35 +35 @@ Modern development workflows often require working on multiple features simultan
+-- One command to create both worktree and branch: `phantom garden create feature-x`
++- One command to create both worktree and branch: `phantom create feature-x`
+@@ -46,2 +46,2 @@ npm install -g @aku11i/phantom
+-# Create a new development space (garden)
+-phantom garden create feature-awesome
++# Create a new worktree
++phantom create feature-awesome
+@@ -49 +49 @@ phantom garden create feature-awesome
+-# Jump into the new space
++# Jump into the worktree
+@@ -56,2 +56,2 @@ phantom exec feature-awesome npm test
+-# List all your gardens
+-phantom garden list
++# List all your worktrees
++phantom list
+@@ -60 +60 @@ phantom garden list
+-phantom garden delete feature-awesome
++phantom delete feature-awesome
+@@ -93,3 +93 @@ npm link
+-**Gardens** 🌳 - Git worktrees managed by Phantom. Each garden is an isolated workspace for a specific branch or feature.
+-
+-**Phantoms** 👻 - Processes or agents that work within gardens.
++**Worktrees** 🌳 - Git worktrees managed by Phantom. Each worktree is an isolated workspace for a specific branch or feature, allowing parallel development without conflicts.
+@@ -99 +97 @@ npm link
+-#### Gardens Management
++#### Worktree Management
+@@ -102,2 +100,2 @@ npm link
+-# Create a new garden with a matching branch
+-phantom garden create <name>
++# Create a new worktree with a matching branch
++phantom create <name>
+@@ -105,2 +103,2 @@ phantom garden create <name>
+-# List all gardens with their current status
+-phantom garden list
++# List all worktrees with their current status
++phantom list
+@@ -108,2 +106,2 @@ phantom garden list
+-# Get the absolute path to a garden
+-phantom garden where <name>
++# Get the absolute path to a worktree
++phantom where <name>
+@@ -111,3 +109,3 @@ phantom garden where <name>
+-# Delete a garden and its branch
+-phantom garden delete <name>
+-phantom garden delete <name> --force  # Force delete with uncommitted changes
++# Delete a worktree and its branch
++phantom delete <name>
++phantom delete <name> --force  # Force delete with uncommitted changes
+@@ -116 +114 @@ phantom garden delete <name> --force  # Force delete with uncommitted changes
+-#### Working with Gardens
++#### Working with Worktrees
+@@ -119,2 +117,2 @@ phantom garden delete <name> --force  # Force delete with uncommitted changes
+-# Execute any command in a garden's context
+-phantom exec <garden> <command> [args...]
++# Execute any command in a worktree's context
++phantom exec <name> <command> [args...]
+@@ -127,2 +125,2 @@ phantom exec feature-auth git status
+-# Open an interactive shell session in a garden
+-phantom shell <garden>
++# Open an interactive shell session in a worktree
++phantom shell <name>
+@@ -133 +131 @@ phantom shell <garden>
+-When working within a Phantom context, these environment variables are available:
++When working within a worktree managed by Phantom, these environment variables are available:
+@@ -135,2 +133,2 @@ When working within a Phantom context, these environment variables are available
+-- `PHANTOM_GARDEN` - Name of the current garden
+-- `PHANTOM_GARDEN_PATH` - Absolute path to the garden directory
++- `PHANTOM_NAME` - Name of the current worktree
++- `PHANTOM_PATH` - Absolute path to the worktree directory
+@@ -142,2 +140,2 @@ When working within a Phantom context, these environment variables are available
+-| Create worktree + branch | `git worktree add -b feature ../project-feature` | `phantom garden create feature` |
+-| List worktrees | `git worktree list` | `phantom garden list` |
++| Create worktree + branch | `git worktree add -b feature ../project-feature` | `phantom create feature` |
++| List worktrees | `git worktree list` | `phantom list` |
+@@ -146 +144 @@ When working within a Phantom context, these environment variables are available
+-| Remove worktree | `git worktree remove ../project-feature` | `phantom garden delete feature` |
++| Remove worktree | `git worktree remove ../project-feature` | `phantom delete feature` |
+diff --git a/package.json b/package.json
+index b7b377e..0fd0c40 100644
+--- a/package.json
++++ b/package.json
+@@ -5 +5 @@
+-  "description": "A CLI tool for managing Git worktrees (gardens) with enhanced functionality",
++  "description": "A powerful CLI tool for managing Git worktrees for parallel development",
+@@ -11 +10,0 @@
+-    "gardens",
+@@ -13 +12,2 @@
+-    "development"
++    "development",
++    "parallel"
+diff --git a/src/bin/phantom.ts b/src/bin/phantom.ts
+index 8399258..69661a1 100644
+--- a/src/bin/phantom.ts
++++ b/src/bin/phantom.ts
+@@ -4,4 +3,0 @@ import { argv, exit } from "node:process";
+-import { gardensCreateHandler } from "../gardens/commands/create.ts";
+-import { gardensDeleteHandler } from "../gardens/commands/delete.ts";
+-import { gardensListHandler } from "../gardens/commands/list.ts";
+-import { gardensWhereHandler } from "../gardens/commands/where.ts";
+@@ -9,0 +6,4 @@ import { shellHandler } from "../phantom/command/shell.ts";
++import { phantomsCreateHandler } from "../phantoms/commands/create.ts";
++import { phantomsDeleteHandler } from "../phantoms/commands/delete.ts";
++import { phantomsListHandler } from "../phantoms/commands/list.ts";
++import { phantomsWhereHandler } from "../phantoms/commands/where.ts";
+@@ -20,24 +20,18 @@ const commands: Command[] = [
+-    name: "garden",
+-    description: "Manage git worktrees (gardens)",
+-    subcommands: [
+-      {
+-        name: "create",
+-        description: "Create a new worktree (garden) [--shell to open shell]",
+-        handler: gardensCreateHandler,
+-      },
+-      {
+-        name: "list",
+-        description: "List all gardens",
+-        handler: gardensListHandler,
+-      },
+-      {
+-        name: "where",
+-        description: "Output the path of a specific garden",
+-        handler: gardensWhereHandler,
+-      },
+-      {
+-        name: "delete",
+-        description: "Delete a garden (use --force for dirty gardens)",
+-        handler: gardensDeleteHandler,
+-      },
+-    ],
++    name: "create",
++    description: "Create a new worktree [--shell to open shell]",
++    handler: phantomsCreateHandler,
++  },
++  {
++    name: "list",
++    description: "List all worktrees",
++    handler: phantomsListHandler,
++  },
++  {
++    name: "where",
++    description: "Output the path of a specific worktree",
++    handler: phantomsWhereHandler,
++  },
++  {
++    name: "delete",
++    description: "Delete a worktree (use --force for uncommitted changes)",
++    handler: phantomsDeleteHandler,
+@@ -47 +41 @@ const commands: Command[] = [
+-    description: "Execute a command in a garden directory",
++    description: "Execute a command in a worktree directory",
+@@ -52 +46 @@ const commands: Command[] = [
+-    description: "Open interactive shell in a garden directory",
++    description: "Open interactive shell in a worktree directory",
+@@ -57 +51 @@ const commands: Command[] = [
+-function printHelp(commands: Command[], prefix = "") {
++function printHelp(commands: Command[]) {
+@@ -61,6 +55 @@ function printHelp(commands: Command[], prefix = "") {
+-    console.log(`  ${prefix}${cmd.name.padEnd(20)} ${cmd.description}`);
+-    if (cmd.subcommands) {
+-      for (const subcmd of cmd.subcommands) {
+-        console.log(`    ${subcmd.name.padEnd(18)} ${subcmd.description}`);
+-      }
+-    }
++    console.log(`  ${cmd.name.padEnd(12)} ${cmd.description}`);
+diff --git a/src/phantom/command/exec.test.ts b/src/phantom/command/exec.test.ts
+index bdbfc60..ef37bfe 100644
+--- a/src/phantom/command/exec.test.ts
++++ b/src/phantom/command/exec.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("execInGarden", () => {
++describe("execInPhantom", () => {
+@@ -6,2 +6,2 @@ describe("execInGarden", () => {
+-  let whereGardenMock: ReturnType<typeof mock.fn>;
+-  let execInGarden: typeof import("./exec.ts").execInGarden;
++  let wherePhantomMock: ReturnType<typeof mock.fn>;
++  let execInPhantom: typeof import("./exec.ts").execInPhantom;
+@@ -11 +11 @@ describe("execInGarden", () => {
+-    whereGardenMock = mock.fn();
++    wherePhantomMock = mock.fn();
+@@ -19 +19 @@ describe("execInGarden", () => {
+-    mock.module("../../gardens/commands/where.ts", {
++    mock.module("../../phantoms/commands/where.ts", {
+@@ -21 +21 @@ describe("execInGarden", () => {
+-        whereGarden: whereGardenMock,
++        wherePhantom: wherePhantomMock,
+@@ -25 +25 @@ describe("execInGarden", () => {
+-    ({ execInGarden } = await import("./exec.ts"));
++    ({ execInPhantom } = await import("./exec.ts"));
+@@ -28,2 +28,2 @@ describe("execInGarden", () => {
+-  it("should return error when garden name is not provided", async () => {
+-    const result = await execInGarden("", ["echo", "test"]);
++  it("should return error when phantom name is not provided", async () => {
++    const result = await execInPhantom("", ["echo", "test"]);
+@@ -31 +31 @@ describe("execInGarden", () => {
+-    strictEqual(result.message, "Error: garden name required");
++    strictEqual(result.message, "Error: phantom name required");
+@@ -35 +35 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", []);
++    const result = await execInPhantom("test-phantom", []);
+@@ -40,2 +40,2 @@ describe("execInGarden", () => {
+-  it("should return error when garden does not exist", async () => {
+-    whereGardenMock.mock.resetCalls();
++  it("should return error when phantom does not exist", async () => {
++    wherePhantomMock.mock.resetCalls();
+@@ -44 +44 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.mockImplementation(() =>
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -47 +47 @@ describe("execInGarden", () => {
+-        message: "Error: Garden 'nonexistent' does not exist",
++        message: "Error: Phantom 'nonexistent' does not exist",
+@@ -51 +51 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("nonexistent", ["echo", "test"]);
++    const result = await execInPhantom("nonexistent", ["echo", "test"]);
+@@ -54 +54 @@ describe("execInGarden", () => {
+-    strictEqual(result.message, "Error: Garden 'nonexistent' does not exist");
++    strictEqual(result.message, "Error: Phantom 'nonexistent' does not exist");
+@@ -58 +58 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -61,2 +61,2 @@ describe("execInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -65 +65 @@ describe("execInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -86 +86 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", ["echo", "hello"]);
++    const result = await execInPhantom("test-phantom", ["echo", "hello"]);
+@@ -100 +100 @@ describe("execInGarden", () => {
+-    strictEqual(options.cwd, "/test/repo/.git/phantom/gardens/test-garden");
++    strictEqual(options.cwd, "/test/repo/.git/phantom/worktrees/test-phantom");
+@@ -105 +105 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -108,2 +108,2 @@ describe("execInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -112 +112 @@ describe("execInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -133 +133 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", ["false"]);
++    const result = await execInPhantom("test-phantom", ["false"]);
+@@ -140 +140 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -143,2 +143,2 @@ describe("execInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -147 +147 @@ describe("execInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -162 +162 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", ["nonexistent-command"]);
++    const result = await execInPhantom("test-phantom", ["nonexistent-command"]);
+@@ -169 +169 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -172,2 +172,2 @@ describe("execInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -176 +176 @@ describe("execInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -197 +197,3 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", ["long-running-command"]);
++    const result = await execInPhantom("test-phantom", [
++      "long-running-command",
++    ]);
+@@ -205 +207 @@ describe("execInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -208,2 +210,2 @@ describe("execInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -212 +214 @@ describe("execInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -232 +234 @@ describe("execInGarden", () => {
+-    const result = await execInGarden("test-garden", [
++    const result = await execInPhantom("test-phantom", [
+diff --git a/src/phantom/command/exec.ts b/src/phantom/command/exec.ts
+index 2258115..93b9c4a 100644
+--- a/src/phantom/command/exec.ts
++++ b/src/phantom/command/exec.ts
+@@ -3 +3 @@ import { exit } from "node:process";
+-import { whereGarden } from "../../gardens/commands/where.ts";
++import { wherePhantom } from "../../phantoms/commands/where.ts";
+@@ -5,2 +5,2 @@ import { whereGarden } from "../../gardens/commands/where.ts";
+-export async function execInGarden(
+-  gardenName: string,
++export async function execInPhantom(
++  phantomName: string,
+@@ -13,2 +13,2 @@ export async function execInGarden(
+-  if (!gardenName) {
+-    return { success: false, message: "Error: garden name required" };
++  if (!phantomName) {
++    return { success: false, message: "Error: phantom name required" };
+@@ -21,4 +21,4 @@ export async function execInGarden(
+-  // Validate garden exists and get its path
+-  const gardenResult = await whereGarden(gardenName);
+-  if (!gardenResult.success) {
+-    return { success: false, message: gardenResult.message };
++  // Validate phantom exists and get its path
++  const phantomResult = await wherePhantom(phantomName);
++  if (!phantomResult.success) {
++    return { success: false, message: phantomResult.message };
+@@ -27 +27 @@ export async function execInGarden(
+-  const gardenPath = gardenResult.path as string;
++  const phantomPath = phantomResult.path as string;
+@@ -32 +32 @@ export async function execInGarden(
+-      cwd: gardenPath,
++      cwd: phantomPath,
+@@ -63 +63 @@ export async function execHandler(args: string[]): Promise<void> {
+-    console.error("Usage: phantom exec <garden-name> <command> [args...]");
++    console.error("Usage: phantom exec <phantom-name> <command> [args...]");
+@@ -67 +67 @@ export async function execHandler(args: string[]): Promise<void> {
+-  const gardenName = args[0];
++  const phantomName = args[0];
+@@ -70 +70 @@ export async function execHandler(args: string[]): Promise<void> {
+-  const result = await execInGarden(gardenName, command);
++  const result = await execInPhantom(phantomName, command);
+diff --git a/src/phantom/command/shell.test.ts b/src/phantom/command/shell.test.ts
+index 605c54f..96cd674 100644
+--- a/src/phantom/command/shell.test.ts
++++ b/src/phantom/command/shell.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("shellInGarden", () => {
++describe("shellInPhantom", () => {
+@@ -6,2 +6,2 @@ describe("shellInGarden", () => {
+-  let whereGardenMock: ReturnType<typeof mock.fn>;
+-  let shellInGarden: typeof import("./shell.ts").shellInGarden;
++  let wherePhantomMock: ReturnType<typeof mock.fn>;
++  let shellInPhantom: typeof import("./shell.ts").shellInPhantom;
+@@ -12 +12 @@ describe("shellInGarden", () => {
+-    whereGardenMock = mock.fn();
++    wherePhantomMock = mock.fn();
+@@ -20 +20 @@ describe("shellInGarden", () => {
+-    mock.module("../../gardens/commands/where.ts", {
++    mock.module("../../phantoms/commands/where.ts", {
+@@ -22 +22 @@ describe("shellInGarden", () => {
+-        whereGarden: whereGardenMock,
++        wherePhantom: wherePhantomMock,
+@@ -26 +26 @@ describe("shellInGarden", () => {
+-    ({ shellInGarden } = await import("./shell.ts"));
++    ({ shellInPhantom } = await import("./shell.ts"));
+@@ -29,2 +29,2 @@ describe("shellInGarden", () => {
+-  it("should return error when garden name is not provided", async () => {
+-    const result = await shellInGarden("");
++  it("should return error when phantom name is not provided", async () => {
++    const result = await shellInPhantom("");
+@@ -32 +32 @@ describe("shellInGarden", () => {
+-    strictEqual(result.message, "Error: garden name required");
++    strictEqual(result.message, "Error: phantom name required");
+@@ -35,2 +35,2 @@ describe("shellInGarden", () => {
+-  it("should return error when garden does not exist", async () => {
+-    whereGardenMock.mock.resetCalls();
++  it("should return error when phantom does not exist", async () => {
++    wherePhantomMock.mock.resetCalls();
+@@ -39 +39 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.mockImplementation(() =>
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -42 +42 @@ describe("shellInGarden", () => {
+-        message: "Error: Garden 'nonexistent' does not exist",
++        message: "Error: Phantom 'nonexistent' does not exist",
+@@ -46 +46 @@ describe("shellInGarden", () => {
+-    const result = await shellInGarden("nonexistent");
++    const result = await shellInPhantom("nonexistent");
+@@ -49 +49 @@ describe("shellInGarden", () => {
+-    strictEqual(result.message, "Error: Garden 'nonexistent' does not exist");
++    strictEqual(result.message, "Error: Phantom 'nonexistent' does not exist");
+@@ -53 +53 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -56,2 +56,2 @@ describe("shellInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -60 +60 @@ describe("shellInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -81 +81 @@ describe("shellInGarden", () => {
+-    const result = await shellInGarden("test-garden");
++    const result = await shellInPhantom("test-phantom");
+@@ -95 +95 @@ describe("shellInGarden", () => {
+-    strictEqual(options.cwd, "/test/repo/.git/phantom/gardens/test-garden");
++    strictEqual(options.cwd, "/test/repo/.git/phantom/worktrees/test-phantom");
+@@ -97 +97 @@ describe("shellInGarden", () => {
+-    strictEqual(options.env.PHANTOM_GARDEN, "test-garden");
++    strictEqual(options.env.PHANTOM_NAME, "test-phantom");
+@@ -99,2 +99,2 @@ describe("shellInGarden", () => {
+-      options.env.PHANTOM_GARDEN_PATH,
+-      "/test/repo/.git/phantom/gardens/test-garden",
++      options.env.PHANTOM_PATH,
++      "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -105 +105 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -113,2 +113,2 @@ describe("shellInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -117 +117 @@ describe("shellInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -137 +137 @@ describe("shellInGarden", () => {
+-    await shellInGarden("test-garden");
++    await shellInPhantom("test-phantom");
+@@ -150 +150 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -153,2 +153,2 @@ describe("shellInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -157 +157 @@ describe("shellInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -178 +178 @@ describe("shellInGarden", () => {
+-    const result = await shellInGarden("test-garden");
++    const result = await shellInPhantom("test-phantom");
+@@ -185 +185 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -188,2 +188,2 @@ describe("shellInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -192 +192 @@ describe("shellInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -207 +207 @@ describe("shellInGarden", () => {
+-    const result = await shellInGarden("test-garden");
++    const result = await shellInPhantom("test-phantom");
+@@ -214 +214 @@ describe("shellInGarden", () => {
+-    whereGardenMock.mock.resetCalls();
++    wherePhantomMock.mock.resetCalls();
+@@ -217,2 +217,2 @@ describe("shellInGarden", () => {
+-    // Mock successful garden location
+-    whereGardenMock.mock.mockImplementation(() =>
++    // Mock successful phantom location
++    wherePhantomMock.mock.mockImplementation(() =>
+@@ -221 +221 @@ describe("shellInGarden", () => {
+-        path: "/test/repo/.git/phantom/gardens/test-garden",
++        path: "/test/repo/.git/phantom/worktrees/test-phantom",
+@@ -242 +242 @@ describe("shellInGarden", () => {
+-    const result = await shellInGarden("test-garden");
++    const result = await shellInPhantom("test-phantom");
+diff --git a/src/phantom/command/shell.ts b/src/phantom/command/shell.ts
+index 41d9505..4206503 100644
+--- a/src/phantom/command/shell.ts
++++ b/src/phantom/command/shell.ts
+@@ -3 +3 @@ import { exit } from "node:process";
+-import { whereGarden } from "../../gardens/commands/where.ts";
++import { wherePhantom } from "../../phantoms/commands/where.ts";
+@@ -5 +5 @@ import { whereGarden } from "../../gardens/commands/where.ts";
+-export async function shellInGarden(gardenName: string): Promise<{
++export async function shellInPhantom(phantomName: string): Promise<{
+@@ -10,2 +10,2 @@ export async function shellInGarden(gardenName: string): Promise<{
+-  if (!gardenName) {
+-    return { success: false, message: "Error: garden name required" };
++  if (!phantomName) {
++    return { success: false, message: "Error: phantom name required" };
+@@ -14,4 +14,4 @@ export async function shellInGarden(gardenName: string): Promise<{
+-  // Validate garden exists and get its path
+-  const gardenResult = await whereGarden(gardenName);
+-  if (!gardenResult.success) {
+-    return { success: false, message: gardenResult.message };
++  // Validate phantom exists and get its path
++  const phantomResult = await wherePhantom(phantomName);
++  if (!phantomResult.success) {
++    return { success: false, message: phantomResult.message };
+@@ -20 +20 @@ export async function shellInGarden(gardenName: string): Promise<{
+-  const gardenPath = gardenResult.path as string;
++  const phantomPath = phantomResult.path as string;
+@@ -26 +26 @@ export async function shellInGarden(gardenName: string): Promise<{
+-      cwd: gardenPath,
++      cwd: phantomPath,
+@@ -30,3 +30,3 @@ export async function shellInGarden(gardenName: string): Promise<{
+-        // Add environment variable to indicate we're in a phantom garden
+-        PHANTOM_GARDEN: gardenName,
+-        PHANTOM_GARDEN_PATH: gardenPath,
++        // Add environment variable to indicate we're in a phantom
++        PHANTOM_NAME: phantomName,
++        PHANTOM_PATH: phantomPath,
+@@ -63 +63 @@ export async function shellHandler(args: string[]): Promise<void> {
+-    console.error("Usage: phantom shell <garden-name>");
++    console.error("Usage: phantom shell <phantom-name>");
+@@ -67 +67 @@ export async function shellHandler(args: string[]): Promise<void> {
+-  const gardenName = args[0];
++  const phantomName = args[0];
+@@ -69,4 +69,4 @@ export async function shellHandler(args: string[]): Promise<void> {
+-  // Get garden path for display
+-  const gardenResult = await whereGarden(gardenName);
+-  if (!gardenResult.success) {
+-    console.error(gardenResult.message);
++  // Get phantom path for display
++  const phantomResult = await wherePhantom(phantomName);
++  if (!phantomResult.success) {
++    console.error(phantomResult.message);
+@@ -77 +77 @@ export async function shellHandler(args: string[]): Promise<void> {
+-  console.log(`Entering garden '${gardenName}' at ${gardenResult.path}`);
++  console.log(`Entering phantom '${phantomName}' at ${phantomResult.path}`);
+@@ -80 +80 @@ export async function shellHandler(args: string[]): Promise<void> {
+-  const result = await shellInGarden(gardenName);
++  const result = await shellInPhantom(phantomName);
+diff --git a/src/gardens/commands/create.test.ts b/src/phantoms/commands/create.test.ts
+similarity index 71%
+rename from src/gardens/commands/create.test.ts
+rename to src/phantoms/commands/create.test.ts
+index 7337682..34c5618 100644
+--- a/src/gardens/commands/create.test.ts
++++ b/src/phantoms/commands/create.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("createGarden", () => {
++describe("createPhantom", () => {
+@@ -8 +8 @@ describe("createGarden", () => {
+-  let createGarden: typeof import("./create.ts").createGarden;
++  let createPhantom: typeof import("./create.ts").createPhantom;
+@@ -43 +43 @@ describe("createGarden", () => {
+-    mock.module("../../gardens/commands/where.ts", {
++    mock.module("../../phantoms/commands/where.ts", {
+@@ -45 +45 @@ describe("createGarden", () => {
+-        whereGarden: mock.fn(),
++        wherePhantom: mock.fn(),
+@@ -49 +49 @@ describe("createGarden", () => {
+-    ({ createGarden } = await import("./create.ts"));
++    ({ createPhantom } = await import("./create.ts"));
+@@ -53 +53 @@ describe("createGarden", () => {
+-    const result = await createGarden("");
++    const result = await createPhantom("");
+@@ -55 +55 @@ describe("createGarden", () => {
+-    strictEqual(result.message, "Error: garden name required");
++    strictEqual(result.message, "Error: phantom name required");
+@@ -58 +58 @@ describe("createGarden", () => {
+-  it("should create garden directory when it does not exist", async () => {
++  it("should create phantom directory when it does not exist", async () => {
+@@ -64 +64 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens") {
++      if (path === "/test/repo/.git/phantom/worktrees") {
+@@ -67 +67 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens/test-garden") {
++      if (path === "/test/repo/.git/phantom/worktrees/test-phantom") {
+@@ -83 +83 @@ describe("createGarden", () => {
+-    const result = await createGarden("test-garden");
++    const result = await createPhantom("test-phantom");
+@@ -88 +88 @@ describe("createGarden", () => {
+-      "Created garden 'test-garden' at /test/repo/.git/phantom/gardens/test-garden",
++      "Created phantom 'test-phantom' at /test/repo/.git/phantom/worktrees/test-phantom",
+@@ -90 +90 @@ describe("createGarden", () => {
+-    strictEqual(result.path, "/test/repo/.git/phantom/gardens/test-garden");
++    strictEqual(result.path, "/test/repo/.git/phantom/worktrees/test-phantom");
+@@ -94 +94 @@ describe("createGarden", () => {
+-      "/test/repo/.git/phantom/gardens",
++      "/test/repo/.git/phantom/worktrees",
+@@ -105 +105 @@ describe("createGarden", () => {
+-      'git worktree add "/test/repo/.git/phantom/gardens/test-garden" -b "test-garden" HEAD',
++      'git worktree add "/test/repo/.git/phantom/worktrees/test-phantom" -b "test-phantom" HEAD',
+@@ -109 +109 @@ describe("createGarden", () => {
+-  it("should return error when garden already exists", async () => {
++  it("should return error when phantom already exists", async () => {
+@@ -115 +115 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens") {
++      if (path === "/test/repo/.git/phantom/worktrees") {
+@@ -118 +118 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens/existing-garden") {
++      if (path === "/test/repo/.git/phantom/worktrees/existing-phantom") {
+@@ -130 +130 @@ describe("createGarden", () => {
+-    const result = await createGarden("existing-garden");
++    const result = await createPhantom("existing-phantom");
+@@ -135 +135 @@ describe("createGarden", () => {
+-      "Error: garden 'existing-garden' already exists",
++      "Error: phantom 'existing-phantom' already exists",
+@@ -148 +148 @@ describe("createGarden", () => {
+-    const result = await createGarden("test-garden");
++    const result = await createPhantom("test-phantom");
+@@ -151 +151 @@ describe("createGarden", () => {
+-    strictEqual(result.message, "Error creating garden: Not a git repository");
++    strictEqual(result.message, "Error creating phantom: Not a git repository");
+@@ -154 +154 @@ describe("createGarden", () => {
+-  it("should not create gardens directory if it already exists", async () => {
++  it("should not create phantoms directory if it already exists", async () => {
+@@ -160 +160 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens") {
++      if (path === "/test/repo/.git/phantom/worktrees") {
+@@ -163 +163 @@ describe("createGarden", () => {
+-      if (path === "/test/repo/.git/phantom/gardens/test-garden") {
++      if (path === "/test/repo/.git/phantom/worktrees/test-phantom") {
+@@ -178 +178 @@ describe("createGarden", () => {
+-    const result = await createGarden("test-garden");
++    const result = await createPhantom("test-phantom");
+diff --git a/src/gardens/commands/create.ts b/src/phantoms/commands/create.ts
+similarity index 62%
+rename from src/gardens/commands/create.ts
+rename to src/phantoms/commands/create.ts
+index 38b56ed..63d73b7 100644
+--- a/src/gardens/commands/create.ts
++++ b/src/phantoms/commands/create.ts
+@@ -6 +6 @@ import { getGitRoot } from "../../git/libs/get-git-root.ts";
+-import { shellInGarden } from "../../phantom/command/shell.ts";
++import { shellInPhantom } from "../../phantom/command/shell.ts";
+@@ -8 +8 @@ import { shellInGarden } from "../../phantom/command/shell.ts";
+-export async function createGarden(name: string): Promise<{
++export async function createPhantom(name: string): Promise<{
+@@ -14 +14 @@ export async function createGarden(name: string): Promise<{
+-    return { success: false, message: "Error: garden name required" };
++    return { success: false, message: "Error: phantom name required" };
+@@ -19,2 +19,2 @@ export async function createGarden(name: string): Promise<{
+-    const gardensPath = join(gitRoot, ".git", "phantom", "gardens");
+-    const worktreePath = join(gardensPath, name);
++    const phantomsPath = join(gitRoot, ".git", "phantom", "worktrees");
++    const worktreePath = join(phantomsPath, name);
+@@ -23 +23 @@ export async function createGarden(name: string): Promise<{
+-      await access(gardensPath);
++      await access(phantomsPath);
+@@ -25 +25 @@ export async function createGarden(name: string): Promise<{
+-      await mkdir(gardensPath, { recursive: true });
++      await mkdir(phantomsPath, { recursive: true });
+@@ -32 +32 @@ export async function createGarden(name: string): Promise<{
+-        message: `Error: garden '${name}' already exists`,
++        message: `Error: phantom '${name}' already exists`,
+@@ -46 +46 @@ export async function createGarden(name: string): Promise<{
+-      message: `Created garden '${name}' at ${worktreePath}`,
++      message: `Created phantom '${name}' at ${worktreePath}`,
+@@ -53 +53 @@ export async function createGarden(name: string): Promise<{
+-      message: `Error creating garden: ${errorMessage}`,
++      message: `Error creating phantom: ${errorMessage}`,
+@@ -58 +58 @@ export async function createGarden(name: string): Promise<{
+-export async function gardensCreateHandler(args: string[]): Promise<void> {
++export async function phantomsCreateHandler(args: string[]): Promise<void> {
+@@ -62 +62 @@ export async function gardensCreateHandler(args: string[]): Promise<void> {
+-  const result = await createGarden(name);
++  const result = await createPhantom(name);
+@@ -72 +72 @@ export async function gardensCreateHandler(args: string[]): Promise<void> {
+-    console.log(`\nEntering garden '${name}' at ${result.path}`);
++    console.log(`\nEntering phantom '${name}' at ${result.path}`);
+@@ -75 +75 @@ export async function gardensCreateHandler(args: string[]): Promise<void> {
+-    const shellResult = await shellInGarden(name);
++    const shellResult = await shellInPhantom(name);
+diff --git a/src/gardens/commands/delete.test.ts b/src/phantoms/commands/delete.test.ts
+similarity index 80%
+rename from src/gardens/commands/delete.test.ts
+rename to src/phantoms/commands/delete.test.ts
+index 9bb7586..22c6c25 100644
+--- a/src/gardens/commands/delete.test.ts
++++ b/src/phantoms/commands/delete.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("deleteGarden", () => {
++describe("deletePhantom", () => {
+@@ -7 +7 @@ describe("deleteGarden", () => {
+-  let deleteGarden: typeof import("./delete.ts").deleteGarden;
++  let deletePhantom: typeof import("./delete.ts").deletePhantom;
+@@ -31 +31 @@ describe("deleteGarden", () => {
+-    ({ deleteGarden } = await import("./delete.ts"));
++    ({ deletePhantom } = await import("./delete.ts"));
+@@ -35 +35 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("");
++    const result = await deletePhantom("");
+@@ -37 +37 @@ describe("deleteGarden", () => {
+-    strictEqual(result.message, "Error: garden name required");
++    strictEqual(result.message, "Error: phantom name required");
+@@ -40 +40 @@ describe("deleteGarden", () => {
+-  it("should return error when garden does not exist", async () => {
++  it("should return error when phantom does not exist", async () => {
+@@ -52 +52 @@ describe("deleteGarden", () => {
+-    // Mock garden doesn't exist
++    // Mock phantom doesn't exist
+@@ -57 +57 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("nonexistent-garden");
++    const result = await deletePhantom("nonexistent-phantom");
+@@ -62 +62 @@ describe("deleteGarden", () => {
+-      "Error: Garden 'nonexistent-garden' does not exist",
++      "Error: Phantom 'nonexistent-phantom' does not exist",
+@@ -66 +66 @@ describe("deleteGarden", () => {
+-  it("should delete clean garden successfully", async () => {
++  it("should delete clean phantom successfully", async () => {
+@@ -89 +89 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -92 +92 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("clean-garden");
++    const result = await deletePhantom("clean-phantom");
+@@ -97 +97 @@ describe("deleteGarden", () => {
+-      "Deleted garden 'clean-garden' and its branch 'phantom/gardens/clean-garden'",
++      "Deleted phantom 'clean-phantom' and its branch 'phantom/worktrees/clean-phantom'",
+@@ -102 +102 @@ describe("deleteGarden", () => {
+-  it("should refuse to delete dirty garden without --force", async () => {
++  it("should refuse to delete dirty phantom without --force", async () => {
+@@ -122 +122 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -125 +125 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("dirty-garden");
++    const result = await deletePhantom("dirty-phantom");
+@@ -130 +130 @@ describe("deleteGarden", () => {
+-      "Error: Garden 'dirty-garden' has uncommitted changes (2 files). Use --force to delete anyway.",
++      "Error: Phantom 'dirty-phantom' has uncommitted changes (2 files). Use --force to delete anyway.",
+@@ -136 +136 @@ describe("deleteGarden", () => {
+-  it("should delete dirty garden with --force", async () => {
++  it("should delete dirty phantom with --force", async () => {
+@@ -162 +162 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -165 +165 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("dirty-garden", { force: true });
++    const result = await deletePhantom("dirty-phantom", { force: true });
+@@ -170 +170 @@ describe("deleteGarden", () => {
+-      "Warning: Garden 'dirty-garden' had uncommitted changes (2 files)\nDeleted garden 'dirty-garden' and its branch 'phantom/gardens/dirty-garden'",
++      "Warning: Phantom 'dirty-phantom' had uncommitted changes (2 files)\nDeleted phantom 'dirty-phantom' and its branch 'phantom/worktrees/dirty-phantom'",
+@@ -202 +202 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -205 +205 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("stubborn-garden");
++    const result = await deletePhantom("stubborn-phantom");
+@@ -210 +210 @@ describe("deleteGarden", () => {
+-      "Deleted garden 'stubborn-garden' and its branch 'phantom/gardens/stubborn-garden'",
++      "Deleted phantom 'stubborn-phantom' and its branch 'phantom/worktrees/stubborn-phantom'",
+@@ -237 +237 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -240 +240 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("branch-missing-garden");
++    const result = await deletePhantom("branch-missing-phantom");
+@@ -245 +245 @@ describe("deleteGarden", () => {
+-      "Deleted garden 'branch-missing-garden' and its branch 'phantom/gardens/branch-missing-garden'",
++      "Deleted phantom 'branch-missing-phantom' and its branch 'phantom/worktrees/branch-missing-phantom'",
+@@ -269 +269 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -272 +272 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("impossible-garden");
++    const result = await deletePhantom("impossible-phantom");
+@@ -277 +277 @@ describe("deleteGarden", () => {
+-      "Error: Failed to remove worktree for garden 'impossible-garden'",
++      "Error: Failed to remove worktree for phantom 'impossible-phantom'",
+@@ -304 +304 @@ describe("deleteGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -307 +307 @@ describe("deleteGarden", () => {
+-    const result = await deleteGarden("status-error-garden");
++    const result = await deletePhantom("status-error-phantom");
+@@ -312 +312 @@ describe("deleteGarden", () => {
+-      "Deleted garden 'status-error-garden' and its branch 'phantom/gardens/status-error-garden'",
++      "Deleted phantom 'status-error-phantom' and its branch 'phantom/worktrees/status-error-phantom'",
+diff --git a/src/gardens/commands/delete.ts b/src/phantoms/commands/delete.ts
+similarity index 65%
+rename from src/gardens/commands/delete.ts
+rename to src/phantoms/commands/delete.ts
+index 666065c..bff6ac2 100644
+--- a/src/gardens/commands/delete.ts
++++ b/src/phantoms/commands/delete.ts
+@@ -10 +10 @@ const execAsync = promisify(exec);
+-export async function deleteGarden(
++export async function deletePhantom(
+@@ -20 +20 @@ export async function deleteGarden(
+-    return { success: false, message: "Error: garden name required" };
++    return { success: false, message: "Error: phantom name required" };
+@@ -27,2 +27,2 @@ export async function deleteGarden(
+-    const gardensPath = join(gitRoot, ".git", "phantom", "gardens");
+-    const gardenPath = join(gardensPath, name);
++    const phantomsPath = join(gitRoot, ".git", "phantom", "worktrees");
++    const phantomPath = join(phantomsPath, name);
+@@ -30 +30 @@ export async function deleteGarden(
+-    // Check if garden exists
++    // Check if phantom exists
+@@ -32 +32 @@ export async function deleteGarden(
+-      await access(gardenPath);
++      await access(phantomPath);
+@@ -36 +36 @@ export async function deleteGarden(
+-        message: `Error: Garden '${name}' does not exist`,
++        message: `Error: Phantom '${name}' does not exist`,
+@@ -45 +45 @@ export async function deleteGarden(
+-        cwd: gardenPath,
++        cwd: phantomPath,
+@@ -57 +57 @@ export async function deleteGarden(
+-    // If garden has uncommitted changes and --force is not specified, refuse deletion
++    // If phantom has uncommitted changes and --force is not specified, refuse deletion
+@@ -61 +61 @@ export async function deleteGarden(
+-        message: `Error: Garden '${name}' has uncommitted changes (${changedFiles} files). Use --force to delete anyway.`,
++        message: `Error: Phantom '${name}' has uncommitted changes (${changedFiles} files). Use --force to delete anyway.`,
+@@ -69 +69 @@ export async function deleteGarden(
+-      await execAsync(`git worktree remove "${gardenPath}"`, {
++      await execAsync(`git worktree remove "${phantomPath}"`, {
+@@ -75 +75 @@ export async function deleteGarden(
+-        await execAsync(`git worktree remove --force "${gardenPath}"`, {
++        await execAsync(`git worktree remove --force "${phantomPath}"`, {
+@@ -81 +81 @@ export async function deleteGarden(
+-          message: `Error: Failed to remove worktree for garden '${name}'`,
++          message: `Error: Failed to remove worktree for phantom '${name}'`,
+@@ -87 +87 @@ export async function deleteGarden(
+-    const branchName = `phantom/gardens/${name}`;
++    const branchName = `phantom/worktrees/${name}`;
+@@ -97 +97 @@ export async function deleteGarden(
+-    let message = `Deleted garden '${name}' and its branch '${branchName}'`;
++    let message = `Deleted phantom '${name}' and its branch '${branchName}'`;
+@@ -99 +99 @@ export async function deleteGarden(
+-      message = `Warning: Garden '${name}' had uncommitted changes (${changedFiles} files)\n${message}`;
++      message = `Warning: Phantom '${name}' had uncommitted changes (${changedFiles} files)\n${message}`;
+@@ -112 +112 @@ export async function deleteGarden(
+-      message: `Error deleting garden: ${errorMessage}`,
++      message: `Error deleting phantom: ${errorMessage}`,
+@@ -117 +117 @@ export async function deleteGarden(
+-export async function gardensDeleteHandler(args: string[]): Promise<void> {
++export async function phantomsDeleteHandler(args: string[]): Promise<void> {
+@@ -122 +122 @@ export async function gardensDeleteHandler(args: string[]): Promise<void> {
+-  // Remove --force from args to get the garden name
++  // Remove --force from args to get the phantom name
+@@ -126 +126 @@ export async function gardensDeleteHandler(args: string[]): Promise<void> {
+-  const result = await deleteGarden(name, { force });
++  const result = await deletePhantom(name, { force });
+diff --git a/src/gardens/commands/list.test.ts b/src/phantoms/commands/list.test.ts
+similarity index 68%
+rename from src/gardens/commands/list.test.ts
+rename to src/phantoms/commands/list.test.ts
+index c56da7a..89394ce 100644
+--- a/src/gardens/commands/list.test.ts
++++ b/src/phantoms/commands/list.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("listGardens", () => {
++describe("listPhantoms", () => {
+@@ -8 +8 @@ describe("listGardens", () => {
+-  let listGardens: typeof import("./list.ts").listGardens;
++  let listPhantoms: typeof import("./list.ts").listPhantoms;
+@@ -34 +34 @@ describe("listGardens", () => {
+-    ({ listGardens } = await import("./list.ts"));
++    ({ listPhantoms } = await import("./list.ts"));
+@@ -37 +37 @@ describe("listGardens", () => {
+-  it("should return empty array when gardens directory doesn't exist", async () => {
++  it("should return empty array when phantoms directory doesn't exist", async () => {
+@@ -50 +50 @@ describe("listGardens", () => {
+-    // Mock gardens directory doesn't exist
++    // Mock phantoms directory doesn't exist
+@@ -52 +52 @@ describe("listGardens", () => {
+-      if (path === "/test/repo/.git/phantom/gardens") {
++      if (path === "/test/repo/.git/phantom/worktrees") {
+@@ -58 +58 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -61 +61 @@ describe("listGardens", () => {
+-    deepStrictEqual(result.gardens, []);
++    deepStrictEqual(result.phantoms, []);
+@@ -64 +64 @@ describe("listGardens", () => {
+-      "No gardens found (gardens directory doesn't exist)",
++      "No phantoms found (phantoms directory doesn't exist)",
+@@ -68 +68 @@ describe("listGardens", () => {
+-  it("should return empty array when gardens directory is empty", async () => {
++  it("should return empty array when phantoms directory is empty", async () => {
+@@ -81 +81 @@ describe("listGardens", () => {
+-    // Mock gardens directory exists but is empty
++    // Mock phantoms directory exists but is empty
+@@ -85 +85 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -88,2 +88,2 @@ describe("listGardens", () => {
+-    deepStrictEqual(result.gardens, []);
+-    strictEqual(result.message, "No gardens found");
++    deepStrictEqual(result.phantoms, []);
++    strictEqual(result.message, "No phantoms found");
+@@ -92 +92 @@ describe("listGardens", () => {
+-  it("should list gardens with clean status", async () => {
++  it("should list phantoms with clean status", async () => {
+@@ -104 +104 @@ describe("listGardens", () => {
+-          if (options?.cwd?.includes("test-garden-1")) {
++          if (options?.cwd?.includes("test-phantom-1")) {
+@@ -107 +107 @@ describe("listGardens", () => {
+-          if (options?.cwd?.includes("test-garden-2")) {
++          if (options?.cwd?.includes("test-phantom-2")) {
+@@ -118 +118 @@ describe("listGardens", () => {
+-    // Mock gardens directory and contents
++    // Mock phantoms directory and contents
+@@ -121 +121 @@ describe("listGardens", () => {
+-      Promise.resolve(["test-garden-1", "test-garden-2"]),
++      Promise.resolve(["test-phantom-1", "test-phantom-2"]),
+@@ -124 +124 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -127,7 +127,7 @@ describe("listGardens", () => {
+-    strictEqual(result.gardens?.length, 2);
+-    strictEqual(result.gardens?.[0].name, "test-garden-1");
+-    strictEqual(result.gardens?.[0].branch, "feature/test");
+-    strictEqual(result.gardens?.[0].status, "clean");
+-    strictEqual(result.gardens?.[1].name, "test-garden-2");
+-    strictEqual(result.gardens?.[1].branch, "main");
+-    strictEqual(result.gardens?.[1].status, "clean");
++    strictEqual(result.phantoms?.length, 2);
++    strictEqual(result.phantoms?.[0].name, "test-phantom-1");
++    strictEqual(result.phantoms?.[0].branch, "feature/test");
++    strictEqual(result.phantoms?.[0].status, "clean");
++    strictEqual(result.phantoms?.[1].name, "test-phantom-2");
++    strictEqual(result.phantoms?.[1].branch, "main");
++    strictEqual(result.phantoms?.[1].status, "clean");
+@@ -136 +136 @@ describe("listGardens", () => {
+-  it("should list gardens with dirty status", async () => {
++  it("should list phantoms with dirty status", async () => {
+@@ -160 +160 @@ describe("listGardens", () => {
+-    // Mock gardens directory and contents
++    // Mock phantoms directory and contents
+@@ -163 +163 @@ describe("listGardens", () => {
+-      Promise.resolve(["dirty-garden"]),
++      Promise.resolve(["dirty-phantom"]),
+@@ -166 +166 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -169,5 +169,5 @@ describe("listGardens", () => {
+-    strictEqual(result.gardens?.length, 1);
+-    strictEqual(result.gardens?.[0].name, "dirty-garden");
+-    strictEqual(result.gardens?.[0].branch, "feature/dirty");
+-    strictEqual(result.gardens?.[0].status, "dirty");
+-    strictEqual(result.gardens?.[0].changedFiles, 2);
++    strictEqual(result.phantoms?.length, 1);
++    strictEqual(result.phantoms?.[0].name, "dirty-phantom");
++    strictEqual(result.phantoms?.[0].branch, "feature/dirty");
++    strictEqual(result.phantoms?.[0].status, "dirty");
++    strictEqual(result.phantoms?.[0].changedFiles, 2);
+@@ -195 +195 @@ describe("listGardens", () => {
+-    // Mock gardens directory and contents
++    // Mock phantoms directory and contents
+@@ -198 +198 @@ describe("listGardens", () => {
+-      Promise.resolve(["error-garden"]),
++      Promise.resolve(["error-phantom"]),
+@@ -201 +201 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -204,4 +204,4 @@ describe("listGardens", () => {
+-    strictEqual(result.gardens?.length, 1);
+-    strictEqual(result.gardens?.[0].name, "error-garden");
+-    strictEqual(result.gardens?.[0].branch, "unknown");
+-    strictEqual(result.gardens?.[0].status, "clean");
++    strictEqual(result.phantoms?.length, 1);
++    strictEqual(result.phantoms?.[0].name, "error-phantom");
++    strictEqual(result.phantoms?.[0].branch, "unknown");
++    strictEqual(result.phantoms?.[0].status, "clean");
+@@ -229 +229 @@ describe("listGardens", () => {
+-    // Mock gardens directory and contents
++    // Mock phantoms directory and contents
+@@ -232 +232 @@ describe("listGardens", () => {
+-      Promise.resolve(["detached-garden"]),
++      Promise.resolve(["detached-phantom"]),
+@@ -235 +235 @@ describe("listGardens", () => {
+-    const result = await listGardens();
++    const result = await listPhantoms();
+@@ -238,4 +238,4 @@ describe("listGardens", () => {
+-    strictEqual(result.gardens?.length, 1);
+-    strictEqual(result.gardens?.[0].name, "detached-garden");
+-    strictEqual(result.gardens?.[0].branch, "detached HEAD");
+-    strictEqual(result.gardens?.[0].status, "clean");
++    strictEqual(result.phantoms?.length, 1);
++    strictEqual(result.phantoms?.[0].name, "detached-phantom");
++    strictEqual(result.phantoms?.[0].branch, "detached HEAD");
++    strictEqual(result.phantoms?.[0].status, "clean");
+diff --git a/src/gardens/commands/list.ts b/src/phantoms/commands/list.ts
+similarity index 58%
+rename from src/gardens/commands/list.ts
+rename to src/phantoms/commands/list.ts
+index 5c31c40..41bcdbb 100644
+--- a/src/gardens/commands/list.ts
++++ b/src/phantoms/commands/list.ts
+@@ -9 +9 @@ const execAsync = promisify(exec);
+-export interface GardenInfo {
++export interface PhantomInfo {
+@@ -16 +16 @@ export interface GardenInfo {
+-export async function listGardens(): Promise<{
++export async function listPhantoms(): Promise<{
+@@ -19 +19 @@ export async function listGardens(): Promise<{
+-  gardens?: GardenInfo[];
++  phantoms?: PhantomInfo[];
+@@ -23 +23 @@ export async function listGardens(): Promise<{
+-    const gardensPath = join(gitRoot, ".git", "phantom", "gardens");
++    const phantomsPath = join(gitRoot, ".git", "phantom", "worktrees");
+@@ -25 +25 @@ export async function listGardens(): Promise<{
+-    // Check if gardens directory exists
++    // Check if phantoms directory exists
+@@ -27 +27 @@ export async function listGardens(): Promise<{
+-      await access(gardensPath);
++      await access(phantomsPath);
+@@ -31,2 +31,2 @@ export async function listGardens(): Promise<{
+-        gardens: [],
+-        message: "No gardens found (gardens directory doesn't exist)",
++        phantoms: [],
++        message: "No phantoms found (phantoms directory doesn't exist)",
+@@ -36,2 +36,2 @@ export async function listGardens(): Promise<{
+-    // Read gardens directory
+-    let gardenNames: string[];
++    // Read phantoms directory
++    let phantomNames: string[];
+@@ -39 +39 @@ export async function listGardens(): Promise<{
+-      const entries = await readdir(gardensPath);
++      const entries = await readdir(phantomsPath);
+@@ -44 +44 @@ export async function listGardens(): Promise<{
+-            const entryPath = join(gardensPath, entry);
++            const entryPath = join(phantomsPath, entry);
+@@ -52 +52 @@ export async function listGardens(): Promise<{
+-      gardenNames = validEntries.filter(
++      phantomNames = validEntries.filter(
+@@ -58,2 +58,2 @@ export async function listGardens(): Promise<{
+-        gardens: [],
+-        message: "No gardens found (unable to read gardens directory)",
++        phantoms: [],
++        message: "No phantoms found (unable to read phantoms directory)",
+@@ -63 +63 @@ export async function listGardens(): Promise<{
+-    if (gardenNames.length === 0) {
++    if (phantomNames.length === 0) {
+@@ -66,2 +66,2 @@ export async function listGardens(): Promise<{
+-        gardens: [],
+-        message: "No gardens found",
++        phantoms: [],
++        message: "No phantoms found",
+@@ -71,4 +71,4 @@ export async function listGardens(): Promise<{
+-    // Get detailed information for each garden
+-    const gardens: GardenInfo[] = await Promise.all(
+-      gardenNames.map(async (name) => {
+-        const gardenPath = join(gardensPath, name);
++    // Get detailed information for each phantom
++    const phantoms: PhantomInfo[] = await Promise.all(
++      phantomNames.map(async (name) => {
++        const phantomPath = join(phantomsPath, name);
+@@ -80 +80 @@ export async function listGardens(): Promise<{
+-            cwd: gardenPath,
++            cwd: phantomPath,
+@@ -92 +92 @@ export async function listGardens(): Promise<{
+-            cwd: gardenPath,
++            cwd: phantomPath,
+@@ -115 +115 @@ export async function listGardens(): Promise<{
+-      gardens,
++      phantoms,
+@@ -121 +121 @@ export async function listGardens(): Promise<{
+-      message: `Error listing gardens: ${errorMessage}`,
++      message: `Error listing phantoms: ${errorMessage}`,
+@@ -126,2 +126,2 @@ export async function listGardens(): Promise<{
+-export async function gardensListHandler(): Promise<void> {
+-  const result = await listGardens();
++export async function phantomsListHandler(): Promise<void> {
++  const result = await listPhantoms();
+@@ -134,2 +134,2 @@ export async function gardensListHandler(): Promise<void> {
+-  if (!result.gardens || result.gardens.length === 0) {
+-    console.log(result.message || "No gardens found");
++  if (!result.phantoms || result.phantoms.length === 0) {
++    console.log(result.message || "No phantoms found");
+@@ -139,2 +139,2 @@ export async function gardensListHandler(): Promise<void> {
+-  console.log("Gardens:");
+-  for (const garden of result.gardens) {
++  console.log("Phantoms:");
++  for (const phantom of result.phantoms) {
+@@ -142 +142 @@ export async function gardensListHandler(): Promise<void> {
+-      garden.status === "clean"
++      phantom.status === "clean"
+@@ -144 +144 @@ export async function gardensListHandler(): Promise<void> {
+-        : `[dirty: ${garden.changedFiles} files]`;
++        : `[dirty: ${phantom.changedFiles} files]`;
+@@ -147 +147 @@ export async function gardensListHandler(): Promise<void> {
+-      `  ${garden.name.padEnd(20)} (branch: ${garden.branch.padEnd(20)}) ${statusText}`,
++      `  ${phantom.name.padEnd(20)} (branch: ${phantom.branch.padEnd(20)}) ${statusText}`,
+@@ -151 +151 @@ export async function gardensListHandler(): Promise<void> {
+-  console.log(`\nTotal: ${result.gardens.length} gardens`);
++  console.log(`\nTotal: ${result.phantoms.length} phantoms`);
+diff --git a/src/gardens/commands/where.test.ts b/src/phantoms/commands/where.test.ts
+similarity index 69%
+rename from src/gardens/commands/where.test.ts
+rename to src/phantoms/commands/where.test.ts
+index cff73d9..8edbf60 100644
+--- a/src/gardens/commands/where.test.ts
++++ b/src/phantoms/commands/where.test.ts
+@@ -4 +4 @@ import { before, describe, it, mock } from "node:test";
+-describe("whereGarden", () => {
++describe("wherePhantom", () => {
+@@ -7 +7 @@ describe("whereGarden", () => {
+-  let whereGarden: typeof import("./where.ts").whereGarden;
++  let wherePhantom: typeof import("./where.ts").wherePhantom;
+@@ -31 +31 @@ describe("whereGarden", () => {
+-    ({ whereGarden } = await import("./where.ts"));
++    ({ wherePhantom } = await import("./where.ts"));
+@@ -35 +35 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("");
++    const result = await wherePhantom("");
+@@ -37 +37 @@ describe("whereGarden", () => {
+-    strictEqual(result.message, "Error: garden name required");
++    strictEqual(result.message, "Error: phantom name required");
+@@ -40 +40 @@ describe("whereGarden", () => {
+-  it("should return error when garden does not exist", async () => {
++  it("should return error when phantom does not exist", async () => {
+@@ -52 +52 @@ describe("whereGarden", () => {
+-    // Mock garden doesn't exist
++    // Mock phantom doesn't exist
+@@ -57 +57 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("nonexistent-garden");
++    const result = await wherePhantom("nonexistent-phantom");
+@@ -62 +62 @@ describe("whereGarden", () => {
+-      "Error: Garden 'nonexistent-garden' does not exist",
++      "Error: Phantom 'nonexistent-phantom' does not exist",
+@@ -66 +66 @@ describe("whereGarden", () => {
+-  it("should return path when garden exists", async () => {
++  it("should return path when phantom exists", async () => {
+@@ -78 +78 @@ describe("whereGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -81 +81 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("existing-garden");
++    const result = await wherePhantom("existing-phantom");
+@@ -84 +84,4 @@ describe("whereGarden", () => {
+-    strictEqual(result.path, "/test/repo/.git/phantom/gardens/existing-garden");
++    strictEqual(
++      result.path,
++      "/test/repo/.git/phantom/worktrees/existing-phantom",
++    );
+@@ -96 +99 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("some-garden");
++    const result = await wherePhantom("some-phantom");
+@@ -99 +102 @@ describe("whereGarden", () => {
+-    strictEqual(result.message, "Error locating garden: Not a git repository");
++    strictEqual(result.message, "Error locating phantom: Not a git repository");
+@@ -102 +105 @@ describe("whereGarden", () => {
+-  it("should handle different garden names correctly", async () => {
++  it("should handle different phantom names correctly", async () => {
+@@ -114 +117 @@ describe("whereGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -117 +120 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("feature-branch-123");
++    const result = await wherePhantom("feature-branch-123");
+@@ -122 +125 @@ describe("whereGarden", () => {
+-      "/different/repo/.git/phantom/gardens/feature-branch-123",
++      "/different/repo/.git/phantom/worktrees/feature-branch-123",
+@@ -126 +129 @@ describe("whereGarden", () => {
+-  it("should handle special characters in garden names", async () => {
++  it("should handle special characters in phantom names", async () => {
+@@ -138 +141 @@ describe("whereGarden", () => {
+-    // Mock garden exists
++    // Mock phantom exists
+@@ -141 +144 @@ describe("whereGarden", () => {
+-    const result = await whereGarden("feature-with-dashes_and_underscores");
++    const result = await wherePhantom("feature-with-dashes_and_underscores");
+@@ -146 +149 @@ describe("whereGarden", () => {
+-      "/test/repo/.git/phantom/gardens/feature-with-dashes_and_underscores",
++      "/test/repo/.git/phantom/worktrees/feature-with-dashes_and_underscores",
+diff --git a/src/gardens/commands/where.ts b/src/phantoms/commands/where.ts
+similarity index 55%
+rename from src/gardens/commands/where.ts
+rename to src/phantoms/commands/where.ts
+index 0875a1c..b722037 100644
+--- a/src/gardens/commands/where.ts
++++ b/src/phantoms/commands/where.ts
+@@ -6 +6 @@ import { getGitRoot } from "../../git/libs/get-git-root.ts";
+-export async function whereGarden(name: string): Promise<{
++export async function wherePhantom(name: string): Promise<{
+@@ -12 +12 @@ export async function whereGarden(name: string): Promise<{
+-    return { success: false, message: "Error: garden name required" };
++    return { success: false, message: "Error: phantom name required" };
+@@ -17,2 +17,2 @@ export async function whereGarden(name: string): Promise<{
+-    const gardensPath = join(gitRoot, ".git", "phantom", "gardens");
+-    const gardenPath = join(gardensPath, name);
++    const phantomsPath = join(gitRoot, ".git", "phantom", "worktrees");
++    const phantomPath = join(phantomsPath, name);
+@@ -20 +20 @@ export async function whereGarden(name: string): Promise<{
+-    // Check if garden exists
++    // Check if phantom exists
+@@ -22 +22 @@ export async function whereGarden(name: string): Promise<{
+-      await access(gardenPath);
++      await access(phantomPath);
+@@ -26 +26 @@ export async function whereGarden(name: string): Promise<{
+-        message: `Error: Garden '${name}' does not exist`,
++        message: `Error: Phantom '${name}' does not exist`,
+@@ -32 +32 @@ export async function whereGarden(name: string): Promise<{
+-      path: gardenPath,
++      path: phantomPath,
+@@ -38 +38 @@ export async function whereGarden(name: string): Promise<{
+-      message: `Error locating garden: ${errorMessage}`,
++      message: `Error locating phantom: ${errorMessage}`,
+@@ -43 +43 @@ export async function whereGarden(name: string): Promise<{
+-export async function gardensWhereHandler(args: string[]): Promise<void> {
++export async function phantomsWhereHandler(args: string[]): Promise<void> {
+@@ -45 +45 @@ export async function gardensWhereHandler(args: string[]): Promise<void> {
+-  const result = await whereGarden(name);
++  const result = await wherePhantom(name);

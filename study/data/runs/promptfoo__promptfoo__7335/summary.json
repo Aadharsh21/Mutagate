@@ -1,0 +1,37 @@
+{
+  "repo": "promptfoo/promptfoo",
+  "pr": 7335,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "979f11d5cc530a88faf5b088eedc73574c26a8ac",
+  "base": "584b283134c8496ce2468003522aa13558bd4182",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/share.ts"
+  ],
+  "changed_source_lines": 182,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 89.3
+        },
+        {
+          "exit": 1,
+          "seconds": 78.5
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 250.2
+}

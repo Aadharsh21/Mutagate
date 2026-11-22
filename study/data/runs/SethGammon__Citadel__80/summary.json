@@ -1,0 +1,8 @@
+{
+  "repo": "SethGammon/Citadel",
+  "pr": 80,
+  "agent": "OpenAI_Codex",
+  "outcome": "base-not-found",
+  "detail": "head is on the default branch but no merge commit has it as second parent",
+  "wall_seconds": 2.9
+}

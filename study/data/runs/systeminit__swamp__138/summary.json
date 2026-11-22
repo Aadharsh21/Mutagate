@@ -1,0 +1,8 @@
+{
+  "repo": "systeminit/swamp",
+  "pr": 138,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "974 changed source lines > 400",
+  "wall_seconds": 9.9
+}

@@ -1,0 +1,311 @@
+diff --git a/packages/cspell-trie-lib/perf/Utf8.perf.ts b/packages/cspell-trie-lib/perf/Utf8.perf.ts
+index d5b892852..e609cde22 100644
+--- a/packages/cspell-trie-lib/perf/Utf8.perf.ts
++++ b/packages/cspell-trie-lib/perf/Utf8.perf.ts
+@@ -5,0 +6,2 @@ import {
++    decodeUtf8_32,
++    decodeUtf8_32Rev,
+@@ -7,2 +8,0 @@ import {
+-    decodeUtf8N_BE,
+-    decodeUtf8N_LE,
+@@ -14,2 +14,2 @@ import {
+-    encodeUtf8N_BE,
+-    encodeUtf8N_LE,
++    encodeToUtf8_32,
++    encodeToUtf8_32Rev,
+@@ -273,2 +273,2 @@ suite('Utf8 encode/decode', async (test) => {
+-                const u8 = encodeUtf8N_BE(cp);
+-                const dcp = decodeUtf8N_BE(u8);
++                const u8 = encodeToUtf8_32(cp);
++                const dcp = decodeUtf8_32(u8);
+@@ -284,2 +284,2 @@ suite('Utf8 encode/decode', async (test) => {
+-                const u8 = encodeUtf8N_LE(cp);
+-                const dcp = decodeUtf8N_LE(u8);
++                const u8 = encodeToUtf8_32Rev(cp);
++                const dcp = decodeUtf8_32Rev(u8);
+diff --git a/packages/cspell-trie-lib/src/lib/TrieBlob/CharIndex.ts b/packages/cspell-trie-lib/src/lib/TrieBlob/CharIndex.ts
+index a3cf74c5a..2fafb8902 100644
+--- a/packages/cspell-trie-lib/src/lib/TrieBlob/CharIndex.ts
++++ b/packages/cspell-trie-lib/src/lib/TrieBlob/CharIndex.ts
+@@ -1 +1 @@
+-import { encodeTextToUtf8, encodeUtf8N_BE, type Utf8BE32 } from './Utf8.ts';
++import { encodeTextToUtf8, encodeToUtf8_32, type Utf8_32 } from './Utf8.ts';
+@@ -5 +5 @@ export type Utf8Seq = Readonly<number[]>;
+-export type CharIndexMap = Map<string, Utf8BE32>;
++export type CharIndexMap = Map<string, Utf8_32>;
+@@ -106 +106 @@ export class CharIndexBuilder {
+-        const utf8 = encodeUtf8N_BE(nc.codePointAt(0) || 0);
++        const utf8 = encodeToUtf8_32(nc.codePointAt(0) || 0);
+diff --git a/packages/cspell-trie-lib/src/lib/TrieBlob/FastTrieBlobBuilder.ts b/packages/cspell-trie-lib/src/lib/TrieBlob/FastTrieBlobBuilder.ts
+index 3f70e9d14..9fd7c3317 100644
+--- a/packages/cspell-trie-lib/src/lib/TrieBlob/FastTrieBlobBuilder.ts
++++ b/packages/cspell-trie-lib/src/lib/TrieBlob/FastTrieBlobBuilder.ts
+@@ -13,0 +14 @@ import { TrieBlob } from './TrieBlob.ts';
++import { encodeToUtf8_32Rev } from './Utf8.ts';
+@@ -109 +110 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        const insertChar = (char: string) => {
++        function insertChar(char: string) {
+@@ -115,3 +116,3 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-            const utf8Seq = this.letterToUtf8Seq(char);
+-            for (let i = 0; i < utf8Seq.length; ++i) {
+-                insertCharIndexes(utf8Seq[i], pDepth);
++
++            for (let encoded = encodeToUtf8_32Rev(char.codePointAt(0) || 0); encoded; encoded >>>= 8) {
++                insertCharIndexes(encoded & 0xff, pDepth);
+@@ -119 +120 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        };
++        }
+@@ -126 +127 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        const insertCharIndexes = (seq: number, pDepth: number) => {
++        function insertCharIndexes(seq: number, pDepth: number) {
+@@ -151 +152 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        };
++        }
+@@ -153 +154 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        const markEOW = () => {
++        function markEOW() {
+@@ -167 +168 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        };
++        }
+@@ -169 +170 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        const reference = (refId: number) => {
++        function reference(refId: number) {
+@@ -181 +182 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        };
++        }
+@@ -183 +184 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        const backStep = (num: number) => {
++        function backStep(num: number) {
+@@ -191 +192 @@ export class FastTrieBlobBuilder implements TrieBuilder<FastTrieBlob> {
+-        };
++        }
+diff --git a/packages/cspell-trie-lib/src/lib/TrieBlob/TrieBlob.ts b/packages/cspell-trie-lib/src/lib/TrieBlob/TrieBlob.ts
+index 262651683..ae3e1048b 100644
+--- a/packages/cspell-trie-lib/src/lib/TrieBlob/TrieBlob.ts
++++ b/packages/cspell-trie-lib/src/lib/TrieBlob/TrieBlob.ts
+@@ -9 +9 @@ import { TrieBlobInternals, TrieBlobIRoot } from './TrieBlobIRoot.ts';
+-import { encodeTextToUtf8_32, Utf8Accumulator } from './Utf8.ts';
++import { encodeTextToUtf8_32Rev, Utf8Accumulator } from './Utf8.ts';
+@@ -146,2 +145,0 @@ export class TrieBlob implements TrieData {
+-            const code = encodeTextToUtf8_32(p);
+-
+@@ -151 +148,0 @@ export class TrieBlob implements TrieData {
+-            let s = (p.bytes - 1) * 8;
+@@ -153,2 +150,2 @@ export class TrieBlob implements TrieData {
+-            for (let mask = 0xff << s; mask; mask >>>= 8, s -= 8) {
+-                const charVal = (code & mask) >>> s;
++            for (let code = encodeTextToUtf8_32Rev(p); code; code >>>= 8) {
++                const charVal = code & 0xff;
+diff --git a/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.test.ts b/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.test.ts
+index a5e8e2ca6..09e547928 100644
+--- a/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.test.ts
++++ b/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.test.ts
+@@ -5,0 +6,3 @@ import {
++    decodeUtf8_32,
++    decodeUtf8_32_StreamToString,
++    decodeUtf8_32Rev,
+@@ -7,3 +9,0 @@ import {
+-    decodeUtf8N_BE,
+-    decodeUtf8N_BE_StreamToString,
+-    decodeUtf8N_LE,
+@@ -13,2 +13,2 @@ import {
+-    encodeUtf8N_BE,
+-    encodeUtf8N_LE,
++    encodeToUtf8_32,
++    encodeToUtf8_32Rev,
+@@ -38 +38 @@ describe('Utf8 lib', () => {
+-            const utf8BE = encodeUtf8N_BE(codePoint);
++            const utf8BE = encodeToUtf8_32(codePoint);
+@@ -41 +41 @@ describe('Utf8 lib', () => {
+-            expect(decodeUtf8N_BE(utf8BE)).toBe(codePoint);
++            expect(decodeUtf8_32(utf8BE)).toBe(codePoint);
+@@ -44 +44 @@ describe('Utf8 lib', () => {
+-            const utf8LE = encodeUtf8N_LE(codePoint);
++            const utf8LE = encodeToUtf8_32Rev(codePoint);
+@@ -47 +47 @@ describe('Utf8 lib', () => {
+-            expect(decodeUtf8N_LE(utf8LE)).toBe(codePoint);
++            expect(decodeUtf8_32Rev(utf8LE)).toBe(codePoint);
+@@ -82 +82 @@ describe('Utf8 lib', () => {
+-        const utf = textToCodePoints(text).map((cp) => encodeUtf8N_BE(cp));
++        const utf = textToCodePoints(text).map((cp) => encodeToUtf8_32(cp));
+@@ -89 +89 @@ describe('Utf8 lib', () => {
+-                    .map((c) => decodeUtf8N_BE(c)),
++                    .map((c) => decodeUtf8_32(c)),
+@@ -107 +107 @@ describe('Utf8 lib', () => {
+-        expect(decodeUtf8N_BE(0xff)).toBe(0xfffd);
++        expect(decodeUtf8_32(0xff)).toBe(0xfffd);
+@@ -111 +111 @@ describe('Utf8 lib', () => {
+-        expect(decodeUtf8N_LE(0xff)).toBe(0xfffd);
++        expect(decodeUtf8_32Rev(0xff)).toBe(0xfffd);
+@@ -122 +122 @@ describe('Utf8 lib', () => {
+-        const utf = textToCodePoints(text).map((cp) => encodeUtf8N_LE(cp));
++        const utf = textToCodePoints(text).map((cp) => encodeToUtf8_32Rev(cp));
+@@ -129 +129 @@ describe('Utf8 lib', () => {
+-                    .map((c) => decodeUtf8N_LE(c)),
++                    .map((c) => decodeUtf8_32Rev(c)),
+@@ -150 +150 @@ describe('Utf8 lib', () => {
+-        expect(decodeUtf8N_BE_StreamToString(buffer)).toBe(text);
++        expect(decodeUtf8_32_StreamToString(buffer)).toBe(text);
+diff --git a/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.ts b/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.ts
+index 896709818..3a481e3a5 100644
+--- a/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.ts
++++ b/packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.ts
+@@ -3,2 +3,13 @@
+-/** A utf8 value represented as big endian 32bit number */
+-export type Utf8BE32 = number;
++/**
++ * A utf8 value represented as 32bit number
++ *
++ * Utf8_32 number are comparable in utf8 order.
++ *
++ *            highest byte           lowest byte   Code Point Range
++ * - 1 byte:  00000000 00000000 00000000 0xxxxxxx - 0x0000_0000 - 0x0000_007f
++ * - 2 bytes: 00000000 00000000 110xxxxx 10xxxxxx - 0x0000_0080 - 0x0000_07ff
++ * - 3 bytes: 00000000 1110xxxx 10xxxxxx 10xxxxxx - 0x0000_0800 - 0x0000_ffff
++ * - 4 bytes: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx - 0x0001_0000 - 0x001f_ffff
++ *
++ */
++export type Utf8_32 = number;
+@@ -6,2 +17,25 @@ export type Utf8BE32 = number;
+-/** A utf8 value represented as little endian 32bit number */
+-export type Utf8LE32 = number;
++/**
++ * A utf8 value represented as little endian 32bit number
++ *
++ * These numbers DO NOT sort into the correct order for utf8.
++ *
++ *            highest byte           lowest byte   Code Point Range
++ * - 1 byte:  00000000 00000000 00000000 0xxxxxxx - 0x0000_0000 - 0x0000_007f
++ * - 2 bytes: 00000000 00000000 10xxxxxx 110xxxxx - 0x0000_0080 - 0x0000_07ff
++ * - 3 bytes: 00000000 10xxxxxx 10xxxxxx 1110xxxx - 0x0000_0800 - 0x0000_ffff
++ * - 4 bytes: 10xxxxxx 10xxxxxx 10xxxxxx 11110xxx - 0x0001_0000 - 0x001f_ffff
++ *
++ * This number is useful when emitting code points to a byte stream:
++ *
++ * Example:
++ * ```ts
++ * for (const letter of text) {
++ *   const codePoint = letter.codePointAt(0) || 0;
++ *   for (let utf8_32Rev = encodeToUtf8_32Rev(codePoint); utf8_32Rev !== 0; utf8_32Rev >>>= 8) {
++ *      const byte = utf8_32Rev & 0xff;
++ *      emit(byte); // write byte to stream
++ *   }
++ * }
++ * ```
++ */
++export type Utf8_32Rev = number;
+@@ -24 +58 @@ export type CodePoint = number;
+-export function encodeUtf8N_BE(code: CodePoint): Utf8BE32 {
++export function encodeToUtf8_32(code: CodePoint): Utf8_32 {
+@@ -39 +73 @@ export function encodeUtf8N_BE(code: CodePoint): Utf8BE32 {
+-export function decodeUtf8N_BE(utf8: Utf8BE32): CodePoint {
++export function decodeUtf8_32(utf8: Utf8_32): CodePoint {
+@@ -55 +89 @@ export function decodeUtf8N_BE(utf8: Utf8BE32): CodePoint {
+-export function* decodeUtf8N_BE_Stream(utf8s: Iterable<Utf8BE32>): Iterable<CodePoint> {
++export function* decodeUtf8_32_Stream(utf8s: Iterable<Utf8_32>): Iterable<CodePoint> {
+@@ -57 +91 @@ export function* decodeUtf8N_BE_Stream(utf8s: Iterable<Utf8BE32>): Iterable<Code
+-        yield decodeUtf8N_BE(utf8);
++        yield decodeUtf8_32(utf8);
+@@ -61,2 +95,2 @@ export function* decodeUtf8N_BE_Stream(utf8s: Iterable<Utf8BE32>): Iterable<Code
+-export function decodeUtf8N_BE_StreamToString(utf8s: Iterable<Utf8BE32>): string {
+-    return String.fromCodePoint(...decodeUtf8N_BE_Stream(utf8s));
++export function decodeUtf8_32_StreamToString(utf8s: Iterable<Utf8_32>): string {
++    return String.fromCodePoint(...decodeUtf8_32_Stream(utf8s));
+@@ -79 +113 @@ export function decodeUtf8N_BE_StreamToString(utf8s: Iterable<Utf8BE32>): string
+-export function encodeUtf8N_LE(code: CodePoint): Utf8LE32 {
++export function encodeToUtf8_32Rev(code: CodePoint): Utf8_32Rev {
+@@ -95 +129 @@ export function encodeUtf8N_LE(code: CodePoint): Utf8LE32 {
+-export function decodeUtf8N_LE(utf8: Utf8LE32): CodePoint {
++export function decodeUtf8_32Rev(utf8: Utf8_32Rev): CodePoint {
+@@ -236,35 +270 @@ export function encodeUtf8into(code: CodePoint, into: Array<number> | Uint8Array
+-export function encodeTextToUtf8Into(text: string, into: Array<number> | Uint8Array, offset = 0): number {
+-    let i = offset;
+-    const len = text.length;
+-    for (let j = 0; j < len; j++) {
+-        let code = text.charCodeAt(j);
+-        code = (code & 0xf800) === 0xd800 ? text.codePointAt(j++) || 0 : code;
+-        if (code < 0x80) {
+-            into[i++] = code;
+-            continue;
+-        }
+-        if (code < 0x800) {
+-            const u = 0xc080 | ((code & 0x7c0) << 2) | (code & 0x3f);
+-            into[i++] = u >>> 8;
+-            into[i++] = u & 0xff;
+-            continue;
+-        }
+-        if (code < 0x1_0000) {
+-            const u = 0xe0_8080 | ((code & 0xf000) << 4) | ((code & 0x0fc0) << 2) | (code & 0x3f);
+-            into[i++] = u >>> 16;
+-            into[i++] = (u >>> 8) & 0xff;
+-            into[i++] = u & 0xff;
+-            continue;
+-        }
+-        const u =
+-            0xf080_8080 |
+-            (((code & 0x1c_0000) << 6) | ((code & 0x03_f000) << 4) | ((code & 0x0fc0) << 2) | (code & 0x3f));
+-        into[i++] = (u >>> 24) & 0x0ff;
+-        into[i++] = (u >>> 16) & 0xff;
+-        into[i++] = (u >>> 8) & 0xff;
+-        into[i++] = u & 0xff;
+-    }
+-    return i - offset;
+-}
+-
+-export function encodeTextToUtf8_32Into(text: string, into: Utf8BE32[]): number {
++export function encodeTextToUtf8_32Into(text: string, into: Utf8_32[]): number {
+@@ -281,0 +282,3 @@ export interface TextOffset {
++}
++
++export interface TextOffsetWithByteCount extends TextOffset {
+@@ -285 +288 @@ export interface TextOffset {
+-export function encodeTextToUtf8_32(offset: TextOffset): Utf8BE32 {
++export function encodeTextToUtf8_32(offset: TextOffsetWithByteCount): Utf8_32 {
+@@ -309,5 +312,31 @@ export function encodeTextToUtf8_32(offset: TextOffset): Utf8BE32 {
+-export function encodeTextToUtf8(text: string): number[] {
+-    const array: number[] = new Array(text.length);
+-    const len = encodeTextToUtf8Into(text, array);
+-    if (array.length !== len) {
+-        array.length = len;
++export function encodeTextToUtf8_32Rev(offset: TextOffset): Utf8_32Rev {
++    const text = offset.text;
++    let code = text.charCodeAt(offset.offset);
++    code = (code & 0xf800) === 0xd800 ? text.codePointAt(offset.offset++) || 0 : code;
++    offset.offset++;
++
++    if (code < 0x80) {
++        return code;
++    }
++    if (code < 0x800) {
++        return 0x80c0 | ((code & 0x7c0) >> 6) | ((code & 0x3f) << 8);
++    }
++    if (code < 0x1_0000) {
++        return 0x80_80e0 | ((code & 0xf000) >>> 12) | ((code & 0xfc0) << 2) | ((code & 0x3f) << 16);
++    }
++    return (
++        0x8080_80f0 +
++        (((code & 0x1c_0000) >>> 18) | ((code & 0x03_f000) >>> 4) | ((code & 0xfc0) << 10) | ((code & 0x3f) << 24))
++    );
++}
++
++export function encodeTextToUtf8Into(text: string, into: Array<number> | Uint8Array, offset = 0): number {
++    const t = { text, offset: 0 };
++
++    let i = offset;
++
++    for (; t.offset < text.length; ) {
++        const code = encodeTextToUtf8_32Rev(t);
++        for (let utf8_32Rev = code; utf8_32Rev !== 0; utf8_32Rev >>>= 8) {
++            into[i++] = utf8_32Rev & 0xff;
++        }
+@@ -315 +344,9 @@ export function encodeTextToUtf8(text: string): number[] {
+-    return array;
++    return i - offset;
++}
++
++export function encodeTextToUtf8(text: string): number[] {
++    const into: number[] = new Array(text.length);
++
++    encodeTextToUtf8Into(text, into);
++
++    return into;
