@@ -518,7 +518,7 @@ Acceptance:
 - A 20-line diff on a small repo finishes in under 2 minutes.
 - Two runs on the same commit produce byte-identical reports apart from timings.
 - `fixtures/rename-only` (a diff that only renames identifiers) plants no mutants on the unchanged logic and says why.
-- `fixtures/lint-in-test-script`: a mutant that only breaks the linter is reported as `RuntimeError`, not `Killed`.
+- `fixtures/lint-in-test-script`: a mutant that only breaks the linter is never reported as `Killed`. (Changed in session 2: Mutagate calls the test runner directly rather than the `test` script, so the linter never runs and the mutant is judged by tests alone. The earlier wording expected `RuntimeError`, which only happens if the script is run.)
 
 ### Phase 2: AI-written mutants
 

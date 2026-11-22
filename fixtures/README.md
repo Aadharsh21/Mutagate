@@ -8,3 +8,9 @@ workspace's `node_modules` in, so fixtures need no install of their own.
 | Fixture | Known answer |
 | --- | --- |
 | `js-simple` | The builder's-guide example: 3 rule mutants on lines 2 to 4, `>` to `>=` survives, the other two are killed, line 3 is arid. |
+| `flaky-tests` | `src/fee.test.js > sometimes fails` alternates between runs (a marker file in `TMPDIR`); the baseline lists it as flaky and it never counts as a killer. |
+| `no-tests` | No test files at all: the run exits with code 3 and says "No tests were found." with a fix. |
+| `arid-lines` | Both changed lines are logging calls: no mutants, "Changed lines skipped: 2 arid." |
+| `lint-in-test-script` | The `test` script runs a fake linter (`lint.js`, rejects `>=`) before Vitest. Mutagate calls the runner directly, so the `>` to `>=` mutant is judged by tests alone and survives; it is never reported as Killed. |
+| `rename-only` | The change renames `listGardens`/`gardens`/`garden` to `listPhantoms`/`phantoms`/`phantom` and nothing else: no mutants, "Changed lines skipped: 2 renamed-or-reformatted." |
+| `twenty-lines` | A 20-line change with tests, used for the Phase 1 timing check (under 2 minutes). 32 rule mutants, 28 killed, 4 boundary survivors on lines 6 and 14. |

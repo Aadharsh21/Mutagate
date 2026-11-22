@@ -133,6 +133,15 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(r.out).toContain("Changed lines skipped: 2 renamed-or-reformatted.");
   }, 120_000);
 
+  it("a 20-line diff on a small repo finishes in under 2 minutes", async () => {
+    const t0 = performance.now();
+    const r = await cli("twenty-lines", "--quiet");
+    const seconds = (performance.now() - t0) / 1000;
+    expect(r.code).toBe(0);
+    expect((r.report() as { results: R[] }).results.length).toBeGreaterThan(10);
+    expect(seconds).toBeLessThan(120);
+  }, 180_000);
+
   it("explains a missing base with a fix", async () => {
     const r = await cli("js-simple", "--quiet", "--base", "origin/nope");
     expect(r.code).toBe(2);

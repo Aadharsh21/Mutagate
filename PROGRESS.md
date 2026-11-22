@@ -4,18 +4,18 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (batch finished on the 120-attempt stop rule: 16 analyzed, 999 survivors labelled; draft findings say **rethink**; waiting for the owner's label check and decision)
-- **Last session:** 2026-11-21, session 1, branches `session-1/bootstrap` and `session-1/site`
-- **Tests:** `npm run check` green locally (format, lint, type-check, 13 Vitest tests, 30 study script tests).
-- **Blocked on:** the owner: label check (protocol section 5), the rethink decision, and whether installs may run install scripts offline.
+- **Phase:** 1 (core pipeline, rule mutants, JS/TS): every acceptance check has a passing test; waiting for owner review of PR `phase-1/core` before Phase 2.
+- **Last session:** 2026-11-22, session 2, branch `phase-1/core` (based on `session-1/site`)
+- **Tests:** `npm run check` green locally (format, lint, type-check, 120 Vitest tests, 30 study script tests).
+- **Blocked on:** nothing for Phase 1. Owner review of PRs #1, #2 and the Phase 1 PR.
 
 ## Phase checklist
 
 - [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
 - [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
 - [x] Repo skeleton and CI green (PR #1)
-- [ ] Phase 0: hand study, written go or no-go
-- [ ] Phase 1: core pipeline, rule mutants, JS/TS
+- [x] Phase 0: hand study, written decision (rethink, accepted by the owner; plan v3, ADR 0003)
+- [x] Phase 1: core pipeline, rule mutants, JS/TS (all acceptance checks pass; awaiting review)
 - [ ] Phase 2: AI-written mutants
 - [ ] Phase 3: proof-carrying kill tests
 - [ ] Phase 4: GitHub Action and pull request comment
@@ -28,6 +28,51 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-22 (session 2, Phase 1)
+
+- **Done:**
+  - Wrote plan v3 from the owner's decision (find gaps everywhere, explain each one, prove tests
+    only where reachable, React proofs as stretch Phase 3b, two new detectors), ADR 0003.
+  - Built Phase 1 in `packages/core` and `packages/cli`: DiffReader (pinned git flags, quoted
+    paths, renames, both sides of each hunk), Targeter (skips by syntax node kind: imports,
+    type-only code, decorators, `declare`, arid calls; generated files; test and config paths),
+    10 rule operators, Validator (changed lines, size, parse, normalized and minified equivalence,
+    duplicates, every rejection counted), Executor (work directory with verified restore,
+    process-group kill on timeout, two-run baseline with flaky detection, runner JSON output),
+    planner (one mutant per line before a second), strict config, JSON and mutation-testing
+    schema reports, terminal summary, `mutagate run` with exit codes 0 to 4.
+  - Rename and reformat detection: lines whose tokens match the old side apart from whitespace,
+    comments, trailing commas or a one-to-one rename (old names gone, new names new) are skipped
+    as `renamed-or-reformatted`. This targets the 84 Phase 0 survivors on untouched code.
+  - Fixtures: `js-simple`, `no-tests`, `arid-lines`, `flaky-tests`, `lint-in-test-script`,
+    `rename-only`, `twenty-lines`, listed with known answers in `fixtures/README.md`.
+- **Verified (command and result):**
+  - `npm run check`: format, lint, type-check, 120 Vitest tests, 30 study tests, all green.
+  - Phase 1 acceptance, each a real Vitest run in `packages/cli/test/cli.test.ts`: js-simple
+    (`2 >->>= Survived`, two killed, 1 arid line); flaky-tests (`src/fee.test.js > sometimes
+fails` listed, never a killer); no-tests (exit 3, "No tests were found." with a fix);
+    arid-lines (no mutants, 2 arid); two runs byte-identical apart from timings; schema-valid
+    report (ajv); rename-only (no mutants, "2 renamed-or-reformatted"); lint-in-test-script
+    (`>=` survives, not Killed); twenty-lines finishes in 15.1 s (`budget.usedMs` 15147) with
+    28 of 32 killed.
+  - Test the test: each stage's main behavior was broken once on purpose and its test failed.
+    For rename detection: comparing Babel token values instead of source text (regex case
+    failed), removing the old-name/new-name guard (swap and existing-variable cases failed),
+    and ignoring the skip in the targeter (rename-only CLI test failed). The timing assertion
+    failed at a 1 s limit.
+- **Not verified:** speed on a real, larger repository (only the 20-line fixture was timed);
+  Jest end to end (unit-tested report parsing only, no Jest fixture yet); Windows paths; a
+  monorepo with several packages.
+- **Assumptions:** the plan's lint-in-test-script check now reads "never reported as Killed"
+  (Mutagate calls the runner directly, so the linter never runs); the owner should confirm.
+- **Next:** owner review of the Phase 1 PR, then Phase 2 (AI mutants with a fake provider in
+  tests, compile step in the Validator, cache).
+- **Follow-ups:** report changed lines that hold code but got no rule mutant (in `twenty-lines`,
+  lines 3, 5, 19 and 20), since Phase 2 aims AI mutants there; a Jest fixture.
+- **Open questions for the owner:** (1) confirm the lint-in-test-script wording change; (2)
+  earlier ones still open: correct your item 2 label or keep it, install scripts offline, keep
+  or drop the "rater is an AI" sentence, deploy the site, merge PRs #1 and #2.
 
 ### 2026-11-21 (session 1, Phase 0 batch finished)
 
