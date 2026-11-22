@@ -33,22 +33,30 @@ export function detectRunner(pkgJson: {
   return "command";
 }
 
-/** Command for a run. `related` limits the run to tests related to that source file. */
+/**
+ * Command for a run. `related` limits the run to tests related to that source file;
+ * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`).
+ */
 export function invocation(
   kind: Exclude<RunnerKind, "command">,
   root: string,
   outFile: string,
-  opts: { related?: string; bail: boolean },
+  opts: { related?: string; only?: string; bail: boolean },
 ): Invocation {
   const bin = join(root, "node_modules", ".bin", kind);
   if (kind === "vitest") {
-    const args = opts.related ? ["related", opts.related, "--run"] : ["run"];
+    const args = opts.related
+      ? ["related", opts.related, "--run"]
+      : opts.only
+        ? ["run", opts.only]
+        : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
     return { command: bin, args };
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
   if (opts.related) args.push("--findRelatedTests", opts.related);
+  else if (opts.only) args.push("--runTestsByPath", opts.only);
   if (opts.bail) args.push("--bail");
   return { command: bin, args };
 }
