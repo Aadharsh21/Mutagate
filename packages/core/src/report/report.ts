@@ -5,6 +5,7 @@
  */
 import type { AiStats } from "../ai/mutants.js";
 import type { UncheckedFile } from "../detect/unchecked.js";
+import type { GapInfo, KillStats, KillTest } from "../killtest/loop.js";
 import type { UncollectedTest } from "../detect/uncollected.js";
 import type { MutantResult, MutantStatus } from "../execute/executor.js";
 import type { FileSkip, LineSkipReason } from "../target/targeter.js";
@@ -14,7 +15,18 @@ import { changes } from "./explain.js";
 export type GapKind = "proven" | "suspected";
 export type SuspectedReason =
   "needs-ui-render" | "needs-external" | "internal-only" | "test-rejected" | "not-attempted";
-export type Gap = { mutantId: string; kind: GapKind; reason?: SuspectedReason; changes: string };
+export type Gap = {
+  mutantId: string;
+  kind: GapKind;
+  /** Set when kind is "suspected". */
+  reason?: SuspectedReason;
+  /** Why, in a few words: what blocked reachability, or why the last test was rejected. */
+  detail?: string;
+  changes: string;
+  /** Set when kind is "proven": the new test and the behavior it pins. */
+  testFile?: string;
+  pins?: string;
+};
 
 export const STATUSES: MutantStatus[] = [
   "Killed",
@@ -36,7 +48,9 @@ export type Report = {
   totals: Record<MutantStatus, number>;
   score: number | null;
   results: MutantResult[];
-  killTests: never[];
+  killTests: KillTest[];
+  /** Kill-test loop health numbers: reachable, attempted, accepted, confirmed, calls. */
+  killTestStats: KillStats;
   gaps: Gap[];
   /** Test files this change added or changed that the runner never collects. */
   uncollectedTests: UncollectedTest[];
@@ -75,16 +89,42 @@ export function totalsOf(results: MutantResult[]): Record<MutantStatus, number> 
   return t;
 }
 
-/** Phase 1 has no kill tests yet, so every gap is suspected and not attempted. */
-export function gapsOf(results: MutantResult[]): Gap[] {
+/** One gap per survivor: proven when an accepted kill test exists, else suspected with a reason. */
+export function gapsOf(results: MutantResult[], info: Map<string, GapInfo> = new Map()): Gap[] {
   return results
     .filter((r) => r.status === "Survived" || r.status === "NoCoverage")
-    .map((r) => ({
-      mutantId: r.mutant.id,
-      kind: "suspected",
-      reason: "not-attempted",
-      changes: changes(r.mutant),
-    }));
+    .map((r): Gap => {
+      const g = info.get(r.mutant.id);
+      const base = { mutantId: r.mutant.id, changes: changes(r.mutant) };
+      if (g && "proven" in g)
+        return { ...base, kind: "proven", testFile: g.proven.testFile, pins: g.proven.pins };
+      return {
+        ...base,
+        kind: "suspected",
+        reason: g?.reason ?? "not-attempted",
+        ...(g?.detail ? { detail: g.detail } : {}),
+      };
+    });
+}
+
+/** Accepted kill tests as one patch that adds each new file (`git apply` takes it). */
+export function killTestPatch(tests: KillTest[]): string {
+  return tests
+    .filter((t) => t.accepted)
+    .map((t) => {
+      const lines = t.code.endsWith("\n") ? t.code.slice(0, -1).split("\n") : t.code.split("\n");
+      return [
+        `diff --git a/${t.testFile} b/${t.testFile}`,
+        "new file mode 100644",
+        "--- /dev/null",
+        `+++ b/${t.testFile}`,
+        `@@ -0,0 +1,${String(lines.length)} @@`,
+        ...lines.map((l) => `+${l}`),
+        ...(t.code.endsWith("\n") ? [] : ["\\ No newline at end of file"]),
+      ].join("\n");
+    })
+    .join("\n")
+    .concat(tests.some((t) => t.accepted) ? "\n" : "");
 }
 
 function language(path: string): string {
@@ -135,17 +175,42 @@ export function terminalSummary(report: Report): string {
       `Mutagate: ${String(t.Killed + t.Timeout)} of ${String(scored)} planted bugs caught on the lines this change touched.`,
     );
   }
-  const gaps = report.results.filter((r) => r.status === "Survived" || r.status === "NoCoverage");
-  if (gaps.length > 0) {
+  const byId = new Map(report.results.map((r) => [r.mutant.id, r]));
+  const where = (id: string): string => {
+    const r = byId.get(id);
+    if (!r) return id;
+    const m = r.mutant;
+    return `${m.file}:${String(m.location.start.line)}:${String(m.location.start.column + 1)}`;
+  };
+  const tag = (id: string): string => {
+    const m = byId.get(id)?.mutant;
+    return m?.source === "ai" ? ` [AI: ${m.mutatorName.slice(3)}]` : "";
+  };
+  const proven = report.gaps.filter((g) => g.kind === "proven");
+  const suspected = report.gaps.filter((g) => g.kind === "suspected");
+  if (proven.length > 0) {
     lines.push(
       "",
-      `${String(gaps.length)} suspected gap${gaps.length === 1 ? "" : "s"} (every test still passed):`,
+      `${String(proven.length)} proven gap${proven.length === 1 ? "" : "s"} (a new test catches the planted bug; check that the pinned behavior is intended):`,
     );
-    for (const r of gaps) {
-      const m = r.mutant;
-      lines.push(
-        `  ${m.file}:${String(m.location.start.line)}:${String(m.location.start.column + 1)}  ${changes(m)}${r.status === "NoCoverage" ? " (no test ran this code)" : ""}${m.source === "ai" ? ` [AI: ${m.mutatorName.slice(3)}]` : ""}`,
-      );
+    for (const g of proven) {
+      lines.push(`  ${where(g.mutantId)}  ${g.changes}${tag(g.mutantId)}`);
+      lines.push(`    test: ${g.testFile ?? "?"}`);
+      lines.push(`    pins: ${g.pins ?? "?"}`);
+    }
+  }
+  if (suspected.length > 0) {
+    lines.push(
+      "",
+      `${String(suspected.length)} suspected gap${suspected.length === 1 ? "" : "s"} (every test still passed):`,
+    );
+    for (const g of suspected) {
+      const noCov = byId.get(g.mutantId)?.status === "NoCoverage" ? " (no test ran this code)" : "";
+      const why =
+        g.reason === "not-attempted"
+          ? ""
+          : `  [${g.reason ?? ""}${g.detail ? `: ${g.detail}` : ""}]`;
+      lines.push(`  ${where(g.mutantId)}  ${g.changes}${noCov}${tag(g.mutantId)}${why}`);
     }
   }
   const other = (["CompileError", "RuntimeError", "Ignored"] as const)
@@ -179,7 +244,7 @@ export function terminalSummary(report: Report): string {
   if (report.typecheck.startsWith("off"))
     lines.push(`Type check ${report.typecheck.replace(/^off: /, "off: ")}.`);
   lines.push(aiLine(report.ai));
-  lines.push("Generated tests are not written yet in this version: gaps are reported, not proven.");
+  lines.push(killLine(report.killTestStats));
   return lines.join("\n");
 }
 
@@ -199,4 +264,12 @@ function aiLine(ai: Report["ai"]): string {
   ];
   const line = `AI mutants (${ai.provider ?? "?"}/${ai.model ?? "?"}): ${parts.join(", ")}.`;
   return ai.offReason ? `${line} AI stopped early: ${ai.offReason}` : line;
+}
+
+function killLine(k: Report["killTestStats"]): string {
+  if (k.survivors === 0) return "Kill tests: none needed.";
+  const reach = `${String(k.survivors - k.notReachable)} of ${String(k.survivors)} survivors reachable by a unit test`;
+  if (!k.enabled) return `Kill tests: off, ${k.offReason ?? "no reason recorded"}. ${reach}.`;
+  const line = `Kill tests: ${reach}, ${String(k.attempted)} attempted, ${String(k.accepted)} accepted, ${String(k.confirmed)} confirmed by re-running, ${String(k.calls)} calls${k.cachedCalls ? ` (${String(k.cachedCalls)} cached)` : ""}.`;
+  return k.offReason ? `${line} Stopped early: ${k.offReason}` : line;
 }

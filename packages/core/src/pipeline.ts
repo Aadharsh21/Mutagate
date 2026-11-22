@@ -42,6 +42,8 @@ import { providerFor } from "./ai/factory.js";
 import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
 import type { Provider } from "./ai/provider.js";
 import { aiUnits, type AiUnit } from "./ai/units.js";
+import { killTests, type GapInfo, type KillStats, type KillTest } from "./killtest/loop.js";
+import { KILLTEST_PROMPT_VERSION } from "./killtest/generate.js";
 import { findUnchecked, type UncheckedFile } from "./detect/unchecked.js";
 import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
@@ -55,6 +57,17 @@ export type PipelineDeps = {
 };
 
 const TS_FILE = /\.[cm]?tsx?$/;
+
+/** Report order: file, position, source, operator, id. Deterministic. */
+function byPosition(a: MutantResult, b: MutantResult): number {
+  return (
+    a.mutant.file.localeCompare(b.mutant.file) ||
+    a.mutant.start - b.mutant.start ||
+    a.mutant.source.localeCompare(b.mutant.source) ||
+    a.mutant.mutatorName.localeCompare(b.mutant.mutatorName) ||
+    a.mutant.id.localeCompare(b.mutant.id)
+  );
+}
 
 function compileErrorResults(list: { mutant: Mutant; message: string }[]): MutantResult[] {
   return list.map(({ mutant, message }) => ({
@@ -152,6 +165,23 @@ export async function runPipeline(
   let aiCompileErrors = 0;
   let aiRan = 0;
 
+  let kills: KillTest[] = [];
+  let gapInfo = new Map<string, GapInfo>();
+  let killStats: KillStats = {
+    enabled: false,
+    offReason: "no surviving mutants",
+    promptVersion: KILLTEST_PROMPT_VERSION,
+    survivors: 0,
+    notReachable: 0,
+    attempted: 0,
+    accepted: 0,
+    confirmed: 0,
+    calls: 0,
+    cachedCalls: 0,
+    failedCalls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+  };
   let uncollected: UncollectedTest[] = [];
   let unchecked: UncheckedFile[] = [];
   const detectors = {
@@ -269,6 +299,33 @@ export async function runPipeline(
       }
     }
 
+    // Stage 8: kill tests for survivors, in report order.
+    results.sort(byPosition);
+    const survivors = results.filter((x) => x.status === "Survived" || x.status === "NoCoverage");
+    if (survivors.length > 0 && runner) {
+      const r = await ready();
+      const k = await killTests(survivors, {
+        root,
+        work: r.work,
+        runner: r.runner,
+        base: r.base,
+        provider:
+          config.ai.maxKillTests === 0 ? { off: "turned off (ai.maxKillTests is 0)" } : provider,
+        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        maxSurvivors: config.ai.maxKillTests,
+        sources,
+        targets,
+        results,
+        log,
+      });
+      kills = k.tests;
+      gapInfo = k.gaps;
+      killStats = k.stats;
+      log(
+        `Kill tests: ${String(k.stats.attempted)} attempted, ${String(k.stats.accepted)} accepted, ${String(k.stats.confirmed)} confirmed.`,
+      );
+    }
+
     // Detector: changed test files the runner never collects.
     const changedTests = skippedFiles
       .filter((f) => f.reason === "test-file" && TEST_FILE_NAME.test(f.path))
@@ -301,14 +358,7 @@ export async function runPipeline(
   } finally {
     (work as WorkDir | null)?.dispose();
   }
-  results.sort(
-    (a, b) =>
-      a.mutant.file.localeCompare(b.mutant.file) ||
-      a.mutant.start - b.mutant.start ||
-      a.mutant.source.localeCompare(b.mutant.source) ||
-      a.mutant.mutatorName.localeCompare(b.mutant.mutatorName) ||
-      a.mutant.id.localeCompare(b.mutant.id),
-  );
+  results.sort(byPosition);
 
   const totals = totalsOf(results);
   const commit = (() => {
@@ -327,8 +377,9 @@ export async function runPipeline(
     totals,
     score: score(totals),
     results,
-    killTests: [],
-    gaps: gapsOf(results),
+    killTests: kills,
+    killTestStats: killStats,
+    gaps: gapsOf(results, gapInfo),
     uncollectedTests: uncollected,
     uncheckedFiles: unchecked,
     detectors,

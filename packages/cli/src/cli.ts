@@ -4,7 +4,7 @@
  * config error, 3 baseline tests failing or missing, 4 internal error.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   BaselineError,
@@ -12,6 +12,7 @@ import {
   GitDiffError,
   loadConfig,
   runPipeline,
+  killTestPatch,
   terminalSummary,
   toSchemaReport,
   TOOL_VERSION,
@@ -97,7 +98,21 @@ export async function main(argv: string[], io: Io): Promise<number> {
       join(outDir, "mutation-report.json"),
       JSON.stringify(toSchemaReport(report, sources), null, 2) + "\n",
     );
+    const accepted = report.killTests.filter((t) => t.accepted);
+    if (accepted.length > 0) {
+      // Offered, never committed: copies under the report folder plus one patch.
+      for (const t of accepted) {
+        const dest = join(outDir, "tests", t.testFile);
+        mkdirSync(dirname(dest), { recursive: true });
+        writeFileSync(dest, t.code);
+      }
+      writeFileSync(join(outDir, "kill-tests.patch"), killTestPatch(report.killTests));
+    }
     io.out(terminalSummary(report));
+    if (accepted.length > 0)
+      io.out(
+        `\nNew tests are in ${relative(root, join(outDir, "tests")) || "."}; apply them all with: git apply ${relative(root, join(outDir, "kill-tests.patch"))}`,
+      );
     return 0;
   } catch (e) {
     if (e instanceof ConfigError || e instanceof GitDiffError) {

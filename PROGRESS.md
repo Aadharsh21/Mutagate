@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 2 (AI-written mutants and two detectors): every acceptance check has a passing test; waiting for owner review before Phase 3.
-- **Last session:** 2026-11-22, session 2, branch `phase-2/ai-mutants` (based on `phase-1/core`)
-- **Tests:** `npm run check` green locally (format, lint, type-check, 163 Vitest tests, 30 study script tests).
-- **Blocked on:** nothing. A real model call has never been made (no API key in this environment, and spending money needs the owner's go-ahead).
+- **Phase:** 3 (proof-carrying kill tests), **paused at the owner's request** after commit 4 of 5. Every Phase 3 acceptance check already has a passing test; what is left is records and review.
+- **Last session:** 2026-11-22, session 2, branch `phase-3/kill-tests` (based on `phase-2/ai-mutants`)
+- **Tests:** `npm run check` green locally (format, lint, type-check, 209 Vitest tests, 30 study script tests).
+- **Blocked on:** the owner adding the `ANTHROPIC_API_KEY` repository secret, for the first real prompt evaluation (push an `eval/*` branch to run `.github/workflows/prompt-eval.yml`).
 
 ## Phase checklist
 
@@ -28,6 +28,31 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-22 (session 2, Phase 3, paused)
+
+- **Done:** default model switched to `claude-sonnet-5-5` (owner's choice); prompt eval
+  (`npm run eval:prompt`, free dry run with `MUTAGATE_EVAL_DRY=1`) and its workflow, which runs only
+  on pushes to `eval/*` with the repository secret. Phase 3 commits 1 to 4: reachability without a
+  model, kill-test prompt `killtest-v1` with repository conventions and static lint, the proof
+  runner (3 of 3 on the original, a test failure on the mutant), and the loop in the pipeline with
+  one retry, a re-run that confirms each proven mutant dies, tests and a patch written under
+  `.mutagate/`, and proven or suspected gaps with reasons in the report and terminal.
+- **Verified (command and result):** `npm run check`: 209 Vitest tests and 30 study tests green.
+  `packages/core/test/killtest-pipeline.test.ts` (real Vitest runs, fake provider): js-simple gets
+  an accepted test, `confirmedKilled: true`, and the patch passes `git apply --check`; tests that fail
+  on the original, pass on the mutant, fail to load, or name an existing file are rejected after
+  one retry with those reasons; ui-only gaps are `needs-ui-render` with zero kill-test calls; with AI
+  off the gap is `not-attempted` and the summary says why. Deliberate breaks of reachability, the
+  new-file rule and the passes-on-mutant check each failed their tests. The dry-run eval made 7
+  calls across 6 fixtures.
+- **Not verified:** any real model call (no key yet); kill tests under Jest; the loop's own
+  break-tests beyond the ones listed.
+- **Next when resumed:** (1) break the loop once on purpose (confirm step, retry) and check the
+  tests catch it; (2) records: plan 6.7 wording (reachability looks at what the declaration uses,
+  not the whole module), research log entry for Jest `--runTestsByPath` (seen in `jest --help`,
+  Jest 30.5.2), changelog, Report type in plan section 5; (3) commit 5, push, open the Phase 3 PR;
+  (4) once the secret exists, run the prompt eval and record the numbers.
 
 ### 2026-11-22 (session 2, Phase 2)
 

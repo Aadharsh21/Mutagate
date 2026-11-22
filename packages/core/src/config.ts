@@ -27,6 +27,8 @@ export const ConfigSchema = z
         maxCalls: z.number().int().nonnegative().default(10),
         mutantsPerCall: z.number().int().positive().max(10).default(4),
         maxMutants: z.number().int().nonnegative().default(15),
+        /** Survivors that may get a kill test (plan section 17). Up to two calls each. */
+        maxKillTests: z.number().int().nonnegative().default(10),
       })
       .strict()
       .prefault({}),
