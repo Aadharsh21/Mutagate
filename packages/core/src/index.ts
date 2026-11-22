@@ -42,3 +42,22 @@ export {
   type ValidationResult,
   type ValidatorOptions,
 } from "./validate/validator.js";
+export {
+  baseline,
+  execute,
+  classify,
+  BaselineError,
+  type MutantResult,
+  type MutantStatus,
+  type Baseline,
+  type ExecOptions,
+} from "./execute/executor.js";
+export { WorkDir } from "./execute/workdir.js";
+export { runCommand, type RunResult } from "./execute/process.js";
+export {
+  detectRunner,
+  invocation,
+  readJsonReport,
+  type RunnerKind,
+  type TestOutcome,
+} from "./execute/runners.js";
