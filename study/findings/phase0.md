@@ -15,7 +15,7 @@
 
 The batch stopped on the protocol's attempt limit: 120 pull requests attempted, 16 analyzed, short
 of the 20 planned. The protocol says to report the number reached, not to change the rules. In 10
-of the 16 (62%, 95% interval 39% to 82%) the tests missed at least one planted bug that changes
+of the 16 (63%, 95% interval 39% to 82%) the tests missed at least one planted bug that changes
 behavior the pull request introduced, so the first condition of the go rule (25%) is met even at
 the bottom of the interval. The second condition is not: only 136 of the 357 real gaps (38%) could
 be caught by a short ordinary test; the rest need a rendered UI, a database or the full app. By
@@ -65,7 +65,7 @@ Survivor labels: real-gap 357, equivalent 13, arid 95, noise 534 (of which 84 no
 | mantoni/beads-ui#28        | 55 (14 / 41 / 0)           | 3          | 30   | 13    |
 | ajnart/dcm#53              | 0 (0 / 0 / 0)              | 0          | 0    | 8     |
 
-- Analyzed pull requests with at least one real gap: 10 of 16 (62%, 95% Wilson interval 39% to 82%); threshold 25%
+- Analyzed pull requests with at least one real gap: 10 of 16 (63%, 95% Wilson interval 39% to 82%); threshold 25%
 - Real gaps killable with a short test: 136 of 357 (38%); threshold 50%
 - Mutation score on changed lines, all analyzed pull requests together: 189 of 1188 (16%); NoCoverage 115 (10%)
 - Decision rule result: **rethink**

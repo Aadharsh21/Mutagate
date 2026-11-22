@@ -99,7 +99,8 @@ def review_sample(labels: list[dict[str, str]], n: int = 5, seed: int = REVIEW_S
 
 
 def pct(x: float | None) -> str:
-    return "n/a" if x is None else f"{100 * x:.0f}%"
+    # Round half up, like the site does, so 10 of 16 reads 63% in both places.
+    return "n/a" if x is None else f"{math.floor(100 * x + 0.5)}%"
 
 
 def render(s: dict[str, object]) -> str:
