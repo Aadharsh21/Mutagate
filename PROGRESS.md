@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (in progress: batch running, 2 of 20 analyzed, 212 survivors labelled)
+- **Phase:** 0 (batch finished on the 120-attempt stop rule: 16 analyzed, 999 survivors labelled; draft findings say **rethink**; waiting for the owner's label check and decision)
 - **Last session:** 2026-11-21, session 1, branches `session-1/bootstrap` and `session-1/site`
-- **Tests:** `npm run check` green locally (format, lint, type-check, 12 Vitest tests, 11 study script tests).
-- **Blocked on:** nothing.
+- **Tests:** `npm run check` green locally (format, lint, type-check, 13 Vitest tests, 30 study script tests).
+- **Blocked on:** the owner: label check (protocol section 5), the rethink decision, and whether installs may run install scripts offline.
 
 ## Phase checklist
 
@@ -28,6 +28,42 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-21 (session 1, Phase 0 batch finished)
+
+- **Done:**
+  - Ran the Phase 0 batch to its stop rule (120 attempts). 16 pull requests analyzed, 999 surviving
+    mutants labelled (first pass by the builder), every non-trivial failure spot-checked from its
+    logs and annotated in `phase0-attempts.csv` (22 environment-caused, 6 need a build step, 3
+    StrykerJS limitations).
+  - Found and fixed 6 runner bugs, each unit-tested and logged in the protocol's change log:
+    baseline timeouts recorded as failures; rewritten history recorded as runner errors; Bun
+    lockfiles refused; newest pnpm used on old lockfiles; a full disk crashing the batch; Yarn
+    running install scripts with the network on while adding Stryker. Affected rows were
+    reclassified from logs or re-queued (wp-calypso, 3 base-not-found, 7 re-queued, gsd-2 re-run).
+  - Labelling clarification in the protocol: mutants on parts of a changed line the pull request
+    did not modify are `noise` (`outside-pr-change`), never `real-gap`.
+  - `study/scripts/phase0_report.py` (tested) computes every number in the findings, including
+    the protocol's three-way decision and the reproducible review sample.
+  - Draft `study/findings/phase0.md`: result, numbers, three worked examples, cases that did not
+    count, why few pull requests were analyzable, lessons for Phase 1, limits, owner check list.
+  - Logs committed compressed (`study/data/phase0-run-logs.tar.xz`, 0.45 MB) instead of 40 MB raw.
+- **Verified (command and result):**
+  - `python3 study/scripts/phase0_report.py`: 120 attempted, 16 analyzed, 10 of 16 with a real gap
+    (63%, Wilson 39% to 82%), 136 of 357 real gaps killable (38%), decision `rethink`.
+  - Every Survived or NoCoverage mutant of the 16 analyzed runs has exactly one label (checked by
+    script; the two earliest runs predate the column field and were matched by count, 48 and 164).
+  - `python3 -B -m unittest discover -s study/scripts`: 30 tests OK. Each fix was broken once on
+    purpose and its test failed.
+- **Not verified:** the owner's blind check of labels; whether the analyzed pull requests' own CI
+  would agree with the offline baseline.
+- **Assumptions:** CI and docs scripts count as "development tooling" under the `noise` definition
+  (affects expo/expo#42963 and michaellatman/mcp-get#131; the findings show the sensitivity).
+- **Next:** owner label check and decision on rethink. Possible re-run options if wanted: install
+  scripts offline, a build step, Node 24; each is a protocol change for the owner.
+- **Open questions for the owner:** (1) accept, reject or amend the rethink reading; (2) should
+  installs run install scripts with the network off; (3) keep or drop the sentence that the rater
+  is an AI agent (it is in the protocol already).
 
 ### 2026-11-21 (session 1, study site)
 

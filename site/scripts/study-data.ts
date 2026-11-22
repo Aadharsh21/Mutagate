@@ -92,6 +92,8 @@ export type Attempt = {
   caught: number;
   missed: number;
   seconds: number;
+  /** Runner detail or the builder's spot-check note. */
+  detail: string;
 };
 
 export type Label = "real-gap" | "equivalent" | "arid" | "noise";
@@ -133,6 +135,7 @@ export function toAttempts(rows: Csv): Attempt[] {
       caught: (totals.Killed ?? 0) + (totals.Timeout ?? 0),
       missed: (totals.Survived ?? 0) + (totals.NoCoverage ?? 0),
       seconds: Number(r.wall_seconds || 0),
+      detail: r.detail ?? "",
     };
   });
 }
@@ -185,6 +188,8 @@ export type Decision = {
   threshold: number;
   realGaps: number;
   killableYes: number;
+  /** Protocol section 7, applied to whatever has been labelled so far. */
+  verdict: "go" | "rethink" | "no-go" | null;
 };
 
 /** Protocol section 7: share of labelled PRs with at least one real gap, and killable share. */
@@ -200,15 +205,28 @@ export function decide(survivors: Survivor[]): Decision {
   ).length;
   const gaps = survivors.filter((s) => s.label === "real-gap");
   const ci = labelledPrs ? wilson(prsWithGap, labelledPrs) : null;
+  const share = labelledPrs ? prsWithGap / labelledPrs : null;
+  const killShare = gaps.length
+    ? gaps.filter((s) => s.killable === "yes").length / gaps.length
+    : null;
+  const verdict =
+    share === null
+      ? null
+      : share < 0.25
+        ? "no-go"
+        : killShare === null || killShare < 0.5
+          ? "rethink"
+          : "go";
   return {
     labelledPrs,
     prsWithGap,
-    share: labelledPrs ? prsWithGap / labelledPrs : null,
+    share,
     ciLow: ci?.low ?? null,
     ciHigh: ci?.high ?? null,
     threshold: 0.25,
     realGaps: gaps.length,
     killableYes: gaps.filter((s) => s.killable === "yes").length,
+    verdict,
   };
 }
 

@@ -86,6 +86,26 @@ describe("decide", () => {
     expect(d.share).toBeCloseTo(2 / 3);
     expect(d.realGaps).toBe(2);
     expect(d.killableYes).toBe(1);
+    expect(d.verdict).toBe("go");
+  });
+
+  it("gives rethink when gaps are common but mostly hard to kill, and no-go when rare", () => {
+    expect(
+      decide([
+        s("x/a", "real-gap", "hard"),
+        s("x/b", "real-gap", "yes"),
+        s("x/c", "real-gap", "hard"),
+      ]).verdict,
+    ).toBe("rethink");
+    expect(
+      decide([
+        s("x/a", "real-gap", "yes"),
+        s("x/b", "noise"),
+        s("x/c", "noise"),
+        s("x/d", "noise"),
+        s("x/e", "noise"),
+      ]).verdict,
+    ).toBe("no-go");
   });
 
   it("reports nothing rather than zero when nothing is labelled", () => {

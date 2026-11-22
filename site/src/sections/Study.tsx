@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Study as StudyData } from "../../scripts/study-data.ts";
 import { gsap, useGSAP, MOTION_OK } from "../lib/motion.ts";
 import { dur, n, OUTCOME_TEXT, pct } from "../lib/format.ts";
@@ -54,16 +54,30 @@ function Funnel({ data }: { data: StudyData }) {
 
 function Decision({ data }: { data: StudyData }) {
   const d = data.decision;
-  const enough = data.progress.analyzed >= data.progress.target;
+  const stopped =
+    data.progress.analyzed >= data.progress.target ||
+    data.progress.attempted >= data.progress.maxAttempts;
+  const VERDICT = { go: "Go", rethink: "Rethink", "no-go": "No go" } as const;
   const killShare = d.realGaps ? d.killableYes / d.realGaps : null;
   const x = (v: number): string => `${String(v * 100)}%`;
   return (
     <div className="decision">
-      <span className="verdict">{enough ? "Ready for the go decision" : "No decision yet"}</span>
+      <span className="verdict">
+        {stopped && d.verdict
+          ? `${VERDICT[d.verdict]}, by the rule fixed in advance`
+          : "No decision yet"}
+      </span>
+      {stopped ? (
+        <p>
+          The batch stopped on the protocol&apos;s stop rule after {data.progress.attempted}{" "}
+          attempts, with {data.progress.analyzed} pull requests analyzed. Labels are a first pass
+          waiting for the owner&apos;s check, so this is a draft.
+        </p>
+      ) : null}
       <p>
         {d.share === null
           ? "No pull request has been labelled yet."
-          : `${String(d.prsWithGap)} of ${String(d.labelledPrs)} labelled pull requests have at least one real gap. The go rule needs at least 25% across ${String(data.progress.target)} analyzed pull requests.`}
+          : `${String(d.prsWithGap)} of ${String(d.labelledPrs)} analyzed pull requests have at least one real gap. The go rule needs at least 25%.`}
       </p>
       {d.share !== null && d.ciLow !== null && d.ciHigh !== null ? (
         <>
@@ -111,7 +125,10 @@ function Decision({ data }: { data: StudyData }) {
   );
 }
 
+const ROWS = 12;
+
 export function Study({ data }: { data: StudyData }) {
+  const [allRows, setAllRows] = useState(false);
   const root = useRef<HTMLElement>(null);
   const counts = (["real-gap", "equivalent", "arid", "noise"] as const).map((l) => ({
     l,
@@ -145,6 +162,7 @@ export function Study({ data }: { data: StudyData }) {
   );
 
   const a = data.progress;
+  const stopped = a.analyzed >= a.target || a.attempted >= a.maxAttempts;
   return (
     <section className="section" id="study" ref={root} aria-labelledby="study-title">
       <div className="wrap">
@@ -203,9 +221,10 @@ export function Study({ data }: { data: StudyData }) {
                 </div>
               </div>
               <span className="live">
-                <i aria-hidden="true" />
-                Stops at {a.target} analyzed, {a.maxAttempts} attempts or 24 hours, whichever comes
-                first
+                <i aria-hidden="true" style={stopped ? { background: "var(--fg-3)" } : undefined} />
+                {stopped
+                  ? `Stopped: ${a.attempted >= a.maxAttempts ? `${String(a.maxAttempts)} attempts reached` : `${String(a.target)} analyzed`}`
+                  : `Stops at ${String(a.target)} analyzed, ${String(a.maxAttempts)} attempts or 24 hours, whichever comes first`}
               </span>
             </div>
           </div>
@@ -231,8 +250,8 @@ export function Study({ data }: { data: StudyData }) {
               ))}
             </div>
             <p className="axis-note">
-              Noise is mostly UI strings and styling. Labels are a first pass that the owner reviews
-              before the go decision.
+              Noise covers UI copy, tuning values, tooling code and parts of a line the pull request
+              did not change. Labels are a first pass that the owner reviews before the go decision.
             </p>
           </div>
 
@@ -243,51 +262,67 @@ export function Study({ data }: { data: StudyData }) {
                 No attempts recorded yet. The batch runner writes one row per pull request.
               </p>
             ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Pull request</th>
-                      <th>Agent</th>
-                      <th>Outcome</th>
-                      <th className="num">Changed lines</th>
-                      <th className="num">Caught</th>
-                      <th className="num">Missed</th>
-                      <th className="num">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.attempts.map((t) => (
-                      <tr key={`${t.repo}#${String(t.pr)}`}>
-                        <td className="mono">
-                          <a
-                            href={`https://github.com/${t.repo}/pull/${String(t.pr)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {t.repo}
-                            <span className="sub">#{t.pr}</span>
-                          </a>
-                        </td>
-                        <td>{t.agent.replace(/_/g, " ")}</td>
-                        <td>
-                          <span className="outcome" title={t.outcome}>
-                            <i
-                              className="dot"
-                              style={{ background: OUTCOME_COLOR[t.outcome] ?? "var(--fg-3)" }}
-                            />
-                            {OUTCOME_TEXT[t.outcome] ?? t.outcome}
-                          </span>
-                        </td>
-                        <td className="num mono">{t.changedLines ?? "n/a"}</td>
-                        <td className="num mono">{t.outcome === "analyzed" ? t.caught : ""}</td>
-                        <td className="num mono">{t.outcome === "analyzed" ? t.missed : ""}</td>
-                        <td className="num mono">{dur(t.seconds)}</td>
+              <>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Pull request</th>
+                        <th>Agent</th>
+                        <th>Outcome</th>
+                        <th className="num">Changed lines</th>
+                        <th className="num">Caught</th>
+                        <th className="num">Missed</th>
+                        <th className="num">Time</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {(allRows ? data.attempts : data.attempts.slice(0, ROWS)).map((t) => (
+                        <tr key={`${t.repo}#${String(t.pr)}`}>
+                          <td className="mono">
+                            <a
+                              href={`https://github.com/${t.repo}/pull/${String(t.pr)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {t.repo}
+                              <span className="sub">#{t.pr}</span>
+                            </a>
+                          </td>
+                          <td>{t.agent.replace(/_/g, " ")}</td>
+                          <td>
+                            <span className="outcome" title={t.detail || t.outcome}>
+                              <i
+                                className="dot"
+                                style={{ background: OUTCOME_COLOR[t.outcome] ?? "var(--fg-3)" }}
+                              />
+                              {OUTCOME_TEXT[t.outcome] ?? t.outcome}
+                            </span>
+                          </td>
+                          <td className="num mono">{t.changedLines ?? "n/a"}</td>
+                          <td className="num mono">{t.outcome === "analyzed" ? t.caught : ""}</td>
+                          <td className="num mono">{t.outcome === "analyzed" ? t.missed : ""}</td>
+                          <td className="num mono">{dur(t.seconds)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {data.attempts.length > ROWS ? (
+                  <div className="more" style={{ marginTop: 28 }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-expanded={allRows}
+                      onClick={() => {
+                        setAllRows((v) => !v);
+                      }}
+                    >
+                      {allRows ? "Show fewer" : `Show all ${String(data.attempts.length)} attempts`}
+                    </button>
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         </div>
