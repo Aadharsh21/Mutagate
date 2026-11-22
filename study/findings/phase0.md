@@ -1,8 +1,8 @@
 # Phase 0 findings: do tests on agent-written pull requests miss bugs a person would care about?
 
-- **Status:** draft by the builder, 2026-11-21. Every label is the builder's first pass. The owner's
-  check in protocol section 5 (the three worked examples and five randomly chosen labels) has not
-  happened yet, so nothing below is final.
+- **Status:** builder's labels plus the owner's blind check of 8 of them (protocol section 5), done
+  2026-11-21. The check disagreed on 6 of 8 labels; see "Owner check" at the end. The labels file
+  is unchanged, as the protocol requires. The go, rethink or no-go call is the owner's.
 - **Protocol:** `study/protocol.md`, fixed before any data was seen. Tool fixes made during the run
   are listed in its change log; none changed a rule or a threshold.
 - **Data:** `study/data/phase0-attempts.csv` (every attempt and its outcome),
@@ -20,8 +20,8 @@ behavior the pull request introduced, so the first condition of the go rule (25%
 the bottom of the interval. The second condition is not: only 136 of the 357 real gaps (38%) could
 be caught by a short ordinary test; the rest need a rendered UI, a database or the full app. By
 the rule fixed in advance that is **rethink**, not go: the problem is real, but the promise to
-hand over a proven test for most gaps is weak. All labels are the builder's first pass and the
-owner's check below can still move this.
+hand over a proven test for most gaps is weak. The owner's blind check of 8 labels agreed on
+"real gap or not" for 5 of them and leaned further toward rethink (see the end).
 
 ## Numbers
 
@@ -245,15 +245,38 @@ These come straight from the failures above and should shape Phase 1:
 
 ## Owner check (protocol section 5)
 
-Re-label these blind, then compare with the builder's labels in `phase0-labels.csv`:
+The owner labelled 8 survivors blind on a review page that showed the code, a plain description of
+what the code does and what the bug changes, and the protocol's definitions, with the builder's
+label hidden until each answer was locked. The raw result is in `study/data/phase0-owner-check.txt`.
 
-- the `real-gap` label in each of the three worked examples above;
-- five rows drawn with `python3 study/scripts/phase0_report.py --review-sample` (seed 20261117):
+| #   | Survivor                                                         | Owner          | Builder        |
+| --- | ---------------------------------------------------------------- | -------------- | -------------- |
+| 1   | adcontextprotocol/adcp#546 `admin-tools.ts:187` (worked example) | real-gap, hard | real-gap, yes  |
+| 2   | pensarai/apex#297 `index.ts:684` (worked example)                | arid           | real-gap, yes  |
+| 3   | agent-era/devteam#12 `MainView.ts:94` (worked example)           | noise          | real-gap, hard |
+| 4   | pensarai/apex#388 `terminal-focus.ts:65`                         | arid           | arid           |
+| 5   | Huxpro/vue-lynx#1 `dev-smoke.mjs:88`                             | noise          | noise          |
+| 6   | Huxpro/vue-lynx#1 `dev-smoke.mjs:109`                            | arid           | noise          |
+| 7   | team-mirai/marumie#328 `SankeyChart.tsx:451`                     | arid           | noise          |
+| 8   | adcontextprotocol/adcp#546 `admin-tools.ts:170`                  | real-gap, yes  | noise          |
 
-- pensarai/apex#388 src/tui/terminal-focus.ts:65:11 StringLiteral `"Showed cursor"` -> `""` (builder label hidden until you have labelled it)
-- Huxpro/vue-lynx#1 scripts/dev-smoke.mjs:88:11 StringLiteral `'ignore'` -> `""` (builder label hidden until you have labelled it)
-- Huxpro/vue-lynx#1 scripts/dev-smoke.mjs:109:3 CallExpression `appendOutput(chunk);` -> `;` (builder label hidden until you have labelled it)
-- team-mirai/marumie#328 webapp/src/client/components/top-page/features/charts/SankeyChart.tsx:451:27 ArithmeticOperator `(lines.length - 1) * lineHeight` -> `(lines.length - 1) / lineHeight` (builder label hidden until you have labelled it)
-- adcontextprotocol/adcp#546 server/src/addie/mcp/admin-tools.ts:170:22 BlockStatement `{ ...` -> `{}` (builder label hidden until you have labelled it)
+- **Exact match (label and killable):** 2 of 8. **Same label:** 3 of 8.
+- **Same answer to the question that drives the decision, real gap or not:** 5 of 8. Items 6 and 7
+  differ only between `arid` and `noise`, which count the same.
+- **Disagreements on real gap or not run both ways:** the owner did not see a real gap in two of
+  the builder's worked examples (2 and 3) and did see one where the builder did not (8).
+- **Killability:** in the one worked example both called a real gap (1), the owner judged it
+  `hard`, not `yes`.
 
-Disagreements go in a new section here; the builder's labels are not overwritten.
+What this means for the result:
+
+- Eight labels are too few for an agreement statistic, and Phase 0 has a single rater by design
+  (Phase 6 requires two raters and Cohen's kappa). The disagreement is still large enough to treat
+  the labels as uncertain rather than settled.
+- The first condition (at least 25% of pull requests with a real gap) is the less certain of the
+  two: two of the three examples behind it were not real gaps to the owner.
+- The second condition (at least half of real gaps killable) failed under the builder's labels,
+  and the owner's check makes it fail harder, not pass.
+- Nothing in the check supports "go". It is consistent with "rethink", and it adds a reason: what
+  counts as a gap worth a test is a judgment that two people make differently, so a product that
+  reports gaps has to show its reasoning and let the reader decide, not just print a score.
