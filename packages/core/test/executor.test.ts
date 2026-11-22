@@ -30,7 +30,7 @@ describe("classify", () => {
     expect(
       classify(
         run,
-        { ...outcome, failed: [...outcome.failed], passed: [...outcome.passed] },
+        { ...outcome, failed: [...outcome.failed], passed: [...outcome.passed], messages: [] },
         new Set(),
       ).status,
     ).toBe(want);
@@ -40,7 +40,14 @@ describe("classify", () => {
     expect(
       classify(
         { timedOut: false, exitCode: 1 },
-        { reported: true, total: 2, failed: ["f > flaky"], passed: [], suiteErrors: 0 },
+        {
+          reported: true,
+          total: 2,
+          failed: ["f > flaky"],
+          passed: [],
+          suiteErrors: 0,
+          messages: [],
+        },
         new Set(["f > flaky"]),
       ).status,
     ).toBe("Survived");
