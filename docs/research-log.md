@@ -147,7 +147,7 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   validates every response with zod. Confidence: high.
 - **Models** (/about-claude/models/overview, 2026-11-22): `claude-haiku-5-5` (from $0.10 / $0.50
   per million tokens, fastest), `claude-sonnet-5-5` ($2 / $10), `claude-opus-5-5` ($4 / $20),
-  `claude-fable-5-2` ($8 / $40). Default mutant model `claude-haiku-5-5`, set only in the config
+  `claude-fable-5-2` ($8 / $40). Default mutant model first `claude-haiku-5-5`, then `claude-sonnet-5-5` at the owner's request (2026-11-22), set only in the config
   schema, following plan section 17 ("a cheaper model for mutants than for tests").
 - **TypeScript**: `typescript@latest` is 7.0.2 (npm dist-tags, 2026-11-22). Installed in a
   scratch folder, its package exports only `./lib/version.cjs` at `.` and `./unstable/*` APIs:

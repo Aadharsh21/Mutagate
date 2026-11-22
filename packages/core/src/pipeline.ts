@@ -50,6 +50,8 @@ export type RunResultBundle = { report: Report; sources: Map<string, string> };
 export type PipelineDeps = {
   /** Replaces the provider chosen from config and environment (tests use FakeProvider). */
   provider?: Provider | { off: string };
+  /** Send every changed function to the model, not only those with no surviving rule mutant. For prompt evaluation (plan 7.3). */
+  aiAllFunctions?: boolean;
 };
 
 const TS_FILE = /\.[cm]?tsx?$/;
@@ -229,7 +231,9 @@ export async function runPipeline(
           .map((r) => `${r.mutant.file}:${String(r.mutant.location.start.line)}`),
       );
       const all: AiUnit[] = targets.flatMap(aiUnits);
-      const units = all.filter((u) => !u.lines.some((l) => withGap.has(`${u.file}:${String(l)}`)));
+      const units = deps.aiAllFunctions
+        ? all
+        : all.filter((u) => !u.lines.some((l) => withGap.has(`${u.file}:${String(l)}`)));
       log(
         `AI: ${String(units.length)} of ${String(all.length)} changed functions sent to ${provider.name}/${provider.model}; the rest already have a surviving rule mutant.`,
       );

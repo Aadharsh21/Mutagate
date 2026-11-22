@@ -1,0 +1,50 @@
+name: Prompt eval
+
+# Calls a real model with the ANTHROPIC_API_KEY repository secret, so it never runs on
+# pull requests (fork pull requests get no secrets anyway). Runs on a push to an eval/*
+# branch of this repository, or by hand once this file is on the default branch.
+on:
+  push:
+    branches: ["eval/**"]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model to evaluate (empty: the config default)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prompt-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the prompt evaluation
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MUTAGATE_EVAL_MODEL: ${{ inputs.model }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The ANTHROPIC_API_KEY repository secret is not set."
+            exit 1
+          fi
+          if [ -z "$MUTAGATE_EVAL_MODEL" ]; then unset MUTAGATE_EVAL_MODEL; fi
+          npm run eval:prompt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prompt-eval-results
+          path: eval/results/
+          if-no-files-found: warn

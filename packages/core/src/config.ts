@@ -22,8 +22,8 @@ export const ConfigSchema = z
       .object({
         enabled: z.boolean().default(true),
         provider: z.enum(["anthropic"]).default("anthropic"),
-        /** The only place a model name is set (plan 7.3). A cheaper model for mutants (section 17). */
-        model: z.string().min(1).default("claude-haiku-5-5"),
+        /** The only place a model name is set (plan 7.3). Owner's choice, 2026-11-22. */
+        model: z.string().min(1).default("claude-sonnet-5-5"),
         maxCalls: z.number().int().nonnegative().default(10),
         mutantsPerCall: z.number().int().positive().max(10).default(4),
         maxMutants: z.number().int().nonnegative().default(15),
