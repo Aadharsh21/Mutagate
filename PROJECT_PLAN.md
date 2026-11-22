@@ -226,8 +226,11 @@ type Report = {
   results: MutantResult[];
   killTests: KillTest[];
   gaps: Gap[];
-  uncollectedTests: string[];       // test files this PR added or changed that the runner never ran
-  uncheckedFiles: string[];         // changed files whose tests run the code but catch none of its mutants
+  uncollectedTests: { file: string; reason: string }[];  // test files this PR added or changed that the runner never collects, with the runner's own patterns
+  uncheckedFiles: { file: string; survived: number; linesRun: number[] }[];  // related tests exist, every mutant survived; linesRun from probes
+  detectors: { uncollectedTests: string; uncheckedFiles: string };  // "on", "off: <reason>", "not needed (...)"
+  typecheck: string;                // validator step 5: "on", "off: <reason>", "not needed (...)"
+  ai: AiStats;                      // proposed, invalid by reason, rejected by reason, compile errors, ran, calls, cached, tokens
   flakyTests: string[];
   budget: { timeMs: number; usedMs: number; aiCalls: number; aiCostUsd?: number; skipped: number };
   environment: { node?: string; java?: string; os: string; ci: boolean };

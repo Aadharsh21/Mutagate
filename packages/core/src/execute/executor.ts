@@ -71,7 +71,7 @@ export function classify(
   return { status: "Survived" };
 }
 
-async function runTests(
+export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,

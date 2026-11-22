@@ -159,3 +159,23 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   workspace. `system` is an optional top-level string; `max_tokens`, `messages`, `model` are
   required. The provider sends Bearer, `2026-10-21`, and the workspace header only when
   `ANTHROPIC_WORKSPACE_ID` is set. Confidence: high.
+
+## Q8. Phase 2 detectors: what runners and Node report (2026-11-22)
+
+- **Vitest 5.1** (experiment in a scratch repo with `include: ["src/**/*.test.ts"]`):
+  `vitest list --filesOnly --json` prints `[{"file": "<absolute path>"}]` for collected files
+  only. `vitest run src/b.test.js` on an uncollected file exits 1 and prints
+  `No test files found`, then `filter:`, `include: src/**/*.test.ts` and
+  `exclude:  **/node_modules/**, **/.git/**`. The JSON reporter hides that text, so the reason
+  run uses no reporter. Confidence: high (observed).
+- **Jest 30.5.2** (`latest` on npm, installed in a scratch folder): `jest --listTests --json`
+  prints a JSON array of absolute paths. `jest src/b.test.js` with `testMatch: ["**/*.test.ts"]`
+  prints `No tests found`, then `testMatch: **/*.test.ts - 1 match`,
+  `testPathIgnorePatterns: /node_modules/ - 4 matches`, `testRegex:  - 0 matches`. Mutagate's
+  runner integration for Jest is otherwise only unit-tested (no Jest fixture yet).
+- **Raw V8 coverage** (`NODE_V8_COVERAGE` on a Vitest run): coverage files were written, but
+  every script outside node_modules had an empty `url`, so executed code cannot be tied to a
+  source file. The "code runs but is never checked" detector instead runs related tests once
+  on a copy of the file with one-line probes using `process.getBuiltinModule("node:fs")`
+  (Node 22.3 and later, no import needed). Confidence: high for the observation; the probe
+  approach is tested on Vitest only.

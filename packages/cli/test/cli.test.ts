@@ -56,7 +56,7 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
       ),
     ).toEqual(["2 >->>= Survived", "2 >-><= Killed", "4 false->true Killed"]);
     expect(r.out).toContain("2 of 3 planted bugs caught");
-    expect(r.out).toContain("src/cart.js:2  the comparison `>` becomes `>=`");
+    expect(r.out).toContain("src/cart.js:2:13  the comparison `>` becomes `>=`");
     expect(r.out).toContain("Changed lines skipped: 1 arid.");
   }, 120_000);
 
@@ -160,6 +160,49 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     } finally {
       process.env.ANTHROPIC_API_KEY = "";
     }
+  }, 120_000);
+
+  it("fixtures/uncollected-test lists the never-run test file with the runner's reason", async () => {
+    const r = await cli("uncollected-test", "--quiet");
+    expect(r.code).toBe(0);
+    const report = r.report() as {
+      uncollectedTests: { file: string; reason: string }[];
+      detectors: Record<string, string>;
+    };
+    expect(report.uncollectedTests).toEqual([
+      {
+        file: "src/half-negative.test.js",
+        reason:
+          "Vitest does not collect it. Its patterns are include: src/**/*.test.ts; exclude: **/node_modules/**, **/.git/**.",
+      },
+    ]);
+    expect(report.detectors.uncollectedTests).toBe("on");
+    expect(r.out).toContain("Test file that never runs: src/half-negative.test.js.");
+  }, 120_000);
+
+  it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
+    const r = await cli("asserts-a-copy", "--quiet");
+    expect(r.code).toBe(0);
+    const report = r.report() as {
+      uncheckedFiles: { file: string; survived: number; linesRun: number[] }[];
+      totals: { Killed: number; Survived: number };
+    };
+    expect(report.totals.Killed).toBe(0);
+    expect(report.uncheckedFiles).toEqual([
+      { file: "src/header.js", survived: report.totals.Survived, linesRun: [2, 3, 4] },
+    ]);
+    expect(r.out).toContain(
+      "Tests run src/header.js (changed lines 2, 3, 4 ran) but catch none of its",
+    );
+  }, 120_000);
+
+  it("neither detector fires on fixtures/js-simple", async () => {
+    const r = await cli("js-simple", "--quiet");
+    const report = r.report() as { uncollectedTests: unknown[]; uncheckedFiles: unknown[] };
+    expect(report.uncollectedTests).toEqual([]);
+    expect(report.uncheckedFiles).toEqual([]);
+    expect(r.out).not.toContain("never runs");
+    expect(r.out).not.toContain("catch none");
   }, 120_000);
 
   it("explains a missing base with a fix", async () => {

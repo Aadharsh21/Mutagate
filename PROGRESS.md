@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 1 (core pipeline, rule mutants, JS/TS): every acceptance check has a passing test; waiting for owner review of PR `phase-1/core` before Phase 2.
-- **Last session:** 2026-11-22, session 2, branch `phase-1/core` (based on `session-1/site`)
-- **Tests:** `npm run check` green locally (format, lint, type-check, 120 Vitest tests, 30 study script tests).
-- **Blocked on:** nothing for Phase 1. Owner review of PRs #1, #2 and the Phase 1 PR.
+- **Phase:** 2 (AI-written mutants and two detectors): every acceptance check has a passing test; waiting for owner review before Phase 3.
+- **Last session:** 2026-11-22, session 2, branch `phase-2/ai-mutants` (based on `phase-1/core`)
+- **Tests:** `npm run check` green locally (format, lint, type-check, 163 Vitest tests, 30 study script tests).
+- **Blocked on:** nothing. A real model call has never been made (no API key in this environment, and spending money needs the owner's go-ahead).
 
 ## Phase checklist
 
@@ -16,7 +16,7 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] Repo skeleton and CI green (PR #1)
 - [x] Phase 0: hand study, written decision (rethink, accepted by the owner; plan v3, ADR 0003)
 - [x] Phase 1: core pipeline, rule mutants, JS/TS (all acceptance checks pass; awaiting review)
-- [ ] Phase 2: AI-written mutants
+- [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
 - [ ] Phase 3: proof-carrying kill tests
 - [ ] Phase 4: GitHub Action and pull request comment
 - [ ] v0.1 released
@@ -28,6 +28,50 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-11-22 (session 2, Phase 2)
+
+- **Done:**
+  - Validator step 5: TypeScript mutants that add a diagnostic the unmutated file lacks are
+    CompileError, never run. In-process with a pinned TypeScript 6 (ADR 0004).
+  - AI mutant source: provider interface, `FakeProvider`, prompt `packages/core/prompts/mutants-v1.md`,
+    one unit per changed function, zod-checked replies with every discarded edit counted
+    (`not-json`, `wrong-shape`, `bad-lines`, `over-cap`), disk cache, call and mutant caps, a
+    fatal provider error turns AI off with the reason.
+  - `AnthropicProvider` on `fetch`, written against current docs (research log Q7): Bearer auth,
+    API version `2026-10-21`, `output_config.format`, no sampling settings, retries like the SDKs.
+  - Pipeline round 2: only functions whose rule mutants were all caught (or had none) go to the
+    model; AI mutants are deduped against rule mutants by normalized program. Report gains
+    `typecheck` and `ai` health numbers; `--no-ai`; the terminal says when AI is off and why.
+  - Detectors: test files the runner never collects (with the runner's own patterns), and files
+    whose tests run the changed code (measured with probes) but catch nothing.
+  - Gap lines now show `file:line:column`.
+- **Verified (command and result):**
+  - `npm run check`: format, lint, type-check, 163 Vitest tests, 30 study tests, all green.
+  - Phase 2 acceptance (real Vitest runs): `packages/core/test/ai-pipeline.test.ts` with the fake
+    reply in that file: exactly the 2 good AI mutants ran (one Killed, one Survived), 1 CompileError,
+    and duplicate, outside-changed-lines, comment-only (equivalent-normalized), logging-line,
+    bad-lines and wrong-shape each counted once. AI off: rule mutants ran and the summary says
+    "AI mutants: off, no ANTHROPIC_API_KEY set". `--no-ai` with a key set: off before any call.
+  - Detector acceptance (`packages/cli/test/cli.test.ts`): uncollected-test lists
+    `src/half-negative.test.js` with "include: src/**/*.test.ts; exclude: **/node_modules/**,
+    **/.git/**"; asserts-a-copy lists `src/header.js` with lines 2, 3, 4 run and 6 survivors;
+    neither fires on js-simple.
+  - Test the test: broke the type-check baseline, the cache key, the spend-cap rule, cross-source
+    dedupe, the "skip functions with a survivor" filter, both detectors and the candidate rule;
+    each made its test fail. A detector unit test found a real bug (Jest's empty `testRegex` line
+    leaked into the reason); fixed.
+- **Not verified:** any real model call (no key; the prompt's real-world valid, compile and
+  survive rates are unmeasured); Jest end to end (listing and reason text checked by experiment
+  with Jest 30.5.2, runner integration only unit-tested); probes under Jest or jsdom; TS projects
+  with solution-style tsconfig (the checker turns off and says so).
+- **Assumptions:** `claude-haiku-5-5` as the default mutant model (cheapest, per plan section 17);
+  owner may prefer Sonnet. Plan wording for lint-in-test-script accepted as "never Killed" (the
+  owner said to do what benefits the project).
+- **Next:** with the owner's OK, one small real run on a fixture to measure valid, compile and
+  survive rates for prompt `mutants-v1` (cost well under $0.01 with Haiku); then Phase 3 kill tests.
+- **Follow-ups:** estimated cost in the report (needs a price table in config); a Jest fixture;
+  mutable lines with no mutant at all.
 
 ### 2026-11-22 (session 2, Phase 1)
 

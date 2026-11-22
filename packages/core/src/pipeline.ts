@@ -42,6 +42,8 @@ import { providerFor } from "./ai/factory.js";
 import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
 import type { Provider } from "./ai/provider.js";
 import { aiUnits, type AiUnit } from "./ai/units.js";
+import { findUnchecked, type UncheckedFile } from "./detect/unchecked.js";
+import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
 
@@ -147,6 +149,13 @@ export async function runPipeline(
   let aiRejected: Record<RejectReason, number> | undefined;
   let aiCompileErrors = 0;
   let aiRan = 0;
+
+  let uncollected: UncollectedTest[] = [];
+  let unchecked: UncheckedFile[] = [];
+  const detectors = {
+    uncollectedTests: "not needed (no test files changed)",
+    uncheckedFiles: "not needed (no file where every planted bug survived)",
+  };
 
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
@@ -255,6 +264,36 @@ export async function runPipeline(
         results.push(...aiResults);
       }
     }
+
+    // Detector: changed test files the runner never collects.
+    const changedTests = skippedFiles
+      .filter((f) => f.reason === "test-file" && TEST_FILE_NAME.test(f.path))
+      .map((f) => f.path);
+    if (changedTests.length > 0) {
+      if (!runner) detectors.uncollectedTests = "off: no supported test runner";
+      else {
+        const r = await ready();
+        const u = await findUncollected(r.work, r.runner, changedTests);
+        if ("off" in u) detectors.uncollectedTests = `off: ${u.off}`;
+        else {
+          uncollected = u;
+          detectors.uncollectedTests = "on";
+        }
+      }
+    }
+
+    // Detector: files whose related tests exist but catch none of the planted bugs.
+    const candidates = targets.flatMap((target) => {
+      const mine = results.filter((x) => x.mutant.file === target.path);
+      const killed = mine.filter((x) => x.status === "Killed" || x.status === "Timeout").length;
+      const survived = mine.filter((x) => x.status === "Survived").length;
+      return killed === 0 && survived > 0 ? [{ target, survived }] : [];
+    });
+    if (candidates.length > 0 && runner) {
+      const r = await ready();
+      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates);
+      detectors.uncheckedFiles = "on";
+    }
   } finally {
     (work as WorkDir | null)?.dispose();
   }
@@ -286,8 +325,9 @@ export async function runPipeline(
     results,
     killTests: [],
     gaps: gapsOf(results),
-    uncollectedTests: [],
-    uncheckedFiles: [],
+    uncollectedTests: uncollected,
+    uncheckedFiles: unchecked,
+    detectors,
     flakyTests: flaky,
     skipped: { files: skippedFiles, lines, rejected: validated.counts },
     typecheck: typecheckState,
