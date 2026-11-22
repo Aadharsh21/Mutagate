@@ -1,0 +1,150 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Ajv } from "ajv";
+import { afterAll, describe, expect, it } from "vitest";
+import { fixtureRepo } from "../../core/test/helpers/fixture-repo.js";
+import { main } from "../src/cli.js";
+
+type Run = {
+  code: number;
+  out: string;
+  err: string;
+  dir: string;
+  report: () => Record<string, unknown>;
+};
+const cleanups: (() => void)[] = [];
+afterAll(() => {
+  for (const c of cleanups) c();
+});
+
+async function cli(fixture: string, ...args: string[]): Promise<Run> {
+  const repo = fixtureRepo(fixture);
+  cleanups.push(repo.dispose);
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await main(["run", "--cwd", repo.dir, "--base", "main", ...args], {
+    out: (s) => out.push(s),
+    err: (s) => err.push(s),
+  });
+  return {
+    code,
+    out: out.join("\n"),
+    err: err.join("\n"),
+    dir: repo.dir,
+    report: () =>
+      JSON.parse(
+        readFileSync(join(repo.dir, ".mutagate", "mutagate-report.json"), "utf8"),
+      ) as Record<string, unknown>,
+  };
+}
+
+type R = {
+  mutant: { original: string; replacement: string; location: { start: { line: number } } };
+  status: string;
+  killedBy?: string[];
+};
+
+describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
+  it("fixtures/js-simple reports the one known survivor and kills the rest", async () => {
+    const r = await cli("js-simple");
+    expect(r.code).toBe(0);
+    const results = r.report().results as R[];
+    expect(
+      results.map(
+        (x) =>
+          `${String(x.mutant.location.start.line)} ${x.mutant.original}->${x.mutant.replacement} ${x.status}`,
+      ),
+    ).toEqual(["2 >->>= Survived", "2 >-><= Killed", "4 false->true Killed"]);
+    expect(r.out).toContain("2 of 3 planted bugs caught");
+    expect(r.out).toContain("src/cart.js:2  the comparison `>` becomes `>=`");
+    expect(r.out).toContain("Changed lines skipped: 1 arid.");
+  }, 120_000);
+
+  it("writes a mutation-testing report that validates against the published schema", async () => {
+    const r = await cli("js-simple", "--quiet");
+    const schema = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../node_modules/mutation-testing-report-schema/src/mutation-testing-report-schema.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ) as object;
+    const report = JSON.parse(
+      readFileSync(join(r.dir, ".mutagate", "mutation-report.json"), "utf8"),
+    ) as object;
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    const ok = ajv.validate(schema, report);
+    expect(ajv.errors ?? []).toEqual([]);
+    expect(ok).toBe(true);
+  }, 120_000);
+
+  it("two runs on the same commit produce identical reports apart from timings", async () => {
+    const strip = (o: unknown): unknown =>
+      JSON.parse(
+        JSON.stringify(o, (k, v: unknown) => (k === "durationMs" || k === "usedMs" ? 0 : v)),
+      );
+    const a = await cli("js-simple", "--quiet");
+    const b = await cli("js-simple", "--quiet");
+    const ra = strip(a.report()) as { commit: string };
+    const rb = strip(b.report()) as { commit: string };
+    // Fixture repositories are rebuilt, so commit hashes differ by timestamp; everything else must match.
+    ra.commit = rb.commit = "";
+    expect(ra).toEqual(rb);
+  }, 240_000);
+
+  it("fixtures/flaky-tests lists the flaky test and never counts it as a killer", async () => {
+    const r = await cli("flaky-tests", "--quiet");
+    const report = r.report() as { flakyTests: string[]; results: R[] };
+    expect(report.flakyTests).toEqual(["src/fee.test.js > sometimes fails"]);
+    for (const x of report.results)
+      expect(x.killedBy ?? []).not.toContain("src/fee.test.js > sometimes fails");
+    expect(report.results.some((x) => x.status === "Killed")).toBe(true);
+  }, 120_000);
+
+  it("fixtures/no-tests exits with code 3 and a helpful message", async () => {
+    const r = await cli("no-tests", "--quiet");
+    expect(r.code).toBe(3);
+    expect(r.err).toMatch(/No tests were found\.[\s\S]*Fix:/);
+  }, 120_000);
+
+  it("fixtures/arid-lines mutates nothing on logging lines and reports them as skipped", async () => {
+    const r = await cli("arid-lines", "--quiet");
+    expect(r.code).toBe(0);
+    expect((r.report() as { results: R[] }).results).toEqual([]);
+    expect(r.out).toContain("nothing mutable changed");
+    expect(r.out).toContain("Changed lines skipped: 2 arid.");
+  }, 120_000);
+
+  it("fixtures/lint-in-test-script never reports a lint-only failure as Killed", async () => {
+    const r = await cli("lint-in-test-script", "--quiet");
+    const boundary = (r.report() as { results: R[] }).results.find(
+      (x) => x.mutant.replacement === ">=",
+    );
+    expect(boundary?.status).toBe("Survived");
+  }, 120_000);
+
+  it("explains a missing base with a fix", async () => {
+    const r = await cli("js-simple", "--quiet", "--base", "origin/nope");
+    expect(r.code).toBe(2);
+    expect(r.err).toMatch(/Cannot find the commit "origin\/nope"[\s\S]*Fix:/);
+  }, 60_000);
+});
+
+describe("mutagate argument handling", () => {
+  const io = () => {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { io: { out: (s: string) => out.push(s), err: (s: string) => err.push(s) }, out, err };
+  };
+  it("prints help and exits 2 without a command", async () => {
+    const { io: x, out } = io();
+    expect(await main([], x)).toBe(2);
+    expect(out.join("")).toContain("Usage:");
+  });
+  it("rejects unknown commands and bad numbers with exit code 2", async () => {
+    expect(await main(["explode"], io().io)).toBe(2);
+    expect(await main(["run", "--max-mutants", "0"], io().io)).toBe(2);
+  });
+});

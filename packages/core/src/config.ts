@@ -1,0 +1,70 @@
+/**
+ * Config: `mutagate.config.json` at the repository root, validated with a schema.
+ * Phase 0 lesson: the user says how to set up and which runner to use; Mutagate only
+ * guesses when they did not, and says what it guessed.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+
+export const ConfigSchema = z
+  .object({
+    base: z.string().min(1).default("main"),
+    runner: z.enum(["vitest", "jest"]).optional(),
+    /** Shell command run once in the work directory before the baseline, e.g. a build. */
+    setup: z.string().min(1).optional(),
+    maxMutants: z.number().int().positive().default(60),
+    timeBudgetSeconds: z.number().positive().default(600),
+    /** Extra paths to skip, as globs (`*`, `**`, `?`). */
+    exclude: z.array(z.string()).default([]),
+  })
+  .strict();
+
+export type Config = z.infer<typeof ConfigSchema>;
+
+export class ConfigError extends Error {
+  override name = "ConfigError";
+}
+
+export function loadConfig(
+  root: string,
+  overrides: Partial<Config> = {},
+  file = join(root, "mutagate.config.json"),
+): Config {
+  let raw: unknown = {};
+  if (existsSync(file)) {
+    try {
+      raw = JSON.parse(readFileSync(file, "utf8"));
+    } catch (e) {
+      throw new ConfigError(
+        `${file} is not valid JSON: ${(e as Error).message}\n  Fix: correct the JSON syntax.`,
+      );
+    }
+  }
+  const merged = {
+    ...(raw as object),
+    ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
+  };
+  const parsed = ConfigSchema.safeParse(merged);
+  if (!parsed.success) {
+    throw new ConfigError(
+      `Invalid Mutagate config in ${file}:\n${z.prettifyError(parsed.error)}\n  Fix: correct the fields above (see the README for the options).`,
+    );
+  }
+  return parsed.data;
+}
+
+/** Glob to RegExp: `**` any folders, `*` within one folder, `?` one character. */
+export function globToRegExp(glob: string): RegExp {
+  let re = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob.charAt(i);
+    if (c === "*" && glob.charAt(i + 1) === "*") {
+      re += glob.charAt(i + 2) === "/" ? "(?:.*/)?" : ".*";
+      i += glob.charAt(i + 2) === "/" ? 2 : 1;
+    } else if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${re}$`);
+}

@@ -4,10 +4,9 @@
  * Stages are added here as Phase 1 builds them (plan section 5).
  */
 
-export const TOOL_NAME = "mutagate";
+import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 
-/** Kept in step with packages/core/package.json by a test. */
-export const TOOL_VERSION = "0.0.0";
+export { TOOL_NAME, TOOL_VERSION };
 
 export type ToolInfo = { readonly name: string; readonly version: string };
 
@@ -61,3 +60,19 @@ export {
   type RunnerKind,
   type TestOutcome,
 } from "./execute/runners.js";
+export { loadConfig, ConfigSchema, ConfigError, globToRegExp, type Config } from "./config.js";
+export { plan, branchingFunctions, type Plan } from "./plan/planner.js";
+export { changes } from "./report/explain.js";
+export {
+  score,
+  totalsOf,
+  gapsOf,
+  toSchemaReport,
+  terminalSummary,
+  STATUSES,
+  type Report,
+  type Gap,
+  type GapKind,
+  type SuspectedReason,
+} from "./report/report.js";
+export { runPipeline, type RunResultBundle } from "./pipeline.js";
