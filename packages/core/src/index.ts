@@ -36,3 +36,9 @@ export {
 } from "./target/targeter.js";
 export { ruleMutants, positionOf, type OperatorName } from "./mutants/rule.js";
 export { applyMutant, mutantId, type Mutant, type Position } from "./mutants/types.js";
+export {
+  validate,
+  type RejectReason,
+  type ValidationResult,
+  type ValidatorOptions,
+} from "./validate/validator.js";
