@@ -17,7 +17,12 @@ export type ChangedFile = {
   status: "added" | "modified" | "renamed";
   /** Added or changed lines in the head version, 1-based, sorted, non-overlapping. */
   ranges: LineSpan[];
+  /** The hunks with both sides, in diff order, for comparing old and new code. */
+  hunks: Hunk[];
 };
+
+/** One hunk: `oldCount` lines from `oldStart` became `newCount` lines from `newStart`. */
+export type Hunk = { oldStart: number; oldCount: number; newStart: number; newCount: number };
 
 export class DiffParseError extends Error {
   override name = "DiffParseError";
@@ -88,6 +93,7 @@ type Draft = {
   newPath: string | null;
   renamedFrom?: string;
   ranges: LineSpan[];
+  hunks: Hunk[];
 };
 
 export function parseUnifiedDiff(text: string): ChangedFile[] {
@@ -98,7 +104,7 @@ export function parseUnifiedDiff(text: string): ChangedFile[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (line.startsWith("diff --git ")) {
-      cur = { oldPath: null, newPath: null, ranges: [] };
+      cur = { oldPath: null, newPath: null, ranges: [], hunks: [] };
       drafts.push(cur);
       continue;
     }
@@ -110,6 +116,7 @@ export function parseUnifiedDiff(text: string): ChangedFile[] {
     else if (line.startsWith("@@ ")) {
       const m = HUNK.exec(line);
       if (!m) throw new DiffParseError(`malformed hunk header: ${line}`);
+      const oldStart = Number(/^@@ -(\d+)/.exec(line)?.[1] ?? 0);
       const oldCount = m[1] === undefined ? 1 : Number(m[1]);
       const start = Number(m[2]);
       const newCount = m[3] === undefined ? 1 : Number(m[3]);
@@ -134,6 +141,7 @@ export function parseUnifiedDiff(text: string): ChangedFile[] {
           `hunk "${line}" in ${where}: expected ${String(newCount)} added lines, found ${String(seenNew)}`,
         );
       }
+      cur.hunks.push({ oldStart, oldCount, newStart: start, newCount });
       if (newCount > 0) cur.ranges.push({ start, end: start + newCount - 1 });
     }
   }
@@ -145,6 +153,7 @@ export function parseUnifiedDiff(text: string): ChangedFile[] {
       path: d.newPath,
       status: d.oldPath === null ? "added" : d.renamedFrom !== undefined ? "renamed" : "modified",
       ranges: mergeRanges(d.ranges),
+      hunks: d.hunks,
     };
     if (d.renamedFrom !== undefined) file.oldPath = d.renamedFrom;
     out.push(file);

@@ -32,6 +32,7 @@ describe("parseUnifiedDiff on a real git diff", () => {
       oldPath: "old name.ts",
       status: "renamed",
       ranges: [{ start: 3, end: 3 }],
+      hunks: [{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 1 }],
     });
   });
 
@@ -40,6 +41,7 @@ describe("parseUnifiedDiff on a real git diff", () => {
       path: "added file.ts",
       status: "added",
       ranges: [{ start: 1, end: 2 }],
+      hunks: [{ oldStart: 0, oldCount: 0, newStart: 1, newCount: 2 }],
     });
   });
 
@@ -79,7 +81,12 @@ describe("parseUnifiedDiff edge cases", () => {
       "",
     ].join("\n");
     expect(parseUnifiedDiff(diff)).toEqual([
-      { path: "q.sql", status: "modified", ranges: [{ start: 1, end: 2 }] },
+      {
+        path: "q.sql",
+        status: "modified",
+        ranges: [{ start: 1, end: 2 }],
+        hunks: [{ oldStart: 1, oldCount: 2, newStart: 1, newCount: 2 }],
+      },
     ]);
   });
 
@@ -100,6 +107,33 @@ describe("parseUnifiedDiff edge cases", () => {
     expect(parseUnifiedDiff(diff)[0]?.ranges).toEqual([
       { start: 1, end: 2 },
       { start: 9, end: 9 },
+    ]);
+  });
+
+  it("keeps both sides of every hunk, in diff order, including pure deletions", () => {
+    const diff = [
+      "diff --git a/f b/f",
+      "--- a/f",
+      "+++ b/f",
+      "@@ -2 +2 @@",
+      "-a",
+      "+b",
+      "@@ -4 +3,0 @@",
+      "-gone",
+      "@@ -7,0 +7,2 @@",
+      "+x",
+      "+y",
+      "",
+    ].join("\n");
+    const [f] = parseUnifiedDiff(diff);
+    expect(f?.hunks).toEqual([
+      { oldStart: 2, oldCount: 1, newStart: 2, newCount: 1 },
+      { oldStart: 4, oldCount: 1, newStart: 3, newCount: 0 },
+      { oldStart: 7, oldCount: 0, newStart: 7, newCount: 2 },
+    ]);
+    expect(f?.ranges).toEqual([
+      { start: 2, end: 2 },
+      { start: 7, end: 8 },
     ]);
   });
 

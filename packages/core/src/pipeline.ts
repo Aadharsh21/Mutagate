@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
-import { readDiff } from "./diff/git.js";
+import { readBaseFile, readDiff } from "./diff/git.js";
 import { BaselineError, baseline, execute, type MutantResult } from "./execute/executor.js";
 import { runCommand } from "./execute/process.js";
 import { detectRunner } from "./execute/runners.js";
@@ -24,6 +24,7 @@ import {
   type LineSkipReason,
   type Target,
 } from "./target/targeter.js";
+import { unchangedLogicLines } from "./target/rename.js";
 import { validate } from "./validate/validator.js";
 
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
@@ -44,6 +45,7 @@ export async function runPipeline(
     import: 0,
     "type-only": 0,
     "no-code": 0,
+    "renamed-or-reformatted": 0,
   };
   const sources = new Map<string, string>();
   const changedLines = new Map<string, Set<number>>();
@@ -53,7 +55,11 @@ export async function runPipeline(
       continue;
     }
     const code = readFileSync(join(root, f.path), "utf8");
-    const t = targetFile(f.path, code, f.ranges);
+    const before =
+      f.status === "added" ? null : await readBaseFile(root, config.base, f.oldPath ?? f.path);
+    const unchanged =
+      before === null ? new Set<number>() : unchangedLogicLines(f.path, before, code, f.hunks);
+    const t = targetFile(f.path, code, f.ranges, unchanged);
     if (isFileSkip(t)) {
       skippedFiles.push(t);
       continue;

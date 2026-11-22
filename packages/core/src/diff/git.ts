@@ -101,3 +101,19 @@ export async function readDiff(cwd: string, base: string, head = "HEAD"): Promis
   }
   return parseUnifiedDiff(diff.stdout);
 }
+
+/**
+ * The file as it was where `head` split from `base`, or null if it did not exist there.
+ * Used to tell a real change from a rename or reformat.
+ */
+export async function readBaseFile(
+  cwd: string,
+  base: string,
+  path: string,
+  head = "HEAD",
+): Promise<string | null> {
+  const mb = await git(cwd, ["merge-base", base, head]);
+  if (!mb.ok) return null;
+  const shown = await git(cwd, ["show", `${mb.stdout.trim()}:${path}`]);
+  return shown.ok ? shown.stdout : null;
+}

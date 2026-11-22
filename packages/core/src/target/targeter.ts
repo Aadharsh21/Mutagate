@@ -13,12 +13,12 @@ import { walk } from "./walk.js";
 
 export type FileSkipReason =
   "not-source" | "test-file" | "config" | "declaration-file" | "generated" | "parse-error";
-export type LineSkipReason = "arid" | "import" | "type-only" | "no-code";
+export type LineSkipReason = "arid" | "import" | "type-only" | "no-code" | "renamed-or-reformatted";
 
 export type ExcludedRange = {
   start: number;
   end: number;
-  reason: Exclude<LineSkipReason, "no-code">;
+  reason: "arid" | "import" | "type-only";
 };
 
 export type Target = {
@@ -66,7 +66,7 @@ export function isGenerated(code: string): boolean {
   return GENERATED.test(code.split("\n", 5).join("\n"));
 }
 
-function plugins(path: string): ("typescript" | "jsx")[] {
+export function plugins(path: string): ("typescript" | "jsx")[] {
   if (/\.[cm]?tsx$/.test(path)) return ["typescript", "jsx"];
   if (/\.[cm]?ts$/.test(path)) return ["typescript"];
   return ["jsx"];
@@ -146,8 +146,16 @@ function inside(start: number, end: number, ranges: ExcludedRange[]): ExcludedRa
   return ranges.find((r) => start >= r.start && end <= r.end);
 }
 
-/** Target one file. `changed` are the + side ranges from stage 1. */
-export function targetFile(path: string, code: string, changed: LineSpan[]): Target | FileSkip {
+/**
+ * Target one file. `changed` are the + side ranges from stage 1. `unchangedLogic` are
+ * changed lines whose logic the change did not touch (see rename.ts).
+ */
+export function targetFile(
+  path: string,
+  code: string,
+  changed: LineSpan[],
+  unchangedLogic: ReadonlySet<number> = new Set(),
+): Target | FileSkip {
   const byPath = classifyPath(path);
   if (byPath) return { path, reason: byPath };
   if (isGenerated(code)) return { path, reason: "generated" };
@@ -198,6 +206,10 @@ export function targetFile(path: string, code: string, changed: LineSpan[]): Tar
         continue;
       }
       const free = toks.filter((t) => !inside(t.start, t.end, excluded));
+      if (free.length > 0 && unchangedLogic.has(line)) {
+        skippedLines.push({ line, reason: "renamed-or-reformatted" });
+        continue;
+      }
       if (free.length > 0) {
         mutableLines.push(line);
         continue;

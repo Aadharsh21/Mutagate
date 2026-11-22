@@ -21,7 +21,8 @@ export {
   type ChangedFile,
   type LineSpan,
 } from "./diff/parse.js";
-export { readDiff, GitDiffError, DIFF_ARGS } from "./diff/git.js";
+export { readDiff, readBaseFile, GitDiffError, DIFF_ARGS } from "./diff/git.js";
+export { unchangedLogicLines } from "./target/rename.js";
 export {
   targetFile,
   classifyPath,

@@ -92,7 +92,7 @@ describe("readDiff against real git", () => {
     git(dir, "add", "-A");
     git(dir, "commit", "-q", "-m", "main moves on");
     git(dir, "checkout", "-q", "feat");
-    expect(await readDiff(dir, "main")).toEqual([
+    expect(await readDiff(dir, "main")).toMatchObject([
       { path: "a.ts", status: "modified", ranges: [{ start: 2, end: 2 }] },
     ]);
   });

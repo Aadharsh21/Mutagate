@@ -125,6 +125,14 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(boundary?.status).toBe("Survived");
   }, 120_000);
 
+  it("fixtures/rename-only plants nothing on renamed logic and says why", async () => {
+    const r = await cli("rename-only", "--quiet");
+    expect(r.code).toBe(0);
+    expect((r.report() as { results: R[] }).results).toEqual([]);
+    expect(r.out).toContain("nothing mutable changed");
+    expect(r.out).toContain("Changed lines skipped: 2 renamed-or-reformatted.");
+  }, 120_000);
+
   it("explains a missing base with a fix", async () => {
     const r = await cli("js-simple", "--quiet", "--base", "origin/nope");
     expect(r.code).toBe(2);
