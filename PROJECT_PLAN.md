@@ -1,8 +1,10 @@
-# Mutagate: project plan and build spec (v2)
+# Mutagate: project plan and build spec (v3)
 
-Working name: **Mutagate** (rename freely). Version 2 of this plan, 2026-11-17 (updated in session 1 the same day where sources disagreed; see `docs/research-log.md`).
+Working name: **Mutagate** (rename freely). Version 3 of this plan, 2026-11-21. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 applies the Phase 0 result, summarized just below.
 
 This file is the single source of truth for the project. It is written so a person or an AI coding agent can pick it up cold and build phase by phase.
+
+**What Phase 0 changed (v3).** The hand study (`study/findings/phase0.md`) found the problem is real: in 10 of 16 agent pull requests the tests missed behavior the pull request added. It also found that only 38% of those gaps can be caught by a short test, because most sit in UI, agent-loop or database code, and the owner's blind check showed that people disagree about which survivors are real gaps. By the protocol's rule the outcome was "rethink"; the owner chose to keep the core and narrow one promise. Mutagate now (1) finds gaps everywhere, (2) explains each gap in plain words, and (3) writes a proven test where a short test can reach the code, reporting the rest as suspected with a reason. The changes: section 1 and the pitch; a reason and explanation on every gap (sections 5, 6.7, 18); Phase 0 lessons in Phase 1; two new detectors in Phase 2; reachability in Phase 3; React component proofs as stretch Phase 3b; and success measured by whether reviewers agree a reported gap is real (section 15.1).
 
 **How to read it**
 
@@ -34,7 +36,7 @@ It answers by experiment, not by opinion:
 2. Plant small deliberate bugs ("mutants") in those lines, one at a time.
 3. Run the tests against each mutant.
 4. A mutant the tests catch is **killed**. A mutant the tests miss has **survived**, and it marks behavior nothing checks.
-5. For each survivor, generate a test and keep it only if it is proven: it passes on the real code and fails on the mutant.
+5. For each survivor, explain in one line what the planted bug changes. Where a short test can reach the code, generate a test and keep it only if it is proven: it passes on the real code and fails on the mutant. Otherwise report a suspected gap and say why no test was written.
 6. Report on the pull request, and optionally fail the check.
 
 ### Why coverage is not enough
@@ -52,7 +54,7 @@ A line can be executed by a test and still be unchecked. Google's example: a fun
 
 ### One-sentence pitch
 
-"Coverage tells you which lines ran. Mutagate tells you which lines your tests would actually defend, and hands you proven tests for the ones they would not."
+"Coverage tells you which lines ran. Mutagate tells you which lines your tests would actually defend, explains what each undefended line could break, and proves a test wherever one can be written."
 
 ---
 
@@ -200,6 +202,21 @@ type KillTest = {
 
 type GapKind = "proven" | "suspected";   // proven = an accepted kill test exists
 
+// Why a suspected gap has no test (Phase 0: most gaps were out of reach of a short test).
+type SuspectedReason =
+  | "needs-ui-render"    // only reachable by rendering a component or terminal UI
+  | "needs-external"     // only reachable with a database, network or other service
+  | "internal-only"      // not exported and not reachable from an exported function
+  | "test-rejected"      // a test was proposed and failed the checks in 6.7
+  | "not-attempted";     // budget or AI off
+
+type Gap = {
+  mutantId: string;
+  kind: GapKind;
+  reason?: SuspectedReason;        // set when kind is "suspected"
+  changes: string;                 // one line: what the planted bug changes, in plain words
+};
+
 type Report = {
   schemaVersion: 1;
   tool: { name: string; version: string };
@@ -208,6 +225,9 @@ type Report = {
   score: number | null;             // see section 6.6
   results: MutantResult[];
   killTests: KillTest[];
+  gaps: Gap[];
+  uncollectedTests: string[];       // test files this PR added or changed that the runner never ran
+  uncheckedFiles: string[];         // changed files whose tests run the code but catch none of its mutants
   flakyTests: string[];
   budget: { timeMs: number; usedMs: number; aiCalls: number; aiCostUsd?: number; skipped: number };
   environment: { node?: string; java?: string; os: string; ci: boolean };
@@ -308,6 +328,11 @@ Score: `detected / (detected + undetected)` where detected = Killed + Timeout an
 
 ```
 for each survivor (highest priority first, within AI budget):
+  reachability, from the syntax tree and imports (no model):
+    the enclosing function is exported, or reachable from an exported function in the same module,
+    and the module imports no UI renderer, database client or network client
+  if not reachable -> gap is "suspected" with reason needs-ui-render, needs-external or internal-only;
+                      no AI call
   propose test                                   (section 7.2)
   checks, all required:
     a. only adds a new test file
@@ -318,8 +343,12 @@ for each survivor (highest priority first, within AI budget):
     f. failure is an assertion failure (not import, syntax, or timeout)
   if failed: one retry with the failing output attached
   accepted  -> gap is "proven", attach test + one-sentence "pins" line
-  otherwise -> gap is "suspected"
+  otherwise -> gap is "suspected", reason test-rejected
 ```
+
+Every gap, proven or suspected, also carries a one-line "changes" sentence: what the planted bug changes, in plain words. For rule operators it comes from a template per operator; for AI mutants it is the model's stated intent, shown as a description, never as evidence. Phase 0's owner check showed that people disagree about which survivors matter, so the report must give the reader enough to judge.
+
+Why reachability first: in Phase 0 most real gaps sat in code a short test cannot reach (`study/findings/phase0.md`). Proposing tests there mostly burns budget and produces rejected tests. Phase 3b extends reachability to React components.
 
 A proven gap cannot be an equivalent mutant, because the test demonstrates a behavior difference. That is how this design sidesteps the undecidable part without trusting a model.
 
@@ -461,11 +490,19 @@ Best way: script checkout, build and run in `study/scripts/` because Phase 6 reu
 
 Acceptance: at least 20 analyzed pull requests, labels for every survivor, and a written go or no-go. If fewer than about a quarter show a real gap, stop and rethink scope.
 
+Result (2026-11-21): the protocol's stop rule ended the batch at 120 attempts with 16 analyzed. 10 of 16 had a real gap (63%, 95% interval 39% to 82%), but only 38% of real gaps were killable with a short test, so the protocol's outcome was "rethink". The owner's blind check of 8 labels agreed on real gap or not for 5. The owner accepted 16 as the number reached and chose the narrowed scope in this v3. Details and lessons: `study/findings/phase0.md`.
+
 ### Phase 1: core pipeline, rule mutants, JS/TS
 
 **Goal:** `mutagate run --base main` works end to end.
 
 Tasks: DiffReader, Targeter with arid filter, the rule operators in 6.3, Validator steps 1 to 4, Planner, Executor with baseline and flaky detection, Classifier, native JSON report and a terminal table. Config loading with schema validation and clear errors.
+
+Lessons from Phase 0, built in from the start:
+- Config entries for `setup` and `test` commands. Six study repositories needed a build before their tests could run, and one test script was watch mode. Read the CI workflow as a hint for defaults; never guess from `package.json` alone, and refuse a test command that watches for changes.
+- Mutate only syntax nodes the diff changed. 84 study survivors sat on parts of changed lines that the pull request had only renamed or re-indented.
+- Apply one mutant at a time as a text edit (already the design). StrykerJS's in-place instrumentation broke a generated-file check and a lint step in the study.
+- Read the runner's structured results. A test script that runs a linter first must not turn a lint failure into a kill.
 
 Best ways:
 - Build each stage against fixtures before wiring the pipeline.
@@ -480,6 +517,8 @@ Acceptance:
 - `fixtures/arid-lines` mutates nothing on logging lines and reports them as skipped.
 - A 20-line diff on a small repo finishes in under 2 minutes.
 - Two runs on the same commit produce byte-identical reports apart from timings.
+- `fixtures/rename-only` (a diff that only renames identifiers) plants no mutants on the unchanged logic and says why.
+- `fixtures/lint-in-test-script`: a mutant that only breaks the linter is reported as `RuntimeError`, not `Killed`.
 
 ### Phase 2: AI-written mutants
 
@@ -495,11 +534,17 @@ Acceptance:
 - With the fake provider returning good, non-compiling, duplicate, out-of-range and comment-only mutants, exactly the good ones reach the executor, and each rejected one is counted under the right reason.
 - With AI disabled or no API key, the tool still runs rule mutants and says AI was off.
 
+Also in Phase 2, two detectors from the Phase 0 findings. Neither needs a model:
+- **Tests that never run.** List test files the pull request added or changed that the runner never ran, and say why when the runner's config shows it (michaellatman/mcp-get#131 added a `.test.js` file that Jest, set to collect only `*.test.ts`, never ran).
+- **Code that runs but is never checked.** A changed file whose mutants all survive although per-test coverage shows tests run it (agent-era/devteam#12 rendered the app and asserted a hand-built copy of the screen). Report it as "tests run this code but catch none of the planted bugs".
+
+Acceptance for the detectors: `fixtures/uncollected-test` lists the never-run file with the reason; `fixtures/asserts-a-copy` lists the unchecked file; neither fires on `fixtures/js-simple`.
+
 ### Phase 3: proof-carrying kill tests
 
 **Goal:** turn survivors into tests a reviewer can commit with confidence.
 
-Tasks: the loop in 6.7, the prompt in 7.2, detection of the test framework and test file conventions, the static lint, output of accepted tests as files and as diffs, the "pins" sentence in the report.
+Tasks: the reachability check and the loop in 6.7, the prompt in 7.2, detection of the test framework and test file conventions, the static lint, output of accepted tests as files and as diffs, the "pins" sentence, and the "changes" sentence and reason on every gap.
 
 Best ways:
 - Decide assertion failure versus other failure from the test runner's structured output (JSON reporters), not by parsing console text.
@@ -509,6 +554,17 @@ Best ways:
 Acceptance:
 - On `fixtures/js-simple` the known survivor gets an accepted test, and re-running with the test applied kills it.
 - Fake-provider tests that (a) fail on original, (b) pass on mutant, (c) fail by import error, (d) edit an existing file, are each rejected with the right reason.
+- `fixtures/ui-only`: a survivor inside a React component is reported as suspected with reason `needs-ui-render`, and no AI call is made for it.
+
+### Phase 3b (stretch, after v0.1): React component proofs
+
+**Goal:** turn the most common kind of hard gap from Phase 0, logic inside React components, into proven gaps.
+
+Tasks: extend reachability to exported React components when the repository already uses React Testing Library with jsdom or happy-dom; a component-test prompt that renders the component and asserts only on what a user sees (text, roles, labels); the same checks a to f in 6.7, plus "uses only test libraries the repository already has".
+
+Best way: render through the repository's own test setup files, never a new one. Terminal UIs (Ink) and canvas or chart output stay out of scope.
+
+Acceptance: `fixtures/react-badge` (a status badge like the devteam case) gets a proven test that re-running with the test applied kills. Re-run on the Phase 0 pull requests with React gaps and report how many `needs-ui-render` gaps became proven, whatever the number is.
 
 ### Phase 4: GitHub Action and pull request comment
 
@@ -567,7 +623,7 @@ See section 20.
 
 ## 11. MVP cut line and rough timeline
 
-**MVP (v0.1) = Phases 0 to 4 for JS/TS.** That is a complete, demoable, useful product: run on a pull request, see proven and suspected gaps, get tests. Publish it before building Java.
+**MVP (v0.1) = Phases 0 to 4 for JS/TS.** That is a complete, demoable, useful product: run on a pull request, see every gap explained, get proven tests where a short test reaches the code, and see tests that never run or never check anything. Publish it before building Java. Phase 3b comes after v0.1.
 
 Rough effort for one person working part-time, as planning guesses, not commitments:
 
@@ -579,6 +635,7 @@ Rough effort for one person working part-time, as planning guesses, not commitme
 | 3 Kill tests | 2 weeks |
 | 4 Action + comment | 1 week |
 | **v0.1 release** | about 2 months |
+| 3b React proofs (stretch) | 2 weeks |
 | 5 Java | 2 to 3 weeks |
 | 6 Study | 3 to 4 weeks |
 | 7 Agent integration | 1 to 2 weeks |
@@ -652,6 +709,8 @@ Three separate questions. Keep them separate in the write-up.
 - Fixtures with known answers (Phase acceptance checks).
 - Seeded test: take a well-tested function, delete one assertion, confirm Mutagate reports the matching survivor.
 - Kill-test precision: hand-review a random 50 accepted tests. Target: at least 90% are sensible tests of real behavior.
+- Gap agreement, the number to watch after Phase 0: two people label a random 30 reported gaps blind, using a review page like the Phase 0 one. Starting target: both call at least 60% of them worth a test. In Phase 0 the owner and the builder agreed on real gap or not for 5 of 8, so judgment varies and the report has to carry its reasoning.
+- Reason accuracy: hand-check a random 30 suspected reasons. Target: at least 90% correct.
 
 ### 15.2 Do its findings matter? (real-bug validation)
 
@@ -744,6 +803,10 @@ Mutagate: 11 of 14 planted bugs caught on the lines this PR changed.
 
 1 suspected gap
   > src/price.ts:18 `rate * qty` -> `rate + qty`
+      changes: the price no longer scales with the quantity
+      no test written: only reachable by rendering the checkout page
+
+1 test file never ran: src/__tests__/price.test.js (Jest collects only *.test.ts)
 
 Generated tests pin current behavior. Check each "pins" line matches what you intend.
 Ran in 3m 12s. Nothing skipped. 4 changed lines skipped as logging.
@@ -777,8 +840,8 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 
 ## 21. Risks and open questions
 
-- **Competition.** Mutahunter overlaps Phases 1, 2 and 4. An engine vendor or a review bot could add kill tests. Differentiation: proven tests, agent integration, Java, the study.
-- **Demand is unproven.** Phase 0 and an early demo are the test. Be ready to stop.
+- **Competition.** Mutahunter overlaps Phases 1, 2 and 4. An engine vendor or a review bot could add kill tests. Differentiation: every gap explained, proven tests where reachable, detectors for tests that never run or never check anything, agent integration, Java, the study.
+- **Demand.** Phase 0 found the gap in 10 of 16 agent pull requests, a small sample with a wide interval (39% to 82%), and the owner's blind check disagreed with 3 of 8 labels. An early demo on real pull requests is the next test. Be ready to stop.
 - **The oracle problem.** Tests pin current behavior, which may be wrong. Mitigated by the "pins" line and clear wording, not solved.
 - **Shared blind spots.** A model may fail to imagine the same bugs the coding agent failed to avoid. Mitigated by the rule-based floor and by allowing a different model.
 - **Build diversity.** Many real repos have slow or unusual test setups. Document supported setups and fail helpfully elsewhere.
@@ -809,7 +872,7 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 - **Equivalent mutant:** an edit that does not change behavior, so no test could catch it.
 - **Arid line:** code where a surviving mutant is not worth anyone's attention, such as logging.
 - **Kill test:** a test written to fail on a specific mutant.
-- **Proven gap:** a survivor with an accepted kill test. **Suspected gap:** a survivor without one.
+- **Proven gap:** a survivor with an accepted kill test. **Suspected gap:** a survivor without one, always with a reason (section 5).
 - **Characterization test:** a test that pins what the code does now, whether or not that is what was intended.
 - **Oracle problem:** the difficulty of knowing what the correct behavior is.
 - **Flaky test:** a test that passes and fails on the same code.

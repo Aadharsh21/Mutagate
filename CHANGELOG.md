@@ -15,3 +15,4 @@ versions follow semantic versioning.
   driver with the protocol's stop rule.
 - Licence: FSL-1.1-ALv2 (`LICENSE.md`).
 - Study and demo site (`site/`): how Mutagate works, the live Phase 0 board and a survivor explorer.
+- Phase 0 study finished (`study/findings/phase0.md`): outcome rethink; plan v3 narrows the kill-test promise (ADR 0003).
