@@ -153,3 +153,9 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   scratch folder, its package exports only `./lib/version.cjs` at `.` and `./unstable/*` APIs:
   `require("typescript")` has just `version`. TypeScript 6.0.3 has `createProgram`,
   `createCompilerHost`, `readConfigFile`, `parseJsonConfigFileContent`. Decision in ADR 0004.
+- **Authentication** (/api/overview, /api/messages/create): `Authorization: Bearer <key>` is the
+  documented form; `x-api-key` is a "legacy fallback, still supported". `anthropic-version` and
+  `content-type` are required; `anthropic-workspace-id` is required for a key not scoped to a
+  workspace. `system` is an optional top-level string; `max_tokens`, `messages`, `model` are
+  required. The provider sends Bearer, `2026-10-21`, and the workspace header only when
+  `ANTHROPIC_WORKSPACE_ID` is set. Confidence: high.
