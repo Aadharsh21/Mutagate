@@ -1,6 +1,6 @@
 import unittest
 
-from phase0_report import decision, render, review_sample, summarize, wilson
+from phase0_report import decision, pct, render, review_sample, summarize, wilson
 
 
 def attempt(repo: str, outcome: str, totals: str = "{}", detail: str = "") -> dict[str, str]:
@@ -52,6 +52,12 @@ class Summarize(unittest.TestCase):
         s = summarize([attempt("a/x", "analyzed")], [])
         self.assertEqual(s["prs_with_gap"], 0)
         self.assertEqual(s["unlabelled"], [("a/x", "1")])
+
+
+class Pct(unittest.TestCase):
+    def test_rounds_half_up(self) -> None:
+        self.assertEqual(pct(10 / 16), "63%")
+        self.assertEqual(pct(None), "n/a")
 
 
 class ReviewSample(unittest.TestCase):
