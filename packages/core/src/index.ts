@@ -23,3 +23,14 @@ export {
   type LineSpan,
 } from "./diff/parse.js";
 export { readDiff, GitDiffError, DIFF_ARGS } from "./diff/git.js";
+export {
+  targetFile,
+  classifyPath,
+  isGenerated,
+  isFileSkip,
+  ARID_OBJECTS,
+  type Target,
+  type FileSkip,
+  type FileSkipReason,
+  type LineSkipReason,
+} from "./target/targeter.js";
