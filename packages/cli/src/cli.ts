@@ -20,13 +20,16 @@ import {
 const HELP = `mutagate ${TOOL_VERSION}
 
 Usage:
-  mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--quiet]
+  mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--quiet]
 
 Plants small bugs in the lines your branch changed since <ref> (default: main, or
 "base" in mutagate.config.json), runs your tests against each, and reports the ones
 they miss. Reports are written to <out> (default: .mutagate):
   mutagate-report.json   native report
   mutation-report.json   open mutation-testing report format
+
+AI-written mutants run when ANTHROPIC_API_KEY is set, only on functions where rule
+mutants found no gap. --no-ai turns them off.
 `;
 
 export type Io = { out: (s: string) => void; err: (s: string) => void };
@@ -42,6 +45,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         cwd: { type: "string" },
         out: { type: "string" },
         "max-mutants": { type: "string" },
+        "no-ai": { type: "boolean", default: false },
         quiet: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", default: false },
@@ -76,6 +80,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
       ...(values.base ? { base: values.base } : {}),
       ...(maxMutants ? { maxMutants } : {}),
     });
+    if (values["no-ai"]) config.ai.enabled = false;
     const { report, sources } = await runPipeline(
       root,
       config,

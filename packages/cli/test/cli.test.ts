@@ -142,6 +142,26 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(seconds).toBeLessThan(120);
   }, 180_000);
 
+  it("says AI was off and why, and still runs rule mutants", async () => {
+    expect(process.env.ANTHROPIC_API_KEY).toBe("");
+    const r = await cli("js-simple", "--quiet");
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("AI mutants: off, no ANTHROPIC_API_KEY set");
+    expect((r.report() as { totals: { Killed: number } }).totals.Killed).toBe(2);
+  }, 120_000);
+
+  it("--no-ai turns AI off even with a key, before any call is made", async () => {
+    process.env.ANTHROPIC_API_KEY = "sk-not-used";
+    try {
+      const r = await cli("js-simple", "--quiet", "--no-ai");
+      expect(r.out).toContain(
+        "AI mutants: off, turned off (ai.enabled is false or --no-ai was given).",
+      );
+    } finally {
+      process.env.ANTHROPIC_API_KEY = "";
+    }
+  }, 120_000);
+
   it("explains a missing base with a fix", async () => {
     const r = await cli("js-simple", "--quiet", "--base", "origin/nope");
     expect(r.code).toBe(2);

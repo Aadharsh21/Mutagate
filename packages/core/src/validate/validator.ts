@@ -31,8 +31,10 @@ export type ValidatorOptions = {
   changedLines: Map<string, Set<number>>;
   /** Changed lines the Targeter skipped (logging, imports, type-only, renamed). */
   skippedLines?: Map<string, Set<number>>;
+  /** Mutants accepted earlier (the rule round): an AI mutant equal to one is a duplicate. */
+  prior?: Mutant[];
   /** Step 5; off when the repository has no usable tsconfig.json. */
-  typecheck?: TypeChecker;
+  typecheck?: TypeChecker | undefined;
   /** Pristine source per file. */
   sources: Map<string, string>;
   maxLines?: number;
@@ -96,6 +98,11 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
   };
   const baseCache = new Map<string, { norm: string | null; min: string | null }>();
   const seen = new Set<string>();
+  for (const p of opts.prior ?? []) {
+    const src = opts.sources.get(p.file);
+    const norm = src === undefined ? null : normalized(applyMutant(src, p), p.file);
+    if (norm !== null) seen.add(`${p.file}\0${norm}`);
+  }
 
   for (const m of mutants) {
     const source = opts.sources.get(m.file);
@@ -147,8 +154,9 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
       reject(m, "equivalent-minified");
       continue;
     }
-    // Step 4: dedupe by normalized replacement on the same range.
-    const key = `${m.file}\0${String(m.start)}\0${String(m.end)}\0${normalized(m.replacement, m.file) ?? m.replacement.replace(/\s+/g, "")}`;
+    // Step 4: dedupe on the normalized mutated file, so two edits that produce the same
+    // program are one mutant, whatever their ranges or sources.
+    const key = `${m.file}\0${mutNorm}`;
     if (seen.has(key)) {
       reject(m, "duplicate");
       continue;

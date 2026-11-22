@@ -3,6 +3,7 @@
  * report (schema version 2, so existing viewers can render it) and a terminal summary.
  * Everything except timings is deterministic: same commit, same bytes.
  */
+import type { AiStats } from "../ai/mutants.js";
 import type { MutantResult, MutantStatus } from "../execute/executor.js";
 import type { FileSkip, LineSkipReason } from "../target/targeter.js";
 import type { RejectReason } from "../validate/validator.js";
@@ -42,6 +43,14 @@ export type Report = {
     files: FileSkip[];
     lines: Record<LineSkipReason, number>;
     rejected: Record<RejectReason, number>;
+  };
+  /** Validator step 5: "on", "off: <reason>" or "not needed (...)". */
+  typecheck: string;
+  /** AI round health numbers (plan Phase 2): proposed, invalid by reason, rejected, ran. */
+  ai: AiStats & {
+    rejected?: Record<RejectReason, number>;
+    compileErrors: number;
+    ran: number;
   };
   budget: { timeMs: number; usedMs: number; aiCalls: number; skipped: number };
   environment: { node: string; os: string; ci: boolean };
@@ -129,7 +138,7 @@ export function terminalSummary(report: Report): string {
     for (const r of gaps) {
       const m = r.mutant;
       lines.push(
-        `  ${m.file}:${String(m.location.start.line)}  ${changes(m)}${r.status === "NoCoverage" ? " (no test ran this code)" : ""}`,
+        `  ${m.file}:${String(m.location.start.line)}  ${changes(m)}${r.status === "NoCoverage" ? " (no test ran this code)" : ""}${m.source === "ai" ? ` [AI: ${m.mutatorName.slice(3)}]` : ""}`,
       );
     }
   }
@@ -148,6 +157,27 @@ export function terminalSummary(report: Report): string {
     lines.push(
       `Files skipped: ${report.skipped.files.map((f) => `${f.path} (${f.reason})`).join(", ")}.`,
     );
+  if (report.typecheck.startsWith("off"))
+    lines.push(`Type check ${report.typecheck.replace(/^off: /, "off: ")}.`);
+  lines.push(aiLine(report.ai));
   lines.push("Generated tests are not written yet in this version: gaps are reported, not proven.");
   return lines.join("\n");
+}
+
+function aiLine(ai: Report["ai"]): string {
+  if (!ai.enabled)
+    return `AI mutants: off, ${ai.offReason ?? "no reason recorded"}. Rule mutants ran as usual.`;
+  const sum = (r: Record<string, number> | undefined): number =>
+    r ? Object.values(r).reduce((a, b) => a + b, 0) : 0;
+  const parts = [
+    `${String(ai.units)} function${ai.units === 1 ? "" : "s"} sent`,
+    `${String(ai.calls)} call${ai.calls === 1 ? "" : "s"}${ai.cachedCalls ? ` (${String(ai.cachedCalls)} cached)` : ""}${ai.failedCalls ? `, ${String(ai.failedCalls)} failed` : ""}`,
+    `${String(ai.proposed)} proposed`,
+    `${String(sum(ai.invalid))} discarded as malformed`,
+    `${String(sum(ai.rejected))} rejected by checks`,
+    `${String(ai.compileErrors)} do not type-check`,
+    `${String(ai.ran)} ran`,
+  ];
+  const line = `AI mutants (${ai.provider ?? "?"}/${ai.model ?? "?"}): ${parts.join(", ")}.`;
+  return ai.offReason ? `${line} AI stopped early: ${ai.offReason}` : line;
 }
