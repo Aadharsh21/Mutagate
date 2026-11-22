@@ -1,9 +1,7 @@
 /**
  * Public entry point of @mutagate/core.
  *
- * Phase 0 has no product code by design (see CLAUDE.md section 10): the pipeline
- * stages arrive in Phase 1. This module only carries the tool identity that every
- * report will embed, so the skeleton has something real to build and test.
+ * Stages are added here as Phase 1 builds them (plan section 5).
  */
 
 export const TOOL_NAME = "mutagate";
@@ -16,3 +14,12 @@ export type ToolInfo = { readonly name: string; readonly version: string };
 export function toolInfo(): ToolInfo {
   return { name: TOOL_NAME, version: TOOL_VERSION };
 }
+
+export {
+  parseUnifiedDiff,
+  unquoteGitPath,
+  DiffParseError,
+  type ChangedFile,
+  type LineSpan,
+} from "./diff/parse.js";
+export { readDiff, GitDiffError, DIFF_ARGS } from "./diff/git.js";

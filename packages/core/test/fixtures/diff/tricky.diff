@@ -1,0 +1,65 @@
+diff --git a/added file.ts b/added file.ts
+new file mode 100644
+index 0000000..2fe4df4
+--- /dev/null
++++ b/added file.ts	
+@@ -0,0 +1,2 @@
++n1
++n2
+diff --git a/bin.dat b/bin.dat
+index 8352675..c5793f9 100644
+Binary files a/bin.dat and b/bin.dat differ
+diff --git a/crlf.ts b/crlf.ts
+index 415a78b..ce5d508 100644
+--- a/crlf.ts
++++ b/crlf.ts
+@@ -2 +2 @@ x
+-y
++Y
+diff --git a/del.ts b/del.ts
+deleted file mode 100644
+index 286c5f5..0000000
+--- a/del.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-gone
+diff --git a/keep.ts b/keep.ts
+index 9405325..799363e 100644
+--- a/keep.ts
++++ b/keep.ts
+@@ -2 +2 @@ a
+-b
++B
+@@ -4 +3,0 @@ c
+-d
+@@ -5,0 +5 @@ e
++f
+diff --git a/mode.sh b/mode.sh
+old mode 100644
+new mode 100755
+diff --git a/old name.ts b/new name.ts
+similarity index 84%
+rename from old name.ts
+rename to new name.ts
+index 2a0b43f..defbee6 100644
+--- a/old name.ts	
++++ b/new name.ts	
+@@ -3 +3 @@ two
+-three
++THREE
+diff --git a/nonl.ts b/nonl.ts
+index 1c1206e..650d1fd 100644
+--- a/nonl.ts
++++ b/nonl.ts
+@@ -1 +1 @@
+-last
+\ No newline at end of file
++last!
+\ No newline at end of file
+diff --git "a/\303\274n\303\257.ts" "b/\303\274n\303\257.ts"
+index 4ae8ef0..765140b 100644
+--- "a/\303\274n\303\257.ts"
++++ "b/\303\274n\303\257.ts"
+@@ -1 +1 @@
+-u
++U
