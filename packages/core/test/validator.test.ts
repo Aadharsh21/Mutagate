@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mutantId, type Mutant } from "../src/mutants/types.js";
 import { positionOf } from "../src/mutants/rule.js";
+import type { TypeChecker } from "../src/validate/typecheck.js";
 import { validate } from "../src/validate/validator.js";
 
 const FILE = "src/a.ts";
@@ -63,6 +64,7 @@ describe("validate", () => {
     }
     expect(r.counts).toEqual({
       "outside-changed-lines": 1,
+      "touches-skipped-line": 0,
       "too-large": 1,
       "does-not-parse": 1,
       "equivalent-normalized": 1,
@@ -76,5 +78,42 @@ describe("validate", () => {
     const end = at("0;") + 2;
     const r = validate([m(start, end, "return 1;")], { ...opts([2, 3]), maxLines: 1 });
     expect(r.counts["too-large"]).toBe(1);
+  });
+
+  it("rejects an edit on a line the Targeter skipped", () => {
+    const plus = at("+");
+    const r = validate([m(plus, plus + 1, "-")], {
+      ...opts([2, 3]),
+      skippedLines: new Map([[FILE, new Set([2])]]),
+    });
+    expect(r.counts["touches-skipped-line"]).toBe(1);
+    expect(r.accepted).toEqual([]);
+  });
+
+  it("returns mutants that add a type error as compile errors, not accepted or rejected", () => {
+    const gt = at(">");
+    const plus = at("+");
+    const calls: string[] = [];
+    const typecheck = {
+      covers: (f: string) => f === FILE,
+      check: (_f: string, code: string) => {
+        calls.push(code);
+        return code.includes('"x"')
+          ? "TS2322: Type 'string' is not assignable to type 'number'."
+          : null;
+      },
+    } as unknown as TypeChecker;
+    const bad = m(plus - 2, plus + 3, '"x"');
+    const r = validate([m(gt, gt + 1, ">="), bad, m(plus, plus + 1, "?")], {
+      ...opts([2, 3]),
+      typecheck,
+    });
+    expect(r.accepted.map((x) => x.replacement)).toEqual([">="]);
+    expect(r.compileErrors).toEqual([
+      { mutant: bad, message: "TS2322: Type 'string' is not assignable to type 'number'." },
+    ]);
+    // The cheap parse check ran first: the unparseable mutant never reached the type check.
+    expect(r.counts["does-not-parse"]).toBe(1);
+    expect(calls).toHaveLength(2);
   });
 });

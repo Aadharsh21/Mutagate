@@ -413,7 +413,7 @@ OUTPUT (JSON only)
 
 - Keep a small fixed evaluation set of functions and score each prompt version on: valid rate, compile rate, survive rate, accepted-test rate. Change prompts only when the numbers improve.
 - Allow different models for mutants and for tests in config. Do not hardcode any model name outside config.
-- Temperature low for tests, moderate for mutants. Fix a seed where the API allows.
+- Sampling: the Messages API version `2026-10-21` removed `temperature`, `top_p` and `top_k` (research log Q7), so variety comes from the prompt and caching, not sampling settings. Cache every response so a re-run on the same code gives the same mutants.
 
 ---
 

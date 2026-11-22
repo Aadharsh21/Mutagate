@@ -126,3 +126,30 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
 - **@babel/parser 8.1.3** is `latest` on npm (2026-11-21). Docs: `parse(code, { sourceType,
 plugins: ["typescript", "jsx"], errorRecovery })`; nodes carry `start`/`end` offsets and
   `loc.start.line`/`column` with columns starting at 0.
+
+## Q7. Phase 2: model API, structured output, TypeScript API (2026-11-22)
+
+- **Messages API** (platform.claude.com/docs/en/api/messages, /versioning, /errors): `POST
+https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-version`,
+  `content-type: application/json`. Newest version `2026-10-21`; it **removes `temperature`,
+  `top_p` and `top_k`** (sending any returns 400). Plan 7.3's "temperature low for tests,
+  moderate for mutants" is therefore dropped; the plan is updated. Errors are
+  `{type:"error", error:{type, message}, request_id}`; 429 `rate_limit_error` (a spend-cap 429
+  has no `retry-after` and does not recover), 500 `api_error`, 529 `overloaded_error`; the
+  official SDKs retry transient failures twice with backoff and honor `retry-after`.
+  Confidence: high for the shapes quoted; the API version page did not say whether
+  `2023-06-01` still works, so the provider sends `2026-10-21`.
+- **Structured output** (/build-with-claude/structured-outputs): `output_config: { format:
+{ type: "json_schema", schema } }`, no beta header, all models. `additionalProperties` must be
+  `false`; `minimum`, `maximum`, `minLength`, `maxLength` are unsupported in the sent schema.
+  The JSON is in the `text` content block (find it by type, not position). `stop_reason`
+  `refusal` or `max_tokens` can return output that does not match the schema, so Mutagate still
+  validates every response with zod. Confidence: high.
+- **Models** (/about-claude/models/overview, 2026-11-22): `claude-haiku-5-5` (from $0.10 / $0.50
+  per million tokens, fastest), `claude-sonnet-5-5` ($2 / $10), `claude-opus-5-5` ($4 / $20),
+  `claude-fable-5-2` ($8 / $40). Default mutant model `claude-haiku-5-5`, set only in the config
+  schema, following plan section 17 ("a cheaper model for mutants than for tests").
+- **TypeScript**: `typescript@latest` is 7.0.2 (npm dist-tags, 2026-11-22). Installed in a
+  scratch folder, its package exports only `./lib/version.cjs` at `.` and `./unstable/*` APIs:
+  `require("typescript")` has just `version`. TypeScript 6.0.3 has `createProgram`,
+  `createCompilerHost`, `readConfigFile`, `parseJsonConfigFileContent`. Decision in ADR 0004.
