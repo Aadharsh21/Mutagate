@@ -414,7 +414,24 @@ OUTPUT (JSON only)
 
 ### 7.3 Prompt practice
 
-- Keep a small fixed evaluation set of functions and score each prompt version on: valid rate, compile rate, survive rate, accepted-test rate. Change prompts only when the numbers improve.
+- Keep a fixed evaluation set of functions and score each prompt version on: valid rate, compile rate, survive rate, accepted-test rate. Change prompts only when the numbers improve.
+- **Evaluation set.** About 20 functions in fixtures, at least 8 of them TypeScript with a `tsconfig.json` so the compile rate is really measured, plus 5 held-out functions that are never used while tuning. Every prompt version reports both sets; only held-out numbers go in the README. Run with `npm run eval:prompt` or the `prompt-eval` workflow (`eval/`), and keep each run's tables in `eval/results/`.
+- **Targets** (set 2026-12-02, after the first real run: `mutants-v1` with Sonnet gave 90% valid, 100% compile on only 10 checked mutants, 1 equivalent and 2 rule repeats among 15 survivors; `eval/results/2026-12-02-mutants-v1-claude-sonnet-5-5.md`):
+
+  | Measure | Definition | Target |
+  |---|---|---|
+  | Malformed replies | replies or edits failing the schema | 0% |
+  | Valid | proposed edits that pass every pre-run check, type check included | 95% or more |
+  | Compiles | of type-checked mutants, measured on at least 30 | 95% or more |
+  | Equivalent survivors | survivors no test could ever catch | 0, enforced by the witness check below |
+  | Rule repeats | AI mutants that restate a rule mutant (`x > k - 1` for `x >= k`) | 0 |
+  | Real gaps | survivors a reviewer agrees are worth a test, hand-labelled | 90% or more |
+  | Kill tests accepted | of reachable survivors attempted | 80% or more |
+  | Confirmed | accepted tests that kill their mutant when the gate re-runs | 100% |
+  | Cost | one evaluation run | $0.30 or less |
+
+  Iterate until the targets are met on the tuning set, then report the held-out numbers as they are. Stop the series at $3 of API spend and report where it ended.
+- **Witness check** (planned, Validator step 6 for AI mutants): the model also returns one call to an exported function with literal arguments where it claims the original and the mutant differ, for example `canCheckout(0, 0)`. Mutagate evaluates that call on both versions in the work directory, under the same sandbox and timeout as tests. Identical results reject the mutant as `no-witness-difference`; a witness that does not parse, calls anything but exported functions with literal arguments, or throws the same way on both is rejected as `bad-witness`. Where reachability (6.7) says no unit test can reach the code, the mutant runs without a witness and is labelled unwitnessed in the report. This turns "no equivalent survivors" from a hope into a mechanical result, in line with design rule 1.
 - Allow different models for mutants and for tests in config. Do not hardcode any model name outside config.
 - Sampling: the Messages API version `2026-10-21` removed `temperature`, `top_p` and `top_k` (research log Q7), so variety comes from the prompt and caching, not sampling settings. Cache every response so a re-run on the same code gives the same mutants.
 
@@ -712,6 +729,7 @@ Three separate questions. Keep them separate in the write-up.
 - Fixtures with known answers (Phase acceptance checks).
 - Seeded test: take a well-tested function, delete one assertion, confirm Mutagate reports the matching survivor.
 - Kill-test precision: hand-review a random 50 accepted tests. Target: at least 90% are sensible tests of real behavior.
+- Prompt quality: the targets and the held-out evaluation set in section 7.3.
 - Gap agreement, the number to watch after Phase 0: two people label a random 30 reported gaps blind, using a review page like the Phase 0 one. Starting target: both call at least 60% of them worth a test. In Phase 0 the owner and the builder agreed on real gap or not for 5 of 8, so judgment varies and the report has to carry its reasoning.
 - Reason accuracy: hand-check a random 30 suspected reasons. Target: at least 90% correct.
 
