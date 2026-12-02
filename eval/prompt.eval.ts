@@ -88,6 +88,8 @@ it(
       try {
         const config = loadConfig(repo.dir, { base: "main" });
         config.ai.model = model;
+        // This eval scores the mutant prompt only; kill tests get their own eval.
+        config.ai.maxKillTests = 0;
         const provider =
           process.env.MUTAGATE_EVAL_DRY === "1"
             ? new FakeProvider(model, () => '{"mutants":[]}')
