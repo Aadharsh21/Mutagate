@@ -7,7 +7,7 @@ The builder updates this file at the end of every session. It is the project's m
 - **Phase:** 3 (proof-carrying kill tests), **paused at the owner's request** after commit 4 of 5. Every Phase 3 acceptance check already has a passing test; what is left is records and review.
 - **Last session:** 2026-11-22, session 2, branch `phase-3/kill-tests` (based on `phase-2/ai-mutants`)
 - **Tests:** `npm run check` green locally (format, lint, type-check, 209 Vitest tests, 30 study script tests).
-- **Blocked on:** the owner adding the `ANTHROPIC_API_KEY` repository secret, for the first real prompt evaluation (push an `eval/*` branch to run `.github/workflows/prompt-eval.yml`).
+- **Blocked on:** nothing. The `ANTHROPIC_API_KEY` repository secret exists (owner, 2026-12-02; key expires after 30 days). First real prompt eval done: see below.
 
 ## Phase checklist
 
@@ -28,6 +28,19 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-02 (session 3, first real prompt evaluation)
+
+- **Done:** the owner added the `ANTHROPIC_API_KEY` secret. The eval was limited to the mutant
+  prompt (`ai.maxKillTests = 0`, so no kill-test calls) and run by pushing `eval/mutants-v1-sonnet`.
+- **Verified (command and result):** GitHub Actions run 46952238545, "Prompt eval", success.
+  `mutants-v1` with `claude-sonnet-5-5` on 6 fixtures: 7 calls, 0 failed, 30 proposed, 0
+  malformed, 3 rejected, 27 ran, 12 killed, 15 survived, about $0.044. Full tables and a hand
+  review in `eval/results/2026-12-02-mutants-v1-claude-sonnet-5-5.md`: about 11 survivors are real
+  gaps, 1 is equivalent, 2 repeat the `>` to `>=` rule mutant in another form.
+- **Not verified:** kill tests with a real model; compile rate on JavaScript (not type-checked).
+- **Next:** finish Phase 3 (loop break-tests, records, commit 5, PR), then a kill-test eval
+  (estimate first, likely well under $1).
 
 ### 2026-11-22 (session 2, Phase 3, paused)
 
