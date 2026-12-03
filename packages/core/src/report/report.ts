@@ -77,6 +77,8 @@ export type Report = {
     ran: number;
   };
   budget: {
+    /** Wall time per stage in milliseconds (prepare, baseline, coverage, mutants, ...). */
+    stagesMs?: Record<string, number>;
     timeMs: number;
     usedMs: number;
     /** Calls that reached the provider (cached replies excluded). */
@@ -300,6 +302,11 @@ export function terminalSummary(report: Report): string {
     lines.push(`Type check ${report.typecheck.replace(/^off: /, "off: ")}.`);
   lines.push(aiLine(report.ai));
   lines.push(killLine(report.killTestStats));
+  const st = Object.entries(report.budget.stagesMs ?? {}).filter(([, ms]) => ms >= 1000);
+  if (st.length > 0)
+    lines.push(
+      `Time: ${st.map(([name, ms]) => `${name} ${(ms / 1000).toFixed(0)} s`).join(", ")}.`,
+    );
   if (report.budget.aiCalls > 0)
     lines.push(
       `AI cost: about $${report.budget.aiCostUsd.toFixed(4)} of a $${report.budget.aiCostCapUsd.toFixed(2)} cap (estimated from token counts and the prices in config).`,

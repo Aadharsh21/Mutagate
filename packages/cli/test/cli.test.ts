@@ -84,7 +84,9 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
   it("two runs on the same commit produce identical reports apart from timings", async () => {
     const strip = (o: unknown): unknown =>
       JSON.parse(
-        JSON.stringify(o, (k, v: unknown) => (k === "durationMs" || k === "usedMs" ? 0 : v)),
+        JSON.stringify(o, (k, v: unknown) =>
+          k === "durationMs" || k === "usedMs" || k === "stagesMs" ? 0 : v,
+        ),
       );
     const a = await cli("js-simple", "--quiet");
     const b = await cli("js-simple", "--quiet");

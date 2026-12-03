@@ -96,6 +96,14 @@ export async function runPipeline(
   deps: PipelineDeps = {},
 ): Promise<RunResultBundle> {
   const t0 = performance.now();
+  // Wall time per stage, so a slow run says where the time went (Phase 4 real repositories).
+  const stages: Record<string, number> = {};
+  let mark = t0;
+  const lap = (name: string): void => {
+    const now = performance.now();
+    stages[name] = (stages[name] ?? 0) + Math.round(now - mark);
+    mark = now;
+  };
   setPassEnv(config.passEnv);
   const files = await readDiff(root, config.base);
   const exclude = config.exclude.map(globToRegExp);
@@ -155,6 +163,7 @@ export async function runPipeline(
 
   const candidates: Mutant[] = targets.flatMap(ruleMutants);
   const validated = validate(candidates, { changedLines, skippedLines, sources, typecheck });
+  lap("prepare");
   // Mutants a person ignored never run and never take a slot under the cap, but each one is
   // still reported as Ignored with its reason, so the score never hides them.
   const ignoreReasons = new Map(config.ignore.map((i) => [i.id, i.reason]));
@@ -270,6 +279,7 @@ export async function runPipeline(
         );
     }
     log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
+    lap("other");
     base = await baseline(
       work,
       runner,
@@ -280,6 +290,7 @@ export async function runPipeline(
     log(
       `Baseline: ${String(base.tests)} related tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
     );
+    lap("baseline");
     return { work, base, runner };
   };
   const progress = (done: number, total: number, last: MutantResult): void => {
@@ -302,6 +313,7 @@ export async function runPipeline(
         r.base,
         targets.filter((t) => files.has(t.path)),
       );
+      lap("coverage");
       const { run, notRun } = splitByCoverage(planned.run, coverage);
       if (notRun.length > 0)
         log(`${String(notRun.length)} mutants are on changed lines no test runs; not run.`);
@@ -314,6 +326,7 @@ export async function runPipeline(
         onProgress: progress,
       });
       results.push(...ran);
+      lap("rule mutants");
     }
     results.push(
       ...planned.overCap.map((m) => ({
@@ -414,6 +427,7 @@ export async function runPipeline(
       }
     }
 
+    lap("AI mutants");
     // Stage 8: kill tests for survivors, in report order.
     results.sort(byPosition);
     const survivors = results.filter((x) => x.status === "Survived" || x.status === "NoCoverage");
@@ -442,6 +456,7 @@ export async function runPipeline(
       );
     }
 
+    lap("kill tests");
     // Detector: changed test files the runner never collects.
     const changedTests = skippedFiles
       .filter((f) => f.reason === "test-file" && TEST_FILE_NAME.test(f.path))
@@ -471,6 +486,7 @@ export async function runPipeline(
       unchecked = await findUnchecked(r.work, r.runner, r.base, candidates, coverage);
       detectors.uncheckedFiles = "on";
     }
+    lap("detectors");
   } finally {
     (work as WorkDir | null)?.dispose();
     for (const w of extra) w.dispose();
@@ -514,6 +530,7 @@ export async function runPipeline(
     budget: {
       timeMs: budgetMs,
       usedMs: Math.round(performance.now() - t0),
+      stagesMs: stages,
       aiCalls: aiStats.calls - aiStats.cachedCalls + killStats.calls - killStats.cachedCalls,
       aiCostUsd: Math.round(spend.usd * 10_000) / 10_000,
       aiCostCapUsd: config.ai.maxCostUsd,
