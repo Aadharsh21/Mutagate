@@ -1,0 +1,5 @@
+{
+  "base": "main",
+  "exclude": ["fixtures/**", "eval/**", "study/**"],
+  "ai": { "model": "claude-haiku-5-5", "maxCostUsd": 0.1 }
+}

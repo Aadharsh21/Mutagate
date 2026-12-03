@@ -1,0 +1,54 @@
+name: Mutagate
+
+# Mutagate on its own pull requests (plan Phase 4, task 5). Runs the CLI built from the
+# pull request itself. `pull_request`, never `pull_request_target`: fork pull requests get
+# no secrets, so they run rule mutants only.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutagate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutagate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Restore model replies from earlier pushes (keeps repeat runs free)
+        uses: actions/cache@v5
+        with:
+          path: .mutagate/cache
+          key: mutagate-ai-${{ github.head_ref }}-${{ github.sha }}
+          restore-keys: |
+            mutagate-ai-${{ github.head_ref }}-
+            mutagate-ai-
+      - name: Run Mutagate on the changed lines
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -o pipefail
+          node packages/cli/dist/main.js run --base "origin/${{ github.base_ref }}" | tee "$RUNNER_TEMP/mutagate.txt"
+          { echo '```text'; cat "$RUNNER_TEMP/mutagate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the reports and proven tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutagate-report
+          path: |
+            .mutagate/*.json
+            .mutagate/tests/
+            .mutagate/kill-tests.patch
+          if-no-files-found: ignore
