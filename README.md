@@ -11,9 +11,18 @@ bug.
 
 ## Status
 
-**Pre-alpha. Nothing to install yet.** The project is in Phase 0: a hand study on real agent pull
-requests that decides whether the product is worth building. Progress is tracked in
-[`PROGRESS.md`](PROGRESS.md); the full design is in [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+**Pre-alpha. Not published yet.** The engine works end to end on JavaScript and TypeScript with
+Vitest or Jest, on Linux, macOS and Windows: rule mutants, AI mutants with a witness check, and
+proven kill tests. It is being hardened on real repositories (Phase 4) before the first release
+(Phase 5, a GitHub Action). Progress is in [`PROGRESS.md`](PROGRESS.md); the design is in
+[`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+
+## Security
+
+Mutagate runs your tests and code a model wrote, in a temporary copy of your repository, with
+secrets scrubbed from every process it starts. It is not a sandbox: run it where you would run the
+pull request's tests. With an API key, parts of the changed files are sent to the Anthropic API.
+Details: [`docs/security.md`](docs/security.md).
 
 ## Prior art
 
