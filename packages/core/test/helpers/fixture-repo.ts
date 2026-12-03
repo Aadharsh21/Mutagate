@@ -15,18 +15,21 @@ const ENV = {
 };
 
 /** Build a git repository from fixtures/<name>: base commit on main, head commit on feat. */
-export function fixtureRepo(name: string): { dir: string; dispose: () => void } {
+export function fixtureRepo(
+  name: string,
+  root: string = join(ROOT, "fixtures"),
+): { dir: string; dispose: () => void } {
   const parent = mkdtempSync(join(tmpdir(), `mutagate-fx-${name}-`));
   const dir = join(parent, "repo");
   const git = (...args: string[]): void => {
     execFileSync("git", args, { cwd: dir, env: ENV, stdio: "ignore" });
   };
-  cpSync(join(ROOT, "fixtures", name, "base"), dir, { recursive: true });
+  cpSync(join(root, name, "base"), dir, { recursive: true });
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: dir, env: ENV });
   git("add", "-A");
   git("commit", "-q", "-m", "base");
   git("checkout", "-q", "-b", "feat");
-  cpSync(join(ROOT, "fixtures", name, "head"), dir, { recursive: true });
+  cpSync(join(root, name, "head"), dir, { recursive: true });
   git("add", "-A");
   git("commit", "-q", "-m", "head");
   symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "dir");

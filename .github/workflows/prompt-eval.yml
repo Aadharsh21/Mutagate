@@ -4,7 +4,8 @@ name: Prompt eval
 # pull requests (fork pull requests get no secrets anyway). Runs on a push to an eval/*
 # branch of this repository, or by hand once this file is on the default branch.
 # Branch names choose the run: "haiku" in the name evaluates claude-haiku-5-5 (otherwise
-# the config default), "killtests" adds kill tests, "realtime" skips batch mode.
+# the config default), "killtests" adds kill tests, "realtime" skips batch mode, "heldout"
+# or "allsets" picks the held-out or both evaluation sets (default: the tuning set).
 # Batch mode is half price but can take up to an hour per round.
 on:
   push:
@@ -40,6 +41,7 @@ jobs:
           MUTAGATE_EVAL_MODEL: ${{ inputs.model || (contains(github.ref_name, 'haiku') && 'claude-haiku-5-5') || '' }}
           MUTAGATE_EVAL_KILLTESTS: ${{ contains(github.ref_name, 'killtests') && '1' || '0' }}
           MUTAGATE_EVAL_BATCH: ${{ contains(github.ref_name, 'realtime') && '0' || '1' }}
+          MUTAGATE_EVAL_SET: ${{ (contains(github.ref_name, 'heldout') && 'heldout') || (contains(github.ref_name, 'allsets') && 'all') || 'tuning' }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "::error::The ANTHROPIC_API_KEY repository secret is not set."

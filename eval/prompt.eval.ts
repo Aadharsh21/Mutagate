@@ -24,15 +24,19 @@ import {
 } from "@mutagate/core";
 import { fixtureRepo } from "../packages/core/test/helpers/fixture-repo.js";
 
-/** Fixtures whose changed functions are worth mutating. Fixed so prompt versions compare. */
-const SET = [
-  "js-simple",
-  "twenty-lines",
-  "ai-mutants",
-  "asserts-a-copy",
-  "uncollected-test",
-  "lint-in-test-script",
-];
+/**
+ * The evaluation set (plan 7.3): small repositories under eval/set, each adding realistic
+ * functions with partial tests. Prompts are tuned on "tuning" only; "heldout" is run to
+ * report numbers and never used to decide a prompt change.
+ */
+const SETS: Record<string, string[]> = {
+  tuning: ["ts-pricing", "ts-text", "js-collections", "ts-dates"],
+  heldout: ["ts-heldout"],
+};
+const SET_NAME = process.env.MUTAGATE_EVAL_SET ?? "tuning";
+const SET =
+  SET_NAME === "all" ? [...(SETS.tuning ?? []), ...(SETS.heldout ?? [])] : (SETS[SET_NAME] ?? []);
+const SET_ROOT = join(process.cwd(), "eval", "set");
 
 /** Total estimated spend for one evaluation run, across all fixtures (owner's budget: about $5 in all). */
 const MAX_USD = Number(process.env.MUTAGATE_EVAL_MAX_USD ?? "1");
@@ -95,7 +99,9 @@ it(
     const batch = !dry && process.env.MUTAGATE_EVAL_BATCH !== "0";
     const withKillTests = process.env.MUTAGATE_EVAL_KILLTESTS === "1";
     const cacheDir = mkdtempSync(join(tmpdir(), "mutagate-eval-cache-"));
-    const repos = SET.map((fixture) => ({ fixture, repo: fixtureRepo(fixture) }));
+    if (SET.length === 0)
+      throw new Error(`unknown MUTAGATE_EVAL_SET ${SET_NAME}; use tuning, heldout or all`);
+    const repos = SET.map((fixture) => ({ fixture, repo: fixtureRepo(fixture, SET_ROOT) }));
     const configFor = (dir: string) => {
       const config = loadConfig(dir, { base: "main" });
       config.ai.model = model;
@@ -195,7 +201,7 @@ it(
     };
     const date = new Date().toISOString().slice(0, 10);
     const md = [
-      `## Prompt ${PROMPT_VERSION} with ${model} (${date})`,
+      `## Prompt ${PROMPT_VERSION} with ${model}, ${SET_NAME} set (${date})`,
       "",
       `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote}`,
       "",
@@ -229,7 +235,10 @@ it(
       ? mkdtempSync(join(tmpdir(), "mutagate-eval-dry-"))
       : join(process.cwd(), "eval", "results");
     mkdirSync(dir, { recursive: true });
-    const base = join(dir, `${date}-${PROMPT_VERSION}-${model}`);
+    const base = join(
+      dir,
+      `${date}-${PROMPT_VERSION}-${model}-${SET_NAME}${withKillTests ? "-killtests" : ""}`,
+    );
     writeFileSync(
       `${base}.json`,
       JSON.stringify(
