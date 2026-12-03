@@ -219,3 +219,34 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
 - Decision (owner delegated the choice): publish as `mutagate-cli`, unscoped, so no npm
   organization is needed; the `bin` stays `mutagate`. Risk: `npx mutagate` runs the other
   package, so docs always use the full name. Confidence: high that the name was free on this date.
+
+## Q12. Phase 4 portability, Jest and eval findings (2026-12-03)
+
+- nodejs.org/api/child_process: `.bat` and `.cmd` files are not executable on their own on
+  Windows; they need a shell or `cmd.exe /c`. On Windows `detached: true` gives the child its own
+  console window; `windowsHide` hides it. Mutagate now starts Vitest and Jest as
+  `node <package bin script>` (the `bin` field of `node_modules/<runner>/package.json`), never the
+  `.bin` link, and kills process trees with `taskkill /pid N /T /F` on Windows. Confidence: high.
+- Observed, Jest 30.5.2: with `--bail`, a run whose tests failed exited without writing
+  `--outputFile` in our runs (CommonJS fixture, Linux), so every killed mutant read as
+  RuntimeError. Without `--bail` the report is always written. Not found in Jest's docs; Jest runs
+  now omit `--bail`. Confidence: high that it happens, unknown why.
+- Observed, macOS runner: the temp folder `/var/folders/...` is a symlink to `/private/var/...`
+  and runners report real paths, so `path.relative` produced `../../private/...` test ids. Observed,
+  Windows runner: temp paths can be 8.3 short names (`RUNNER~1`); `fs.realpathSync.native`
+  expands them, `fs.realpathSync` does not. Test ids now compare native real paths with `/`.
+- Observed, Windows runner: Git for Windows cannot open the null device (`\\.\nul`) as
+  `GIT_CONFIG_GLOBAL`; tests point it at an empty file.
+- TypeScript 6 compiler API on Windows threw "Debug Failure" for a tsconfig path with `\`;
+  paths given to it now use `/`.
+- github.com/actions/upload-artifact releases: v7 is the current major (v7.0.2). actions/cache
+  v5 runs on Node 24 and needs runner 2.327.1 or later (its README and RELEASES.md, read through a
+  mirror because github.com/actions/cache/releases refused the fetch). Confidence: medium-high.
+- ts-jest 29.4.15 peer dependencies: jest `^29 || ^30`, typescript `>=4.3 <7`, so it works with
+  Jest 30 and TypeScript 6 (`npm view ts-jest peerDependencies`). TypeScript 6 needs
+  `"types": ["node"]` for Jest's own type files to resolve.
+- Eval runs (GitHub Actions, Haiku 5.5, batch): run 47047180349 showed kill-test file names
+  rejected 78 of 78; run 47050198858 after the fix: 37 attempted, 35 accepted, 32 confirmed,
+  witnesses refused for safe shapes like `splitBill(1, 3)[1]`; run 47053657246: 40 attempted, 38
+  accepted, 38 confirmed, and one witness ending in a `//` comment broke every witness in its
+  file. Each of these became a fix with a regression test.

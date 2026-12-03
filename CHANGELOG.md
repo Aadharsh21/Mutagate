@@ -47,3 +47,24 @@ versions follow semantic versioning.
   with `.mutagate/kill-tests.patch`, and never committed. Every gap is "proven" (test and the
   behavior it pins) or "suspected" with a reason such as `needs-ui-render` or `test-rejected`.
 - `npm run eval:prompt` and the `prompt-eval` workflow score prompts against fixed fixtures.
+- Phase 4 hardening:
+  - Child processes (setup, tests, kill tests, witnesses) get an environment with secret-looking
+    variables removed; `passEnv` keeps chosen ones. See `docs/security.md`.
+  - `ai.maxCostUsd` (default $0.50) is a hard cap on estimated AI spend per run, with
+    `ai.prices` per model.
+  - Witness check for AI mutants (prompt `mutants-v2`): each AI mutant must name one call whose
+    result differs; Mutagate runs it on both versions and drops mutants that change nothing.
+  - Mutants run in parallel, one work directory each (`concurrency`, default one per core, at
+    most 4). A Timeout from a parallel run is re-run alone before it counts.
+  - Windows and macOS support; Jest 30 (CommonJS and ts-jest) runs end to end.
+  - `mutagate explain <mutantId>` and `mutagate ignore <mutantId> --reason "..."`.
+  - Mutagate runs on its own pull requests (`.github/workflows/mutagate.yml`).
+
+### Fixed
+
+- Jest runs no longer pass `--bail`, which made Jest 30 skip its JSON report so killed mutants
+  read as RuntimeError.
+- Test names are now repository paths on macOS (symlinked temp folder) and Windows (short paths).
+- A kill test whose proposed file name had a folder, spaces or another suffix was rejected; the
+  name is now cleaned instead. Two kill tests asking for the same name get separate files.
+- One witness ending in a `//` comment no longer breaks the other witnesses in its file.

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
 import { afterAll, describe, expect, it } from "vitest";
@@ -281,5 +282,36 @@ describe("mutagate argument handling", () => {
   it("rejects unknown commands and bad numbers with exit code 2", async () => {
     expect(await main(["explode"], io().io)).toBe(2);
     expect(await main(["run", "--max-mutants", "0"], io().io)).toBe(2);
+  });
+
+  // The next three close gaps Mutagate found in this code on its own pull request (run
+  // 47076165010): an unchecked error message, its exit code, and the 12-character boundary.
+  const emptyDir = (report?: object) => {
+    const dir = mkdtempSync(join(tmpdir(), "mutagate-cli-"));
+    if (report) {
+      mkdirSync(join(dir, ".mutagate"));
+      writeFileSync(join(dir, ".mutagate", "mutagate-report.json"), JSON.stringify(report));
+    }
+    return dir;
+  };
+  it("explain without a report says which file is missing and how to make it, exit 2", async () => {
+    const dir = emptyDir();
+    const { io: x, err } = io();
+    expect(await main(["explain", "abcdef", "--cwd", dir], x)).toBe(2);
+    expect(err.join("")).toContain(
+      `No report at ${join(dir, ".mutagate", "mutagate-report.json")}`,
+    );
+    expect(err.join("")).toContain('run "mutagate run" first');
+    rmSync(dir, { recursive: true, force: true });
+  });
+  it("ignore takes a full 12-character id the report does not list, but not a short one", async () => {
+    const dir = emptyDir({ results: [] });
+    expect(await main(["ignore", "aaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(2);
+    expect(existsSync(join(dir, "mutagate.config.json"))).toBe(false);
+    expect(await main(["ignore", "aaaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(0);
+    expect(JSON.parse(readFileSync(join(dir, "mutagate.config.json"), "utf8"))).toEqual({
+      ignore: [{ id: "aaaaaaaaaaaa", reason: "x" }],
+    });
+    rmSync(dir, { recursive: true, force: true });
   });
 });

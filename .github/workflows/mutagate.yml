@@ -52,3 +52,5 @@ jobs:
             .mutagate/tests/
             .mutagate/kill-tests.patch
           if-no-files-found: ignore
+          # .mutagate starts with a dot; upload-artifact skips hidden paths unless told.
+          include-hidden-files: true

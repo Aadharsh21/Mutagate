@@ -78,7 +78,7 @@ export function invocation(
   if (opts.related) args.push("--findRelatedTests", opts.related);
   else if (opts.only) args.push("--runTestsByPath", opts.only);
   // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
-  // (docs/research-log.md Q11), and a missing report reads as a crash. The mutant still dies
+  // (docs/research-log.md Q12), and a missing report reads as a crash. The mutant still dies
   // on the first failure; the run just finishes the remaining files.
   return { command: bin.command, args: [...bin.args, ...args] };
 }
