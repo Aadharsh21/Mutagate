@@ -38,6 +38,8 @@ export class WorkDir {
   readonly tmp: string;
   private readonly base: string;
   private readonly digests = new Map<string, string>();
+  /** The folder this one was copied from, to undo writes model-written code makes. */
+  private source = "";
 
   private constructor(base: string) {
     this.base = base;
@@ -47,6 +49,7 @@ export class WorkDir {
 
   static create(repo: string): WorkDir {
     const w = new WorkDir(mkdtempSync(join(tmpdir(), "mutagate-work-")));
+    w.source = repo;
     cpSync(repo, w.path, { recursive: true, filter: (s) => s === repo || !SKIP.has(basename(s)) });
     linkNodeModules(repo, w.path);
     mkdirSync(w.tmp);
@@ -84,6 +87,32 @@ export class WorkDir {
     return result.value;
   }
 
+  /**
+   * Run `fn`, then undo any file it added, removed or changed outside node_modules, by
+   * comparing size and modification time and copying back from the source folder. For code
+   * a model wrote (witnesses, kill tests): Phase 4, a witness called the repository's own
+   * `ignore` command, which wrote a config file into the work directory. Returns what was
+   * undone, as repository paths.
+   */
+  async guarded<T>(keep: string[], fn: () => Promise<T>): Promise<{ value: T; undone: string[] }> {
+    const before = snapshot(this.path);
+    const value = await fn();
+    const after = snapshot(this.path);
+    const undone: string[] = [];
+    for (const [rel, sig] of after) {
+      if (keep.includes(rel) || before.get(rel) === sig) continue;
+      undone.push(rel);
+      if (before.has(rel)) cpSync(join(this.source, rel), join(this.path, rel));
+      else rmSync(join(this.path, rel), { force: true });
+    }
+    for (const rel of before.keys())
+      if (!after.has(rel) && !keep.includes(rel)) {
+        undone.push(rel);
+        cpSync(join(this.source, rel), join(this.path, rel));
+      }
+    return { value, undone: undone.sort() };
+  }
+
   dispose(): void {
     rmSync(this.base, { recursive: true, force: true });
   }
@@ -112,4 +141,23 @@ export function dirBytes(path: string): number {
 export function copiesThatFit(bytesPerCopy: number, freeBytes: number, wanted: number): number {
   if (bytesPerCopy <= 0) return wanted;
   return Math.max(0, Math.min(wanted, Math.floor(freeBytes / 2 / bytesPerCopy)));
+}
+
+/** Size and modification time of every file, by "/" path, skipping node_modules and .git. */
+function snapshot(root: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const stack = [""];
+  while (stack.length > 0) {
+    const dir = stack.pop() as string;
+    for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (SKIP.has(e.name)) continue;
+      const rel = dir ? `${dir}/${e.name}` : e.name;
+      if (e.isDirectory()) stack.push(rel);
+      else if (e.isFile()) {
+        const st = lstatSync(join(root, rel));
+        out.set(rel, `${String(st.size)}:${String(st.mtimeMs)}`);
+      }
+    }
+  }
+  return out;
 }

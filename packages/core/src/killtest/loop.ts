@@ -278,12 +278,16 @@ async function confirm(
         m.file,
         source,
         applyMutant(source, m),
-        () =>
-          runTests(opts.work, opts.runner, 5000 + i, {
-            related: m.file,
-            bail: false,
-            timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
-          }),
+        async () =>
+          (
+            await opts.work.guarded([m.file, ...accepted.map((a) => a.testFile)], () =>
+              runTests(opts.work, opts.runner, 5000 + i, {
+                related: m.file,
+                bail: false,
+                timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
+              }),
+            )
+          ).value,
       );
       const c = classify(run, outcome, new Set(opts.base.flaky));
       t.confirmedKilled =

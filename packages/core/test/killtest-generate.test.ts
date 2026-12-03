@@ -1,5 +1,6 @@
 import { uniqueName } from "../src/killtest/loop.js";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -71,6 +72,29 @@ describe("planTest", () => {
       specifier: "./math.js",
       importLine: 'import { add } from "./math.js";',
       exports: ["add"],
+    });
+  });
+});
+
+describe("planTest in a monorepo package", () => {
+  it("finds the package's own test folder (packages/a/test for packages/a/src)", () => {
+    const root = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
+    cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, "packages", "a", "src"), { recursive: true });
+    mkdirSync(join(root, "packages", "a", "test"), { recursive: true });
+    writeFileSync(
+      join(root, "packages", "a", "src", "x.ts"),
+      "export const x = (n: number) => n + 1;\n",
+    );
+    writeFileSync(
+      join(root, "packages", "a", "test", "x.test.ts"),
+      'import { x } from "../src/x.js";\ntest("x", () => expect(x(1)).toBe(2));\n',
+    );
+    const plan = planTest(root, target(root, "packages/a/src/x.ts"), "vitest", ["x"]);
+    expect(plan).toMatchObject({
+      dir: "packages/a/test",
+      specifier: "../src/x.js",
+      example: { path: "packages/a/test/x.test.ts" },
     });
   });
 });

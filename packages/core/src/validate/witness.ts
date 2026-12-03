@@ -244,14 +244,21 @@ export async function witnessCheck(
     let lastRun = "";
     const run = async (): Promise<string[] | null> => {
       rmSync(marker, { force: true });
-      const { run: r, outcome } = await runTests(opts.work, opts.runner, runId++, {
-        only: name,
-        bail: false,
-        timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
-      });
+      // A witness calls the repository's own code, which may write files; undo that.
+      const {
+        value: { run: r, outcome },
+      } = await opts.work.guarded([name, file], () =>
+        runTests(opts.work, opts.runner, runId++, {
+          only: name,
+          bail: false,
+          timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
+        }),
+      );
       lastRun = r.timedOut
         ? "timed out"
-        : `exit ${String(r.exitCode)}: ${tail([...outcome.messages, r.stdout, r.stderr].join("\n"))}`;
+        : outcome.reported && outcome.total === 0
+          ? `${opts.runner} does not collect ${name}`
+          : `exit ${String(r.exitCode)}: ${tail([...outcome.messages, r.stdout, r.stderr].join("\n"))}`;
       if (r.timedOut) return null;
       try {
         return JSON.parse(readFileSync(marker, "utf8")) as string[];

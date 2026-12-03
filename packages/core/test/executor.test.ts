@@ -1,4 +1,5 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDiff } from "../src/diff/git.js";
@@ -243,5 +244,33 @@ describe("withoutReport", () => {
     });
     expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
     expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
+});
+
+describe("WorkDir.guarded", () => {
+  it("undoes files added, changed or removed during the run, except the ones kept", async () => {
+    const src = mkdtempSync(join(tmpdir(), "mutagate-guard-"));
+    writeFileSync(join(src, "a.txt"), "a");
+    writeFileSync(join(src, "b.txt"), "b");
+    writeFileSync(join(src, "keep.txt"), "k");
+    const work = WorkDir.create(src);
+    try {
+      const { value, undone } = await work.guarded(["keep.txt"], async () => {
+        writeFileSync(join(work.path, "a.txt"), "changed!");
+        rmSync(join(work.path, "b.txt"));
+        writeFileSync(join(work.path, "new.json"), "{}");
+        writeFileSync(join(work.path, "keep.txt"), "kept change");
+        return 7;
+      });
+      expect(value).toBe(7);
+      expect(undone).toEqual(["a.txt", "b.txt", "new.json"]);
+      expect(readFileSync(join(work.path, "a.txt"), "utf8")).toBe("a");
+      expect(readFileSync(join(work.path, "b.txt"), "utf8")).toBe("b");
+      expect(existsSync(join(work.path, "new.json"))).toBe(false);
+      expect(readFileSync(join(work.path, "keep.txt"), "utf8")).toBe("kept change");
+    } finally {
+      work.dispose();
+      rmSync(src, { recursive: true, force: true });
+    }
   });
 });

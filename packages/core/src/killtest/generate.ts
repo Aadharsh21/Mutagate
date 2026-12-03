@@ -60,7 +60,14 @@ function importSpecifiers(code: string, path: string): string[] {
 /** Test files near the source, nearest first: the killers, the source folder, test folders. */
 function candidateTests(root: string, source: string, killers: string[]): string[] {
   const out = new Set<string>(killers);
-  const dirs = [dirname(source), join(dirname(source), "__tests__"), "test", "tests", "__tests__"];
+  // Beside the source, then test folders at every level up to the root: a package's own
+  // test/ folder in a monorepo (packages/cli/test for packages/cli/src/cli.ts) included.
+  const dirs = [dirname(source), join(dirname(source), "__tests__")];
+  for (let d = dirname(source); ; d = dirname(d)) {
+    const at = d === "." ? "" : d;
+    for (const name of ["test", "tests", "__tests__"]) dirs.push(at ? join(at, name) : name);
+    if (d === "." || d === "/" || dirname(d) === d) break;
+  }
   const visit = (dir: string, depth: number): void => {
     const abs = join(root, dir);
     if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
