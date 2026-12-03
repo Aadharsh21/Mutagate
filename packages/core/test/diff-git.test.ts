@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
@@ -88,6 +88,25 @@ describe("readDiff against real git", () => {
     git(dir, "checkout", "-q", "feat");
     expect(await readDiff(dir, "main")).toMatchObject([
       { path: "a.ts", status: "modified", ranges: [{ start: 2, end: 2 }] },
+    ]);
+  });
+
+  it("run from a package folder, reads only that folder's changes, with paths relative to it", async () => {
+    const dir = repo();
+    mkdirSync(join(dir, "packages", "a", "src"), { recursive: true });
+    writeFileSync(join(dir, "packages", "a", "src", "x.js"), "1\n");
+    writeFileSync(join(dir, "root.js"), "1\n");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "base");
+    git(dir, "checkout", "-q", "-b", "feat");
+    writeFileSync(join(dir, "packages", "a", "src", "x.js"), "1\n2\n");
+    writeFileSync(join(dir, "root.js"), "1\n2\n");
+    git(dir, "commit", "-qam", "feat");
+    const files = await readDiff(join(dir, "packages", "a"), "main");
+    expect(files.map((f) => f.path)).toEqual(["src/x.js"]);
+    expect((await readDiff(dir, "main")).map((f) => f.path).sort()).toEqual([
+      "packages/a/src/x.js",
+      "root.js",
     ]);
   });
 
