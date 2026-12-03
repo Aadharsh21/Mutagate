@@ -890,7 +890,7 @@ Config (`mutagate.config.json`):
   "timeBudgetSeconds": 600,
   "ai": {
     "enabled": true,
-    "model": "claude-sonnet-5-5",
+    "model": "claude-haiku-5-5",
     "maxCalls": 10,
     "mutantsPerCall": 4,
     "maxMutants": 15,

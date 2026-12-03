@@ -7,6 +7,8 @@ versions follow semantic versioning.
 
 ### Changed
 
+- The default AI model is now `claude-haiku-5-5` (ADR 0006): on the eval it gave more valid
+  mutants and accepted kill tests than Sonnet 5.5 at about a tenth of the cost.
 - The npm package is named `mutagate-cli` (the name `mutagate` is taken on npm). The command
   it installs is still `mutagate`.
 
@@ -29,7 +31,7 @@ versions follow semantic versioning.
 - Changed lines that only rename identifiers or reformat code are skipped and reported as
   `renamed-or-reformatted`.
 - AI-written mutants (Phase 2): when `ANTHROPIC_API_KEY` is set, functions whose rule mutants
-  were all caught are sent to the model (default `claude-sonnet-5-5`, set in `ai.model`). Replies
+  were all caught are sent to the model (default `claude-haiku-5-5`, set in `ai.model`). Replies
   are schema-checked, cached in `.mutagate/cache/ai`, capped (`ai.maxCalls`, `ai.maxMutants`),
   and pass the same checks as rule mutants. Every discarded edit is counted by reason. `--no-ai`
   turns them off; without a key the run says AI was off and why.

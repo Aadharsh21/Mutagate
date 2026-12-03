@@ -61,6 +61,8 @@ describe("loadConfig", () => {
       maxMutants: 60,
       timeBudgetSeconds: 600,
       exclude: [],
+      ignore: [],
+      ai: { model: "claude-haiku-5-5", maxCostUsd: 0.5 },
     });
     expect(loadConfig(d, { base: "develop" }).base).toBe("develop");
     rmSync(d, { recursive: true });
