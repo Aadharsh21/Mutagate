@@ -1,0 +1,8 @@
+[phase0 17:08:04] $ git clone --filter=blob:none --no-tags -q https://github.com/shenjingnan/xiaozhi-client.git /tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:08:07] $ git fetch -q origin refs/pull/2032/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)
+[phase0 17:08:09] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)
+[phase0 17:08:09] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)
+[phase0 17:08:09] $ git merge-base --is-ancestor 52e96ed1ac4f32801e9d2f010072d7662a8b5126 origin/main  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=120s)
+[phase0 17:08:09] $ git merge-base 52e96ed1ac4f32801e9d2f010072d7662a8b5126 origin/main  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)
+[phase0 17:08:09] $ git -c core.quotePath=false checkout -q --detach 52e96ed1ac4f32801e9d2f010072d7662a8b5126  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)
+[phase0 17:08:10] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 4af40a9ba3a25f45cd5887c37daf2b7c14906d63 52e96ed1ac4f32801e9d2f010072d7662a8b5126  (cwd=/tmp/mutagate-phase0-work/shenjingnan__xiaozhi-client__2032, net=on, timeout=600s)

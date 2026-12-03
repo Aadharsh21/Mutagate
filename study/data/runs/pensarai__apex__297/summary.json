@@ -1,0 +1,50 @@
+{
+  "repo": "pensarai/apex",
+  "pr": 297,
+  "agent": "Cursor",
+  "stryker": "10.1.1",
+  "head": "52da3176d55f34316e2d5c03be27fabe534282d4",
+  "base": "93c88da1eb4923e71fb4d197b26f95abe2395e4d",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/core/agents/offSecAgent/offensiveSecurityAgent.ts",
+    "src/core/agents/offSecAgent/tools/httpRequest.ts",
+    "src/core/ai/ai.ts",
+    "src/core/ai/utils.ts",
+    "src/core/session/index.ts",
+    "src/tui/components/operator-dashboard/index.tsx"
+  ],
+  "changed_source_lines": 159,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 10.8
+        },
+        {
+          "exit": 0,
+          "seconds": 9.8
+        }
+      ],
+      "runner": "vitest",
+      "stryker_exit": 0,
+      "stryker_seconds": 16.2,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "NoCoverage": 56,
+    "Killed": 20,
+    "Survived": 1,
+    "Timeout": 1
+  },
+  "score": 0.2692,
+  "outcome": "analyzed",
+  "wall_seconds": 45.5
+}

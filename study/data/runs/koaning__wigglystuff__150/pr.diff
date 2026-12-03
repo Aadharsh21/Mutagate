@@ -1,0 +1,29 @@
+diff --git a/mkdocs.yml b/mkdocs.yml
+index 547448d..3715ff5 100644
+--- a/mkdocs.yml
++++ b/mkdocs.yml
+@@ -9,0 +10 @@ theme:
++  custom_dir: mkdocs/overrides
+diff --git a/mkdocs/overrides/main.html b/mkdocs/overrides/main.html
+new file mode 100644
+index 0000000..dfa7a5d
+--- /dev/null
++++ b/mkdocs/overrides/main.html
+@@ -0,0 +1,10 @@
++{% extends "base.html" %}
++
++{% block extrahead %}
++<!-- Privacy-friendly analytics by Plausible -->
++<script async src="https://plausible.io/js/pa-oJ2OItBA-IjJp4EDK88ZJ.js"></script>
++<script>
++  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
++  plausible.init()
++</script>
++{% endblock %}
+diff --git a/uv.lock b/uv.lock
+index 704905e..6feb560 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -4038 +4038 @@ name = "wigglystuff"
+-version = "0.2.32"
++version = "0.2.33"

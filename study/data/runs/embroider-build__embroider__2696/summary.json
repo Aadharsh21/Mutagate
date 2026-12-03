@@ -1,0 +1,28 @@
+{
+  "repo": "embroider-build/embroider",
+  "pr": 2696,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "8a8245868b9fe4d1cdaeddf719dacf8f2066b97a",
+  "base": "a84eeff16a4545841b1b91b8ddf0700033e5a97a",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "packages/compat/src/compat-app.ts"
+  ],
+  "changed_source_lines": 4,
+  "packages": [
+    "packages/compat"
+  ],
+  "package_results": [
+    {
+      "package": "packages/compat",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "Scope: all 39 workspace projects\nFetching Node.js 20.19.0 ...\n\u2009ERR_PNPM_FAILED_DOWNLOAD_SHASUM_FILE\u2009 Failed to fetch integrity file: https://nodejs.org/download/release/v20.19.0/SHASUMS256.txt (status: 403)\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 5.4
+}

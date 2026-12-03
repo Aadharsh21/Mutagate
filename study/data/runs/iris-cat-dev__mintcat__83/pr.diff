@@ -1,0 +1,1958 @@
+diff --git a/src/apis/search/ISearchProvider.ts b/src/apis/search/ISearchProvider.ts
+new file mode 100644
+index 0000000..a10951c
+--- /dev/null
++++ b/src/apis/search/ISearchProvider.ts
+@@ -0,0 +1,101 @@
++import {SearchParams, SearchResult, SearchProviderStatus, SearchSource} from './types';
++
++/**
++ * 搜索提供者接口
++ * 定义了所有搜索源需要实现的方法
++ */
++export interface ISearchProvider {
++    /**
++     * 获取搜索源标识
++     */
++    readonly source: SearchSource;
++    
++    /**
++     * 获取搜索源显示名称
++     */
++    readonly displayName: string;
++    
++    /**
++     * 获取搜索源图标 (可选)
++     */
++    readonly icon?: string;
++    
++    /**
++     * 检查搜索源状态
++     */
++    checkStatus(): Promise<SearchProviderStatus>;
++    
++    /**
++     * 执行搜索
++     * @param params 搜索参数
++     */
++    search(params: SearchParams): Promise<SearchResult>;
++    
++    /**
++     * 获取搜索框占位符文本
++     */
++    getSearchPlaceholder(): string;
++}
++
++/**
++ * 搜索提供者注册表
++ * 管理所有可用的搜索提供者
++ */
++export class SearchProviderRegistry {
++    private static instance: SearchProviderRegistry;
++    private providers: Map<SearchSource, ISearchProvider> = new Map();
++    
++    private constructor() {}
++    
++    /**
++     * 获取单例实例
++     */
++    public static getInstance(): SearchProviderRegistry {
++        if (!SearchProviderRegistry.instance) {
++            SearchProviderRegistry.instance = new SearchProviderRegistry();
++        }
++        return SearchProviderRegistry.instance;
++    }
++    
++    /**
++     * 注册搜索提供者
++     */
++    public register(provider: ISearchProvider): void {
++        this.providers.set(provider.source, provider);
++    }
++    
++    /**
++     * 注销搜索提供者
++     */
++    public unregister(source: SearchSource): void {
++        this.providers.delete(source);
++    }
++    
++    /**
++     * 获取指定的搜索提供者
++     */
++    public get(source: SearchSource): ISearchProvider | undefined {
++        return this.providers.get(source);
++    }
++    
++    /**
++     * 获取所有搜索提供者
++     */
++    public getAll(): ISearchProvider[] {
++        return Array.from(this.providers.values());
++    }
++    
++    /**
++     * 获取所有可用的搜索源
++     */
++    public getSources(): SearchSource[] {
++        return Array.from(this.providers.keys());
++    }
++    
++    /**
++     * 检查搜索源是否已注册
++     */
++    public has(source: SearchSource): boolean {
++        return this.providers.has(source);
++    }
++}
+diff --git a/src/apis/search/ModioSearchProvider.ts b/src/apis/search/ModioSearchProvider.ts
+new file mode 100644
+index 0000000..03b6597
+--- /dev/null
++++ b/src/apis/search/ModioSearchProvider.ts
+@@ -0,0 +1,121 @@
++import {t} from 'i18next';
++import {ISearchProvider} from './ISearchProvider';
++import {
++    SearchParams,
++    SearchResult,
++    SearchResultItem,
++    SearchProviderStatus,
++    SearchSource,
++} from './types';
++import {ModioApi} from '@/apis/modio';
++import {ModInfo} from '@/apis/modio/ModInfo';
++
++/**
++ * Mod.io 搜索提供者实现
++ */
++export class ModioSearchProvider implements ISearchProvider {
++    public readonly source = SearchSource.MODIO;
++    public readonly displayName = 'mod.io';
++    public readonly icon = 'https://mod.io/images/logo/modio-logo-bluedark.svg';
++
++    /**
++     * 检查 mod.io 服务状态
++     */
++    public async checkStatus(): Promise<SearchProviderStatus> {
++        try {
++            const isAvailable = await ModioApi.ping();
++            return {
++                available: isAvailable,
++                requiresAuth: false,
++                authenticated: true,
++            };
++        } catch (error) {
++            return {
++                available: false,
++                requiresAuth: false,
++                authenticated: false,
++                error: String(error),
++            };
++        }
++    }
++
++    /**
++     * 执行搜索
++     */
++    public async search(params: SearchParams): Promise<SearchResult> {
++        const {query, page, pageSize} = params;
++
++        try {
++            const modList = await ModioApi.getModList(page, pageSize, query || undefined);
++            const items = modList.map((mod) => this.mapModInfoToSearchResult(mod));
++
++            return {
++                items,
++                total: items.length, // mod.io API 不返回总数，这里用当前数量
++                page,
++                pageSize,
++                hasMore: items.length === pageSize,
++                source: SearchSource.MODIO,
++            };
++        } catch (error) {
++            console.error('ModioSearchProvider search error:', error);
++            return {
++                items: [],
++                total: 0,
++                page,
++                pageSize,
++                hasMore: false,
++                source: SearchSource.MODIO,
++            };
++        }
++    }
++
++    /**
++     * 获取搜索占位符
++     */
++    public getSearchPlaceholder(): string {
++        return t('Search on mod.io');
++    }
++
++    /**
++     * 将 ModInfo 转换为通用搜索结果格式
++     */
++    private mapModInfoToSearchResult(mod: ModInfo): SearchResultItem {
++        return {
++            id: `modio_${mod.id}`,
++            platformId: mod.id,
++            nameId: mod.name_id,
++            name: mod.name,
++            nameTrans: mod.name_trans,
++            summary: mod.summary,
++            summaryTrans: mod.summary_trans,
++            profileUrl: mod.profile_url,
++            thumbnailUrl: mod.logo?.thumb_320x180 || '',
++            author: {
++                id: mod.submitted_by?.id || 0,
++                name: mod.submitted_by?.username || 'Unknown',
++                avatarUrl: mod.submitted_by?.avatar?.thumb_50x50 || '',
++            },
++            stats: {
++                downloads: mod.stats?.downloads_total || 0,
++                subscribers: mod.stats?.subscribers_total || 0,
++                rating: mod.stats?.ratings_percentage_positive,
++            },
++            tags: mod.tags?.map((tag) => tag.name) || [],
++            source: SearchSource.MODIO,
++            rawData: mod,
++        };
++    }
++}
++
++/**
++ * 创建并获取 ModioSearchProvider 实例
++ */
++let modioProviderInstance: ModioSearchProvider | null = null;
++
++export function getModioSearchProvider(): ModioSearchProvider {
++    if (!modioProviderInstance) {
++        modioProviderInstance = new ModioSearchProvider();
++    }
++    return modioProviderInstance;
++}
+diff --git a/src/apis/search/index.ts b/src/apis/search/index.ts
+new file mode 100644
+index 0000000..32ba337
+--- /dev/null
++++ b/src/apis/search/index.ts
+@@ -0,0 +1,34 @@
++// 类型导出
++export type {
++    SearchResultItem,
++    SearchParams,
++    SearchResult,
++    SearchProviderStatus,
++} from './types';
++
++export {SearchSource} from './types';
++
++// 接口导出
++export type {ISearchProvider} from './ISearchProvider';
++export {SearchProviderRegistry} from './ISearchProvider';
++
++// 提供者实现导出
++export {ModioSearchProvider, getModioSearchProvider} from './ModioSearchProvider';
++
++// 初始化搜索提供者注册
++import {SearchProviderRegistry} from './ISearchProvider';
++import {getModioSearchProvider} from './ModioSearchProvider';
++
++/**
++ * 初始化并注册所有搜索提供者
++ */
++export function initializeSearchProviders(): void {
++    const registry = SearchProviderRegistry.getInstance();
++    
++    // 注册 mod.io 搜索提供者
++    registry.register(getModioSearchProvider());
++    
++    // 未来可以在这里添加更多搜索提供者
++    // registry.register(getNexusModsSearchProvider());
++    // registry.register(getThunderstoreSearchProvider());
++}
+diff --git a/src/apis/search/types.ts b/src/apis/search/types.ts
+new file mode 100644
+index 0000000..df77bb9
+--- /dev/null
++++ b/src/apis/search/types.ts
+@@ -0,0 +1,105 @@
++/**
++ * 通用搜索结果项接口
++ * 支持多个搜索源的统一数据结构
++ */
++export interface SearchResultItem {
++    /** 唯一标识符 */
++    id: string;
++    /** 平台 ID (例如 mod.io 的数字 ID) */
++    platformId?: number;
++    /** 名称 ID (例如 mod.io 的 name_id) */
++    nameId: string;
++    /** 显示名称 */
++    name: string;
++    /** 翻译后的名称 */
++    nameTrans?: string;
++    /** 摘要描述 */
++    summary: string;
++    /** 翻译后的摘要 */
++    summaryTrans?: string;
++    /** 详情链接 */
++    profileUrl: string;
++    /** 缩略图 URL */
++    thumbnailUrl: string;
++    /** 本地缓存的缩略图路径 */
++    cachedThumbnailUrl?: string;
++    /** 作者信息 */
++    author: {
++        id: number;
++        name: string;
++        avatarUrl: string;
++        cachedAvatarUrl?: string;
++    };
++    /** 统计信息 */
++    stats: {
++        downloads: number;
++        subscribers: number;
++        rating?: number;
++    };
++    /** 标签 */
++    tags?: string[];
++    /** 来源平台标识 */
++    source: SearchSource;
++    /** 原始数据 (用于特定平台的额外操作) */
++    rawData?: unknown;
++}
++
++/**
++ * 搜索源枚举
++ */
++export enum SearchSource {
++    MODIO = 'modio',
++    NEXUSMODS = 'nexusmods',
++    THUNDERSTORE = 'thunderstore',
++    LOCAL = 'local',
++}
++
++/**
++ * 搜索参数接口
++ */
++export interface SearchParams {
++    /** 搜索关键词 */
++    query?: string;
++    /** 页码 (从 0 开始) */
++    page: number;
++    /** 每页数量 */
++    pageSize: number;
++    /** 排序字段 */
++    sortBy?: 'downloads' | 'subscribers' | 'rating' | 'date' | 'name';
++    /** 排序方向 */
++    sortOrder?: 'asc' | 'desc';
++    /** 标签过滤 */
++    tags?: string[];
++}
++
++/**
++ * 搜索结果接口
++ */
++export interface SearchResult {
++    /** 搜索结果列表 */
++    items: SearchResultItem[];
++    /** 总数量 */
++    total: number;
++    /** 当前页码 */
++    page: number;
++    /** 每页数量 */
++    pageSize: number;
++    /** 是否有更多数据 */
++    hasMore: boolean;
++    /** 搜索源 */
++    source: SearchSource;
++}
++
++/**
++ * 搜索提供者状态
++ */
++export interface SearchProviderStatus {
++    /** 是否可用 */
++    available: boolean;
++    /** 是否需要认证 */
++    requiresAuth: boolean;
++    /** 是否已认证 */
++    authenticated: boolean;
++    /** 错误信息 */
++    error?: string;
++}
+diff --git a/src/locales/en.json b/src/locales/en.json
+index 22b1abb..64401ea 100644
+--- a/src/locales/en.json
++++ b/src/locales/en.json
+@@ -22,0 +23 @@
++  "Home": "Home",
+@@ -23,0 +25 @@
++  "Modio Folder Not Found": "Modio Folder Not Found",
+@@ -24,0 +27,2 @@
++  "No more results": "No more results",
++  "No results found": "No results found",
+@@ -32,0 +37,4 @@
++  "Search": "Search",
++  "Search on mod.io": "Search on mod.io",
++  "Search on Nexus Mods": "Search on Nexus Mods",
++  "Search on Thunderstore": "Search on Thunderstore",
+@@ -42,0 +51 @@
++  "Translate Into Current Language": "Translate Into Current Language"
+diff --git a/src/locales/zh-CN.json b/src/locales/zh-CN.json
+index f27cf2b..fd9b308 100644
+--- a/src/locales/zh-CN.json
++++ b/src/locales/zh-CN.json
+@@ -112,0 +113 @@
++  "Search": "搜索",
+@@ -113,0 +115,5 @@
++  "Search on Nexus Mods": "在 Nexus Mods 搜索",
++  "Search on Thunderstore": "在 Thunderstore 搜索",
++  "No results found": "未找到结果",
++  "No more results": "没有更多结果",
++  "Modio Folder Not Found": "未找到 Modio 文件夹",
+diff --git a/src/pages/ModioPage/index.tsx b/src/pages/ModioPage/index.tsx
+index d1dfdcd..65bd264 100644
+--- a/src/pages/ModioPage/index.tsx
++++ b/src/pages/ModioPage/index.tsx
+@@ -1,258 +1,6 @@
+-import React from 'react';
+-import {t} from "i18next";
+-import {Avatar, Button, Dropdown, Flex, List, MenuProps, message, Skeleton, Space} from 'antd';
+-import {DownloadOutlined, HomeOutlined, LikeOutlined, PlusCircleOutlined} from '@ant-design/icons';
+-import InfiniteScroll from 'react-infinite-scroll-component';
+-import Search from "antd/es/input/Search";
+-import {open} from "@tauri-apps/plugin-shell";
+-import {ModioApi} from "@/apis/modio";
+-import {TranslateApi} from "@/apis/TranslateApi.ts";
+-import {CacheApi} from "@/apis/CacheApi.ts";
+-import {ProfileTreeGroupType} from "@/storage/db/Schema.ts";
+-import {ProfileService} from "@/services/ProfileService.ts";
+-import {IoC} from "@/core/IoC.ts";
+-import {BasePage} from "../IBasePage.ts";
+-import {AddModType} from "@/dialogs/AddModDialog";
+-import {openWindow} from "@/dialogs/AddModDialog/open.ts";
+-import {ModInfo} from "@/apis/modio/ModInfo.ts";
+-
+-
+-const IconText = ({icon, text}: { icon: React.FC; text: string }) => (
+-    <Space>
+-        {React.createElement(icon)}
+-        {text}
+-    </Space>
+-);
+-
+-const contextMenus: MenuProps['items'] = [
+-    {label: t("Translate Into Current Language"), key: 'translate'},
+-    {label: t("Restore"), key: 'restore'},
+-];
+-
+-interface ModioPageState {
+-    dataSource?: ModInfo[],
+-    loading: boolean,
+-    disable: boolean,
+-    hasMore: boolean,
+-}
+-
+-export class ModioPage extends BasePage<any, ModioPageState> {
+-
+-    private readonly addModDialogRef = React.createRef();
+-    private pageSize: number = 50;
+-    private pageNo: number = 0;
+-
+-    public constructor(props: any) {
+-        super(props);
+-
+-        this.state = {
+-            dataSource: [],
+-            loading: false,
+-            disable: true,
+-            hasMore: false
+-        }
+-
+-        this.onAddClick = this.onAddClick.bind(this);
+-        this.onSearch = this.onSearch.bind(this);
+-        this.onMenuClick = this.onMenuClick.bind(this);
+-        this.loadModList = this.loadModList.bind(this);
+-    }
+-
+-    private async onSearch(value: string) {
+-        this.setState({
+-            loading: true,
+-            disable: true,
+-        });
+-        const dataSource = await ModioApi.getModList(this.pageNo, this.pageSize, value);
+-        this.setState({
+-            dataSource: dataSource,
+-            loading: false,
+-            disable: false,
+-            hasMore: dataSource.length === this.pageSize,
+-        });
+-    }
+-
+-    private async onAddClick(url: string) {
+-        // Get current active profile's modio folder ID using ProfileService
+-        const profileService = await IoC.get(ProfileService);
+-        const modioFolderId = await profileService.getActiveProfileFolderId('modio');
+-
+-        if (!modioFolderId) {
+-            message.error(t("Modio Folder Not Found"));
+-            return;
+-        }
+-
+-        openWindow(AddModType.MODIO, modioFolderId, url).then();
+-    }
+-
+-    private async onMenuClick(key: string, item: ModInfo) {
+-        switch (key) {
+-            case 'translate': {
+-                let foundItem = this.state.dataSource.find((mod) => {
+-                    return mod.name === item.name;
+-                });
+-                foundItem.name_trans = await TranslateApi.translate(item.name);
+-                foundItem.summary_trans = await TranslateApi.translate(item.summary);
+-                this.setState({
+-                    dataSource: this.state.dataSource,
+-                })
+-            }
+-                break;
+-            case 'restore': {
+-                let foundItem = this.state.dataSource.find((mod) => {
+-                    return mod.name === item.name;
+-                });
+-                foundItem.name_trans = undefined;
+-                foundItem.summary_trans = undefined;
+-                this.setState({
+-                    dataSource: this.state.dataSource,
+-                })
+-            }
+-                break;
+-            default:
+-                break;
+-        }
+-    }
+-
+-    private async loadModList() {
+-        if (this.state.loading) {
+-            return;
+-        }
+-        this.setState({
+-            loading: true,
+-            disable: true,
+-        });
+-        const list = await ModioApi.getModList(this.pageNo, this.pageSize);
+-        this.setState({
+-            loading: false,
+-        });
+-        const dataSource = this.state.dataSource;
+-        for (let item of list) {
+-            item.logo.thumb_320x180 = await CacheApi.cacheImage(item.logo.thumb_320x180);
+-            item.submitted_by.avatar.thumb_50x50 = await CacheApi.cacheImage(item.submitted_by.avatar.thumb_50x50);
+-            dataSource.push(item);
+-            this.setState({
+-                dataSource: dataSource,
+-            })
+-        }
+-        this.setState({
+-            disable: false,
+-            hasMore: dataSource.length === this.pageSize,
+-        });
+-    }
+-
+-    componentDidMount() {
+-        this.hookWindowResized();
+-
+-        this.loadModList().then(_ => {
+-        })
+-    }
+-
+-    render() {
+-        return (
+-            <div id="scrollableDiv"
+-                 style={{
+-                     height: window.innerHeight - 81,
+-                     overflow: 'auto',
+-                     backgroundColor: '#fff',
+-                     padding: '10px',
+-                 }}
+-            >
+-
+-                <Flex vertical={true}>
+-                    <Flex>
+-                        <Button type={"text"}
+-                                icon={<HomeOutlined/>}
+-                                disabled={this.state.disable}
+-                                onClick={async () => {
+-                                    this.pageNo = 0;
+-                                    await this.onSearch("");
+-                                }}/>
+-                        <Search placeholder={t("Search on mod.io")}
+-                                onSearch={this.onSearch}
+-                                disabled={this.state.disable}
+-                        />
+-                    </Flex>
+-                    <InfiniteScroll
+-                        scrollableTarget="scrollableDiv"
+-                        dataLength={this.state.dataSource?.length}
+-                        hasMore={this.state.hasMore}
+-                        loader={
+-                            this.state.hasMore &&
+-                            <Skeleton avatar
+-                                      paragraph={{rows: 2}}
+-                            />
+-                        }
+-                        endMessage={null}
+-                        next={async () => {
+-                            this.pageNo++;
+-                            await this.loadModList();
+-                        }}
+-                    >
+-                        <List
+-                            itemLayout="vertical"
+-                            dataSource={this.state.dataSource}
+-                            size={"small"}
+-                            loading={this.state.loading}
+-                            renderItem={(item) => (
+-                                <Dropdown trigger={['contextMenu']}
+-                                          menu={{
+-                                              items: contextMenus,
+-                                              onClick: async (e) => {
+-                                                  await this.onMenuClick(e.key, item);
+-                                              }
+-                                          }}>
+-                                    <List.Item
+-                                        key={item.name}
+-                                        actions={[
+-                                            <IconText icon={DownloadOutlined}
+-                                                      text={item.stats.downloads_total.toString()}/>,
+-                                            <IconText icon={LikeOutlined}
+-                                                      text={item.stats.subscribers_total.toString()}/>
+-                                        ]}
+-                                        extra={
+-                                            <img
+-                                                width={180}
+-                                                style={{border: '1px solid #eee'}}
+-                                                alt="logo"
+-                                                src={item.logo.thumb_320x180}
+-                                            />
+-                                        }
+-                                    >
+-                                        <List.Item.Meta
+-                                            avatar={
+-                                                <Avatar style={{width: '60px', height: '60px', marginTop: '4px'}}
+-                                                        src={item.submitted_by.avatar.thumb_50x50}
+-                                                />
+-                                            }
+-                                            title={
+-                                                <>
+-                                                    <a onClick={async () => await open(item.profile_url)}>
+-                                                        {
+-                                                            item.name_trans ? item.name_trans : item.name
+-                                                        }
+-                                                    </a>
+-                                                    <Button type={"text"}
+-                                                            onClick={() => {
+-                                                                this.onAddClick(item.profile_url)
+-                                                            }}>
+-                                                        <PlusCircleOutlined/>
+-                                                    </Button>
+-                                                </>
+-                                            }
+-                                            description={
+-                                                item.summary_trans ? item.summary_trans : item.summary
+-                                            }
+-                                        />
+-                                    </List.Item>
+-                                </Dropdown>
+-                            )}
+-                        />
+-                    </InfiniteScroll>
+-                </Flex>
+-            </div>
+-        );
+-    }
+-
+-
+-}
++/**
++ * ModioPage - 向后兼容的导出
++ * 实际实现已移动到 SearchPage
++ * @deprecated 请使用 SearchPage
++ */
++export {ModioPage, SearchPage, SearchPage as default} from '@/pages/SearchPage';
+diff --git a/src/pages/SearchPage/SearchResultCard.tsx b/src/pages/SearchPage/SearchResultCard.tsx
+new file mode 100644
+index 0000000..8aeba6f
+--- /dev/null
++++ b/src/pages/SearchPage/SearchResultCard.tsx
+@@ -0,0 +1,167 @@
++import React, {memo, useCallback, useState} from 'react';
++import {Avatar, Button, Dropdown, Space, Skeleton} from 'antd';
++import {DownloadOutlined, LikeOutlined, PlusCircleOutlined} from '@ant-design/icons';
++import {t} from 'i18next';
++import {open} from '@tauri-apps/plugin-shell';
++import type {MenuProps} from 'antd';
++import {SearchResultItem} from '@/apis/search';
++
++interface SearchResultCardProps {
++    item: SearchResultItem;
++    onAdd: (profileUrl: string) => void;
++    onTranslate: (itemId: string) => void;
++    onRestore: (itemId: string) => void;
++}
++
++/**
++ * 搜索结果卡片组件
++ * 使用 memo 优化渲染性能
++ */
++export const SearchResultCard = memo<SearchResultCardProps>(({
++    item,
++    onAdd,
++    onTranslate,
++    onRestore,
++}) => {
++    const [imageLoaded, setImageLoaded] = useState(false);
++    const [avatarLoaded, setAvatarLoaded] = useState(false);
++
++    // 右键菜单项
++    const contextMenuItems: MenuProps['items'] = [
++        {label: t('Translate Into Current Language'), key: 'translate'},
++        {label: t('Restore'), key: 'restore'},
++    ];
++
++    // 处理菜单点击
++    const handleMenuClick = useCallback(
++        (e: {key: string}) => {
++            if (e.key === 'translate') {
++                onTranslate(item.id);
++            } else if (e.key === 'restore') {
++                onRestore(item.id);
++            }
++        },
++        [item.id, onTranslate, onRestore]
++    );
++
++    // 处理添加点击
++    const handleAddClick = useCallback(() => {
++        onAdd(item.profileUrl);
++    }, [item.profileUrl, onAdd]);
++
++    // 处理标题点击
++    const handleTitleClick = useCallback(async () => {
++        await open(item.profileUrl);
++    }, [item.profileUrl]);
++
++    // 获取显示的图片 URL
++    const displayThumbnail = item.cachedThumbnailUrl || item.thumbnailUrl;
++    const displayAvatar = item.author.cachedAvatarUrl || item.author.avatarUrl;
++
++    // 显示的名称和摘要
++    const displayName = item.nameTrans || item.name;
++    const displaySummary = item.summaryTrans || item.summary;
++
++    return (
++        <Dropdown
++            trigger={['contextMenu']}
++            menu={{
++                items: contextMenuItems,
++                onClick: handleMenuClick,
++            }}
++        >
++            <div className="search-result-card">
++                <div className="search-result-card-content">
++                    <div className="search-result-card-avatar">
++                        {!avatarLoaded && (
++                            <Skeleton.Avatar active size={60} />
++                        )}
++                        <Avatar
++                            style={{
++                                width: 60,
++                                height: 60,
++                                display: avatarLoaded ? 'block' : 'none',
++                            }}
++                            src={
++                                <img
++                                    src={displayAvatar}
++                                    alt={item.author.name}
++                                    onLoad={() => setAvatarLoaded(true)}
++                                    onError={() => setAvatarLoaded(true)}
++                                />
++                            }
++                        />
++                    </div>
++
++                    <div className="search-result-card-info">
++                        <div className="search-result-card-title">
++                            <a onClick={handleTitleClick} className="search-result-card-name">
++                                {displayName}
++                            </a>
++                            <Button
++                                type="text"
++                                size="small"
++                                icon={<PlusCircleOutlined />}
++                                onClick={handleAddClick}
++                                className="search-result-card-add-btn"
++                            />
++                        </div>
++
++                        <div className="search-result-card-description">
++                            {displaySummary}
++                        </div>
++
++                        <div className="search-result-card-stats">
++                            <Space size="middle">
++                                <span className="search-result-card-stat">
++                                    <DownloadOutlined /> {formatNumber(item.stats.downloads)}
++                                </span>
++                                <span className="search-result-card-stat">
++                                    <LikeOutlined /> {formatNumber(item.stats.subscribers)}
++                                </span>
++                            </Space>
++                        </div>
++                    </div>
++
++                    <div className="search-result-card-thumbnail">
++                        {!imageLoaded && (
++                            <Skeleton.Image
++                                active
++                                style={{width: 180, height: 101}}
++                            />
++                        )}
++                        <img
++                            src={displayThumbnail}
++                            alt={item.name}
++                            style={{
++                                width: 180,
++                                height: 'auto',
++                                border: '1px solid #eee',
++                                borderRadius: 4,
++                                display: imageLoaded ? 'block' : 'none',
++                            }}
++                            loading="lazy"
++                            onLoad={() => setImageLoaded(true)}
++                            onError={() => setImageLoaded(true)}
++                        />
++                    </div>
++                </div>
++            </div>
++        </Dropdown>
++    );
++});
++
++SearchResultCard.displayName = 'SearchResultCard';
++
++/**
++ * 格式化数字（如 1234 -> 1.2K）
++ */
++function formatNumber(num: number): string {
++    if (num >= 1000000) {
++        return (num / 1000000).toFixed(1) + 'M';
++    }
++    if (num >= 1000) {
++        return (num / 1000).toFixed(1) + 'K';
++    }
++    return num.toString();
++}
+diff --git a/src/pages/SearchPage/SearchViewModel.ts b/src/pages/SearchPage/SearchViewModel.ts
+new file mode 100644
+index 0000000..df83305
+--- /dev/null
++++ b/src/pages/SearchPage/SearchViewModel.ts
+@@ -0,0 +1,411 @@
++import {
++    SearchResultItem,
++    SearchParams,
++    SearchSource,
++    SearchProviderRegistry,
++    ISearchProvider,
++} from '@/apis/search';
++import {CacheApi} from '@/apis/CacheApi';
++import {TranslateApi} from '@/apis/TranslateApi';
++
++/**
++ * 搜索状态
++ */
++export interface SearchState {
++    /** 搜索结果列表 */
++    items: SearchResultItem[];
++    /** 是否正在加载 */
++    loading: boolean;
++    /** 是否有更多数据 */
++    hasMore: boolean;
++    /** 当前搜索关键词 */
++    query: string;
++    /** 当前页码 */
++    page: number;
++    /** 每页数量 */
++    pageSize: number;
++    /** 当前搜索源 */
++    currentSource: SearchSource;
++    /** 可用的搜索源列表 */
++    availableSources: SearchSource[];
++    /** 错误信息 */
++    error: string | null;
++}
++
++/**
++ * 初始状态
++ */
++export const initialSearchState: SearchState = {
++    items: [],
++    loading: false,
++    hasMore: false,
++    query: '',
++    page: 0,
++    pageSize: 30,
++    currentSource: SearchSource.MODIO,
++    availableSources: [SearchSource.MODIO],
++    error: null,
++};
++
++/**
++ * 搜索 ViewModel
++ * 管理搜索页面的状态和业务逻辑
++ */
++export class SearchViewModel {
++    private state: SearchState;
++    private listeners: Set<(state: SearchState) => void> = new Set();
++    private abortController: AbortController | null = null;
++    private imageLoadingQueue: Map<string, Promise<string | undefined>> = new Map();
++
++    constructor() {
++        this.state = {...initialSearchState};
++        this.initAvailableSources();
++    }
++
++    /**
++     * 初始化可用的搜索源
++     */
++    private initAvailableSources(): void {
++        const registry = SearchProviderRegistry.getInstance();
++        this.state.availableSources = registry.getSources();
++        if (this.state.availableSources.length > 0 && !this.state.availableSources.includes(this.state.currentSource)) {
++            this.state.currentSource = this.state.availableSources[0];
++        }
++    }
++
++    /**
++     * 获取当前搜索提供者
++     */
++    private getCurrentProvider(): ISearchProvider | undefined {
++        return SearchProviderRegistry.getInstance().get(this.state.currentSource);
++    }
++
++    /**
++     * 订阅状态变化
++     */
++    public subscribe(listener: (state: SearchState) => void): () => void {
++        this.listeners.add(listener);
++        // 立即通知当前状态
++        listener(this.state);
++        return () => {
++            this.listeners.delete(listener);
++        };
++    }
++
++    /**
++     * 通知所有订阅者状态变化
++     */
++    private notifyListeners(): void {
++        this.listeners.forEach((listener) => listener({...this.state}));
++    }
++
++    /**
++     * 更新状态
++     */
++    private setState(partialState: Partial<SearchState>): void {
++        this.state = {...this.state, ...partialState};
++        this.notifyListeners();
++    }
++
++    /**
++     * 获取当前状态
++     */
++    public getState(): SearchState {
++        return {...this.state};
++    }
++
++    /**
++     * 切换搜索源
++     */
++    public async switchSource(source: SearchSource): Promise<void> {
++        if (source === this.state.currentSource) return;
++
++        this.cancelCurrentRequest();
++        this.setState({
++            currentSource: source,
++            items: [],
++            page: 0,
++            hasMore: false,
++            error: null,
++        });
++
++        // 如果有查询词，自动重新搜索
++        if (this.state.query) {
++            await this.search(this.state.query);
++        } else {
++            await this.loadInitial();
++        }
++    }
++
++    /**
++     * 执行搜索
++     */
++    public async search(query: string): Promise<void> {
++        this.cancelCurrentRequest();
++        this.abortController = new AbortController();
++
++        this.setState({
++            loading: true,
++            query,
++            page: 0,
++            items: [],
++            error: null,
++        });
++
++        try {
++            const provider = this.getCurrentProvider();
++            if (!provider) {
++                throw new Error('No search provider available');
++            }
++
++            const params: SearchParams = {
++                query,
++                page: 0,
++                pageSize: this.state.pageSize,
++            };
++
++            const result = await provider.search(params);
++
++            // 检查请求是否被取消
++            if (this.abortController?.signal.aborted) return;
++
++            this.setState({
++                items: result.items,
++                hasMore: result.hasMore,
++                loading: false,
++            });
++
++            // 异步加载图片缓存
++            this.loadImagesAsync(result.items);
++        } catch (error) {
++            if (this.abortController?.signal.aborted) return;
++
++            this.setState({
++                loading: false,
++                error: String(error),
++            });
++        }
++    }
++
++    /**
++     * 加载初始数据
++     */
++    public async loadInitial(): Promise<void> {
++        await this.search('');
++    }
++
++    /**
++     * 加载更多数据
++     */
++    public async loadMore(): Promise<void> {
++        if (this.state.loading || !this.state.hasMore) return;
++
++        const nextPage = this.state.page + 1;
++        this.setState({loading: true});
++
++        try {
++            const provider = this.getCurrentProvider();
++            if (!provider) {
++                throw new Error('No search provider available');
++            }
++
++            const params: SearchParams = {
++                query: this.state.query,
++                page: nextPage,
++                pageSize: this.state.pageSize,
++            };
++
++            const result = await provider.search(params);
++
++            this.setState({
++                items: [...this.state.items, ...result.items],
++                page: nextPage,
++                hasMore: result.hasMore,
++                loading: false,
++            });
++
++            // 异步加载图片缓存
++            this.loadImagesAsync(result.items);
++        } catch (error) {
++            this.setState({
++                loading: false,
++                error: String(error),
++            });
++        }
++    }
++
++    /**
++     * 刷新数据
++     */
++    public async refresh(): Promise<void> {
++        await this.search(this.state.query);
++    }
++
++    /**
++     * 重置搜索
++     */
++    public async reset(): Promise<void> {
++        this.cancelCurrentRequest();
++        this.setState({
++            ...initialSearchState,
++            currentSource: this.state.currentSource,
++            availableSources: this.state.availableSources,
++        });
++        await this.loadInitial();
++    }
++
++    /**
++     * 取消当前请求
++     */
++    private cancelCurrentRequest(): void {
++        if (this.abortController) {
++            this.abortController.abort();
++            this.abortController = null;
++        }
++    }
++
++    /**
++     * 异步加载并缓存图片
++     * 使用批量处理提高性能
++     */
++    private async loadImagesAsync(items: SearchResultItem[]): Promise<void> {
++        // 使用并发控制，同时只加载有限数量的图片
++        const concurrencyLimit = 5;
++        const queue = [...items];
++
++        const processItem = async (item: SearchResultItem): Promise<void> => {
++            try {
++                // 缓存缩略图
++                if (item.thumbnailUrl && !item.cachedThumbnailUrl) {
++                    const cached = await this.cacheImageWithQueue(item.thumbnailUrl);
++                    if (cached) {
++                        item.cachedThumbnailUrl = cached;
++                    }
++                }
++
++                // 缓存头像
++                if (item.author.avatarUrl && !item.author.cachedAvatarUrl) {
++                    const cached = await this.cacheImageWithQueue(item.author.avatarUrl);
++                    if (cached) {
++                        item.author.cachedAvatarUrl = cached;
++                    }
++                }
++
++                // 更新状态以触发重新渲染
++                this.notifyListeners();
++            } catch (error) {
++                // 忽略单个图片加载错误
++                console.debug('Failed to cache image:', error);
++            }
++        };
++
++        // 并发处理
++        const workers = Array(concurrencyLimit)
++            .fill(null)
++            .map(async () => {
++                while (queue.length > 0) {
++                    const item = queue.shift();
++                    if (item) {
++                        await processItem(item);
++                    }
++                }
++            });
++
++        await Promise.all(workers);
++    }
++
++    /**
++     * 使用队列缓存图片，避免重复请求
++     */
++    private async cacheImageWithQueue(url: string): Promise<string | undefined> {
++        // 检查是否已有相同请求在进行中
++        if (this.imageLoadingQueue.has(url)) {
++            return this.imageLoadingQueue.get(url);
++        }
++
++        // 创建新的缓存请求
++        const promise = CacheApi.cacheImage(url);
++        this.imageLoadingQueue.set(url, promise);
++
++        try {
++            const result = await promise;
++            return result;
++        } finally {
++            // 请求完成后从队列移除
++            this.imageLoadingQueue.delete(url);
++        }
++    }
++
++    /**
++     * 翻译指定项目
++     */
++    public async translateItem(itemId: string): Promise<void> {
++        const item = this.state.items.find((i) => i.id === itemId);
++        if (!item) return;
++
++        try {
++            const [nameTrans, summaryTrans] = await Promise.all([
++                TranslateApi.translate(item.name),
++                TranslateApi.translate(item.summary),
++            ]);
++
++            item.nameTrans = nameTrans;
++            item.summaryTrans = summaryTrans;
++            this.notifyListeners();
++        } catch (error) {
++            console.error('Translation failed:', error);
++        }
++    }
++
++    /**
++     * 恢复原始文本
++     */
++    public restoreItem(itemId: string): void {
++        const item = this.state.items.find((i) => i.id === itemId);
++        if (!item) return;
++
++        item.nameTrans = undefined;
++        item.summaryTrans = undefined;
++        this.notifyListeners();
++    }
++
++    /**
++     * 获取搜索占位符
++     */
++    public getSearchPlaceholder(): string {
++        const provider = this.getCurrentProvider();
++        return provider?.getSearchPlaceholder() || 'Search...';
++    }
++
++    /**
++     * 清理资源
++     */
++    public dispose(): void {
++        this.cancelCurrentRequest();
++        this.listeners.clear();
++        this.imageLoadingQueue.clear();
++    }
++}
++
++// 单例实例
++let searchViewModelInstance: SearchViewModel | null = null;
++
++/**
++ * 获取 SearchViewModel 单例
++ */
++export function getSearchViewModel(): SearchViewModel {
++    if (!searchViewModelInstance) {
++        searchViewModelInstance = new SearchViewModel();
++    }
++    return searchViewModelInstance;
++}
++
++/**
++ * 重置 SearchViewModel 单例
++ */
++export function resetSearchViewModel(): void {
++    if (searchViewModelInstance) {
++        searchViewModelInstance.dispose();
++        searchViewModelInstance = null;
++    }
++}
+diff --git a/src/pages/SearchPage/index.tsx b/src/pages/SearchPage/index.tsx
+new file mode 100644
+index 0000000..a5df157
+--- /dev/null
++++ b/src/pages/SearchPage/index.tsx
+@@ -0,0 +1,308 @@
++import React, {useEffect, useCallback, useState, useMemo, useRef} from 'react';
++import {
++    Button,
++    Flex,
++    Skeleton,
++    Select,
++    Empty,
++    Spin,
++    message,
++} from 'antd';
++import {HomeOutlined, ReloadOutlined} from '@ant-design/icons';
++import InfiniteScroll from 'react-infinite-scroll-component';
++import Search from 'antd/es/input/Search';
++import {t} from 'i18next';
++import {getCurrentWindow} from '@tauri-apps/api/window';
++import {SearchResultCard} from './SearchResultCard';
++import {useSearchViewModel} from './useSearchViewModel';
++import {SearchSource, initializeSearchProviders, SearchProviderRegistry} from '@/apis/search';
++import {ProfileService} from '@/services/ProfileService';
++import {IoC} from '@/core/IoC';
++import {AddModType} from '@/dialogs/AddModDialog';
++import {openWindow} from '@/dialogs/AddModDialog/open';
++import './styles.css';
++
++// 搜索源显示名称映射
++const sourceDisplayNames: Record<SearchSource, string> = {
++    [SearchSource.MODIO]: 'mod.io',
++    [SearchSource.NEXUSMODS]: 'Nexus Mods',
++    [SearchSource.THUNDERSTORE]: 'Thunderstore',
++    [SearchSource.LOCAL]: 'Local',
++};
++
++/**
++ * 搜索页面组件
++ * 支持多搜索源的 mod 搜索和浏览
++ */
++export function SearchPage() {
++    const {
++        state,
++        isInitialized,
++        searchImmediate,
++        loadInitial,
++        loadMore,
++        refresh,
++        reset,
++        switchSource,
++        translateItem,
++        restoreItem,
++        getSearchPlaceholder,
++    } = useSearchViewModel();
++
++    const [searchValue, setSearchValue] = useState('');
++    const [containerHeight, setContainerHeight] = useState(window.innerHeight - 81);
++    const containerRef = useRef<HTMLDivElement>(null);
++    const isInitializedRef = useRef(false);
++
++    // 初始化搜索提供者
++    useEffect(() => {
++        initializeSearchProviders();
++    }, []);
++
++    // 监听窗口大小变化
++    useEffect(() => {
++        const handleResize = () => {
++            setContainerHeight(window.innerHeight - 81);
++        };
++
++        // 使用 Tauri 的窗口事件
++        let unlisten: (() => void) | undefined;
++        getCurrentWindow()
++            .onResized(() => {
++                handleResize();
++            })
++            .then((fn) => {
++                unlisten = fn;
++            });
++
++        // 同时监听浏览器 resize 事件作为备选
++        window.addEventListener('resize', handleResize);
++
++        return () => {
++            unlisten?.();
++            window.removeEventListener('resize', handleResize);
++        };
++    }, []);
++
++    // 初始加载数据
++    useEffect(() => {
++        if (isInitialized && !isInitializedRef.current) {
++            isInitializedRef.current = true;
++            loadInitial();
++        }
++    }, [isInitialized, loadInitial]);
++
++    // 处理搜索
++    const handleSearch = useCallback(
++        (value: string) => {
++            setSearchValue(value);
++            searchImmediate(value);
++        },
++        [searchImmediate]
++    );
++
++    // 处理输入变化
++    const handleSearchInputChange = useCallback(
++        (e: React.ChangeEvent<HTMLInputElement>) => {
++            setSearchValue(e.target.value);
++        },
++        []
++    );
++
++    // 处理重置（点击首页按钮）
++    const handleReset = useCallback(async () => {
++        setSearchValue('');
++        await reset();
++    }, [reset]);
++
++    // 处理刷新
++    const handleRefresh = useCallback(async () => {
++        await refresh();
++    }, [refresh]);
++
++    // 处理搜索源切换
++    const handleSourceChange = useCallback(
++        (value: SearchSource) => {
++            switchSource(value);
++        },
++        [switchSource]
++    );
++
++    // 处理添加 mod
++    const handleAdd = useCallback(async (profileUrl: string) => {
++        try {
++            const profileService = await IoC.get(ProfileService);
++            const modioFolderId = await profileService.getActiveProfileFolderId('modio');
++
++            if (!modioFolderId) {
++                message.error(t('Modio Folder Not Found'));
++                return;
++            }
++
++            await openWindow(AddModType.MODIO, modioFolderId, profileUrl);
++        } catch (error) {
++            console.error('Failed to open add mod dialog:', error);
++            message.error(t('Add Mod Error'));
++        }
++    }, []);
++
++    // 处理翻译
++    const handleTranslate = useCallback(
++        (itemId: string) => {
++            translateItem(itemId);
++        },
++        [translateItem]
++    );
++
++    // 处理恢复原文
++    const handleRestore = useCallback(
++        (itemId: string) => {
++            restoreItem(itemId);
++        },
++        [restoreItem]
++    );
++
++    // 搜索源选项
++    const sourceOptions = useMemo(() => {
++        return (state?.availableSources || [SearchSource.MODIO]).map((source) => ({
++            value: source,
++            label: sourceDisplayNames[source] || source,
++        }));
++    }, [state?.availableSources]);
++
++    // 搜索占位符
++    const placeholder = useMemo(() => {
++        return getSearchPlaceholder();
++    }, [getSearchPlaceholder, state?.currentSource]);
++
++    // 加载状态
++    const isLoading = state?.loading ?? true;
++    const items = state?.items ?? [];
++    const hasMore = state?.hasMore ?? false;
++
++    // 渲染加载骨架屏
++    const renderSkeleton = () => (
++        <div style={{padding: '16px'}}>
++            {[1, 2, 3].map((i) => (
++                <div key={i} style={{marginBottom: 16}}>
++                    <Skeleton avatar paragraph={{rows: 2}} active />
++                </div>
++            ))}
++        </div>
++    );
++
++    // 渲染空状态
++    const renderEmpty = () => (
++        <Empty
++            description={t('No results found')}
++            style={{marginTop: 60}}
++        />
++    );
++
++    return (
++        <div
++            ref={containerRef}
++            id="searchScrollableDiv"
++            className="search-page-container"
++            style={{height: containerHeight}}
++        >
++            <Flex vertical gap={12}>
++                {/* 搜索栏 */}
++                <Flex gap={8} align="center" className="search-page-header">
++                    <Button
++                        type="text"
++                        icon={<HomeOutlined />}
++                        disabled={isLoading}
++                        onClick={handleReset}
++                        title={t('Home')}
++                    />
++
++                    {/* 搜索源选择器 */}
++                    {sourceOptions.length > 1 && (
++                        <Select
++                            value={state?.currentSource}
++                            options={sourceOptions}
++                            onChange={handleSourceChange}
++                            disabled={isLoading}
++                            style={{width: 120}}
++                        />
++                    )}
++
++                    <Search
++                        placeholder={placeholder}
++                        value={searchValue}
++                        onChange={handleSearchInputChange}
++                        onSearch={handleSearch}
++                        disabled={isLoading}
++                        allowClear
++                        style={{flex: 1}}
++                    />
++
++                    <Button
++                        type="text"
++                        icon={<ReloadOutlined spin={isLoading} />}
++                        disabled={isLoading}
++                        onClick={handleRefresh}
++                        title={t('Refresh')}
++                    />
++                </Flex>
++
++                {/* 搜索结果列表 */}
++                {!isInitialized ? (
++                    renderSkeleton()
++                ) : items.length === 0 && !isLoading ? (
++                    renderEmpty()
++                ) : (
++                    <InfiniteScroll
++                        scrollableTarget="searchScrollableDiv"
++                        dataLength={items.length}
++                        hasMore={hasMore}
++                        loader={
++                            <div style={{textAlign: 'center', padding: '20px'}}>
++                                <Spin />
++                            </div>
++                        }
++                        endMessage={
++                            items.length > 0 ? (
++                                <div
++                                    style={{
++                                        textAlign: 'center',
++                                        padding: '20px',
++                                        color: '#999',
++                                    }}
++                                >
++                                    {t('No more results')}
++                                </div>
++                            ) : null
++                        }
++                        next={loadMore}
++                    >
++                        <div className="search-result-list">
++                            {items.map((item) => (
++                                <SearchResultCard
++                                    key={item.id}
++                                    item={item}
++                                    onAdd={handleAdd}
++                                    onTranslate={handleTranslate}
++                                    onRestore={handleRestore}
++                                />
++                            ))}
++                        </div>
++                    </InfiniteScroll>
++                )}
++
++                {/* 初始加载指示器 */}
++                {isLoading && items.length === 0 && isInitialized && renderSkeleton()}
++            </Flex>
++        </div>
++    );
++}
++
++// 导出用于向后兼容的类组件包装器
++export class ModioPage extends React.Component {
++    render() {
++        return <SearchPage />;
++    }
++}
++
++export default SearchPage;
+diff --git a/src/pages/SearchPage/styles.css b/src/pages/SearchPage/styles.css
+new file mode 100644
+index 0000000..bf960d2
+--- /dev/null
++++ b/src/pages/SearchPage/styles.css
+@@ -0,0 +1,221 @@
++/* 搜索页面容器 */
++.search-page-container {
++    overflow: auto;
++    background-color: #fff;
++    padding: 12px;
++}
++
++/* 搜索栏头部 */
++.search-page-header {
++    position: sticky;
++    top: 0;
++    z-index: 10;
++    background-color: #fff;
++    padding-bottom: 8px;
++}
++
++/* 搜索结果列表 */
++.search-result-list {
++    display: flex;
++    flex-direction: column;
++    gap: 8px;
++}
++
++/* 搜索结果卡片 */
++.search-result-card {
++    padding: 12px;
++    border: 1px solid #f0f0f0;
++    border-radius: 8px;
++    background-color: #fff;
++    transition: box-shadow 0.2s, border-color 0.2s;
++}
++
++.search-result-card:hover {
++    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
++    border-color: #e0e0e0;
++}
++
++/* 卡片内容布局 */
++.search-result-card-content {
++    display: flex;
++    gap: 12px;
++    align-items: flex-start;
++}
++
++/* 头像区域 */
++.search-result-card-avatar {
++    flex-shrink: 0;
++}
++
++/* 信息区域 */
++.search-result-card-info {
++    flex: 1;
++    min-width: 0;
++    display: flex;
++    flex-direction: column;
++    gap: 4px;
++}
++
++/* 标题行 */
++.search-result-card-title {
++    display: flex;
++    align-items: center;
++    gap: 4px;
++}
++
++/* 名称链接 */
++.search-result-card-name {
++    font-size: 15px;
++    font-weight: 500;
++    color: #1890ff;
++    cursor: pointer;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    max-width: calc(100% - 40px);
++}
++
++.search-result-card-name:hover {
++    color: #40a9ff;
++    text-decoration: underline;
++}
++
++/* 添加按钮 */
++.search-result-card-add-btn {
++    flex-shrink: 0;
++    color: #1890ff;
++}
++
++.search-result-card-add-btn:hover {
++    color: #40a9ff !important;
++    background-color: rgba(24, 144, 255, 0.1) !important;
++}
++
++/* 描述 */
++.search-result-card-description {
++    font-size: 13px;
++    color: #666;
++    line-height: 1.5;
++    display: -webkit-box;
++    -webkit-line-clamp: 2;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    text-overflow: ellipsis;
++}
++
++/* 统计信息 */
++.search-result-card-stats {
++    margin-top: 4px;
++}
++
++.search-result-card-stat {
++    font-size: 12px;
++    color: #999;
++}
++
++.search-result-card-stat .anticon {
++    margin-right: 4px;
++}
++
++/* 缩略图区域 */
++.search-result-card-thumbnail {
++    flex-shrink: 0;
++    width: 180px;
++    min-height: 101px;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    background-color: #fafafa;
++    border-radius: 4px;
++    overflow: hidden;
++}
++
++.search-result-card-thumbnail img {
++    max-width: 100%;
++    height: auto;
++    object-fit: cover;
++}
++
++/* 响应式调整 */
++@media (max-width: 768px) {
++    .search-result-card-content {
++        flex-wrap: wrap;
++    }
++
++    .search-result-card-thumbnail {
++        width: 100%;
++        order: -1;
++        min-height: 150px;
++    }
++
++    .search-result-card-thumbnail img {
++        width: 100%;
++    }
++}
++
++/* 深色主题支持 */
++.dark-theme .search-page-container,
++.dark-theme .search-page-header,
++.dark-theme .search-result-card {
++    background-color: #1f1f1f;
++}
++
++.dark-theme .search-result-card {
++    border-color: #303030;
++}
++
++.dark-theme .search-result-card:hover {
++    border-color: #404040;
++    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
++}
++
++.dark-theme .search-result-card-name {
++    color: #4096ff;
++}
++
++.dark-theme .search-result-card-name:hover {
++    color: #69b1ff;
++}
++
++.dark-theme .search-result-card-description {
++    color: #a0a0a0;
++}
++
++.dark-theme .search-result-card-stat {
++    color: #707070;
++}
++
++.dark-theme .search-result-card-thumbnail {
++    background-color: #2a2a2a;
++}
++
++/* 加载状态动画 */
++@keyframes shimmer {
++    0% {
++        background-position: -200% 0;
++    }
++    100% {
++        background-position: 200% 0;
++    }
++}
++
++.search-result-card-loading {
++    background: linear-gradient(
++        90deg,
++        #f0f0f0 25%,
++        #e0e0e0 50%,
++        #f0f0f0 75%
++    );
++    background-size: 200% 100%;
++    animation: shimmer 1.5s infinite;
++}
++
++.dark-theme .search-result-card-loading {
++    background: linear-gradient(
++        90deg,
++        #2a2a2a 25%,
++        #333333 50%,
++        #2a2a2a 75%
++    );
++    background-size: 200% 100%;
++}
+diff --git a/src/pages/SearchPage/useSearchViewModel.ts b/src/pages/SearchPage/useSearchViewModel.ts
+new file mode 100644
+index 0000000..aa77535
+--- /dev/null
++++ b/src/pages/SearchPage/useSearchViewModel.ts
+@@ -0,0 +1,137 @@
++import {useState, useEffect, useCallback, useRef} from 'react';
++import {SearchViewModel, SearchState, getSearchViewModel} from './SearchViewModel';
++import {SearchSource} from '@/apis/search';
++
++/**
++ * 自定义 Hook：使用 SearchViewModel
++ * 提供响应式的搜索状态和操作方法
++ */
++export function useSearchViewModel() {
++    const viewModelRef = useRef<SearchViewModel | null>(null);
++    const [state, setState] = useState<SearchState | null>(null);
++    const [isInitialized, setIsInitialized] = useState(false);
++
++    // 初始化 ViewModel
++    useEffect(() => {
++        viewModelRef.current = getSearchViewModel();
++        
++        // 订阅状态变化
++        const unsubscribe = viewModelRef.current.subscribe((newState) => {
++            setState(newState);
++        });
++
++        setIsInitialized(true);
++
++        return () => {
++            unsubscribe();
++        };
++    }, []);
++
++    // 搜索方法（带防抖）
++    const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
++    
++    const search = useCallback((query: string, debounceMs = 300) => {
++        if (searchTimeoutRef.current) {
++            clearTimeout(searchTimeoutRef.current);
++        }
++
++        if (debounceMs > 0) {
++            searchTimeoutRef.current = setTimeout(() => {
++                viewModelRef.current?.search(query);
++            }, debounceMs);
++        } else {
++            viewModelRef.current?.search(query);
++        }
++    }, []);
++
++    // 立即搜索（不防抖）
++    const searchImmediate = useCallback((query: string) => {
++        if (searchTimeoutRef.current) {
++            clearTimeout(searchTimeoutRef.current);
++        }
++        viewModelRef.current?.search(query);
++    }, []);
++
++    // 加载初始数据
++    const loadInitial = useCallback(() => {
++        return viewModelRef.current?.loadInitial();
++    }, []);
++
++    // 加载更多
++    const loadMore = useCallback(() => {
++        return viewModelRef.current?.loadMore();
++    }, []);
++
++    // 刷新
++    const refresh = useCallback(() => {
++        return viewModelRef.current?.refresh();
++    }, []);
++
++    // 重置
++    const reset = useCallback(() => {
++        return viewModelRef.current?.reset();
++    }, []);
++
++    // 切换搜索源
++    const switchSource = useCallback((source: SearchSource) => {
++        return viewModelRef.current?.switchSource(source);
++    }, []);
++
++    // 翻译项目
++    const translateItem = useCallback((itemId: string) => {
++        return viewModelRef.current?.translateItem(itemId);
++    }, []);
++
++    // 恢复原文
++    const restoreItem = useCallback((itemId: string) => {
++        viewModelRef.current?.restoreItem(itemId);
++    }, []);
++
++    // 获取搜索占位符
++    const getSearchPlaceholder = useCallback(() => {
++        return viewModelRef.current?.getSearchPlaceholder() || 'Search...';
++    }, []);
++
++    // 清理
++    useEffect(() => {
++        return () => {
++            if (searchTimeoutRef.current) {
++                clearTimeout(searchTimeoutRef.current);
++            }
++        };
++    }, []);
++
++    return {
++        state,
++        isInitialized,
++        search,
++        searchImmediate,
++        loadInitial,
++        loadMore,
++        refresh,
++        reset,
++        switchSource,
++        translateItem,
++        restoreItem,
++        getSearchPlaceholder,
++    };
++}
++
++/**
++ * 自定义 Hook：防抖输入
++ */
++export function useDebouncedValue<T>(value: T, delay: number): T {
++    const [debouncedValue, setDebouncedValue] = useState(value);
++
++    useEffect(() => {
++        const timer = setTimeout(() => {
++            setDebouncedValue(value);
++        }, delay);
++
++        return () => {
++            clearTimeout(timer);
++        };
++    }, [value, delay]);
++
++    return debouncedValue;
++}

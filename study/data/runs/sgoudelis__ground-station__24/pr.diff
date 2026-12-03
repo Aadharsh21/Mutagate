@@ -1,0 +1,24 @@
+diff --git a/Dockerfile b/Dockerfile
+index 66244bdd..e531700f 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -42,0 +43 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
++    libairspyhf-dev \
+@@ -144,0 +146,11 @@ RUN git clone --depth=1 https://github.com/pothosware/SoapyAirspy.git && \
++    cmake .. && \
++    make -j$(nproc) && \
++    sudo make install -j$(nproc) && \
++    sudo ldconfig
++
++# compile SoapySDR-AirspyHF
++WORKDIR /src
++RUN git clone --depth=1 https://github.com/pothosware/SoapyAirspyHF.git && \
++    cd SoapyAirspyHF && \
++    mkdir build && \
++    cd build && \
+diff --git a/backend/hardware/soapyenum.py b/backend/hardware/soapyenum.py
+index 1207c5ee..ff8068f8 100644
+--- a/backend/hardware/soapyenum.py
++++ b/backend/hardware/soapyenum.py
+@@ -283,0 +284 @@ class SoapySDRDriverType(Enum):
++    AIRSPYHF = "airspyhf"

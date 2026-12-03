@@ -1,0 +1,118 @@
+diff --git a/src/__tests__/pr-check.test.js b/src/__tests__/pr-check.test.js
+new file mode 100644
+index 0000000..4e9dcf3
+--- /dev/null
++++ b/src/__tests__/pr-check.test.js
+@@ -0,0 +1,46 @@
++import { jest, describe, it, expect } from '@jest/globals';
++import { fileURLToPath } from 'url';
++import path from 'path';
++
++const prCheckPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../scripts/pr-check.js');
++
++jest.mock(prCheckPath, () => {
++  const originalModule = jest.requireActual(prCheckPath);
++  return {
++    ...originalModule,
++    default: jest.fn(),
++  };
++});
++
++const { normalizePackageName, getPackageFilename } = await import(prCheckPath);
++
++describe('PR Check Utilities', () => {
++  describe('normalizePackageName', () => {
++    it('should normalize npm package names correctly', () => {
++      expect(normalizePackageName('Test Package', 'node')).toBe('test-package');
++      expect(normalizePackageName('Test_Package', 'node')).toBe('test_package');
++      expect(normalizePackageName('Test-Package', 'node')).toBe('test-package');
++      expect(normalizePackageName('@scope/package', 'node')).toBe('scope-package');
++      expect(normalizePackageName('Bazi MCP', 'node')).toBe('bazi-mcp');
++    });
++
++    it('should normalize Python package names correctly', () => {
++      expect(normalizePackageName('Test Package', 'python')).toBe('test-package');
++      expect(normalizePackageName('Test_Package', 'python')).toBe('test-package');
++      expect(normalizePackageName('Test-Package', 'python')).toBe('test-package');
++    });
++
++    it('should handle empty or undefined names', () => {
++      expect(normalizePackageName('', 'node')).toBe('');
++      expect(normalizePackageName(undefined, 'node')).toBe('');
++    });
++  });
++
++  describe('getPackageFilename', () => {
++    it('should convert package names to safe filenames', () => {
++      expect(getPackageFilename('test-package')).toBe('test-package');
++      expect(getPackageFilename('@scope/package')).toBe('scope--package');
++      expect(getPackageFilename('org/package')).toBe('org--package');
++    });
++  });
++});
+diff --git a/src/scripts/pr-check.js b/src/scripts/pr-check.js
+index 3f0112d..e15d133 100644
+--- a/src/scripts/pr-check.js
++++ b/src/scripts/pr-check.js
+@@ -11,0 +12,29 @@ const VALID_RUNTIMES = ['node', 'python', 'go'];
++/**
++ * Normalizes a package name for npm/PyPI validation
++ * Converts spaces to hyphens, makes lowercase, and handles special characters
++ */
++export function normalizePackageName(name, runtime) {
++  if (!name) return '';
++  
++  // Convert to lowercase and replace spaces with hyphens
++  let normalized = name.toLowerCase().replace(/\s+/g, '-');
++  
++  if (runtime === 'node') {
++    // For npm packages, remove special characters not allowed in npm package names
++    normalized = normalized.replace(/[^a-z0-9-_.]/g, '');
++  } else if (runtime === 'python') {
++    // For Python packages, replace underscores with hyphens for PyPI
++    normalized = normalized.replace(/_/g, '-');
++  }
++  
++  return normalized;
++}
++
++/**
++ * Converts a package name to a safe filename
++ * This matches the logic in package-registry.ts
++ */
++export function getPackageFilename(packageName) {
++  return packageName.replace(/^@/, '').replace(/\//g, '--');
++}
++
+@@ -35,0 +65,8 @@ async function validatePackages() {
++          
++          // Validate filename matches package name
++          const filename = path.basename(file, '.json');
++          const expectedFilename = getPackageFilename(pkg.name);
++          if (filename !== expectedFilename) {
++            throw new Error(`Filename '${filename}' does not match expected filename '${expectedFilename}' for package '${pkg.name}'. Please rename the file.`);
++          }
++          
+@@ -148,0 +186,4 @@ async function validatePackagePublication(pkg) {
++  
++  // Normalize the package name for npm/PyPI validation
++  const normalizedName = normalizePackageName(name, runtime);
++  console.log(`Normalized package name: ${normalizedName}`);
+@@ -152 +193 @@ async function validatePackagePublication(pkg) {
+-      execSync(`npm view ${name} version`, { stdio: 'pipe' });
++      execSync(`npm view ${normalizedName} version`, { stdio: 'pipe' });
+@@ -154 +195 @@ async function validatePackagePublication(pkg) {
+-      throw new Error(`Package ${name} is not published on npm. Please publish it first.`);
++      throw new Error(`Package ${name} (normalized as '${normalizedName}') is not published on npm. Please publish it first.`);
+@@ -158 +199 @@ async function validatePackagePublication(pkg) {
+-      const output = execSync(`pip install --dry-run ${name} 2>&1`, { encoding: 'utf-8' });
++      const output = execSync(`pip install --dry-run ${normalizedName} 2>&1`, { encoding: 'utf-8' });
+@@ -165 +206 @@ async function validatePackagePublication(pkg) {
+-        throw new Error(`Package ${name} is not published on PyPI. Please publish it first.`);
++        throw new Error(`Package ${name} (normalized as '${normalizedName}') is not published on PyPI. Please publish it first.`);
+@@ -170 +211 @@ async function validatePackagePublication(pkg) {
+-      execSync(`go list ${name}`, { stdio: 'pipe' });
++      execSync(`go list ${normalizedName}`, { stdio: 'pipe' });
+@@ -172 +213 @@ async function validatePackagePublication(pkg) {
+-      throw new Error(`Package ${name} is not a valid Go package. Please ensure it's a valid Go module.`);
++      throw new Error(`Package ${name} (normalized as '${normalizedName}') is not a valid Go package. Please ensure it's a valid Go module.`);

@@ -1,0 +1,37 @@
+{
+  "repo": "ar-io/ar-io-node",
+  "pr": 486,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "2dcb3b1458a2d517c0dd1ceac138140b1834a172",
+  "base": "04afd5865d01e05763f302b363815a82d8e56aae",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/data/read-through-data-cache.ts"
+  ],
+  "changed_source_lines": 74,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 37.4
+        },
+        {
+          "exit": 1,
+          "seconds": 37.6
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 154.1
+}

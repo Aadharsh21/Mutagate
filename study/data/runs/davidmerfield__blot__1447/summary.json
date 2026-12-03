@@ -1,0 +1,43 @@
+{
+  "repo": "davidmerfield/blot",
+  "pr": 1447,
+  "agent": "OpenAI_Codex",
+  "stryker": "10.1.1",
+  "head": "73e75f751cd0e2442bd11b1745c1a5862152b5b2",
+  "base": "de5869f77f0447c0012d20f92379c88c425b9612",
+  "base_method": "merge-base",
+  "changed_files": [
+    "app/dashboard/site/folder/index.js",
+    "app/dashboard/site/folder/remove.js",
+    "app/dashboard/site/index.js",
+    "app/views/dashboard/template/js/sidebar-action-menu.js",
+    "app/views/dashboard/template/js/source-code-editor.js",
+    "app/views/dashboard/template/js/template-editor.js",
+    "app/views/js/dashboard.js"
+  ],
+  "changed_source_lines": 169,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 3.4
+        },
+        {
+          "exit": 1,
+          "seconds": 0.3
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 89.2
+}

@@ -1,0 +1,1550 @@
+[
+  {
+    "file": "plugin/src/index.ts",
+    "line": 38,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const vueLynxInternalOpsDist = path.resolve(vueLynxRoot, 'internal/dist/ops.js');",
+    "package": "."
+  },
+  {
+    "file": "plugin/src/index.ts",
+    "line": 37,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const vueLynxRoot = path.resolve(_dirname, '../..');",
+    "package": "."
+  },
+  {
+    "file": "plugin/src/index.ts",
+    "line": 151,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "'vue-lynx/internal/ops',",
+    "package": "."
+  },
+  {
+    "file": "plugin/src/index.ts",
+    "line": 39,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const vueLynxInternalOpsSource = path.resolve(vueLynxRoot, 'internal/src/ops.ts');",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 22,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const REGISTRY_STATE_KEY = '__VUE_LYNX_EVENT_REGISTRY__';",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 28,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Killed",
+    "original_line": "function getRegistryState(): RegistryState {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 31,
+    "mutator": "BooleanLiteral",
+    "replacement": "state",
+    "status": "Killed",
+    "original_line": "if (!state) {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 31,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Killed",
+    "original_line": "if (!state) {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 31,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Killed",
+    "original_line": "if (!state) {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 31,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Killed",
+    "original_line": "if (!state) {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 32,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Killed",
+    "original_line": "state = {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 36,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Killed",
+    "original_line": "Object.defineProperty(g, REGISTRY_STATE_KEY, {",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 38,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "configurable: true,",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 39,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "enumerable: false,",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 40,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "writable: true,",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 48,
+    "mutator": "StringLiteral",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "const sign = `vue:${state.signCounter++}`;",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 48,
+    "mutator": "UpdateOperator",
+    "replacement": "state.signCounter--",
+    "status": "Survived",
+    "original_line": "const sign = `vue:${state.signCounter++}`;",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 49,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Killed",
+    "original_line": "state.handlers.set(sign, handler);",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 62,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "getRegistryState().handlers.set(sign, handler);",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 66,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "getRegistryState().handlers.delete(sign);",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 71,
+    "mutator": "OptionalChaining",
+    "replacement": "getRegistryState().handlers.get(sign)(data)",
+    "status": "Survived",
+    "original_line": "getRegistryState().handlers.get(sign)?.(data);",
+    "package": "."
+  },
+  {
+    "file": "runtime/src/event-registry.ts",
+    "line": 78,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "state.handlers.clear();",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 6,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const exampleDir = path.join(cwd, 'examples/basic');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 7,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const cacheDir = path.join(exampleDir, 'node_modules/.cache');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 10,
+    "mutator": "ArrowFunction",
+    "replacement": "() => undefined",
+    "status": "Survived",
+    "original_line": "const stripAnsi = (text) => text.replace(",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[^@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?][ -/]*[@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[@-Z\\\\-_]|\\[[^0-?]*[ -/]*[@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/][@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[^ -/]*[@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 11,
+    "mutator": "Regex",
+    "replacement": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[^@-~])/g",
+    "status": "Survived",
+    "original_line": "/\\u001B(?:[@-Z\\\\-_]|\\[[0-?]*[ -/]*[@-~])/g,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 12,
+    "mutator": "StringLiteral",
+    "replacement": "\"Stryker was here!\"",
+    "status": "Survived",
+    "original_line": "'',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "EqualityOperator",
+    "replacement": "process.platform !== 'win32'",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 15,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "const isPnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 16,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "const successPatterns = {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 17,
+    "mutator": "Regex",
+    "replacement": "/ready\\sbuilt in .*?\\(web\\)/i",
+    "status": "Survived",
+    "original_line": "web: /ready\\s+built in .*?\\(web\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 17,
+    "mutator": "Regex",
+    "replacement": "/ready\\S+built in .*?\\(web\\)/i",
+    "status": "Survived",
+    "original_line": "web: /ready\\s+built in .*?\\(web\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 17,
+    "mutator": "Regex",
+    "replacement": "/ready\\s+built in .\\(web\\)/i",
+    "status": "Survived",
+    "original_line": "web: /ready\\s+built in .*?\\(web\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 18,
+    "mutator": "Regex",
+    "replacement": "/ready\\sbuilt in .*?\\(lynx\\)/i",
+    "status": "Survived",
+    "original_line": "lynx: /ready\\s+built in .*?\\(lynx\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 18,
+    "mutator": "Regex",
+    "replacement": "/ready\\S+built in .*?\\(lynx\\)/i",
+    "status": "Survived",
+    "original_line": "lynx: /ready\\s+built in .*?\\(lynx\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 18,
+    "mutator": "Regex",
+    "replacement": "/ready\\s+built in .\\(lynx\\)/i",
+    "status": "Survived",
+    "original_line": "lynx: /ready\\s+built in .*?\\(lynx\\)/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 20,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "const failurePatterns = [",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 23,
+    "mutator": "Regex",
+    "replacement": "/error\\sbuild failed/i",
+    "status": "Survived",
+    "original_line": "/error\\s+build failed/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 23,
+    "mutator": "Regex",
+    "replacement": "/error\\S+build failed/i",
+    "status": "Survived",
+    "original_line": "/error\\s+build failed/i,",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 28,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "let timedOut = false;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 29,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "let resolved = false;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 30,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "let sawWebReady = false;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 31,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "let sawLynxReady = false;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 32,
+    "mutator": "StringLiteral",
+    "replacement": "\"Stryker was here!\"",
+    "status": "Survived",
+    "original_line": "let output = '';",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 34,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "function appendOutput(chunk) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 35,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 35,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 37,
+    "mutator": "AssignmentOperator",
+    "replacement": "output -= text",
+    "status": "Survived",
+    "original_line": "output += text;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 38,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (output.length > 40_000) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 38,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (output.length > 40_000) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 38,
+    "mutator": "EqualityOperator",
+    "replacement": "output.length >= 40_000",
+    "status": "Survived",
+    "original_line": "if (output.length > 40_000) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 38,
+    "mutator": "EqualityOperator",
+    "replacement": "output.length <= 40_000",
+    "status": "Survived",
+    "original_line": "if (output.length > 40_000) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 38,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (output.length > 40_000) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 39,
+    "mutator": "UnaryOperator",
+    "replacement": "+40_000",
+    "status": "Survived",
+    "original_line": "output = output.slice(-40_000);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 39,
+    "mutator": "MethodExpression",
+    "replacement": "output",
+    "status": "Survived",
+    "original_line": "output = output.slice(-40_000);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 41,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "process.stdout.write(chunk);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 42,
+    "mutator": "AssignmentOperator",
+    "replacement": "sawWebReady &&= successPatterns.web.test(text)",
+    "status": "Survived",
+    "original_line": "sawWebReady ||= successPatterns.web.test(text);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 43,
+    "mutator": "AssignmentOperator",
+    "replacement": "sawLynxReady &&= successPatterns.lynx.test(text)",
+    "status": "Survived",
+    "original_line": "sawLynxReady ||= successPatterns.lynx.test(text);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 46,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "function stopChild(signal = 'SIGTERM') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 46,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "function stopChild(signal = 'SIGTERM') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 47,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (!child || child.killed) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 47,
+    "mutator": "LogicalOperator",
+    "replacement": "!child && child.killed",
+    "status": "Survived",
+    "original_line": "if (!child || child.killed) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 47,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (!child || child.killed) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 47,
+    "mutator": "BooleanLiteral",
+    "replacement": "child",
+    "status": "Survived",
+    "original_line": "if (!child || child.killed) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 48,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (process.platform === 'win32') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 48,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (process.platform === 'win32') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 48,
+    "mutator": "EqualityOperator",
+    "replacement": "process.platform !== 'win32'",
+    "status": "Survived",
+    "original_line": "if (process.platform === 'win32') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 48,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "if (process.platform === 'win32') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 48,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (process.platform === 'win32') {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 49,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "child.kill(signal);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 52,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "try {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 53,
+    "mutator": "UnaryOperator",
+    "replacement": "+child.pid",
+    "status": "Survived",
+    "original_line": "process.kill(-child.pid, signal);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 54,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "} catch {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 59,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "function fail(message) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 55,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "child.kill(signal);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 60,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 60,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 61,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "resolved = true;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 62,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "stopChild('SIGTERM');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 63,
+    "mutator": "StringLiteral",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "console.error(`\\n[dev-smoke] ${message}`);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 64,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (output.trim()) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 64,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (output.trim()) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 64,
+    "mutator": "MethodExpression",
+    "replacement": "output",
+    "status": "Survived",
+    "original_line": "if (output.trim()) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 64,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (output.trim()) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 65,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "console.error('\\n[dev-smoke] Recent output:\\n');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 66,
+    "mutator": "MethodExpression",
+    "replacement": "output.trimStart()",
+    "status": "Survived",
+    "original_line": "console.error(output.trimEnd());",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 71,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "function succeed() {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 72,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 72,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 73,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "resolved = true;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 74,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "stopChild('SIGTERM');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 75,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "console.info('\\n[dev-smoke] examples/basic dev server built successfully for web and lynx.');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 78,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "await fs.rm(cacheDir, { recursive: true, force: true });",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 78,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "await fs.rm(cacheDir, { recursive: true, force: true });",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 78,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "await fs.rm(cacheDir, { recursive: true, force: true });",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 80,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "child = spawn(isPnpmCommand, ['--dir', 'examples/basic', 'run', 'dev'], {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 82,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "detached: process.platform !== 'win32',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 82,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "detached: process.platform !== 'win32',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 82,
+    "mutator": "EqualityOperator",
+    "replacement": "process.platform === 'win32'",
+    "status": "Survived",
+    "original_line": "detached: process.platform !== 'win32',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 82,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "detached: process.platform !== 'win32',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 83,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "env: {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 85,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "CI: '1',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 86,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "NO_COLOR: '1',",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 88,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "stdio: ['ignore', 'pipe', 'pipe'],",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 88,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "stdio: ['ignore', 'pipe', 'pipe'],",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 88,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "stdio: ['ignore', 'pipe', 'pipe'],",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 88,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "stdio: ['ignore', 'pipe', 'pipe'],",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 91,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "const timeout = setTimeout(() => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 92,
+    "mutator": "BooleanLiteral",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "timedOut = true;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 93,
+    "mutator": "StringLiteral",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "fail(`Timed out after ${timeoutMs / 1000}s waiting for dev build readiness.`);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 93,
+    "mutator": "ArithmeticOperator",
+    "replacement": "timeoutMs * 1000",
+    "status": "Survived",
+    "original_line": "fail(`Timed out after ${timeoutMs / 1000}s waiting for dev build readiness.`);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 96,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child.stdout.on('data', (chunk) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 96,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "child.stdout.on('data', (chunk) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 97,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "appendOutput(chunk);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 98,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 98,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 98,
+    "mutator": "MethodExpression",
+    "replacement": "failurePatterns.every(pattern => pattern.test(stripAnsi(String(chunk))))",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 98,
+    "mutator": "ArrowFunction",
+    "replacement": "() => undefined",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 98,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 99,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "fail('Detected build failure while starting examples/basic dev server.');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 102,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 102,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 102,
+    "mutator": "LogicalOperator",
+    "replacement": "sawWebReady || sawLynxReady",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 102,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 103,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "clearTimeout(timeout);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 104,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "succeed();",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 108,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child.stderr.on('data', (chunk) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 108,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "child.stderr.on('data', (chunk) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 109,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "appendOutput(chunk);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 110,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 110,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 110,
+    "mutator": "MethodExpression",
+    "replacement": "failurePatterns.every(pattern => pattern.test(stripAnsi(String(chunk))))",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 110,
+    "mutator": "ArrowFunction",
+    "replacement": "() => undefined",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 110,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (failurePatterns.some((pattern) => pattern.test(stripAnsi(String(chunk))))) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 111,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "clearTimeout(timeout);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 112,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "fail('Detected build failure on stderr while starting examples/basic dev server.');",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 116,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "child.on('exit', (code, signal) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 116,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "child.on('exit', (code, signal) => {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 117,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "clearTimeout(timeout);",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 118,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 118,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (resolved) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 119,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (timedOut) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 119,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (timedOut) return;",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "LogicalOperator",
+    "replacement": "sawWebReady && sawLynxReady || code === 0 || signal === 'SIGTERM'",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "LogicalOperator",
+    "replacement": "sawWebReady || sawLynxReady",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "LogicalOperator",
+    "replacement": "code === 0 && signal === 'SIGTERM'",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "EqualityOperator",
+    "replacement": "code !== 0",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "EqualityOperator",
+    "replacement": "signal !== 'SIGTERM'",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "StringLiteral",
+    "replacement": "\"\"",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 120,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (sawWebReady && sawLynxReady && (code === 0 || signal === 'SIGTERM')) {",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 121,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "succeed();",
+    "package": "."
+  },
+  {
+    "file": "scripts/dev-smoke.mjs",
+    "line": 124,
+    "mutator": "StringLiteral",
+    "replacement": "``",
+    "status": "Survived",
+    "original_line": "fail(`examples/basic dev server exited before readiness (code: ${code}, signal: ${signal}).`);",
+    "package": "."
+  }
+]

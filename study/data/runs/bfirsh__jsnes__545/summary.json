@@ -1,0 +1,48 @@
+{
+  "repo": "bfirsh/jsnes",
+  "pr": 545,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "417d27b421723f83a69655960ab2e420c91fe7f6",
+  "base": "ce87b655899aeaf63688323bfd96ed1061910243",
+  "base_method": "merge-base",
+  "changed_files": [
+    "web/src/Emulator.jsx",
+    "web/src/FrameTimer.js",
+    "web/src/GamepadController.js",
+    "web/src/KeyboardController.js",
+    "web/src/Speakers.js",
+    "web/src/debug.js"
+  ],
+  "changed_source_lines": 36,
+  "packages": [
+    "web"
+  ],
+  "package_results": [
+    {
+      "package": "web",
+      "install_root": "web",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 3.9
+        },
+        {
+          "exit": 0,
+          "seconds": 3.5
+        }
+      ],
+      "runner": "vitest",
+      "stryker_exit": 0,
+      "stryker_seconds": 9.1,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "NoCoverage": 20,
+    "Survived": 5
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 38.3
+}

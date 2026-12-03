@@ -1,0 +1,434 @@
+[
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 44,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "const isShiftHeldRef = useRef<boolean>(false);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 53,
+    "mutator": "BooleanLiteral",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "const handlePressIn = (index: number, shiftKey: boolean = false) => {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "LogicalOperator",
+    "replacement": "shiftKey || index === 0 || index === 2",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "LogicalOperator",
+    "replacement": "index === 0 && index === 2",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "EqualityOperator",
+    "replacement": "index !== 0",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 59,
+    "mutator": "EqualityOperator",
+    "replacement": "index !== 2",
+    "status": "Survived",
+    "original_line": "} else if (shiftKey && (index === 0 || index === 2)) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "LogicalOperator",
+    "replacement": "isShiftHeldRef.current || active !== 1",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "EqualityOperator",
+    "replacement": "active === 1",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 118,
+    "mutator": "ConditionalExpression",
+    "replacement": "true",
+    "status": "Survived",
+    "original_line": "if (active === 0) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 113,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (isShiftHeldRef.current && active !== 1) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 118,
+    "mutator": "ConditionalExpression",
+    "replacement": "false",
+    "status": "Survived",
+    "original_line": "if (active === 0) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 118,
+    "mutator": "EqualityOperator",
+    "replacement": "active !== 0",
+    "status": "Survived",
+    "original_line": "if (active === 0) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 118,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "if (active === 0) {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 120,
+    "mutator": "ArithmeticOperator",
+    "replacement": "incoming[0] + persistedPositionOrigin.current[0]",
+    "status": "Survived",
+    "original_line": "const leftDelta = incoming[0] - persistedPositionOrigin.current[0];",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 121,
+    "mutator": "ArithmeticOperator",
+    "replacement": "persistedPositionOrigin.current[2] + leftDelta",
+    "status": "Survived",
+    "original_line": "const mirroredRight = persistedPositionOrigin.current[2] - leftDelta;",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 122,
+    "mutator": "MethodExpression",
+    "replacement": "Math.max(incoming[0], centerValue - clampStep)",
+    "status": "Survived",
+    "original_line": "const safeLeft = Math.min(incoming[0], centerValue - clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 122,
+    "mutator": "ArithmeticOperator",
+    "replacement": "centerValue + clampStep",
+    "status": "Survived",
+    "original_line": "const safeLeft = Math.min(incoming[0], centerValue - clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 123,
+    "mutator": "MethodExpression",
+    "replacement": "Math.min(mirroredRight, centerValue + clampStep)",
+    "status": "Survived",
+    "original_line": "const safeRight = Math.max(mirroredRight, centerValue + clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 123,
+    "mutator": "ArithmeticOperator",
+    "replacement": "centerValue - clampStep",
+    "status": "Survived",
+    "original_line": "const safeRight = Math.max(mirroredRight, centerValue + clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 124,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "newValue = [safeLeft, centerValue, safeRight];",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 125,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "} else {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 127,
+    "mutator": "ArithmeticOperator",
+    "replacement": "incoming[2] + persistedPositionOrigin.current[2]",
+    "status": "Survived",
+    "original_line": "const rightDelta = incoming[2] - persistedPositionOrigin.current[2];",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 128,
+    "mutator": "ArithmeticOperator",
+    "replacement": "persistedPositionOrigin.current[0] + rightDelta",
+    "status": "Survived",
+    "original_line": "const mirroredLeft = persistedPositionOrigin.current[0] - rightDelta;",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 129,
+    "mutator": "MethodExpression",
+    "replacement": "Math.max(mirroredLeft, centerValue - clampStep)",
+    "status": "Survived",
+    "original_line": "const safeLeft = Math.min(mirroredLeft, centerValue - clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 129,
+    "mutator": "ArithmeticOperator",
+    "replacement": "centerValue + clampStep",
+    "status": "Survived",
+    "original_line": "const safeLeft = Math.min(mirroredLeft, centerValue - clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 130,
+    "mutator": "MethodExpression",
+    "replacement": "Math.min(incoming[2], centerValue + clampStep)",
+    "status": "Survived",
+    "original_line": "const safeRight = Math.max(incoming[2], centerValue + clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 130,
+    "mutator": "ArithmeticOperator",
+    "replacement": "centerValue - clampStep",
+    "status": "Survived",
+    "original_line": "const safeRight = Math.max(incoming[2], centerValue + clampStep);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 131,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "newValue = [safeLeft, centerValue, safeRight];",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 133,
+    "mutator": "BlockStatement",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "} else {",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 136,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "{",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 140,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "{ origin: incoming[1], value: incoming[0] }",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 143,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "{",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 147,
+    "mutator": "ObjectLiteral",
+    "replacement": "{}",
+    "status": "Survived",
+    "original_line": "{ origin: incoming[1], value: incoming[2] }",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 150,
+    "mutator": "ArrayDeclaration",
+    "replacement": "[]",
+    "status": "Survived",
+    "original_line": "newValue = [",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 151,
+    "mutator": "ArithmeticOperator",
+    "replacement": "incoming[0] - firstItemDelta",
+    "status": "Survived",
+    "original_line": "incoming[0] + firstItemDelta,",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 153,
+    "mutator": "ArithmeticOperator",
+    "replacement": "incoming[2] - lastItemDelta",
+    "status": "Survived",
+    "original_line": "incoming[2] + lastItemDelta,",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 197,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "handlePressIn(props.index, shiftKey);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/multi_slider.tsx",
+    "line": 201,
+    "mutator": "CallExpression",
+    "replacement": ";",
+    "status": "Survived",
+    "original_line": "handlePressIn(props.index, e.shiftKey);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/primitives/thumb.tsx",
+    "line": 51,
+    "mutator": "OptionalChaining",
+    "replacement": "onClickIn(e.shiftKey)",
+    "status": "Survived",
+    "original_line": "onClickIn?.(e.shiftKey);",
+    "package": "front_end"
+  },
+  {
+    "file": "front_end/src/components/sliders/primitives/thumb.tsx",
+    "line": 55,
+    "mutator": "OptionalChaining",
+    "replacement": "onClickIn(e.shiftKey)",
+    "status": "Survived",
+    "original_line": "onClickIn?.(e.shiftKey);",
+    "package": "front_end"
+  }
+]

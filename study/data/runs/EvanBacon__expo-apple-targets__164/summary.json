@@ -1,0 +1,38 @@
+{
+  "repo": "EvanBacon/expo-apple-targets",
+  "pr": 164,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "3eda5c693e1564824a3f7bc3ea44a953a66b73a7",
+  "base": "b9e104db0b558c77e6d945a7855e42c1d674b044",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/apple-targets/src/configuration-list.ts",
+    "packages/apple-targets/src/target.ts"
+  ],
+  "changed_source_lines": 73,
+  "packages": [
+    "packages/apple-targets"
+  ],
+  "package_results": [
+    {
+      "package": "packages/apple-targets",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": "timeout",
+          "seconds": 900.1
+        },
+        {
+          "exit": "timeout",
+          "seconds": 900.1
+        }
+      ],
+      "outcome": "timeout"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "timeout",
+  "wall_seconds": 1809.2
+}

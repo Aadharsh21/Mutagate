@@ -1,0 +1,19 @@
+diff --git a/packages/compat/src/compat-app.ts b/packages/compat/src/compat-app.ts
+index 03e42837..e2c8b946 100644
+--- a/packages/compat/src/compat-app.ts
++++ b/packages/compat/src/compat-app.ts
+@@ -284 +283,0 @@ export default class CompatApp {
+-      let paths = (emberSource as any).paths || {};
+@@ -293 +292,4 @@ export default class CompatApp {
+-      if (paths['vendor/ember/ember.js']) {
++      //
++      // When ember-source no longer provides `paths` (v7+), these legacy vendor
++      // files are not needed at all — ember-source is fully ESM.
++      if ((emberSource as any).paths) {
+@@ -295,2 +296,0 @@ export default class CompatApp {
+-      }
+-      if (paths['vendor/ember/ember-testing.js']) {
+@@ -298,3 +297,0 @@ export default class CompatApp {
+-      }
+-
+-      if (paths['vendor/ember/ember-template-compiler.js']) {

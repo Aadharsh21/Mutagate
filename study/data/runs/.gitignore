@@ -1,0 +1,12 @@
+# Test, install and Stryker logs are committed compressed in ../phase0-run-logs.tar.xz.
+baseline-*.log
+install-*.log
+stryker-*.log
+# Diffs over 1 MB, all from pull requests that were never measured (too-large or no tests);
+# Re-running study/scripts/phase0_run.py on the pull request reproduces them.
+kortix-ai__suna__2657/pr.diff
+mondaycom__vibe__3296/pr.diff
+nodetool-ai__nodetool__1955/pr.diff
+pacoxu__AI-Infra__270/pr.diff
+rcarmo__piclaw__8/pr.diff
+tryethernal__ethernal__664/pr.diff

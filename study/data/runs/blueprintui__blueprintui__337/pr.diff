@@ -1,0 +1,20 @@
+diff --git a/projects/docs/src/_examples/tokens.examples.js b/projects/docs/src/_examples/tokens.examples.js
+index 9b6d273..35e54e1 100644
+--- a/projects/docs/src/_examples/tokens.examples.js
++++ b/projects/docs/src/_examples/tokens.examples.js
+@@ -4,0 +5,7 @@ const tokens = flattenTokens(json);
++function camelCaseToKebabCase(str) {
++  return str
++    .replace(/([A-Z])/g, '-$1')
++    .toLowerCase()
++    .replace(/([a-z])(\d)/g, '$1-$2');
++}
++
+@@ -7,0 +15 @@ function flattenTokens(theme) {
++        const kebabKey = camelCaseToKebabCase(key);
+@@ -9 +17 @@ function flattenTokens(theme) {
+-          return flatten(value, `${parent}-${key}`);
++          return flatten(value, `${parent}-${kebabKey}`);
+@@ -12 +20 @@ function flattenTokens(theme) {
+-        return { [`${parent}-${key}`]: value };
++        return { [`${parent}-${kebabKey}`]: value };

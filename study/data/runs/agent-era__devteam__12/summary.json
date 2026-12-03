@@ -1,0 +1,42 @@
+{
+  "repo": "agent-era/devteam",
+  "pr": 12,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "f46dce83623e09f5f721424622db41839979b8fd",
+  "base": "cafdaaa2153e4457508b2990b2177e8329897eac",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/components/views/MainView.ts"
+  ],
+  "changed_source_lines": 4,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 9.2
+        },
+        {
+          "exit": 0,
+          "seconds": 8.3
+        }
+      ],
+      "runner": "jest",
+      "stryker_exit": 0,
+      "stryker_seconds": 235.1,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 61
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 268.1
+}

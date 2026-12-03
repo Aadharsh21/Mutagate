@@ -1,0 +1,41 @@
+{
+  "repo": "streetsidesoftware/cspell",
+  "pr": 8244,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "59f3a412a2c2afe9b3888890fa68a1260086d101",
+  "base": "a1fd7c4cd555baf1ec168f41dd8be223e20392dc",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/cspell-trie-lib/perf/Utf8.perf.ts",
+    "packages/cspell-trie-lib/src/lib/TrieBlob/CharIndex.ts",
+    "packages/cspell-trie-lib/src/lib/TrieBlob/FastTrieBlobBuilder.ts",
+    "packages/cspell-trie-lib/src/lib/TrieBlob/TrieBlob.ts",
+    "packages/cspell-trie-lib/src/lib/TrieBlob/Utf8.ts"
+  ],
+  "changed_source_lines": 119,
+  "packages": [
+    "packages/cspell-trie-lib"
+  ],
+  "package_results": [
+    {
+      "package": "packages/cspell-trie-lib",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 14.6
+        },
+        {
+          "exit": 1,
+          "seconds": 14.2
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 57.3
+}

@@ -1,0 +1,45 @@
+{
+  "repo": "callstackincubator/agent-device",
+  "pr": 194,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "7591c115d0853fd52884b7ca5a25ab7e09ade847",
+  "base": "21b6b617570f04ee1d69766921b3d3a3c17d8179",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/daemon.ts",
+    "src/daemon/http-server.ts",
+    "src/daemon/request-cancel.ts",
+    "src/platforms/ios/runner-client.ts",
+    "src/platforms/ios/runner-errors.ts",
+    "src/platforms/ios/runner-session.ts",
+    "src/platforms/ios/runner-transport.ts",
+    "src/utils/interactors.ts",
+    "src/utils/retry.ts"
+  ],
+  "changed_source_lines": 151,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 26.6
+        },
+        {
+          "exit": 1,
+          "seconds": 28.0
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 72.6
+}

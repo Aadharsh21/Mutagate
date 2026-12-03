@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+reports/
+.stryker-tmp/
+*.tsbuildinfo
+.DS_Store
+
+# Study: raw data and per-PR checkouts are fetched by scripts, never committed.
+study/data/raw/
+study/work/
+
+# Mutagate runtime output
+mutagate-report.json
+mutation-report.json
+.mutagate-cache/
+__pycache__/

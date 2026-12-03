@@ -1,0 +1,8 @@
+{
+  "repo": "mondaycom/vibe",
+  "pr": 3296,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "2337 changed source lines > 400",
+  "wall_seconds": 8.8
+}

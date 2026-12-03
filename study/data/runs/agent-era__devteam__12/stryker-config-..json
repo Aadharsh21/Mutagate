@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/components/views/MainView.ts:94-94",
+    "src/components/views/MainView.ts:188-188",
+    "src/components/views/MainView.ts:222-223"
+  ],
+  "testRunner": "jest",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-fj5h1yoc",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "plugins": [
+    "/tmp/mutagate-phase0-work/agent-era__devteam__12/node_modules/@stryker-mutator/jest-runner/dist/src/index.js"
+  ]
+}

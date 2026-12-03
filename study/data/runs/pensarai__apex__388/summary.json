@@ -1,0 +1,45 @@
+{
+  "repo": "pensarai/apex",
+  "pr": 388,
+  "agent": "Cursor",
+  "stryker": "10.1.1",
+  "head": "4063a8f631ad408fd88b440a1f0eec5c111be483",
+  "base": "aa35d75100b26366570a24309eedfa0bdafad97a",
+  "base_method": "merge-base",
+  "changed_files": [
+    "src/tui/components/terminal-focus-handler.tsx",
+    "src/tui/index.tsx",
+    "src/tui/keybindings/registry.ts",
+    "src/tui/terminal-focus.ts"
+  ],
+  "changed_source_lines": 216,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 9.9
+        },
+        {
+          "exit": 0,
+          "seconds": 10.0
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 665.6,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 100
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 698.5
+}

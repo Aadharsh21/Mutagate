@@ -1,0 +1,1681 @@
+diff --git a/README.md b/README.md
+index 0075f445..7185bf65 100644
+--- a/README.md
++++ b/README.md
+@@ -232,0 +233,49 @@ ccusage session -O                # Short alias for --offline
++### 5-Hour Blocks Report
++
++Shows usage grouped by Claude's 5-hour billing windows:
++
++```bash
++# Show all 5-hour blocks
++ccusage blocks
++
++# Show only the active block with detailed projections
++ccusage blocks --active
++
++# Show blocks from the last 3 days (including active)
++ccusage blocks --recent
++
++# Set a token limit to see if you'll exceed it
++ccusage blocks -t 500000
++
++# Use the highest previous block as the token limit
++ccusage blocks -t max
++
++# Combine options
++ccusage blocks --recent -t max
++
++# Output in JSON format
++ccusage blocks --json
++
++# Control cost calculation mode
++ccusage blocks --mode auto       # Use costUSD when available, calculate otherwise (default)
++ccusage blocks --mode calculate  # Always calculate costs from tokens
++ccusage blocks --mode display    # Always show pre-calculated costUSD values
++
++# Control sort order
++ccusage blocks --order asc       # Show oldest blocks first
++ccusage blocks --order desc      # Show newest blocks first (default)
++```
++
++The blocks report helps you understand Claude Code's 5-hour rolling session windows:
++
++- Sessions start with your first message and last for 5 hours
++- Shows active blocks with time remaining and burn rate projections
++- Helps track if you're approaching token limits within a session
++- The `-t max` option automatically uses your highest previous block as the limit
++
++#### Blocks-specific options:
++
++- `-t, --token-limit <number|max>`: Set token limit for quota warnings (use "max" for highest previous block)
++- `-a, --active`: Show only active block with detailed projections
++- `-r, --recent`: Show blocks from last 3 days (including active)
++
+diff --git a/src/commands/blocks.ts b/src/commands/blocks.ts
+new file mode 100644
+index 00000000..d423080f
+--- /dev/null
++++ b/src/commands/blocks.ts
+@@ -0,0 +1,406 @@
++import process from 'node:process';
++import { define } from 'gunshi';
++import pc from 'picocolors';
++import { getDefaultClaudePath, loadFiveHourBlockData } from '../data-loader.ts';
++import {
++	calculateBurnRate,
++	filterRecentBlocks,
++	type FiveHourBlock,
++	projectBlockUsage,
++} from '../five-hour-blocks.internal.ts';
++import { log, logger } from '../logger.ts';
++import { sharedCommandConfig } from '../shared-args.internal.ts';
++import { formatCurrency, formatModelsDisplay, formatNumber } from '../utils.internal.ts';
++import { ResponsiveTable } from '../utils.table.ts';
++
++// Constants for configurable values
++const RECENT_DAYS_DEFAULT = 3;
++const WARNING_THRESHOLD = 0.8;
++const COMPACT_WIDTH_THRESHOLD = 120;
++const DEFAULT_TERMINAL_WIDTH = 120;
++
++function formatBlockTime(block: FiveHourBlock, compact = false): string {
++	const start = compact
++		? block.startTime.toLocaleString(undefined, {
++				month: '2-digit',
++				day: '2-digit',
++				hour: '2-digit',
++				minute: '2-digit',
++			})
++		: block.startTime.toLocaleString();
++
++	if (block.isGap ?? false) {
++		const end = compact
++			? block.endTime.toLocaleString(undefined, {
++					hour: '2-digit',
++					minute: '2-digit',
++				})
++			: block.endTime.toLocaleString();
++		const duration = Math.round((block.endTime.getTime() - block.startTime.getTime()) / (1000 * 60 * 60));
++		return compact ? `${start}-${end}\n(${duration}h gap)` : `${start} - ${end} (${duration}h gap)`;
++	}
++
++	const duration = block.actualEndTime != null
++		? Math.round((block.actualEndTime.getTime() - block.startTime.getTime()) / (1000 * 60))
++		: 0;
++
++	if (block.isActive) {
++		const now = new Date();
++		const elapsed = Math.round((now.getTime() - block.startTime.getTime()) / (1000 * 60));
++		const remaining = Math.round((block.endTime.getTime() - now.getTime()) / (1000 * 60));
++		const elapsedHours = Math.floor(elapsed / 60);
++		const elapsedMins = elapsed % 60;
++		const remainingHours = Math.floor(remaining / 60);
++		const remainingMins = remaining % 60;
++
++		if (compact) {
++			return `${start}\n(${elapsedHours}h${elapsedMins}m/${remainingHours}h${remainingMins}m)`;
++		}
++		return `${start} (${elapsedHours}h ${elapsedMins}m elapsed, ${remainingHours}h ${remainingMins}m remaining)`;
++	}
++
++	const hours = Math.floor(duration / 60);
++	const mins = duration % 60;
++	if (compact) {
++		return hours > 0 ? `${start}\n(${hours}h${mins}m)` : `${start}\n(${mins}m)`;
++	}
++	if (hours > 0) {
++		return `${start} (${hours}h ${mins}m)`;
++	}
++	return `${start} (${mins}m)`;
++}
++
++function formatModels(models: string[], compact = false): string {
++	if (models.length === 0) {
++		return '-';
++	}
++	// Use abbreviated format like other commands
++	return compact ? formatModelsDisplay(models) : formatModelsDisplay(models);
++}
++
++function parseTokenLimit(value: string | undefined, maxFromAll: number): number | undefined {
++	if (value == null || value === '') {
++		return undefined;
++	}
++	if (value === 'max') {
++		return maxFromAll > 0 ? maxFromAll : undefined;
++	}
++	const limit = Number.parseInt(value, 10);
++	return Number.isNaN(limit) ? undefined : limit;
++}
++
++export const blocksCommand = define({
++	name: 'blocks',
++	description: 'Show usage report grouped by 5-hour billing blocks',
++	args: {
++		...sharedCommandConfig.args,
++		active: {
++			type: 'boolean',
++			short: 'a',
++			description: 'Show only active block with projections',
++			default: false,
++		},
++		recent: {
++			type: 'boolean',
++			short: 'r',
++			description: `Show blocks from last ${RECENT_DAYS_DEFAULT} days (including active)`,
++			default: false,
++		},
++		tokenLimit: {
++			type: 'string',
++			short: 't',
++			description: 'Token limit for quota warnings (e.g., 500000 or "max" for highest previous block)',
++		},
++	},
++	toKebab: true,
++	async run(ctx) {
++		if (ctx.values.json) {
++			logger.level = 0;
++		}
++
++		let blocks = await loadFiveHourBlockData({
++			since: ctx.values.since,
++			until: ctx.values.until,
++			claudePath: getDefaultClaudePath(),
++			mode: ctx.values.mode,
++			order: ctx.values.order,
++		});
++
++		if (blocks.length === 0) {
++			if (ctx.values.json) {
++				log(JSON.stringify({ blocks: [] }));
++			}
++			else {
++				logger.warn('No Claude usage data found.');
++			}
++			process.exit(0);
++		}
++
++		// Calculate max tokens from ALL blocks before applying filters
++		let maxTokensFromAll = 0;
++		if (ctx.values.tokenLimit === 'max') {
++			for (const block of blocks) {
++				if (!(block.isGap ?? false) && !block.isActive) {
++					const blockTokens = block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++					if (blockTokens > maxTokensFromAll) {
++						maxTokensFromAll = blockTokens;
++					}
++				}
++			}
++			if (!ctx.values.json && maxTokensFromAll > 0) {
++				logger.info(`Using max tokens from previous sessions: ${formatNumber(maxTokensFromAll)}`);
++			}
++		}
++
++		// Apply filters
++		if (ctx.values.recent) {
++			blocks = filterRecentBlocks(blocks, RECENT_DAYS_DEFAULT);
++		}
++
++		if (ctx.values.active) {
++			blocks = blocks.filter((block: FiveHourBlock) => block.isActive);
++			if (blocks.length === 0) {
++				if (ctx.values.json) {
++					log(JSON.stringify({ blocks: [], message: 'No active block' }));
++				}
++				else {
++					logger.info('No active 5-hour block found.');
++				}
++				process.exit(0);
++			}
++		}
++
++		if (ctx.values.json) {
++			// JSON output
++			const jsonOutput = {
++				blocks: blocks.map((block: FiveHourBlock) => {
++					const burnRate = block.isActive ? calculateBurnRate(block) : null;
++					const projection = block.isActive ? projectBlockUsage(block) : null;
++
++					return {
++						id: block.id,
++						startTime: block.startTime.toISOString(),
++						endTime: block.endTime.toISOString(),
++						actualEndTime: block.actualEndTime != null ? block.actualEndTime.toISOString() : null,
++						isActive: block.isActive,
++						isGap: block.isGap ?? false,
++						entries: block.entries.length,
++						tokenCounts: block.tokenCounts,
++						totalTokens:
++							block.tokenCounts.inputTokens
++							+ block.tokenCounts.outputTokens,
++						costUSD: block.costUSD,
++						models: block.models,
++						burnRate,
++						projection,
++						tokenLimitStatus: projection != null && ctx.values.tokenLimit != null
++							? (() => {
++									const limit = parseTokenLimit(ctx.values.tokenLimit, maxTokensFromAll);
++									return limit != null
++										? {
++												limit,
++												projectedUsage: projection.totalTokens,
++												percentUsed: (projection.totalTokens / limit) * 100,
++												status: projection.totalTokens > limit
++													? 'exceeds'
++													: projection.totalTokens > limit * WARNING_THRESHOLD ? 'warning' : 'ok',
++											}
++										: undefined;
++								})()
++							: undefined,
++					};
++				}),
++			};
++
++			log(JSON.stringify(jsonOutput, null, 2));
++		}
++		else {
++			// Table output
++			if (ctx.values.active && blocks.length === 1) {
++				// Detailed active block view
++				const block = blocks[0] as FiveHourBlock;
++				if (block == null) {
++					logger.warn('No active block found.');
++					process.exit(0);
++				}
++				const burnRate = calculateBurnRate(block);
++				const projection = projectBlockUsage(block);
++
++				logger.box('Current 5-Hour Block Status');
++
++				const now = new Date();
++				const elapsed = Math.round(
++					(now.getTime() - block.startTime.getTime()) / (1000 * 60),
++				);
++				const remaining = Math.round(
++					(block.endTime.getTime() - now.getTime()) / (1000 * 60),
++				);
++
++				log(`Block Started: ${pc.cyan(block.startTime.toLocaleString())} (${pc.yellow(`${Math.floor(elapsed / 60)}h ${elapsed % 60}m`)} ago)`);
++				log(`Time Remaining: ${pc.green(`${Math.floor(remaining / 60)}h ${remaining % 60}m`)}\n`);
++
++				log(pc.bold('Current Usage:'));
++				log(`  Input Tokens:     ${formatNumber(block.tokenCounts.inputTokens)}`);
++				log(`  Output Tokens:    ${formatNumber(block.tokenCounts.outputTokens)}`);
++				log(`  Total Cost:       ${formatCurrency(block.costUSD)}\n`);
++
++				if (burnRate != null) {
++					log(pc.bold('Burn Rate:'));
++					log(`  Tokens/minute:    ${formatNumber(burnRate.tokensPerMinute)}`);
++					log(`  Cost/hour:        ${formatCurrency(burnRate.costPerHour)}\n`);
++				}
++
++				if (projection != null) {
++					log(pc.bold('Projected Usage (if current rate continues):'));
++					log(`  Total Tokens:     ${formatNumber(projection.totalTokens)}`);
++					log(`  Total Cost:       ${formatCurrency(projection.totalCost)}\n`);
++
++					if (ctx.values.tokenLimit != null) {
++						// Parse token limit
++						const limit = parseTokenLimit(ctx.values.tokenLimit, maxTokensFromAll);
++						if (limit != null && limit > 0) {
++							const currentTokens = block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++							const remainingTokens = Math.max(0, limit - currentTokens);
++							const percentUsed = (projection.totalTokens / limit) * 100;
++							const status = percentUsed > 100
++								? pc.red('EXCEEDS LIMIT')
++								: percentUsed > WARNING_THRESHOLD * 100
++									? pc.yellow('WARNING')
++									: pc.green('OK');
++
++							log(pc.bold('Token Limit Status:'));
++							log(`  Limit:            ${formatNumber(limit)} tokens`);
++							log(`  Current Usage:    ${formatNumber(currentTokens)} (${((currentTokens / limit) * 100).toFixed(1)}%)`);
++							log(`  Remaining:        ${formatNumber(remainingTokens)} tokens`);
++							log(`  Projected Usage:  ${percentUsed.toFixed(1)}% ${status}`);
++						}
++					}
++				}
++			}
++			else {
++				// Table view for multiple blocks
++				logger.box('Claude Code Token Usage Report - 5-Hour Blocks');
++
++				// Calculate token limit if "max" is specified
++				const actualTokenLimit = parseTokenLimit(ctx.values.tokenLimit, maxTokensFromAll);
++
++				const tableHeaders = ['Block Start', 'Duration/Status', 'Models', 'Tokens'];
++				const tableAligns: ('left' | 'right' | 'center')[] = ['left', 'left', 'left', 'right'];
++
++				// Add % column if token limit is set
++				if (actualTokenLimit != null && actualTokenLimit > 0) {
++					tableHeaders.push('%');
++					tableAligns.push('right');
++				}
++
++				tableHeaders.push('Cost');
++				tableAligns.push('right');
++
++				const table = new ResponsiveTable({
++					head: tableHeaders,
++					style: { head: ['cyan'] },
++					colAligns: tableAligns,
++				});
++
++				// Detect if we need compact formatting
++				const terminalWidth = process.stdout.columns || DEFAULT_TERMINAL_WIDTH;
++				const useCompactFormat = terminalWidth < COMPACT_WIDTH_THRESHOLD;
++
++				for (const block of blocks) {
++					if (block.isGap ?? false) {
++						// Gap row
++						const gapRow = [
++							pc.gray(formatBlockTime(block, useCompactFormat)),
++							pc.gray('(inactive)'),
++							pc.gray('-'),
++							pc.gray('-'),
++						];
++						if (actualTokenLimit != null && actualTokenLimit > 0) {
++							gapRow.push(pc.gray('-'));
++						}
++						gapRow.push(pc.gray('-'));
++						table.push(gapRow);
++					}
++					else {
++						const totalTokens
++							= block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++						const status = block.isActive ? pc.green('ACTIVE') : '';
++
++						const row = [
++							formatBlockTime(block, useCompactFormat),
++							status,
++							formatModels(block.models, useCompactFormat),
++							formatNumber(totalTokens),
++						];
++
++						// Add percentage if token limit is set
++						if (actualTokenLimit != null && actualTokenLimit > 0) {
++							const percentage = (totalTokens / actualTokenLimit) * 100;
++							const percentText = `${percentage.toFixed(1)}%`;
++							row.push(percentage > 100 ? pc.red(percentText) : percentText);
++						}
++
++						row.push(formatCurrency(block.costUSD));
++						table.push(row);
++
++						// Add REMAINING and PROJECTED rows for active blocks
++						if (block.isActive) {
++							// REMAINING row - only show if token limit is set
++							if (actualTokenLimit != null && actualTokenLimit > 0) {
++								const currentTokens = block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++								const remainingTokens = Math.max(0, actualTokenLimit - currentTokens);
++								const remainingText = remainingTokens > 0
++									? formatNumber(remainingTokens)
++									: pc.red('0');
++
++								// Calculate remaining percentage (how much of limit is left)
++								const remainingPercent = ((actualTokenLimit - currentTokens) / actualTokenLimit) * 100;
++								const remainingPercentText = remainingPercent > 0
++									? `${remainingPercent.toFixed(1)}%`
++									: pc.red('0.0%');
++
++								const remainingRow = [
++									{ content: pc.gray(`(assuming ${formatNumber(actualTokenLimit)} token limit)`), hAlign: 'right' as const },
++									pc.blue('REMAINING'),
++									'',
++									remainingText,
++									remainingPercentText,
++									'', // No cost for remaining - it's about token limit, not cost
++								];
++								table.push(remainingRow);
++							}
++
++							// PROJECTED row
++							const projection = projectBlockUsage(block);
++							if (projection != null) {
++								const projectedTokens = formatNumber(projection.totalTokens);
++								const projectedText = actualTokenLimit != null && actualTokenLimit > 0 && projection.totalTokens > actualTokenLimit
++									? pc.red(projectedTokens)
++									: projectedTokens;
++
++								const projectedRow = [
++									{ content: pc.gray('(assuming current burn rate)'), hAlign: 'right' as const },
++									pc.yellow('PROJECTED'),
++									'',
++									projectedText,
++								];
++
++								// Add percentage if token limit is set
++								if (actualTokenLimit != null && actualTokenLimit > 0) {
++									const percentage = (projection.totalTokens / actualTokenLimit) * 100;
++									const percentText = `${percentage.toFixed(1)}%`;
++									projectedRow.push(percentText);
++								}
++
++								projectedRow.push(formatCurrency(projection.totalCost));
++								table.push(projectedRow);
++							}
++						}
++					}
++				}
++
++				log(table.toString());
++			}
++		}
++	},
++});
+diff --git a/src/commands/index.ts b/src/commands/index.ts
+index 787fd16b..f344ca6d 100644
+--- a/src/commands/index.ts
++++ b/src/commands/index.ts
+@@ -3,0 +4 @@ import { description, name, version } from '../../package.json';
++import { blocksCommand } from './blocks.ts';
+@@ -13,0 +15 @@ subCommands.set('session', sessionCommand);
++subCommands.set('blocks', blocksCommand);
+diff --git a/src/data-loader.test.ts b/src/data-loader.test.ts
+index 42759f5a..18ddf236 100644
+--- a/src/data-loader.test.ts
++++ b/src/data-loader.test.ts
+@@ -11,0 +12 @@ import {
++	loadFiveHourBlockData,
+@@ -1940,0 +1942,313 @@ describe('calculateCostForEntry', () => {
++
++describe('loadFiveHourBlockData', () => {
++	test('returns empty array when no files found', async () => {
++		await using fixture = await createFixture({ projects: {} });
++		const result = await loadFiveHourBlockData({ claudePath: fixture.path });
++		expect(result).toEqual([]);
++	});
++
++	test('loads and identifies five-hour blocks correctly', async () => {
++		const now = new Date('2024-01-01T10:00:00Z');
++		const laterTime = new Date(now.getTime() + 1 * 60 * 60 * 1000); // 1 hour later
++		const muchLaterTime = new Date(now.getTime() + 6 * 60 * 60 * 1000); // 6 hours later
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': [
++							{
++								timestamp: now.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: {
++										input_tokens: 1000,
++										output_tokens: 500,
++									},
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							},
++							{
++								timestamp: laterTime.toISOString(),
++								message: {
++									id: 'msg2',
++									usage: {
++										input_tokens: 2000,
++										output_tokens: 1000,
++									},
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req2',
++								costUSD: 0.02,
++								version: '1.0.0',
++							},
++							{
++								timestamp: muchLaterTime.toISOString(),
++								message: {
++									id: 'msg3',
++									usage: {
++										input_tokens: 1500,
++										output_tokens: 750,
++									},
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req3',
++								costUSD: 0.015,
++								version: '1.0.0',
++							},
++						].map(data => JSON.stringify(data)).join('\n'),
++					},
++				},
++			},
++		});
++
++		const result = await loadFiveHourBlockData({ claudePath: fixture.path });
++		expect(result.length).toBeGreaterThan(0); // Should have blocks
++		expect(result[0]?.entries).toHaveLength(1); // First block has one entry
++		// Total entries across all blocks should be 3
++		const totalEntries = result.reduce((sum, block) => sum + block.entries.length, 0);
++		expect(totalEntries).toBe(3);
++	});
++
++	test('handles cost calculation modes correctly', async () => {
++		const now = new Date('2024-01-01T10:00:00Z');
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': JSON.stringify({
++							timestamp: now.toISOString(),
++							message: {
++								id: 'msg1',
++								usage: {
++									input_tokens: 1000,
++									output_tokens: 500,
++								},
++								model: 'claude-sonnet-4-20250514',
++							},
++							request: { id: 'req1' },
++							costUSD: 0.01,
++							version: '1.0.0',
++						}),
++					},
++				},
++			},
++		});
++
++		// Test display mode
++		const displayResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			mode: 'display',
++		});
++		expect(displayResult).toHaveLength(1);
++		expect(displayResult[0]?.costUSD).toBe(0.01);
++
++		// Test calculate mode
++		const calculateResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			mode: 'calculate',
++		});
++		expect(calculateResult).toHaveLength(1);
++		expect(calculateResult[0]?.costUSD).toBeGreaterThan(0);
++	});
++
++	test('filters by date range correctly', async () => {
++		const date1 = new Date('2024-01-01T10:00:00Z');
++		const date2 = new Date('2024-01-02T10:00:00Z');
++		const date3 = new Date('2024-01-03T10:00:00Z');
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': [
++							{
++								timestamp: date1.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: { input_tokens: 1000, output_tokens: 500 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							},
++							{
++								timestamp: date2.toISOString(),
++								message: {
++									id: 'msg2',
++									usage: { input_tokens: 2000, output_tokens: 1000 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req2',
++								costUSD: 0.02,
++								version: '1.0.0',
++							},
++							{
++								timestamp: date3.toISOString(),
++								message: {
++									id: 'msg3',
++									usage: { input_tokens: 1500, output_tokens: 750 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req3',
++								costUSD: 0.015,
++								version: '1.0.0',
++							},
++						].map(data => JSON.stringify(data)).join('\n'),
++					},
++				},
++			},
++		});
++
++		// Test filtering with since parameter
++		const sinceResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			since: '20240102',
++		});
++		expect(sinceResult.length).toBeGreaterThan(0);
++		expect(sinceResult.every(block => block.startTime >= date2)).toBe(true);
++
++		// Test filtering with until parameter
++		const untilResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			until: '20240102',
++		});
++		expect(untilResult.length).toBeGreaterThan(0);
++		// The filter uses formatDate which converts to YYYYMMDD format for comparison
++		expect(untilResult.every((block) => {
++			const blockDateStr = block.startTime.toISOString().slice(0, 10).replace(/-/g, '');
++			return blockDateStr <= '20240102';
++		})).toBe(true);
++	});
++
++	test('sorts blocks by order parameter', async () => {
++		const date1 = new Date('2024-01-01T10:00:00Z');
++		const date2 = new Date('2024-01-02T10:00:00Z');
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': [
++							{
++								timestamp: date2.toISOString(),
++								message: {
++									id: 'msg2',
++									usage: { input_tokens: 2000, output_tokens: 1000 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req2',
++								costUSD: 0.02,
++								version: '1.0.0',
++							},
++							{
++								timestamp: date1.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: { input_tokens: 1000, output_tokens: 500 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							},
++						].map(data => JSON.stringify(data)).join('\n'),
++					},
++				},
++			},
++		});
++
++		// Test ascending order
++		const ascResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			order: 'asc',
++		});
++		expect(ascResult[0]?.startTime).toEqual(date1);
++
++		// Test descending order
++		const descResult = await loadFiveHourBlockData({
++			claudePath: fixture.path,
++			order: 'desc',
++		});
++		expect(descResult[0]?.startTime).toEqual(date2);
++	});
++
++	test('handles deduplication correctly', async () => {
++		const now = new Date('2024-01-01T10:00:00Z');
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': [
++							{
++								timestamp: now.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: { input_tokens: 1000, output_tokens: 500 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							},
++							// Duplicate entry - should be filtered out
++							{
++								timestamp: now.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: { input_tokens: 1000, output_tokens: 500 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							},
++						].map(data => JSON.stringify(data)).join('\n'),
++					},
++				},
++			},
++		});
++
++		const result = await loadFiveHourBlockData({ claudePath: fixture.path });
++		expect(result).toHaveLength(1);
++		expect(result[0]?.entries).toHaveLength(1); // Only one entry after deduplication
++	});
++
++	test('handles invalid JSON lines gracefully', async () => {
++		const now = new Date('2024-01-01T10:00:00Z');
++
++		await using fixture = await createFixture({
++			projects: {
++				project1: {
++					session1: {
++						'conversation1.jsonl': [
++							'invalid json line',
++							JSON.stringify({
++								timestamp: now.toISOString(),
++								message: {
++									id: 'msg1',
++									usage: { input_tokens: 1000, output_tokens: 500 },
++									model: 'claude-sonnet-4-20250514',
++								},
++								requestId: 'req1',
++								costUSD: 0.01,
++								version: '1.0.0',
++							}),
++							'another invalid line',
++						].join('\n'),
++					},
++				},
++			},
++		});
++
++		const result = await loadFiveHourBlockData({ claudePath: fixture.path });
++		expect(result).toHaveLength(1);
++		expect(result[0]?.entries).toHaveLength(1);
++	});
++});
+diff --git a/src/data-loader.ts b/src/data-loader.ts
+index f5f5959a..e15b4970 100644
+--- a/src/data-loader.ts
++++ b/src/data-loader.ts
+@@ -11,0 +12,5 @@ import * as v from 'valibot';
++import {
++	type FiveHourBlock,
++	identifyFiveHourBlocks,
++	type LoadedUsageEntry,
++} from './five-hour-blocks.internal.ts';
+@@ -816,0 +822,100 @@ export async function loadMonthlyUsageData(
++
++export async function loadFiveHourBlockData(
++	options?: LoadOptions,
++): Promise<FiveHourBlock[]> {
++	const claudePath = options?.claudePath ?? getDefaultClaudePath();
++	const claudeDir = path.join(claudePath, 'projects');
++	const files = await glob(['**/*.jsonl'], {
++		cwd: claudeDir,
++		absolute: true,
++	});
++
++	if (files.length === 0) {
++		return [];
++	}
++
++	// Sort files by timestamp to ensure chronological processing
++	const sortedFiles = await sortFilesByTimestamp(files);
++
++	// Fetch pricing data for cost calculation only when needed
++	const mode = options?.mode ?? 'auto';
++
++	// Use PricingFetcher with using statement for automatic cleanup
++	using fetcher = mode === 'display' ? null : new PricingFetcher();
++
++	// Track processed message+request combinations for deduplication
++	const processedHashes = new Set<string>();
++
++	// Collect all valid data entries first
++	const allEntries: LoadedUsageEntry[] = [];
++
++	for (const file of sortedFiles) {
++		const content = await readFile(file, 'utf-8');
++		const lines = content
++			.trim()
++			.split('\n')
++			.filter(line => line.length > 0);
++
++		for (const line of lines) {
++			try {
++				const parsed = JSON.parse(line) as unknown;
++				const result = v.safeParse(UsageDataSchema, parsed);
++				if (!result.success) {
++					continue;
++				}
++				const data = result.output;
++
++				// Check for duplicate message + request ID combination
++				const uniqueHash = createUniqueHash(data);
++				if (isDuplicateEntry(uniqueHash, processedHashes)) {
++					// Skip duplicate message
++					continue;
++				}
++
++				// Mark this combination as processed
++				markAsProcessed(uniqueHash, processedHashes);
++
++				const cost = fetcher != null
++					? await calculateCostForEntry(data, mode, fetcher)
++					: data.costUSD ?? 0;
++
++				allEntries.push({
++					timestamp: new Date(data.timestamp),
++					usage: {
++						inputTokens: data.message.usage.input_tokens,
++						outputTokens: data.message.usage.output_tokens,
++						cacheCreationInputTokens: data.message.usage.cache_creation_input_tokens ?? 0,
++						cacheReadInputTokens: data.message.usage.cache_read_input_tokens ?? 0,
++					},
++					costUSD: cost,
++					model: data.message.model ?? 'unknown',
++					version: data.version,
++				});
++			}
++			catch (error) {
++				// Skip invalid JSON lines but log for debugging purposes
++				logger.debug(`Skipping invalid JSON line in 5-hour blocks: ${error instanceof Error ? error.message : String(error)}`);
++			}
++		}
++	}
++
++	// Identify 5-hour blocks
++	const blocks = identifyFiveHourBlocks(allEntries);
++
++	// Filter by date range if specified
++	const filtered = (options?.since != null && options.since !== '') || (options?.until != null && options.until !== '')
++		? blocks.filter((block) => {
++				const blockDateStr = formatDate(block.startTime.toISOString()).replace(/-/g, '');
++				if (options.since != null && options.since !== '' && blockDateStr < options.since) {
++					return false;
++				}
++				if (options.until != null && options.until !== '' && blockDateStr > options.until) {
++					return false;
++				}
++				return true;
++			})
++		: blocks;
++
++	// Sort by start time based on order option
++	return sortByDate(filtered, block => block.startTime, options?.order);
++}
+diff --git a/src/five-hour-blocks.internal.test.ts b/src/five-hour-blocks.internal.test.ts
+new file mode 100644
+index 00000000..a26d39cf
+--- /dev/null
++++ b/src/five-hour-blocks.internal.test.ts
+@@ -0,0 +1,496 @@
++import { describe, expect, test } from 'bun:test';
++import {
++	calculateBurnRate,
++	filterRecentBlocks,
++	type FiveHourBlock,
++	identifyFiveHourBlocks,
++	type LoadedUsageEntry,
++	projectBlockUsage,
++} from './five-hour-blocks.internal.ts';
++
++const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
++
++function createMockEntry(
++	timestamp: Date,
++	inputTokens = 1000,
++	outputTokens = 500,
++	model = 'claude-sonnet-4-20250514',
++	costUSD = 0.01,
++): LoadedUsageEntry {
++	return {
++		timestamp,
++		usage: {
++			inputTokens,
++			outputTokens,
++			cacheCreationInputTokens: 0,
++			cacheReadInputTokens: 0,
++		},
++		costUSD,
++		model,
++	};
++}
++
++describe('identifyFiveHourBlocks', () => {
++	test('returns empty array for empty entries', () => {
++		const result = identifyFiveHourBlocks([]);
++		expect(result).toEqual([]);
++	});
++
++	test('creates single block for entries within 5 hours', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(baseTime),
++			createMockEntry(new Date(baseTime.getTime() + 60 * 60 * 1000)), // 1 hour later
++			createMockEntry(new Date(baseTime.getTime() + 2 * 60 * 60 * 1000)), // 2 hours later
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(1);
++		expect(blocks[0]?.startTime).toEqual(baseTime);
++		expect(blocks[0]?.entries).toHaveLength(3);
++		expect(blocks[0]?.tokenCounts.inputTokens).toBe(3000);
++		expect(blocks[0]?.tokenCounts.outputTokens).toBe(1500);
++		expect(blocks[0]?.costUSD).toBe(0.03);
++	});
++
++	test('creates multiple blocks when entries span more than 5 hours', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(baseTime),
++			createMockEntry(new Date(baseTime.getTime() + 6 * 60 * 60 * 1000)), // 6 hours later
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(3); // first block, gap block, second block
++		expect(blocks[0]?.entries).toHaveLength(1);
++		expect(blocks[1]?.isGap).toBe(true); // gap block
++		expect(blocks[2]?.entries).toHaveLength(1);
++	});
++
++	test('creates gap block when there is a gap longer than 5 hours', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(baseTime),
++			createMockEntry(new Date(baseTime.getTime() + 2 * 60 * 60 * 1000)), // 2 hours later
++			createMockEntry(new Date(baseTime.getTime() + 8 * 60 * 60 * 1000)), // 8 hours later
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(3); // first block, gap block, second block
++		expect(blocks[0]?.entries).toHaveLength(2);
++		expect(blocks[1]?.isGap).toBe(true);
++		expect(blocks[1]?.entries).toHaveLength(0);
++		expect(blocks[2]?.entries).toHaveLength(1);
++	});
++
++	test('sorts entries by timestamp before processing', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(new Date(baseTime.getTime() + 2 * 60 * 60 * 1000)), // 2 hours later
++			createMockEntry(baseTime), // earlier
++			createMockEntry(new Date(baseTime.getTime() + 1 * 60 * 60 * 1000)), // 1 hour later
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(1);
++		expect(blocks[0]?.entries[0]?.timestamp).toEqual(baseTime);
++		expect(blocks[0]?.entries[1]?.timestamp).toEqual(new Date(baseTime.getTime() + 1 * 60 * 60 * 1000));
++		expect(blocks[0]?.entries[2]?.timestamp).toEqual(new Date(baseTime.getTime() + 2 * 60 * 60 * 1000));
++	});
++
++	test('aggregates different models correctly', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(baseTime, 1000, 500, 'claude-sonnet-4-20250514'),
++			createMockEntry(new Date(baseTime.getTime() + 60 * 60 * 1000), 2000, 1000, 'claude-opus-4-20250514'),
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(1);
++		expect(blocks[0]?.models).toEqual(['claude-sonnet-4-20250514', 'claude-opus-4-20250514']);
++	});
++
++	test('handles null costUSD correctly', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [
++			createMockEntry(baseTime, 1000, 500, 'claude-sonnet-4-20250514', 0.01),
++			{ ...createMockEntry(new Date(baseTime.getTime() + 60 * 60 * 1000)), costUSD: null },
++		];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks).toHaveLength(1);
++		expect(blocks[0]?.costUSD).toBe(0.01); // Only the first entry's cost
++	});
++
++	test('sets correct block ID as ISO string', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [createMockEntry(baseTime)];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks[0]?.id).toBe(baseTime.toISOString());
++	});
++
++	test('sets correct endTime as startTime + 5 hours', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entries: LoadedUsageEntry[] = [createMockEntry(baseTime)];
++
++		const blocks = identifyFiveHourBlocks(entries);
++		expect(blocks[0]?.endTime).toEqual(new Date(baseTime.getTime() + FIVE_HOURS_MS));
++	});
++
++	test('handles cache tokens correctly', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const entry: LoadedUsageEntry = {
++			timestamp: baseTime,
++			usage: {
++				inputTokens: 1000,
++				outputTokens: 500,
++				cacheCreationInputTokens: 100,
++				cacheReadInputTokens: 200,
++			},
++			costUSD: 0.01,
++			model: 'claude-sonnet-4-20250514',
++		};
++
++		const blocks = identifyFiveHourBlocks([entry]);
++		expect(blocks[0]?.tokenCounts.cacheCreationInputTokens).toBe(100);
++		expect(blocks[0]?.tokenCounts.cacheReadInputTokens).toBe(200);
++	});
++});
++
++describe('calculateBurnRate', () => {
++	test('returns null for empty entries', () => {
++		const block: FiveHourBlock = {
++			id: '2024-01-01T10:00:00.000Z',
++			startTime: new Date('2024-01-01T10:00:00Z'),
++			endTime: new Date('2024-01-01T15:00:00Z'),
++			isActive: true,
++			entries: [],
++			tokenCounts: {
++				inputTokens: 0,
++				outputTokens: 0,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0,
++			models: [],
++		};
++
++		const result = calculateBurnRate(block);
++		expect(result).toBeNull();
++	});
++
++	test('returns null for gap blocks', () => {
++		const block: FiveHourBlock = {
++			id: 'gap-2024-01-01T10:00:00.000Z',
++			startTime: new Date('2024-01-01T10:00:00Z'),
++			endTime: new Date('2024-01-01T15:00:00Z'),
++			isActive: false,
++			isGap: true,
++			entries: [],
++			tokenCounts: {
++				inputTokens: 0,
++				outputTokens: 0,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0,
++			models: [],
++		};
++
++		const result = calculateBurnRate(block);
++		expect(result).toBeNull();
++	});
++
++	test('returns null when duration is zero or negative', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const block: FiveHourBlock = {
++			id: baseTime.toISOString(),
++			startTime: baseTime,
++			endTime: new Date(baseTime.getTime() + FIVE_HOURS_MS),
++			isActive: true,
++			entries: [
++				createMockEntry(baseTime),
++				createMockEntry(baseTime), // Same timestamp
++			],
++			tokenCounts: {
++				inputTokens: 2000,
++				outputTokens: 1000,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0.02,
++			models: ['claude-sonnet-4-20250514'],
++		};
++
++		const result = calculateBurnRate(block);
++		expect(result).toBeNull();
++	});
++
++	test('calculates burn rate correctly', () => {
++		const baseTime = new Date('2024-01-01T10:00:00Z');
++		const laterTime = new Date(baseTime.getTime() + 60 * 1000); // 1 minute later
++		const block: FiveHourBlock = {
++			id: baseTime.toISOString(),
++			startTime: baseTime,
++			endTime: new Date(baseTime.getTime() + FIVE_HOURS_MS),
++			isActive: true,
++			entries: [
++				createMockEntry(baseTime, 1000, 500, 'claude-sonnet-4-20250514', 0.01),
++				createMockEntry(laterTime, 2000, 1000, 'claude-sonnet-4-20250514', 0.02),
++			],
++			tokenCounts: {
++				inputTokens: 3000,
++				outputTokens: 1500,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0.03,
++			models: ['claude-sonnet-4-20250514'],
++		};
++
++		const result = calculateBurnRate(block);
++		expect(result).not.toBeNull();
++		expect(result?.tokensPerMinute).toBe(4500); // 4500 tokens / 1 minute
++		expect(result?.costPerHour).toBeCloseTo(1.8, 2); // 0.03 / 1 minute * 60 minutes
++	});
++});
++
++describe('projectBlockUsage', () => {
++	test('returns null for inactive blocks', () => {
++		const block: FiveHourBlock = {
++			id: '2024-01-01T10:00:00.000Z',
++			startTime: new Date('2024-01-01T10:00:00Z'),
++			endTime: new Date('2024-01-01T15:00:00Z'),
++			isActive: false,
++			entries: [],
++			tokenCounts: {
++				inputTokens: 1000,
++				outputTokens: 500,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0.01,
++			models: [],
++		};
++
++		const result = projectBlockUsage(block);
++		expect(result).toBeNull();
++	});
++
++	test('returns null for gap blocks', () => {
++		const block: FiveHourBlock = {
++			id: 'gap-2024-01-01T10:00:00.000Z',
++			startTime: new Date('2024-01-01T10:00:00Z'),
++			endTime: new Date('2024-01-01T15:00:00Z'),
++			isActive: true,
++			isGap: true,
++			entries: [],
++			tokenCounts: {
++				inputTokens: 0,
++				outputTokens: 0,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0,
++			models: [],
++		};
++
++		const result = projectBlockUsage(block);
++		expect(result).toBeNull();
++	});
++
++	test('returns null when burn rate cannot be calculated', () => {
++		const block: FiveHourBlock = {
++			id: '2024-01-01T10:00:00.000Z',
++			startTime: new Date('2024-01-01T10:00:00Z'),
++			endTime: new Date('2024-01-01T15:00:00Z'),
++			isActive: true,
++			entries: [], // Empty entries
++			tokenCounts: {
++				inputTokens: 1000,
++				outputTokens: 500,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0.01,
++			models: [],
++		};
++
++		const result = projectBlockUsage(block);
++		expect(result).toBeNull();
++	});
++
++	test('projects usage correctly for active block', () => {
++		const now = new Date();
++		const startTime = new Date(now.getTime() - 60 * 60 * 1000); // 1 hour ago
++		const endTime = new Date(startTime.getTime() + FIVE_HOURS_MS);
++		const pastTime = new Date(startTime.getTime() + 30 * 60 * 1000); // 30 minutes after start
++
++		const block: FiveHourBlock = {
++			id: startTime.toISOString(),
++			startTime,
++			endTime,
++			isActive: true,
++			entries: [
++				createMockEntry(startTime, 1000, 500, 'claude-sonnet-4-20250514', 0.01),
++				createMockEntry(pastTime, 2000, 1000, 'claude-sonnet-4-20250514', 0.02),
++			],
++			tokenCounts: {
++				inputTokens: 3000,
++				outputTokens: 1500,
++				cacheCreationInputTokens: 0,
++				cacheReadInputTokens: 0,
++			},
++			costUSD: 0.03,
++			models: ['claude-sonnet-4-20250514'],
++		};
++
++		const result = projectBlockUsage(block);
++		expect(result).not.toBeNull();
++		expect(result?.totalTokens).toBeGreaterThan(4500); // Current tokens + projected
++		expect(result?.totalCost).toBeGreaterThan(0.03); // Current cost + projected
++		expect(result?.remainingMinutes).toBeGreaterThan(0);
++	});
++});
++
++describe('filterRecentBlocks', () => {
++	test('filters blocks correctly with default 3 days', () => {
++		const now = new Date();
++		const recentTime = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000); // 2 days ago
++		const oldTime = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000); // 5 days ago
++
++		const blocks: FiveHourBlock[] = [
++			{
++				id: recentTime.toISOString(),
++				startTime: recentTime,
++				endTime: new Date(recentTime.getTime() + FIVE_HOURS_MS),
++				isActive: false,
++				entries: [],
++				tokenCounts: {
++					inputTokens: 1000,
++					outputTokens: 500,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.01,
++				models: [],
++			},
++			{
++				id: oldTime.toISOString(),
++				startTime: oldTime,
++				endTime: new Date(oldTime.getTime() + FIVE_HOURS_MS),
++				isActive: false,
++				entries: [],
++				tokenCounts: {
++					inputTokens: 2000,
++					outputTokens: 1000,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.02,
++				models: [],
++			},
++		];
++
++		const result = filterRecentBlocks(blocks);
++		expect(result).toHaveLength(1);
++		expect(result[0]?.startTime).toEqual(recentTime);
++	});
++
++	test('includes active blocks regardless of age', () => {
++		const now = new Date();
++		const oldTime = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000); // 10 days ago
++
++		const blocks: FiveHourBlock[] = [
++			{
++				id: oldTime.toISOString(),
++				startTime: oldTime,
++				endTime: new Date(oldTime.getTime() + FIVE_HOURS_MS),
++				isActive: true, // Active block
++				entries: [],
++				tokenCounts: {
++					inputTokens: 1000,
++					outputTokens: 500,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.01,
++				models: [],
++			},
++		];
++
++		const result = filterRecentBlocks(blocks);
++		expect(result).toHaveLength(1);
++		expect(result[0]?.isActive).toBe(true);
++	});
++
++	test('supports custom days parameter', () => {
++		const now = new Date();
++		const withinCustomRange = new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000); // 4 days ago
++		const outsideCustomRange = new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000); // 8 days ago
++
++		const blocks: FiveHourBlock[] = [
++			{
++				id: withinCustomRange.toISOString(),
++				startTime: withinCustomRange,
++				endTime: new Date(withinCustomRange.getTime() + FIVE_HOURS_MS),
++				isActive: false,
++				entries: [],
++				tokenCounts: {
++					inputTokens: 1000,
++					outputTokens: 500,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.01,
++				models: [],
++			},
++			{
++				id: outsideCustomRange.toISOString(),
++				startTime: outsideCustomRange,
++				endTime: new Date(outsideCustomRange.getTime() + FIVE_HOURS_MS),
++				isActive: false,
++				entries: [],
++				tokenCounts: {
++					inputTokens: 2000,
++					outputTokens: 1000,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.02,
++				models: [],
++			},
++		];
++
++		const result = filterRecentBlocks(blocks, 7); // 7 days
++		expect(result).toHaveLength(1);
++		expect(result[0]?.startTime).toEqual(withinCustomRange);
++	});
++
++	test('returns empty array when no blocks match criteria', () => {
++		const now = new Date();
++		const oldTime = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000); // 10 days ago
++
++		const blocks: FiveHourBlock[] = [
++			{
++				id: oldTime.toISOString(),
++				startTime: oldTime,
++				endTime: new Date(oldTime.getTime() + FIVE_HOURS_MS),
++				isActive: false,
++				entries: [],
++				tokenCounts: {
++					inputTokens: 1000,
++					outputTokens: 500,
++					cacheCreationInputTokens: 0,
++					cacheReadInputTokens: 0,
++				},
++				costUSD: 0.01,
++				models: [],
++			},
++		];
++
++		const result = filterRecentBlocks(blocks, 3);
++		expect(result).toHaveLength(0);
++	});
++});
+diff --git a/src/five-hour-blocks.internal.ts b/src/five-hour-blocks.internal.ts
+new file mode 100644
+index 00000000..9c0f4ea2
+--- /dev/null
++++ b/src/five-hour-blocks.internal.ts
+@@ -0,0 +1,242 @@
++const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
++const DEFAULT_RECENT_DAYS = 3;
++
++export type LoadedUsageEntry = {
++	timestamp: Date;
++	usage: {
++		inputTokens: number;
++		outputTokens: number;
++		cacheCreationInputTokens: number;
++		cacheReadInputTokens: number;
++	};
++	costUSD: number | null;
++	model: string;
++	version?: string;
++};
++
++export type TokenCounts = {
++	inputTokens: number;
++	outputTokens: number;
++	cacheCreationInputTokens: number;
++	cacheReadInputTokens: number;
++};
++
++export type FiveHourBlock = {
++	id: string; // ISO string of block start time
++	startTime: Date;
++	endTime: Date; // startTime + 5 hours (for normal blocks) or gap end time (for gap blocks)
++	actualEndTime?: Date; // Last activity in block
++	isActive: boolean;
++	isGap?: boolean; // True if this is a gap block
++	entries: LoadedUsageEntry[];
++	tokenCounts: TokenCounts;
++	costUSD: number;
++	models: string[];
++};
++
++export type BurnRate = {
++	tokensPerMinute: number;
++	costPerHour: number;
++};
++
++export type ProjectedUsage = {
++	totalTokens: number;
++	totalCost: number;
++	remainingMinutes: number;
++};
++
++export function identifyFiveHourBlocks(entries: LoadedUsageEntry[]): FiveHourBlock[] {
++	if (entries.length === 0) {
++		return [];
++	}
++
++	const blocks: FiveHourBlock[] = [];
++	const sortedEntries = [...entries].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
++
++	let currentBlockStart: Date | null = null;
++	let currentBlockEntries: LoadedUsageEntry[] = [];
++	const now = new Date();
++
++	for (const entry of sortedEntries) {
++		const entryTime = entry.timestamp;
++
++		if (currentBlockStart == null) {
++			// First entry - start a new block
++			currentBlockStart = entryTime;
++			currentBlockEntries = [entry];
++		}
++		else {
++			const timeSinceBlockStart = entryTime.getTime() - currentBlockStart.getTime();
++			const lastEntry = currentBlockEntries.at(-1);
++			if (lastEntry == null) {
++				continue;
++			}
++			const lastEntryTime = lastEntry.timestamp;
++			const timeSinceLastEntry = entryTime.getTime() - lastEntryTime.getTime();
++
++			if (timeSinceBlockStart > FIVE_HOURS_MS || timeSinceLastEntry > FIVE_HOURS_MS) {
++				// Close current block
++				const block = createBlock(currentBlockStart, currentBlockEntries, now);
++				blocks.push(block);
++
++				// Add gap block if there's a significant gap
++				if (timeSinceLastEntry > FIVE_HOURS_MS) {
++					const gapBlock = createGapBlock(lastEntryTime, entryTime);
++					if (gapBlock != null) {
++						blocks.push(gapBlock);
++					}
++				}
++
++				// Start new block
++				currentBlockStart = entryTime;
++				currentBlockEntries = [entry];
++			}
++			else {
++				// Add to current block
++				currentBlockEntries.push(entry);
++			}
++		}
++	}
++
++	// Close the last block
++	if (currentBlockStart != null && currentBlockEntries.length > 0) {
++		const block = createBlock(currentBlockStart, currentBlockEntries, now);
++		blocks.push(block);
++	}
++
++	return blocks;
++}
++
++function createBlock(startTime: Date, entries: LoadedUsageEntry[], now: Date): FiveHourBlock {
++	const endTime = new Date(startTime.getTime() + FIVE_HOURS_MS);
++	const lastEntry = entries[entries.length - 1];
++	const actualEndTime = lastEntry != null ? lastEntry.timestamp : startTime;
++	const isActive = now.getTime() - actualEndTime.getTime() < FIVE_HOURS_MS && now < endTime;
++
++	// Aggregate token counts
++	const tokenCounts: TokenCounts = {
++		inputTokens: 0,
++		outputTokens: 0,
++		cacheCreationInputTokens: 0,
++		cacheReadInputTokens: 0,
++	};
++
++	let costUSD = 0;
++	const modelsSet = new Set<string>();
++
++	for (const entry of entries) {
++		tokenCounts.inputTokens += entry.usage.inputTokens;
++		tokenCounts.outputTokens += entry.usage.outputTokens;
++		tokenCounts.cacheCreationInputTokens += entry.usage.cacheCreationInputTokens;
++		tokenCounts.cacheReadInputTokens += entry.usage.cacheReadInputTokens;
++		costUSD += entry.costUSD != null ? entry.costUSD : 0;
++		modelsSet.add(entry.model);
++	}
++
++	return {
++		id: startTime.toISOString(),
++		startTime,
++		endTime,
++		actualEndTime,
++		isActive,
++		entries,
++		tokenCounts,
++		costUSD,
++		models: Array.from(modelsSet),
++	};
++}
++
++function createGapBlock(lastActivityTime: Date, nextActivityTime: Date): FiveHourBlock | null {
++	// Only create gap blocks for gaps longer than 5 hours
++	const gapDuration = nextActivityTime.getTime() - lastActivityTime.getTime();
++	if (gapDuration <= FIVE_HOURS_MS) {
++		return null;
++	}
++
++	const gapStart = new Date(lastActivityTime.getTime() + FIVE_HOURS_MS);
++	const gapEnd = nextActivityTime;
++
++	return {
++		id: `gap-${gapStart.toISOString()}`,
++		startTime: gapStart,
++		endTime: gapEnd,
++		isActive: false,
++		isGap: true,
++		entries: [],
++		tokenCounts: {
++			inputTokens: 0,
++			outputTokens: 0,
++			cacheCreationInputTokens: 0,
++			cacheReadInputTokens: 0,
++		},
++		costUSD: 0,
++		models: [],
++	};
++}
++
++export function calculateBurnRate(block: FiveHourBlock): BurnRate | null {
++	if (block.entries.length === 0 || (block.isGap ?? false)) {
++		return null;
++	}
++
++	const firstEntryData = block.entries[0];
++	const lastEntryData = block.entries[block.entries.length - 1];
++	if (firstEntryData == null || lastEntryData == null) {
++		return null;
++	}
++
++	const firstEntry = firstEntryData.timestamp;
++	const lastEntry = lastEntryData.timestamp;
++	const durationMinutes = (lastEntry.getTime() - firstEntry.getTime()) / (1000 * 60);
++
++	if (durationMinutes <= 0) {
++		return null;
++	}
++
++	const totalTokens = block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++	const tokensPerMinute = totalTokens / durationMinutes;
++	const costPerHour = (block.costUSD / durationMinutes) * 60;
++
++	return {
++		tokensPerMinute,
++		costPerHour,
++	};
++}
++
++export function projectBlockUsage(block: FiveHourBlock): ProjectedUsage | null {
++	if (!block.isActive || (block.isGap ?? false)) {
++		return null;
++	}
++
++	const burnRate = calculateBurnRate(block);
++	if (burnRate == null) {
++		return null;
++	}
++
++	const now = new Date();
++	const remainingTime = block.endTime.getTime() - now.getTime();
++	const remainingMinutes = Math.max(0, remainingTime / (1000 * 60));
++
++	const currentTokens = block.tokenCounts.inputTokens + block.tokenCounts.outputTokens;
++	const projectedAdditionalTokens = burnRate.tokensPerMinute * remainingMinutes;
++	const totalTokens = currentTokens + projectedAdditionalTokens;
++
++	const projectedAdditionalCost = (burnRate.costPerHour / 60) * remainingMinutes;
++	const totalCost = block.costUSD + projectedAdditionalCost;
++
++	return {
++		totalTokens: Math.round(totalTokens),
++		totalCost: Math.round(totalCost * 100) / 100,
++		remainingMinutes: Math.round(remainingMinutes),
++	};
++}
++
++export function filterRecentBlocks(blocks: FiveHourBlock[], days: number = DEFAULT_RECENT_DAYS): FiveHourBlock[] {
++	const now = new Date();
++	const cutoffTime = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
++
++	return blocks.filter((block) => {
++		// Include block if it started after cutoff or if it's still active
++		return block.startTime >= cutoffTime || block.isActive;
++	});
++}
+diff --git a/src/utils.table.ts b/src/utils.table.ts
+index 1e2f5e32..1fe67831 100644
+--- a/src/utils.table.ts
++++ b/src/utils.table.ts
+@@ -5 +5 @@ import stringWidth from 'string-width';
+-type TableRow = (string | number)[];
++type TableRow = (string | number | { content: string; hAlign?: 'left' | 'right' | 'center' })[];
+@@ -38 +38,6 @@ export class ResponsiveTable {
+-		const allRows = [this.head.map(String), ...dataRows.map(row => row.map(String))];
++		const allRows = [this.head.map(String), ...dataRows.map(row => row.map((cell) => {
++			if (typeof cell === 'object' && cell != null && 'content' in cell) {
++				return String(cell.content);
++			}
++			return String(cell ?? '');
++		}))];
+@@ -149,4 +154,6 @@ export class ResponsiveTable {
+-		return row.every(cell =>
+-			typeof cell === 'string'
+-			&& (cell === '' || /^─+$/.test(cell)),
+-		);
++		return row.every((cell) => {
++			if (typeof cell === 'object' && cell != null && 'content' in cell) {
++				return cell.content === '' || /^─+$/.test(cell.content);
++			}
++			return typeof cell === 'string' && (cell === '' || /^─+$/.test(cell));
++		});

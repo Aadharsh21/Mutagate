@@ -1,0 +1,6 @@
+[phase0 16:14:15] $ git clone --filter=blob:none --no-tags -q https://github.com/SethGammon/Citadel.git /tmp/mutagate-phase0-work/SethGammon__Citadel__80  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 16:14:18] $ git fetch -q origin refs/pull/80/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/SethGammon__Citadel__80, net=on, timeout=600s)
+[phase0 16:14:18] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/SethGammon__Citadel__80, net=on, timeout=600s)
+[phase0 16:14:18] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/SethGammon__Citadel__80, net=on, timeout=600s)
+[phase0 16:14:18] $ git merge-base --is-ancestor 0d7227a99a52ecd701d8ad27b6d2272d7045bf3b origin/main  (cwd=/tmp/mutagate-phase0-work/SethGammon__Citadel__80, net=on, timeout=120s)
+[phase0 16:14:18] $ git -c core.quotePath=false rev-list --merges --ancestry-path --reverse --parents 0d7227a99a52ecd701d8ad27b6d2272d7045bf3b..origin/main  (cwd=/tmp/mutagate-phase0-work/SethGammon__Citadel__80, net=on, timeout=600s)

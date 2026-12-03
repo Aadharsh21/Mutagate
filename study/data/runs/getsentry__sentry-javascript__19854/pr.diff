@@ -1,0 +1,78 @@
+diff --git a/packages/core/src/integrations/eventFilters.ts b/packages/core/src/integrations/eventFilters.ts
+index 84ae5d4c4..b801cab91 100644
+--- a/packages/core/src/integrations/eventFilters.ts
++++ b/packages/core/src/integrations/eventFilters.ts
+@@ -20,4 +20,4 @@ const DEFAULT_IGNORE_ERRORS = [
+-  'can\'t redefine non-configurable property "solana"', // Probably a browser extension or custom browser (Brave) throwing this error
+-  "vv().getRestrictions is not a function. (In 'vv().getRestrictions(1,a)', 'vv().getRestrictions' is undefined)", // Error thrown by GTM, seemingly not affecting end-users
+-  "Can't find variable: _AutofillCallbackHandler", // Unactionable error in instagram webview https://developers.facebook.com/community/threads/320013549791141/
+-  /^Non-Error promise rejection captured with value: Object Not Found Matching Id:\d+, MethodName:simulateEvent, ParamCount:\d+$/, // unactionable error from CEFSharp, a .NET library that embeds chromium in .NET apps
++  /can't redefine non-configurable property "solana"/, // Probably a browser extension or custom browser (Brave) throwing this error
++  /vv\(\)\.getRestrictions is not a function/, // Error thrown by GTM, seemingly not affecting end-users
++  /Can't find variable: _AutofillCallbackHandler/, // Unactionable error in instagram webview https://developers.facebook.com/community/threads/320013549791141/
++  /Object Not Found Matching Id:\d+, MethodName:simulateEvent/, // unactionable error from CEFSharp, a .NET library that embeds chromium in .NET apps
+diff --git a/packages/core/src/utils/baggage.ts b/packages/core/src/utils/baggage.ts
+index e94bb3d89..9f4f85313 100644
+--- a/packages/core/src/utils/baggage.ts
++++ b/packages/core/src/utils/baggage.ts
+@@ -36 +36 @@ export function baggageHeaderToDynamicSamplingContext(
+-    if (key.match(SENTRY_BAGGAGE_KEY_PREFIX_REGEX)) {
++    if (key.startsWith(SENTRY_BAGGAGE_KEY_PREFIX)) {
+diff --git a/packages/core/src/utils/browser.ts b/packages/core/src/utils/browser.ts
+index c051cd70f..6c062f8f6 100644
+--- a/packages/core/src/utils/browser.ts
++++ b/packages/core/src/utils/browser.ts
+@@ -120,2 +120 @@ function _htmlElementAsString(el: unknown, keyAttrs?: string[]): string {
+-  const allowedAttrs = ['aria-label', 'type', 'name', 'title', 'alt'];
+-  for (const k of allowedAttrs) {
++  for (const k of ['aria-label', 'type', 'name', 'title', 'alt']) {
+diff --git a/packages/core/src/utils/envelope.ts b/packages/core/src/utils/envelope.ts
+index 8f21a00dc..276e46460 100644
+--- a/packages/core/src/utils/envelope.ts
++++ b/packages/core/src/utils/envelope.ts
+@@ -207,2 +207,5 @@ export function createAttachmentEnvelopeItem(attachment: Attachment): Attachment
+-const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
+-  session: 'session',
++type OverriddenItemType = Exclude<EnvelopeItemType, DataCategory>;
++
++// Map of envelope item types to data categories where the category differs from the type.
++// Types that map to themselves (session, attachment, transaction, profile, feedback, span, metric) fall through.
++const DATA_CATEGORY_OVERRIDES: Record<OverriddenItemType, DataCategory> = {
+@@ -210,2 +212,0 @@ const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
+-  attachment: 'attachment',
+-  transaction: 'transaction',
+@@ -215 +215,0 @@ const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
+-  profile: 'profile',
+@@ -220,2 +219,0 @@ const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
+-  feedback: 'feedback',
+-  span: 'span',
+@@ -224 +221,0 @@ const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
+-  metric: 'metric',
+@@ -227,0 +225,4 @@ const ITEM_TYPE_TO_DATA_CATEGORY_MAP: Record<EnvelopeItemType, DataCategory> = {
++function _isOverriddenType(type: EnvelopeItemType): type is OverriddenItemType {
++  return type in DATA_CATEGORY_OVERRIDES;
++}
++
+@@ -232 +233 @@ export function envelopeItemTypeToDataCategory(type: EnvelopeItemType): DataCate
+-  return ITEM_TYPE_TO_DATA_CATEGORY_MAP[type];
++  return _isOverriddenType(type) ? DATA_CATEGORY_OVERRIDES[type] : type;
+diff --git a/packages/core/src/utils/object.ts b/packages/core/src/utils/object.ts
+index 06f80e12d..1ffabca10 100644
+--- a/packages/core/src/utils/object.ts
++++ b/packages/core/src/utils/object.ts
+@@ -59 +59 @@ export function addNonEnumerableProperty(obj: object, name: string, value: unkno
+-      value: value,
++      value,
+@@ -161,9 +161 @@ function getOwnProperties(obj: unknown): { [key: string]: unknown } {
+-    const extractedProps: { [key: string]: unknown } = {};
+-    for (const property in obj) {
+-      if (Object.prototype.hasOwnProperty.call(obj, property)) {
+-        extractedProps[property] = (obj as Record<string, unknown>)[property];
+-      }
+-    }
+-    return extractedProps;
+-  } else {
+-    return {};
++    return Object.fromEntries(Object.entries(obj));
+@@ -170,0 +163 @@ function getOwnProperties(obj: unknown): { [key: string]: unknown } {
++  return {};

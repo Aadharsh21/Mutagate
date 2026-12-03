@@ -1,0 +1,29 @@
+{
+  "repo": "decocms/studio",
+  "pr": 2473,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "3370748dac8bc3e65ad396e00dbf7f6e85549260",
+  "base": "c434dc4a56f2e9cee2bb7bfc5a265a436e11146a",
+  "base_method": "merge-base",
+  "changed_files": [
+    "packages/mesh-plugin-reports/components/report-detail.tsx",
+    "packages/mesh-plugin-reports/components/status-badge.tsx"
+  ],
+  "changed_source_lines": 2,
+  "packages": [
+    "packages/mesh-plugin-reports"
+  ],
+  "package_results": [
+    {
+      "package": "packages/mesh-plugin-reports",
+      "install_root": "packages/mesh-plugin-reports",
+      "outcome": "install-failed",
+      "detail": "npm error code EUNSUPPORTEDPROTOCOL\nnpm error Unsupported URL Type \"workspace:\": workspace:*\nnpm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-11-22T01_10_25_429Z-debug-0.log\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 14.1
+}

@@ -1,0 +1,2053 @@
+diff --git a/generators/python/core_utilities/sdk/pagination.py b/generators/python/core_utilities/sdk/pagination.py
+index ccfc1afba42..a148df9748d 100644
+--- a/generators/python/core_utilities/sdk/pagination.py
++++ b/generators/python/core_utilities/sdk/pagination.py
+@@ -6,2 +5,0 @@ from typing import AsyncIterator, Awaitable, Callable, Generic, Iterator, List,
+-from .http_response import BaseHttpResponse
+-
+@@ -9,0 +8,2 @@ T = TypeVar("T")
++# Generic to represent the type of the API response
++R = TypeVar("R")
+@@ -24,2 +24,2 @@ T = TypeVar("T")
+-class SyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Optional[SyncPager[T]]]]
++class SyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Optional[SyncPager[T, R]]]]
+@@ -28 +28 @@ class SyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -38,2 +38,2 @@ class SyncPager(Generic[T]):
+-    def iter_pages(self) -> Iterator[SyncPager[T]]:
+-        page: Optional[SyncPager[T]] = self
++    def iter_pages(self) -> Iterator[SyncPager[T, R]]:
++        page: Optional[SyncPager[T, R]] = self
+@@ -50 +50 @@ class SyncPager(Generic[T]):
+-    def next_page(self) -> Optional[SyncPager[T]]:
++    def next_page(self) -> Optional[SyncPager[T, R]]:
+@@ -55,2 +55,2 @@ class SyncPager(Generic[T]):
+-class AsyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T]]]]]
++class AsyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T, R]]]]]
+@@ -59 +59 @@ class AsyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -67,2 +67,2 @@ class AsyncPager(Generic[T]):
+-    async def iter_pages(self) -> AsyncIterator[AsyncPager[T]]:
+-        page: Optional[AsyncPager[T]] = self
++    async def iter_pages(self) -> AsyncIterator[AsyncPager[T, R]]:
++        page: Optional[AsyncPager[T, R]] = self
+@@ -79 +79 @@ class AsyncPager(Generic[T]):
+-    async def next_page(self) -> Optional[AsyncPager[T]]:
++    async def next_page(self) -> Optional[AsyncPager[T, R]]:
+diff --git a/generators/python/src/fern_python/generator_cli/readme_snippet_builder.py b/generators/python/src/fern_python/generator_cli/readme_snippet_builder.py
+index 8d600430cea..909dda3d8a5 100644
+--- a/generators/python/src/fern_python/generator_cli/readme_snippet_builder.py
++++ b/generators/python/src/fern_python/generator_cli/readme_snippet_builder.py
+@@ -269 +269 @@ client.{endpoint.endpoint_package_path}{endpoint.method_name}({"..., " if has_pa
+-                writer.write_line("print(pager.response.headers)  # access the response headers for the first page")
++                writer.write_line("print(pager.response)  # access the typed response for the first page")
+@@ -283,3 +283 @@ client.{endpoint.endpoint_package_path}{endpoint.method_name}({"..., " if has_pa
+-                            AST.Expression(
+-                                "print(page.response.headers)  # access the response headers for each page\n"
+-                            ),
++                            AST.Expression("print(page.response)  # access the typed response for each page\n"),
+@@ -386 +384,28 @@ client.{endpoint.endpoint_package_path}{endpoint.method_name}({"..., " if has_pa
+-            return self._build_snippets_for_feature(ReadmeSnippetBuilder.PAGINATION_FEATURE_ID)
++            snippets = self._build_snippets_for_feature(ReadmeSnippetBuilder.PAGINATION_FEATURE_ID)
++
++            if len(snippets) > 0:
++                pagination_endpoint_ids = self._filter_endpoint_ids_by_feature(
++                    ReadmeSnippetBuilder.PAGINATION_FEATURE_ID
++                )
++                filtered_pagination_endpoint_ids = [
++                    e for e in pagination_endpoint_ids if e in self._endpoint_snippet_map
++                ]
++
++                if len(filtered_pagination_endpoint_ids) > 0:
++                    endpoint_id = filtered_pagination_endpoint_ids[0]
++                    endpoint = self._endpoint_metadata.get_endpoint_metadata(endpoint_id)
++
++                    if endpoint is not None:
++                        has_parameters = self._endpoint_metadata.has_parameters(endpoint_id)
++
++                        additional_snippet = f"""# You can also iterate through pages and access the typed response per page
++pager = client.{endpoint.endpoint_package_path}{endpoint.method_name}({"..." if has_parameters else ""})
++for page in pager.iter_pages():
++    print(page.response)  # access the typed response for each page
++    for item in page:
++        print(item)
++"""
++
++                        snippets.append(additional_snippet)
++
++            return snippets
+diff --git a/generators/python/src/fern_python/generators/sdk/client_generator/endpoint_function_generator.py b/generators/python/src/fern_python/generators/sdk/client_generator/endpoint_function_generator.py
+index 60e6dc96c79..93daa49ed33 100644
+--- a/generators/python/src/fern_python/generators/sdk/client_generator/endpoint_function_generator.py
++++ b/generators/python/src/fern_python/generators/sdk/client_generator/endpoint_function_generator.py
+@@ -1125 +1125 @@ class EndpointFunctionGenerator:
+-            return self._context.core_utilities.get_paginator_type(underlying_type_hint, is_async=is_async)
++            return self._context.core_utilities.get_paginator_type(underlying_type_hint, type_hint, is_async=is_async)
+diff --git a/generators/python/src/fern_python/generators/sdk/client_generator/pagination/abstract_paginator.py b/generators/python/src/fern_python/generators/sdk/client_generator/pagination/abstract_paginator.py
+index b28829eba97..941683ef26b 100644
+--- a/generators/python/src/fern_python/generators/sdk/client_generator/pagination/abstract_paginator.py
++++ b/generators/python/src/fern_python/generators/sdk/client_generator/pagination/abstract_paginator.py
+@@ -5 +4,0 @@ from fern_python.codegen import AST
+-from fern_python.generators.sdk.client_generator.constants import RESPONSE_VARIABLE
+@@ -126,14 +125 @@ class Paginator:
+-            response=AST.Expression(
+-                AST.ClassInstantiation(
+-                    class_=AST.ClassReference(
+-                        qualified_name_excluding_import=(),
+-                        import_=AST.ReferenceImport(
+-                            module=AST.Module.local(*self._context.core_utilities._module_path, "pagination"),
+-                            named_import="BaseHttpResponse",
+-                        ),
+-                    ),
+-                    kwargs=[
+-                        ("response", AST.Expression(RESPONSE_VARIABLE)),
+-                    ],
+-                )
+-            ),
++            response=AST.Expression(Paginator.PARSED_RESPONSE_VARIABLE),
+diff --git a/generators/python/src/fern_python/generators/sdk/core_utilities/core_utilities.py b/generators/python/src/fern_python/generators/sdk/core_utilities/core_utilities.py
+index 6ae600096c2..52324ca43f3 100644
+--- a/generators/python/src/fern_python/generators/sdk/core_utilities/core_utilities.py
++++ b/generators/python/src/fern_python/generators/sdk/core_utilities/core_utilities.py
+@@ -646 +646 @@ class CoreUtilities:
+-    def get_paginator_type(self, inner_type: AST.TypeHint, is_async: bool) -> AST.TypeHint:
++    def get_paginator_type(self, inner_type: AST.TypeHint, response_type: AST.TypeHint, is_async: bool) -> AST.TypeHint:
+@@ -649 +649 @@ class CoreUtilities:
+-            type_parameters=[AST.TypeParameter(inner_type)],
++            type_parameters=[AST.TypeParameter(inner_type), AST.TypeParameter(response_type)],
+diff --git a/seed/python-sdk/pagination/no-custom-config/README.md b/seed/python-sdk/pagination/no-custom-config/README.md
+index c7419ff3ff3..d470e487a84 100644
+--- a/seed/python-sdk/pagination/no-custom-config/README.md
++++ b/seed/python-sdk/pagination/no-custom-config/README.md
+@@ -134,0 +135,9 @@ for page in response.iter_pages():
++```python
++# You can also iterate through pages and access the typed response per page
++pager = client.complex_.search(...)
++for page in pager.iter_pages():
++    print(page.response)  # access the typed response for each page
++    for item in page:
++        print(item)
++```
++
+@@ -149 +158 @@ pager = client.complex_.search(...)
+-print(pager.response.headers)  # access the response headers for the first page
++print(pager.response)  # access the typed response for the first page
+@@ -153 +162 @@ for page in pager.iter_pages():
+-    print(page.response.headers)  # access the response headers for each page
++    print(page.response)  # access the typed response for each page
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/client.py
+index 8076d7fd800..c46bf6d38c5 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/client.py
+@@ -9,0 +10 @@ from .types.conversation import Conversation
++from .types.paginated_conversation_response import PaginatedConversationResponse
+@@ -39 +40 @@ class ComplexClient:
+-    ) -> SyncPager[Conversation]:
++    ) -> SyncPager[Conversation, PaginatedConversationResponse]:
+@@ -54 +55 @@ class ComplexClient:
+-        SyncPager[Conversation]
++        SyncPager[Conversation, PaginatedConversationResponse]
+@@ -108 +109 @@ class AsyncComplexClient:
+-    ) -> AsyncPager[Conversation]:
++    ) -> AsyncPager[Conversation, PaginatedConversationResponse]:
+@@ -123 +124 @@ class AsyncComplexClient:
+-        AsyncPager[Conversation]
++        AsyncPager[Conversation, PaginatedConversationResponse]
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/raw_client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/raw_client.py
+index 7be39518efc..fc0a38f1ab3 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/raw_client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/complex_/raw_client.py
+@@ -9 +9 @@ from ..core.jsonable_encoder import jsonable_encoder
+-from ..core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ..core.pagination import AsyncPager, SyncPager
+@@ -33 +33 @@ class RawComplexClient:
+-    ) -> SyncPager[Conversation]:
++    ) -> SyncPager[Conversation, PaginatedConversationResponse]:
+@@ -48 +48 @@ class RawComplexClient:
+-        SyncPager[Conversation]
++        SyncPager[Conversation, PaginatedConversationResponse]
+@@ -88,3 +88 @@ class RawComplexClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -108 +106 @@ class AsyncRawComplexClient:
+-    ) -> AsyncPager[Conversation]:
++    ) -> AsyncPager[Conversation, PaginatedConversationResponse]:
+@@ -123 +121 @@ class AsyncRawComplexClient:
+-        AsyncPager[Conversation]
++        AsyncPager[Conversation, PaginatedConversationResponse]
+@@ -166,3 +164 @@ class AsyncRawComplexClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/core/pagination.py b/seed/python-sdk/pagination/no-custom-config/src/seed/core/pagination.py
+index 97bcb645dbb..760b08995fb 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/core/pagination.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/core/pagination.py
+@@ -8,2 +7,0 @@ from typing import AsyncIterator, Awaitable, Callable, Generic, Iterator, List,
+-from .http_response import BaseHttpResponse
+-
+@@ -11,0 +10,2 @@ T = TypeVar("T")
++# Generic to represent the type of the API response
++R = TypeVar("R")
+@@ -26,2 +26,2 @@ T = TypeVar("T")
+-class SyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Optional[SyncPager[T]]]]
++class SyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Optional[SyncPager[T, R]]]]
+@@ -30 +30 @@ class SyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -40,2 +40,2 @@ class SyncPager(Generic[T]):
+-    def iter_pages(self) -> Iterator[SyncPager[T]]:
+-        page: Optional[SyncPager[T]] = self
++    def iter_pages(self) -> Iterator[SyncPager[T, R]]:
++        page: Optional[SyncPager[T, R]] = self
+@@ -52 +52 @@ class SyncPager(Generic[T]):
+-    def next_page(self) -> Optional[SyncPager[T]]:
++    def next_page(self) -> Optional[SyncPager[T, R]]:
+@@ -57,2 +57,2 @@ class SyncPager(Generic[T]):
+-class AsyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T]]]]]
++class AsyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T, R]]]]]
+@@ -61 +61 @@ class AsyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -69,2 +69,2 @@ class AsyncPager(Generic[T]):
+-    async def iter_pages(self) -> AsyncIterator[AsyncPager[T]]:
+-        page: Optional[AsyncPager[T]] = self
++    async def iter_pages(self) -> AsyncIterator[AsyncPager[T, R]]:
++        page: Optional[AsyncPager[T, R]] = self
+@@ -81 +81 @@ class AsyncPager(Generic[T]):
+-    async def next_page(self) -> Optional[AsyncPager[T]]:
++    async def next_page(self) -> Optional[AsyncPager[T, R]]:
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/client.py
+index 856aa2bd834..8e627d73697 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/client.py
+@@ -8,0 +9 @@ from ...core.request_options import RequestOptions
++from ...types.username_cursor import UsernameCursor
+@@ -9,0 +11,4 @@ from .raw_client import AsyncRawInlineUsersClient, RawInlineUsersClient
++from .types.list_users_extended_optional_list_response import ListUsersExtendedOptionalListResponse
++from .types.list_users_extended_response import ListUsersExtendedResponse
++from .types.list_users_mixed_type_pagination_response import ListUsersMixedTypePaginationResponse
++from .types.list_users_pagination_response import ListUsersPaginationResponse
+@@ -11,0 +17 @@ from .types.user import User
++from .types.username_container import UsernameContainer
+@@ -42 +48 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -63 +69 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -91 +97 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -102 +108 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -127 +133 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -140 +146 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -172 +178 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -193 +199 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -227 +233 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -248 +254 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -276 +282 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -289 +295 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -320 +326 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -339 +345 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -371 +377 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -390 +396 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -419 +425 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -430 +436 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -457 +463 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -468 +474 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -497 +503 @@ class InlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -510 +516 @@ class InlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -533 +539 @@ class InlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -544 +550 @@ class InlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -589 +595 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -610 +616 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -649 +655 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -660 +666 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -694 +700 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -707 +713 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -752 +758 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -773 +779 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -818 +824 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -839 +845 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -876 +882 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -889 +895 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -933 +939 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -952 +958 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -995 +1001 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1014 +1020 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1050 +1056 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1061 +1067 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1098 +1104 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1109 +1115 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1146 +1152 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1159 +1165 @@ class AsyncInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1191 +1197 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1202 +1208 @@ class AsyncInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/raw_client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/raw_client.py
+index 9f6dcbf848c..eb58396b6aa 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/raw_client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/inline_users/inline_users/raw_client.py
+@@ -9 +9 @@ from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+-from ...core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ...core.pagination import AsyncPager, SyncPager
+@@ -40 +40 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -61 +61 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -97,3 +97 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -107 +105 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -118 +116 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -145,3 +143 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -155 +151 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -168 +164 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -201,3 +197 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -217 +211 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -238 +232 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -272,3 +266 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -288 +280 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -309 +301 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -343,3 +335 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -353 +343 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -366 +356 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -395,3 +385 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -410 +398 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -429 +417 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -461,3 +449 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -476 +462 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -495 +481 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -527,3 +513 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -537 +521 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -548 +532 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -575,3 +559 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -585 +567 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -596 +578 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -623,3 +605 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -633 +613 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -646 +626 @@ class RawInlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -676,3 +656 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -686 +664 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -697 +675 @@ class RawInlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -724,3 +702 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -745 +721 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -766 +742 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -805,3 +781 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -815 +789 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -826 +800 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -856,3 +830 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -866 +838 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -879 +851 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -915,3 +887 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -931 +901 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -952 +922 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -989,3 +959 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1005 +973 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1026 +994 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1063,3 +1031 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1073 +1039 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1086 +1052 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1118,3 +1084 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1133 +1097 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1152 +1116 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1187,3 +1151 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1202 +1164 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1221 +1183 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1256,3 +1218 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1266 +1226 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1277 +1237 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1307,3 +1267 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1317 +1275 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1328 +1286 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1358,3 +1316 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1368 +1324 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1381 +1337 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1414,3 +1370 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1424 +1378 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1435 +1389 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+@@ -1465,3 +1419 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/users/client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/users/client.py
+index dbe4e5df900..d513ab5fe2e 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/users/client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/users/client.py
+@@ -8,0 +9 @@ from ..core.request_options import RequestOptions
++from ..types.username_cursor import UsernameCursor
+@@ -9,0 +11,4 @@ from .raw_client import AsyncRawUsersClient, RawUsersClient
++from .types.list_users_extended_optional_list_response import ListUsersExtendedOptionalListResponse
++from .types.list_users_extended_response import ListUsersExtendedResponse
++from .types.list_users_mixed_type_pagination_response import ListUsersMixedTypePaginationResponse
++from .types.list_users_pagination_response import ListUsersPaginationResponse
+@@ -11,0 +17 @@ from .types.user import User
++from .types.username_container import UsernameContainer
+@@ -42 +48 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -63 +69 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -91 +97 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -102 +108 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -125 +131 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -138 +144 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -170 +176 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -191 +197 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -225 +231 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -246 +252 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -274 +280 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -287 +293 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -318 +324 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -337 +343 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -369 +375 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -388 +394 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -415 +421 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -426 +432 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -453 +459 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -464 +470 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -493 +499 @@ class UsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -506 +512 @@ class UsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -529 +535 @@ class UsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -540 +546 @@ class UsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -585 +591 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -606 +612 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -643 +649 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -654 +660 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -688 +694 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -701 +707 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -744 +750 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -765 +771 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -808 +814 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -829 +835 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -866 +872 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -879 +885 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -921 +927 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -940 +946 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -981 +987 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1000 +1006 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1036 +1042 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1047 +1053 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1082 +1088 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1093 +1099 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1130 +1136 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1143 +1149 @@ class AsyncUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1175 +1181 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1186 +1192 @@ class AsyncUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+diff --git a/seed/python-sdk/pagination/no-custom-config/src/seed/users/raw_client.py b/seed/python-sdk/pagination/no-custom-config/src/seed/users/raw_client.py
+index 8e391227922..06d8c038624 100644
+--- a/seed/python-sdk/pagination/no-custom-config/src/seed/users/raw_client.py
++++ b/seed/python-sdk/pagination/no-custom-config/src/seed/users/raw_client.py
+@@ -9 +9 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+-from ..core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ..core.pagination import AsyncPager, SyncPager
+@@ -40 +40 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -61 +61 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -96,3 +96 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -106 +104 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -117 +115 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -143,3 +141 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -153 +149 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -166 +162 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -198,3 +194 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -214 +208 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -235 +229 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -268,3 +262 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -284 +276 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -305 +297 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -338,3 +330 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -348 +338 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -361 +351 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -389,3 +379 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -404 +392 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -423 +411 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -454,3 +442 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -469 +455 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -488 +474 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -519,3 +505 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -529 +513 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -540 +524 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -567,3 +551 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -577 +559 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -588 +570 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -615,3 +597 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -625 +605 @@ class RawUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -638 +618 @@ class RawUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -668,3 +648 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -678 +656 @@ class RawUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -689 +667 @@ class RawUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -716,3 +694 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -737 +713 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -758 +734 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -796,3 +772 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -806 +780 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -817 +791 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -846,3 +820 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -856 +828 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -869 +841 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -904,3 +876 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -920 +890 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -941 +911 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -977,3 +947 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -993 +961 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1014 +982 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1050,3 +1018 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1060 +1026 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1073 +1039 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1104,3 +1070 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1119 +1083 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1138 +1102 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1172,3 +1136 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1187 +1149 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1206 +1168 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1240,3 +1202 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1250 +1210 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1261 +1221 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1291,3 +1251 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1301 +1259 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1312 +1270 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1342,3 +1300 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1352 +1308 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1365 +1321 @@ class AsyncRawUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1398,3 +1354 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1408 +1362 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1419 +1373 @@ class AsyncRawUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+@@ -1449,3 +1403 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/README.md b/seed/python-sdk/pagination/no-inheritance-for-extended-models/README.md
+index c7419ff3ff3..d470e487a84 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/README.md
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/README.md
+@@ -134,0 +135,9 @@ for page in response.iter_pages():
++```python
++# You can also iterate through pages and access the typed response per page
++pager = client.complex_.search(...)
++for page in pager.iter_pages():
++    print(page.response)  # access the typed response for each page
++    for item in page:
++        print(item)
++```
++
+@@ -149 +158 @@ pager = client.complex_.search(...)
+-print(pager.response.headers)  # access the response headers for the first page
++print(pager.response)  # access the typed response for the first page
+@@ -153 +162 @@ for page in pager.iter_pages():
+-    print(page.response.headers)  # access the response headers for each page
++    print(page.response)  # access the typed response for each page
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/client.py
+index 8076d7fd800..c46bf6d38c5 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/client.py
+@@ -9,0 +10 @@ from .types.conversation import Conversation
++from .types.paginated_conversation_response import PaginatedConversationResponse
+@@ -39 +40 @@ class ComplexClient:
+-    ) -> SyncPager[Conversation]:
++    ) -> SyncPager[Conversation, PaginatedConversationResponse]:
+@@ -54 +55 @@ class ComplexClient:
+-        SyncPager[Conversation]
++        SyncPager[Conversation, PaginatedConversationResponse]
+@@ -108 +109 @@ class AsyncComplexClient:
+-    ) -> AsyncPager[Conversation]:
++    ) -> AsyncPager[Conversation, PaginatedConversationResponse]:
+@@ -123 +124 @@ class AsyncComplexClient:
+-        AsyncPager[Conversation]
++        AsyncPager[Conversation, PaginatedConversationResponse]
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/raw_client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/raw_client.py
+index 7be39518efc..fc0a38f1ab3 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/raw_client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/complex_/raw_client.py
+@@ -9 +9 @@ from ..core.jsonable_encoder import jsonable_encoder
+-from ..core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ..core.pagination import AsyncPager, SyncPager
+@@ -33 +33 @@ class RawComplexClient:
+-    ) -> SyncPager[Conversation]:
++    ) -> SyncPager[Conversation, PaginatedConversationResponse]:
+@@ -48 +48 @@ class RawComplexClient:
+-        SyncPager[Conversation]
++        SyncPager[Conversation, PaginatedConversationResponse]
+@@ -88,3 +88 @@ class RawComplexClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -108 +106 @@ class AsyncRawComplexClient:
+-    ) -> AsyncPager[Conversation]:
++    ) -> AsyncPager[Conversation, PaginatedConversationResponse]:
+@@ -123 +121 @@ class AsyncRawComplexClient:
+-        AsyncPager[Conversation]
++        AsyncPager[Conversation, PaginatedConversationResponse]
+@@ -166,3 +164 @@ class AsyncRawComplexClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/core/pagination.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/core/pagination.py
+index 97bcb645dbb..760b08995fb 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/core/pagination.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/core/pagination.py
+@@ -8,2 +7,0 @@ from typing import AsyncIterator, Awaitable, Callable, Generic, Iterator, List,
+-from .http_response import BaseHttpResponse
+-
+@@ -11,0 +10,2 @@ T = TypeVar("T")
++# Generic to represent the type of the API response
++R = TypeVar("R")
+@@ -26,2 +26,2 @@ T = TypeVar("T")
+-class SyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Optional[SyncPager[T]]]]
++class SyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Optional[SyncPager[T, R]]]]
+@@ -30 +30 @@ class SyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -40,2 +40,2 @@ class SyncPager(Generic[T]):
+-    def iter_pages(self) -> Iterator[SyncPager[T]]:
+-        page: Optional[SyncPager[T]] = self
++    def iter_pages(self) -> Iterator[SyncPager[T, R]]:
++        page: Optional[SyncPager[T, R]] = self
+@@ -52 +52 @@ class SyncPager(Generic[T]):
+-    def next_page(self) -> Optional[SyncPager[T]]:
++    def next_page(self) -> Optional[SyncPager[T, R]]:
+@@ -57,2 +57,2 @@ class SyncPager(Generic[T]):
+-class AsyncPager(Generic[T]):
+-    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T]]]]]
++class AsyncPager(Generic[T, R]):
++    get_next: Optional[Callable[[], Awaitable[Optional[AsyncPager[T, R]]]]]
+@@ -61 +61 @@ class AsyncPager(Generic[T]):
+-    response: Optional[BaseHttpResponse]
++    response: R
+@@ -69,2 +69,2 @@ class AsyncPager(Generic[T]):
+-    async def iter_pages(self) -> AsyncIterator[AsyncPager[T]]:
+-        page: Optional[AsyncPager[T]] = self
++    async def iter_pages(self) -> AsyncIterator[AsyncPager[T, R]]:
++        page: Optional[AsyncPager[T, R]] = self
+@@ -81 +81 @@ class AsyncPager(Generic[T]):
+-    async def next_page(self) -> Optional[AsyncPager[T]]:
++    async def next_page(self) -> Optional[AsyncPager[T, R]]:
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/client.py
+index 856aa2bd834..8e627d73697 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/client.py
+@@ -8,0 +9 @@ from ...core.request_options import RequestOptions
++from ...types.username_cursor import UsernameCursor
+@@ -9,0 +11,4 @@ from .raw_client import AsyncRawInlineUsersClient, RawInlineUsersClient
++from .types.list_users_extended_optional_list_response import ListUsersExtendedOptionalListResponse
++from .types.list_users_extended_response import ListUsersExtendedResponse
++from .types.list_users_mixed_type_pagination_response import ListUsersMixedTypePaginationResponse
++from .types.list_users_pagination_response import ListUsersPaginationResponse
+@@ -11,0 +17 @@ from .types.user import User
++from .types.username_container import UsernameContainer
+@@ -42 +48 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -63 +69 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -91 +97 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -102 +108 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -127 +133 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -140 +146 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -172 +178 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -193 +199 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -227 +233 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -248 +254 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -276 +282 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -289 +295 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -320 +326 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -339 +345 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -371 +377 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -390 +396 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -419 +425 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -430 +436 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -457 +463 @@ class InlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -468 +474 @@ class InlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -497 +503 @@ class InlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -510 +516 @@ class InlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -533 +539 @@ class InlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -544 +550 @@ class InlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -589 +595 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -610 +616 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -649 +655 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -660 +666 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -694 +700 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -707 +713 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -752 +758 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -773 +779 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -818 +824 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -839 +845 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -876 +882 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -889 +895 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -933 +939 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -952 +958 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -995 +1001 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1014 +1020 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1050 +1056 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1061 +1067 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1098 +1104 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1109 +1115 @@ class AsyncInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1146 +1152 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1159 +1165 @@ class AsyncInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1191 +1197 @@ class AsyncInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1202 +1208 @@ class AsyncInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/raw_client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/raw_client.py
+index 9f6dcbf848c..eb58396b6aa 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/raw_client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/inline_users/inline_users/raw_client.py
+@@ -9 +9 @@ from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+-from ...core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ...core.pagination import AsyncPager, SyncPager
+@@ -40 +40 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -61 +61 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -97,3 +97 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -107 +105 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -118 +116 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -145,3 +143 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -155 +151 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -168 +164 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -201,3 +197 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -217 +211 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -238 +232 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -272,3 +266 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -288 +280 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -309 +301 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -343,3 +335 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -353 +343 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -366 +356 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -395,3 +385 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -410 +398 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -429 +417 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -461,3 +449 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -476 +462 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -495 +481 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -527,3 +513 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -537 +521 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -548 +532 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -575,3 +559 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -585 +567 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -596 +578 @@ class RawInlineUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -623,3 +605 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -633 +613 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -646 +626 @@ class RawInlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -676,3 +656 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -686 +664 @@ class RawInlineUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -697 +675 @@ class RawInlineUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -724,3 +702 @@ class RawInlineUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -745 +721 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -766 +742 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -805,3 +781 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -815 +789 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -826 +800 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -856,3 +830 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -866 +838 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -879 +851 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -915,3 +887 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -931 +901 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -952 +922 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -989,3 +959 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1005 +973 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1026 +994 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1063,3 +1031 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1073 +1039 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1086 +1052 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1118,3 +1084 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1133 +1097 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1152 +1116 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1187,3 +1151 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1202 +1164 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1221 +1183 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1256,3 +1218 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1266 +1226 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1277 +1237 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1307,3 +1267 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1317 +1275 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1328 +1286 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1358,3 +1316 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1368 +1324 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1381 +1337 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1414,3 +1370 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1424 +1378 @@ class AsyncRawInlineUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1435 +1389 @@ class AsyncRawInlineUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+@@ -1465,3 +1419 @@ class AsyncRawInlineUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/client.py
+index dbe4e5df900..d513ab5fe2e 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/client.py
+@@ -8,0 +9 @@ from ..core.request_options import RequestOptions
++from ..types.username_cursor import UsernameCursor
+@@ -9,0 +11,4 @@ from .raw_client import AsyncRawUsersClient, RawUsersClient
++from .types.list_users_extended_optional_list_response import ListUsersExtendedOptionalListResponse
++from .types.list_users_extended_response import ListUsersExtendedResponse
++from .types.list_users_mixed_type_pagination_response import ListUsersMixedTypePaginationResponse
++from .types.list_users_pagination_response import ListUsersPaginationResponse
+@@ -11,0 +17 @@ from .types.user import User
++from .types.username_container import UsernameContainer
+@@ -42 +48 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -63 +69 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -91 +97 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -102 +108 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -125 +131 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -138 +144 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -170 +176 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -191 +197 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -225 +231 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -246 +252 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -274 +280 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -287 +293 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -318 +324 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -337 +343 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -369 +375 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -388 +394 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -415 +421 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -426 +432 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -453 +459 @@ class UsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -464 +470 @@ class UsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -493 +499 @@ class UsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -506 +512 @@ class UsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -529 +535 @@ class UsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -540 +546 @@ class UsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -585 +591 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -606 +612 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -643 +649 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -654 +660 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -688 +694 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -701 +707 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -744 +750 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -765 +771 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -808 +814 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -829 +835 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -866 +872 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -879 +885 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -921 +927 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -940 +946 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -981 +987 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1000 +1006 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1036 +1042 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1047 +1053 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1082 +1088 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1093 +1099 @@ class AsyncUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1130 +1136 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1143 +1149 @@ class AsyncUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1175 +1181 @@ class AsyncUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1186 +1192 @@ class AsyncUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+diff --git a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/raw_client.py b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/raw_client.py
+index 8e391227922..06d8c038624 100644
+--- a/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/raw_client.py
++++ b/seed/python-sdk/pagination/no-inheritance-for-extended-models/src/seed/users/raw_client.py
+@@ -9 +9 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+-from ..core.pagination import AsyncPager, BaseHttpResponse, SyncPager
++from ..core.pagination import AsyncPager, SyncPager
+@@ -40 +40 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -61 +61 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -96,3 +96 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -106 +104 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -117 +115 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -143,3 +141 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -153 +149 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -166 +162 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -198,3 +194 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -214 +208 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -235 +229 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -268,3 +262 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -284 +276 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -305 +297 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -338,3 +330 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -348 +338 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -361 +351 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -389,3 +379 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -404 +392 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -423 +411 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -454,3 +442 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -469 +455 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersPaginationResponse]:
+@@ -488 +474 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersPaginationResponse]
+@@ -519,3 +505 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -529 +513 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedResponse]:
+@@ -540 +524 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedResponse]
+@@ -567,3 +551 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -577 +559 @@ class RawUsersClient:
+-    ) -> SyncPager[User]:
++    ) -> SyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -588 +570 @@ class RawUsersClient:
+-        SyncPager[User]
++        SyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -615,3 +597 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -625 +605 @@ class RawUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameCursor]:
+@@ -638 +618 @@ class RawUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameCursor]
+@@ -668,3 +648 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -678 +656 @@ class RawUsersClient:
+-    ) -> SyncPager[str]:
++    ) -> SyncPager[str, UsernameContainer]:
+@@ -689 +667 @@ class RawUsersClient:
+-        SyncPager[str]
++        SyncPager[str, UsernameContainer]
+@@ -716,3 +694 @@ class RawUsersClient:
+-                return SyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -737 +713 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -758 +734 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -796,3 +772 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -806 +780 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersMixedTypePaginationResponse]:
+@@ -817 +791 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersMixedTypePaginationResponse]
+@@ -846,3 +820 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -856 +828 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -869 +841 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -904,3 +876 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -920 +890 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -941 +911 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -977,3 +947 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -993 +961 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1014 +982 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1050,3 +1018 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1060 +1026 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1073 +1039 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1104,3 +1070 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1119 +1083 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1138 +1102 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1172,3 +1136 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1187 +1149 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersPaginationResponse]:
+@@ -1206 +1168 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersPaginationResponse]
+@@ -1240,3 +1202 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1250 +1210 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedResponse]:
+@@ -1261 +1221 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedResponse]
+@@ -1291,3 +1251 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1301 +1259 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[User]:
++    ) -> AsyncPager[User, ListUsersExtendedOptionalListResponse]:
+@@ -1312 +1270 @@ class AsyncRawUsersClient:
+-        AsyncPager[User]
++        AsyncPager[User, ListUsersExtendedOptionalListResponse]
+@@ -1342,3 +1300 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1352 +1308 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameCursor]:
+@@ -1365 +1321 @@ class AsyncRawUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameCursor]
+@@ -1398,3 +1354 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
+@@ -1408 +1362 @@ class AsyncRawUsersClient:
+-    ) -> AsyncPager[str]:
++    ) -> AsyncPager[str, UsernameContainer]:
+@@ -1419 +1373 @@ class AsyncRawUsersClient:
+-        AsyncPager[str]
++        AsyncPager[str, UsernameContainer]
+@@ -1449,3 +1403 @@ class AsyncRawUsersClient:
+-                return AsyncPager(
+-                    has_next=_has_next, items=_items, get_next=_get_next, response=BaseHttpResponse(response=_response)
+-                )
++                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)

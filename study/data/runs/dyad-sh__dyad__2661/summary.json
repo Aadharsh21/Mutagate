@@ -1,0 +1,8 @@
+{
+  "repo": "dyad-sh/dyad",
+  "pr": 2661,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "1 files changed, none JS/TS non-test source",
+  "wall_seconds": 7.9
+}

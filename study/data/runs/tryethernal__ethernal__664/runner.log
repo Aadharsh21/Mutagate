@@ -1,0 +1,8 @@
+[phase0 13:56:49] $ git clone --filter=blob:none --no-tags -q https://github.com/tryethernal/ethernal.git /tmp/mutagate-phase0-work/tryethernal__ethernal__664  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 13:56:54] $ git fetch -q origin refs/pull/664/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)
+[phase0 13:56:55] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)
+[phase0 13:56:55] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)
+[phase0 13:56:55] $ git merge-base --is-ancestor 12f4c4da6fde0fd964977e015e2cc4115f1bed39 origin/develop  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=120s)
+[phase0 13:56:55] $ git -c core.quotePath=false merge-base 12f4c4da6fde0fd964977e015e2cc4115f1bed39 origin/develop  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)
+[phase0 13:56:55] $ git -c core.quotePath=false checkout -q --detach 12f4c4da6fde0fd964977e015e2cc4115f1bed39  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)
+[phase0 13:56:56] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 47983bbe54b3776c5134b10ff787d0659bf36723 12f4c4da6fde0fd964977e015e2cc4115f1bed39  (cwd=/tmp/mutagate-phase0-work/tryethernal__ethernal__664, net=on, timeout=600s)

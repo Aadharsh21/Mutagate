@@ -1,0 +1,274 @@
+diff --git a/common/views.ts b/common/views.ts
+index 8b513a4a..e96bb2be 100644
+--- a/common/views.ts
++++ b/common/views.ts
+@@ -8 +8 @@ import { GithubItemStateEnum, IAccount, ILabel, IMilestone, IProject, ITeam, Mer
+-import { PreReviewState } from '../src/github/views';
++import { DisplayLabel, PreReviewState } from '../src/github/views';
+@@ -111 +111 @@ export interface CreateParamsNew {
+-	labels?: ILabel[];
++	labels?: DisplayLabel[];
+@@ -172,10 +172,10 @@ export interface TitleAndDescriptionResult {
+-export interface CloseResult {
+-	state: GithubItemStateEnum;
+-	commentEvent?: CommentEvent;
+-	closeEvent: ClosedEvent;
+-}
+-
+-export interface OpenCommitChangesArgs {
+-	commitSha: string;
+-}
+-
++export interface CloseResult {
++	state: GithubItemStateEnum;
++	commentEvent?: CommentEvent;
++	closeEvent: ClosedEvent;
++}
++
++export interface OpenCommitChangesArgs {
++	commitSha: string;
++}
++
+diff --git a/src/github/activityBarViewProvider.ts b/src/github/activityBarViewProvider.ts
+index d323d063..35095714 100644
+--- a/src/github/activityBarViewProvider.ts
++++ b/src/github/activityBarViewProvider.ts
+@@ -8,0 +9 @@ import { IComment } from '../common/comment';
++import { emojify, ensureEmojis } from '../common/emoji';
+@@ -222 +223,2 @@ export class PullRequestViewProvider extends WebviewViewBase implements vscode.W
+-			pullRequestModel.validateDraftMode()
++			pullRequestModel.validateDraftMode(),
++			ensureEmojis(this._folderRepositoryManager.context)
+@@ -270 +272 @@ export class PullRequestViewProvider extends WebviewViewBase implements vscode.W
+-					labels: pullRequest.item.labels,
++					labels: pullRequest.item.labels.map(label => ({ ...label, displayName: emojify(label.name) })),
+diff --git a/src/github/createPRViewProvider.ts b/src/github/createPRViewProvider.ts
+index 7e5de9eb..7b102b8e 100644
+--- a/src/github/createPRViewProvider.ts
++++ b/src/github/createPRViewProvider.ts
+@@ -9,0 +10 @@ import { GitHubServerType } from '../common/authentication';
++import { emojify, ensureEmojis } from '../common/emoji';
+@@ -41 +42 @@ import { getIssueNumberLabelFromParsed, ISSUE_EXPRESSION, ISSUE_OR_URL_EXPRESSIO
+-import { PreReviewState } from './views';
++import { DisplayLabel, PreReviewState } from './views';
+@@ -173 +174,3 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-			this._folderRepositoryManager.getOrigin(defaultCompareBranch)]);
++			this._folderRepositoryManager.getOrigin(defaultCompareBranch),
++			ensureEmojis(this._folderRepositoryManager.context)
++		]);
+@@ -228 +231 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-		this.labels = labels;
++		this.labels = labels.map(label => ({ ...label, displayName: emojify(label.name) }));
+@@ -433 +436 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-	private labels: ILabel[] = [];
++	private labels: DisplayLabel[] = [];
+@@ -435 +438 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-		let newLabels: ILabel[] = [];
++		let newLabels: DisplayLabel[] = [];
+@@ -437 +440 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-		const labelsToAdd = await vscode.window.showQuickPick(
++		const labelsToAdd = await vscode.window.showQuickPick<vscode.QuickPickItem & { name: string }>(
+@@ -441 +444 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-			}) as Promise<vscode.QuickPickItem[]>,
++			}),
+@@ -446 +449 @@ export abstract class BaseCreatePullRequestViewProvider<T extends BasePullReques
+-			const addedLabels: ILabel[] = labelsToAdd.map(label => newLabels.find(l => l.name === label.label)!);
++			const addedLabels: DisplayLabel[] = labelsToAdd.map(label => newLabels.find(l => l.name === label.name)!);
+diff --git a/src/github/issueOverview.ts b/src/github/issueOverview.ts
+index 08955969..2252363a 100644
+--- a/src/github/issueOverview.ts
++++ b/src/github/issueOverview.ts
+@@ -10,0 +11 @@ import { COPILOT_ACCOUNTS, IComment } from '../common/comment';
++import { emojify, ensureEmojis } from '../common/emoji';
+@@ -18 +19 @@ import { FolderRepositoryManager } from './folderRepositoryManager';
+-import { GithubItemStateEnum, IAccount, ILabel, IMilestone, IProject, IProjectItem, RepoAccessAndMergeMethods } from './interface';
++import { GithubItemStateEnum, IAccount, IMilestone, IProject, IProjectItem, RepoAccessAndMergeMethods } from './interface';
+@@ -22 +23 @@ import { isInCodespaces, vscodeDevPrLink } from './utils';
+-import { ChangeAssigneesReply, Issue, ProjectItemsReply, SubmitReviewReply } from './views';
++import { ChangeAssigneesReply, DisplayLabel, Issue, ProjectItemsReply, SubmitReviewReply } from './views';
+@@ -44,0 +46 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
++		await ensureEmojis(folderRepositoryManager.context);
+@@ -196,0 +199,5 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
++		const labels = issue.item.labels.map(label => ({
++			...label,
++			displayName: emojify(label.name)
++		}));
++
+@@ -207 +214 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
+-			labels: issue.item.labels,
++			labels: labels,
+@@ -405 +412 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
+-		const quickPick = vscode.window.createQuickPick<vscode.QuickPickItem>();
++		const quickPick = vscode.window.createQuickPick<(vscode.QuickPickItem & { name: string })>();
+@@ -407 +414 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
+-			let newLabels: ILabel[] = [];
++			let newLabels: DisplayLabel[] = [];
+@@ -423 +430 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
+-			const labelsToAdd = await Promise.race<readonly vscode.QuickPickItem[] | void>([acceptPromise, hidePromise]);
++			const labelsToAdd = await Promise.race<readonly (vscode.QuickPickItem & { name: string })[] | void>([acceptPromise, hidePromise]);
+@@ -428,2 +435,2 @@ export class IssueOverviewPanel<TItem extends IssueModel = IssueModel> extends W
+-				await this._item.setLabels(labelsToAdd.map(r => r.label));
+-				const addedLabels: ILabel[] = labelsToAdd.map(label => newLabels.find(l => l.name === label.label)!);
++				await this._item.setLabels(labelsToAdd.map(r => r.name));
++				const addedLabels: DisplayLabel[] = labelsToAdd.map(label => newLabels.find(l => l.name === label.name)!);
+diff --git a/src/github/markdownUtils.ts b/src/github/markdownUtils.ts
+index ba4ca403..91d29a55 100644
+--- a/src/github/markdownUtils.ts
++++ b/src/github/markdownUtils.ts
+@@ -8,0 +9 @@ import * as vscode from 'vscode';
++import { ensureEmojis } from '../common/emoji';
+@@ -190,0 +192 @@ export async function issueMarkdown(
++		await ensureEmojis(context);
+diff --git a/src/github/quickPicks.ts b/src/github/quickPicks.ts
+index c9ea31de..fca9760b 100644
+--- a/src/github/quickPicks.ts
++++ b/src/github/quickPicks.ts
+@@ -9,0 +10 @@ import { COPILOT_ACCOUNTS } from '../common/comment';
++import { emojify, ensureEmojis } from '../common/emoji';
+@@ -16,0 +18 @@ import { IssueModel } from './issueModel';
++import { DisplayLabel } from './views';
+@@ -395,2 +397,3 @@ export async function getLabelOptions(
+-): Promise<{ newLabels: ILabel[], labelPicks: vscode.QuickPickItem[] }> {
+-	const newLabels = await folderRepoManager.getLabels(undefined, { owner: baseOwner, repo: repositoryName });
++): Promise<{ newLabels: DisplayLabel[], labelPicks: (vscode.QuickPickItem & { name: string })[] }> {
++	await ensureEmojis(folderRepoManager.context);
++	const newLabels = (await folderRepoManager.getLabels(undefined, { owner: baseOwner, repo: repositoryName })).map(label => ({ ...label, displayName: emojify(label.name) }));
+@@ -400 +403,2 @@ export async function getLabelOptions(
+-			label: label.name,
++			label: label.displayName,
++			name: label.name,
+diff --git a/src/github/utils.ts b/src/github/utils.ts
+index 8ad869f9..81244672 100644
+--- a/src/github/utils.ts
++++ b/src/github/utils.ts
+@@ -14,0 +15 @@ import { DiffHunk, parseDiffHunk } from '../common/diffHunk';
++import { emojify } from '../common/emoji';
+@@ -1749 +1750,2 @@ export function makeLabel(label: ILabel): string {
+-	return `<span style="color:${labelColor.textColor};background-color:${labelColor.backgroundColor};border-radius:10px;">&nbsp;&nbsp;${label.name.trim()}&nbsp;&nbsp;</span>`;
++	const labelName = emojify(label.name.trim());
++	return `<span style="color:${labelColor.textColor};background-color:${labelColor.backgroundColor};border-radius:10px;">&nbsp;&nbsp;${labelName}&nbsp;&nbsp;</span>`;
+diff --git a/src/github/views.ts b/src/github/views.ts
+index 963bd3aa..58e6fe7f 100644
+--- a/src/github/views.ts
++++ b/src/github/views.ts
+@@ -28,0 +29,4 @@ export enum ReviewType {
++export interface DisplayLabel extends ILabel {
++	displayName: string;
++}
++
+@@ -42 +46 @@ export interface Issue {
+-	labels: ILabel[];
++	labels: DisplayLabel[];
+diff --git a/src/lm/tools/displayIssuesTool.ts b/src/lm/tools/displayIssuesTool.ts
+index 782fe73f..8177718f 100644
+--- a/src/lm/tools/displayIssuesTool.ts
++++ b/src/lm/tools/displayIssuesTool.ts
+@@ -7,0 +8 @@ import * as vscode from 'vscode';
++import { ensureEmojis } from '../../common/emoji';
+@@ -32 +33 @@ export class DisplayIssuesTool extends ToolBase<DisplayIssuesParameters> {
+-	constructor(chatParticipantState: ChatParticipantState) {
++	constructor(private readonly context: vscode.ExtensionContext, chatParticipantState: ChatParticipantState) {
+@@ -146,0 +148 @@ export class DisplayIssuesTool extends ToolBase<DisplayIssuesParameters> {
++		await ensureEmojis(this.context);
+diff --git a/src/lm/tools/tools.ts b/src/lm/tools/tools.ts
+index dcc0458d..30c3d6d7 100644
+--- a/src/lm/tools/tools.ts
++++ b/src/lm/tools/tools.ts
+@@ -53 +53 @@ function registerSearchTools(context: vscode.ExtensionContext, credentialStore:
+-	context.subscriptions.push(vscode.lm.registerTool(DisplayIssuesTool.toolId, new DisplayIssuesTool(chatParticipantState)));
++	context.subscriptions.push(vscode.lm.registerTool(DisplayIssuesTool.toolId, new DisplayIssuesTool(context, chatParticipantState)));
+diff --git a/webviews/common/label.tsx b/webviews/common/label.tsx
+index 9c1b442e..8cfc1605 100644
+--- a/webviews/common/label.tsx
++++ b/webviews/common/label.tsx
+@@ -1,45 +1,45 @@
+-/*---------------------------------------------------------------------------------------------
+- *  Copyright (c) Microsoft Corporation. All rights reserved.
+- *  Licensed under the MIT License. See License.txt in the project root for license information.
+- *--------------------------------------------------------------------------------------------*/
+-
+-
+-import React, { ReactNode } from 'react';
+-import { gitHubLabelColor } from '../../src/common/utils';
+-import { ILabel } from '../../src/github/interface';
+-
+-export interface LabelProps {
+-	label: ILabel & { canDelete: boolean; isDarkTheme: boolean };
+-}
+-
+-export function Label(label: ILabel & { canDelete: boolean; isDarkTheme: boolean; children?: ReactNode}) {
+-	const { name, canDelete, color } = label;
+-	const labelColor = gitHubLabelColor(color, label.isDarkTheme, false);
+-	return (
+-		<div
+-			className="section-item label"
+-			style={{
+-				backgroundColor: labelColor.backgroundColor,
+-				color: labelColor.textColor,
+-				borderColor: `${labelColor.borderColor}`,
+-				paddingRight: canDelete ? '2px' : '8px'
+-			}}
+-		>
+-			{name}{label.children}
+-		</div>
+-	);
+-}
+-
+-export function LabelCreate(label: ILabel & { canDelete: boolean; isDarkTheme: boolean; children?: ReactNode}) {
+-	const { name, color } = label;
+-	const labelColor = gitHubLabelColor(color, label.isDarkTheme, false);
+-	return (
+-		<li
+-		style={{
+-			backgroundColor: labelColor.backgroundColor,
+-			color: labelColor.textColor,
+-			borderColor: `${labelColor.borderColor}`
+-		}}>
+-			{name}{label.children}</li>
+-	);
+-}
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++
++import React, { ReactNode } from 'react';
++import { gitHubLabelColor } from '../../src/common/utils';
++import { DisplayLabel } from '../../src/github/views';
++
++export interface LabelProps {
++	label: DisplayLabel & { canDelete: boolean; isDarkTheme: boolean };
++}
++
++export function Label(label: DisplayLabel & { canDelete: boolean; isDarkTheme: boolean; children?: ReactNode}) {
++	const { displayName, canDelete, color } = label;
++	const labelColor = gitHubLabelColor(color, label.isDarkTheme, false);
++	return (
++		<div
++			className="section-item label"
++			style={{
++				backgroundColor: labelColor.backgroundColor,
++				color: labelColor.textColor,
++				borderColor: `${labelColor.borderColor}`,
++				paddingRight: canDelete ? '2px' : '8px'
++			}}
++		>
++			{displayName}{label.children}
++		</div>
++	);
++}
++
++export function LabelCreate(label: DisplayLabel & { canDelete: boolean; isDarkTheme: boolean; children?: ReactNode}) {
++	const { displayName, color } = label;
++	const labelColor = gitHubLabelColor(color, label.isDarkTheme, false);
++	return (
++		<li
++		style={{
++			backgroundColor: labelColor.backgroundColor,
++			color: labelColor.textColor,
++			borderColor: `${labelColor.borderColor}`
++		}}>
++			{displayName}{label.children}</li>
++	);
++}

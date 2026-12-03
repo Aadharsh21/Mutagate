@@ -1,0 +1,8 @@
+[phase0 15:52:10] $ git clone --filter=blob:none --no-tags -q https://github.com/spokvulcan/poker-planning.git /tmp/mutagate-phase0-work/spokvulcan__poker-planning__114  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:52:12] $ git fetch -q origin refs/pull/114/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)
+[phase0 15:52:13] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)
+[phase0 15:52:13] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)
+[phase0 15:52:13] $ git merge-base --is-ancestor c747b96dba67ca2a0b58bf1248a50788d552b8c1 origin/main  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=120s)
+[phase0 15:52:13] $ git merge-base c747b96dba67ca2a0b58bf1248a50788d552b8c1 origin/main  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)
+[phase0 15:52:13] $ git -c core.quotePath=false checkout -q --detach c747b96dba67ca2a0b58bf1248a50788d552b8c1  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)
+[phase0 15:52:13] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 44b8caa32d3a6710913710bbdb2b0354bf6105ff c747b96dba67ca2a0b58bf1248a50788d552b8c1  (cwd=/tmp/mutagate-phase0-work/spokvulcan__poker-planning__114, net=on, timeout=600s)

@@ -1,0 +1,320 @@
+diff --git a/.changeset/consolidate-tabs.md b/.changeset/consolidate-tabs.md
+new file mode 100644
+index 0000000000..b3b6bd6fcd
+--- /dev/null
++++ b/.changeset/consolidate-tabs.md
+@@ -0,0 +1,5 @@
++---
++"@mastra/playground-ui": patch
++---
++
++Consolidate tabs components: remove redundant implementations and add onClose prop support
+diff --git a/packages/playground-ui/src/components/ui/elements/tabs/index.ts b/packages/playground-ui/src/components/ui/elements/tabs/index.ts
+index c2d1b4e91b..88bd134ec0 100644
+--- a/packages/playground-ui/src/components/ui/elements/tabs/index.ts
++++ b/packages/playground-ui/src/components/ui/elements/tabs/index.ts
+@@ -1 +1,4 @@
+-export * from './tabs';
++export { Tabs } from './tabs-root';
++export { TabList } from './tabs-list';
++export { Tab } from './tabs-tab';
++export { TabContent } from './tabs-content';
+diff --git a/packages/playground-ui/src/components/ui/elements/tabs/tabs-content.tsx b/packages/playground-ui/src/components/ui/elements/tabs/tabs-content.tsx
+index 66a41f44fa..c0766d069f 100644
+--- a/packages/playground-ui/src/components/ui/elements/tabs/tabs-content.tsx
++++ b/packages/playground-ui/src/components/ui/elements/tabs/tabs-content.tsx
+@@ -15 +15 @@ export const TabContent = ({ children, value, className }: TabContentProps) => {
+-        'grid overflow-y-auto ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:none',
++        'grid py-3 overflow-y-auto ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:none',
+diff --git a/packages/playground-ui/src/components/ui/elements/tabs/tabs-root.tsx b/packages/playground-ui/src/components/ui/elements/tabs/tabs-root.tsx
+index cbaa4acdd3..0453c0503c 100644
+--- a/packages/playground-ui/src/components/ui/elements/tabs/tabs-root.tsx
++++ b/packages/playground-ui/src/components/ui/elements/tabs/tabs-root.tsx
+@@ -13,7 +13 @@ type TabsRootProps<T extends string> = {
+-export const TabsRoot = <T extends string>({
+-  children,
+-  defaultTab,
+-  value,
+-  onValueChange,
+-  className,
+-}: TabsRootProps<T>) => {
++export const Tabs = <T extends string>({ children, defaultTab, value, onValueChange, className }: TabsRootProps<T>) => {
+@@ -35,5 +29 @@ export const TabsRoot = <T extends string>({
+-    <RadixTabs.Root
+-      value={currentTab}
+-      onValueChange={handleTabChange}
+-      className={cn('grid gap-8 overflow-y-auto', className)}
+-    >
++    <RadixTabs.Root value={currentTab} onValueChange={handleTabChange} className={cn('overflow-y-auto', className)}>
+diff --git a/packages/playground-ui/src/components/ui/elements/tabs/tabs-tab.tsx b/packages/playground-ui/src/components/ui/elements/tabs/tabs-tab.tsx
+index f214dc2e29..11322a7cd1 100644
+--- a/packages/playground-ui/src/components/ui/elements/tabs/tabs-tab.tsx
++++ b/packages/playground-ui/src/components/ui/elements/tabs/tabs-tab.tsx
+@@ -2,0 +3 @@ import * as RadixTabs from '@radix-ui/react-tabs';
++import { X } from 'lucide-react';
+@@ -7,0 +9 @@ type TabProps = {
++  onClose?: () => void;
+@@ -11 +13 @@ type TabProps = {
+-export const Tab = ({ children, value, onClick, className }: TabProps) => {
++export const Tab = ({ children, value, onClick, onClose, className }: TabProps) => {
+@@ -13 +15,8 @@ export const Tab = ({ children, value, onClick, className }: TabProps) => {
+-    <RadixTabs.Trigger value={value} className={cn('hover:text-icon5', className)} onClick={onClick}>
++    <RadixTabs.Trigger
++      value={value}
++      className={cn(
++        'text-xs p-3 text-mastra-el-3 data-[state=active]:text-mastra-el-5 data-[state=active]:border-b-2 whitespace-nowrap flex-shrink-0 flex items-center justify-center gap-1.5',
++        className,
++      )}
++      onClick={onClick}
++    >
+@@ -14,0 +24,12 @@ export const Tab = ({ children, value, onClick, className }: TabProps) => {
++      {onClose && (
++        <button
++          onClick={e => {
++            e.stopPropagation();
++            onClose();
++          }}
++          className="p-0.5 hover:bg-surface3 rounded transition-colors"
++          aria-label="Close tab"
++        >
++          <X className="w-3 h-3" />
++        </button>
++      )}
+diff --git a/packages/playground-ui/src/components/ui/elements/tabs/tabs.tsx b/packages/playground-ui/src/components/ui/elements/tabs/tabs.tsx
+deleted file mode 100644
+index c04cf51d7d..0000000000
+--- a/packages/playground-ui/src/components/ui/elements/tabs/tabs.tsx
++++ /dev/null
+@@ -1,10 +0,0 @@
+-import { TabsRoot } from './tabs-root';
+-import { TabList } from './tabs-list';
+-import { Tab } from './tabs-tab';
+-import { TabContent } from './tabs-content';
+-
+-export const Tabs = Object.assign(TabsRoot, {
+-  List: TabList,
+-  Tab,
+-  Content: TabContent,
+-});
+diff --git a/packages/playground-ui/src/components/ui/playground-tabs.tsx b/packages/playground-ui/src/components/ui/playground-tabs.tsx
+deleted file mode 100644
+index 3266a9d33c..0000000000
+--- a/packages/playground-ui/src/components/ui/playground-tabs.tsx
++++ /dev/null
+@@ -1,97 +0,0 @@
+-import { useState } from 'react';
+-import { X } from 'lucide-react';
+-import { Tabs, TabsContent, TabsList as TabListPrimitive, TabsTrigger } from './tabs';
+-import { cn } from '@/lib/utils';
+-
+-export interface PlaygroundTabsProps<T extends string> {
+-  children: React.ReactNode;
+-  defaultTab: T;
+-  value?: T;
+-  onValueChange?: (value: T) => void;
+-  className?: string;
+-}
+-
+-export const PlaygroundTabs = <T extends string>({
+-  children,
+-  defaultTab,
+-  value,
+-  onValueChange,
+-  className,
+-}: PlaygroundTabsProps<T>) => {
+-  const [internalTab, setInternalTab] = useState<T>(defaultTab);
+-
+-  // Use controlled mode if value and onValueChange are provided
+-  const isControlled = value !== undefined && onValueChange !== undefined;
+-  const currentTab = isControlled ? value : internalTab;
+-  const handleTabChange = (newValue: string) => {
+-    const typedValue = newValue as T;
+-    if (isControlled) {
+-      onValueChange(typedValue);
+-    } else {
+-      setInternalTab(typedValue);
+-    }
+-  };
+-
+-  return (
+-    <Tabs value={currentTab} onValueChange={handleTabChange} className={cn('h-full overflow-x-auto', className)}>
+-      {children}
+-    </Tabs>
+-  );
+-};
+-
+-export interface TabListProps {
+-  children: React.ReactNode;
+-  className?: string;
+-}
+-
+-export const TabList = ({ children, className }: TabListProps) => {
+-  return (
+-    <div className={cn('w-full overflow-x-auto', className)}>
+-      <TabListPrimitive className="border-b border-border1 flex min-w-full shrink-0">{children}</TabListPrimitive>
+-    </div>
+-  );
+-};
+-
+-export interface TabProps {
+-  children: React.ReactNode;
+-  value: string;
+-  onClick?: () => void;
+-  onClose?: () => void;
+-}
+-
+-export const Tab = ({ children, value, onClick, onClose }: TabProps) => {
+-  return (
+-    <TabsTrigger
+-      value={value}
+-      className="text-xs p-3 text-mastra-el-3 data-[state=active]:text-mastra-el-5 data-[state=active]:border-b-2 whitespace-nowrap flex-shrink-0 flex items-center gap-1.5"
+-      onClick={onClick}
+-    >
+-      {children}
+-      {onClose && (
+-        <button
+-          onClick={e => {
+-            e.stopPropagation();
+-            onClose();
+-          }}
+-          className="p-0.5 hover:bg-surface3 rounded transition-colors"
+-          aria-label="Close tab"
+-        >
+-          <X className="w-3 h-3" />
+-        </button>
+-      )}
+-    </TabsTrigger>
+-  );
+-};
+-
+-export interface TabContentProps {
+-  children: React.ReactNode;
+-  value: string;
+-}
+-
+-export const TabContent = ({ children, value }: TabContentProps) => {
+-  return (
+-    <TabsContent value={value} className="h-full overflow-auto flex flex-col">
+-      {children}
+-    </TabsContent>
+-  );
+-};
+diff --git a/packages/playground-ui/src/components/ui/tabs.tsx b/packages/playground-ui/src/components/ui/tabs.tsx
+deleted file mode 100644
+index 82fddda798..0000000000
+--- a/packages/playground-ui/src/components/ui/tabs.tsx
++++ /dev/null
+@@ -1,46 +0,0 @@
+-'use client';
+-
+-import * as TabsPrimitive from '@radix-ui/react-tabs';
+-import clsx from 'clsx';
+-import * as React from 'react';
+-
+-import { cn } from '@/lib/utils';
+-
+-const Tabs = TabsPrimitive.Root;
+-
+-const TabsList = React.forwardRef<
+-  React.ElementRef<typeof TabsPrimitive.List>,
+-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
+->(({ className, ...props }, ref) => (
+-  <TabsPrimitive.List
+-    ref={ref}
+-    className={clsx('bg-muted text-muted-foreground inline-flex items-center bg-transparent', className)}
+-    {...props}
+-  />
+-));
+-TabsList.displayName = TabsPrimitive.List.displayName;
+-
+-const TabsTrigger = React.forwardRef<
+-  React.ElementRef<typeof TabsPrimitive.Trigger>,
+-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
+->(({ className, ...props }, ref) => (
+-  <TabsPrimitive.Trigger
+-    ref={ref}
+-    className={cn(
+-      '-outline-offset-2 data-[state=active]:bg-background data-[state=active]:text-foreground whitespace-nowrap text-ui-lg text-icon3 -mb-[0.5px] inline-flex items-center justify-center border-b-2 border-transparent p-3 font-medium disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-b-2 data-[state=active]:border-white data-[state=active]:shadow',
+-      className,
+-    )}
+-    {...props}
+-  />
+-));
+-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+-
+-const TabsContent = React.forwardRef<
+-  React.ElementRef<typeof TabsPrimitive.Content>,
+-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
+->(({ className, ...props }, ref) => (
+-  <TabsPrimitive.Content ref={ref} className={cn('mt-2 -outline-offset-2', className)} {...props} />
+-));
+-TabsContent.displayName = TabsPrimitive.Content.displayName;
+-
+-export { Tabs, TabsList, TabsTrigger, TabsContent };
+diff --git a/packages/playground-ui/src/domains/agents/components/agent-information/agent-information.tsx b/packages/playground-ui/src/domains/agents/components/agent-information/agent-information.tsx
+index ea63cac9ca..1d92f1f181 100644
+--- a/packages/playground-ui/src/domains/agents/components/agent-information/agent-information.tsx
++++ b/packages/playground-ui/src/domains/agents/components/agent-information/agent-information.tsx
+@@ -4 +4 @@ import { AgentEntityHeader } from '../agent-entity-header';
+-import { PlaygroundTabs, Tab, TabContent, TabList } from '@/components/ui/playground-tabs';
++import { Tabs, Tab, TabContent, TabList } from '@/components/ui/elements/tabs';
+@@ -134 +134 @@ export const AgentInformationTabLayout = ({ children, agentId }: AgentInformatio
+-      <PlaygroundTabs defaultTab="overview" value={selectedTab} onValueChange={handleTabChange}>
++      <Tabs defaultTab="overview" value={selectedTab} onValueChange={handleTabChange}>
+@@ -136 +136 @@ export const AgentInformationTabLayout = ({ children, agentId }: AgentInformatio
+-      </PlaygroundTabs>
++      </Tabs>
+diff --git a/packages/playground-ui/src/domains/mcps/components/MCPDetail.tsx b/packages/playground-ui/src/domains/mcps/components/MCPDetail.tsx
+index b3c7aae2fa..4aa7945720 100644
+--- a/packages/playground-ui/src/domains/mcps/components/MCPDetail.tsx
++++ b/packages/playground-ui/src/domains/mcps/components/MCPDetail.tsx
+@@ -3 +2,0 @@ import { CopyButton } from '@/components/ui/copy-button';
+-import { PlaygroundTabs, Tab, TabContent, TabList } from '@/components/ui/playground-tabs';
+diff --git a/packages/playground-ui/src/domains/observability/components/span-tabs.tsx b/packages/playground-ui/src/domains/observability/components/span-tabs.tsx
+index f9bb94df8e..6525098d3f 100644
+--- a/packages/playground-ui/src/domains/observability/components/span-tabs.tsx
++++ b/packages/playground-ui/src/domains/observability/components/span-tabs.tsx
+@@ -1 +1 @@
+-import { Tabs } from '@/components/ui/elements/tabs';
++import { Tabs, TabList, Tab, TabContent } from '@/components/ui/elements/tabs';
+@@ -56,7 +56,5 @@ export function SpanTabs({
+-      <Tabs.List>
+-        <Tabs.Tab value="details">Details</Tabs.Tab>
+-        <Tabs.Tab value="scores">
+-          Scoring {spanScoresData?.pagination && `(${spanScoresData.pagination.total || 0})`}
+-        </Tabs.Tab>
+-      </Tabs.List>
+-      <Tabs.Content value="details">
++      <TabList>
++        <Tab value="details">Details</Tab>
++        <Tab value="scores">Scoring {spanScoresData?.pagination && `(${spanScoresData.pagination.total || 0})`}</Tab>
++      </TabList>
++      <TabContent value="details">
+@@ -68,2 +66,2 @@ export function SpanTabs({
+-      </Tabs.Content>
+-      <Tabs.Content value="scores">
++      </TabContent>
++      <TabContent value="scores">
+@@ -103 +101 @@ export function SpanTabs({
+-      </Tabs.Content>
++      </TabContent>
+diff --git a/packages/playground-ui/src/domains/workflows/components/workflow-information.tsx b/packages/playground-ui/src/domains/workflows/components/workflow-information.tsx
+index f73c2425f7..6e2a6c7b95 100644
+--- a/packages/playground-ui/src/domains/workflows/components/workflow-information.tsx
++++ b/packages/playground-ui/src/domains/workflows/components/workflow-information.tsx
+@@ -16 +16 @@ import { useWorkflowStepDetail } from '../context/workflow-step-detail-context';
+-import { PlaygroundTabs, TabList, Tab, TabContent } from '@/components/ui/playground-tabs';
++import { Tabs, TabList, Tab, TabContent } from '@/components/ui/elements/tabs';
+@@ -122 +122 @@ export function WorkflowInformation({ workflowId, initialRunId }: WorkflowInform
+-        <PlaygroundTabs defaultTab="current-run" value={tab} onValueChange={handleTabChange} className="h-full">
++        <Tabs defaultTab="current-run" value={tab} onValueChange={handleTabChange} className="h-full">
+@@ -182 +182 @@ export function WorkflowInformation({ workflowId, initialRunId }: WorkflowInform
+-        </PlaygroundTabs>
++        </Tabs>
+diff --git a/packages/playground-ui/src/index.ts b/packages/playground-ui/src/index.ts
+index 488292fcbd..d38e8532e8 100644
+--- a/packages/playground-ui/src/index.ts
++++ b/packages/playground-ui/src/index.ts
+@@ -14,2 +13,0 @@ export * from './components/ui/entity-header';
+-export * from './components/ui/playground-tabs';
+-export * from './components/ui/elements';

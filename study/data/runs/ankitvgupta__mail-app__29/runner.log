@@ -1,0 +1,6 @@
+[phase0 16:14:19] $ git clone --filter=blob:none --no-tags -q https://github.com/ankitvgupta/mail-app.git /tmp/mutagate-phase0-work/ankitvgupta__mail-app__29  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 16:14:21] $ git fetch -q origin refs/pull/29/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/ankitvgupta__mail-app__29, net=on, timeout=600s)
+[phase0 16:14:22] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/ankitvgupta__mail-app__29, net=on, timeout=600s)
+[phase0 16:14:22] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/ankitvgupta__mail-app__29, net=on, timeout=600s)
+[phase0 16:14:22] $ git merge-base --is-ancestor cc4632937fc981f67304c90438b06b73b9b0a4b2 origin/main  (cwd=/tmp/mutagate-phase0-work/ankitvgupta__mail-app__29, net=on, timeout=120s)
+[phase0 16:14:22] $ git merge-base cc4632937fc981f67304c90438b06b73b9b0a4b2 origin/main  (cwd=/tmp/mutagate-phase0-work/ankitvgupta__mail-app__29, net=on, timeout=600s)

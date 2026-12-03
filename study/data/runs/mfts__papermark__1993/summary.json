@@ -1,0 +1,8 @@
+{
+  "repo": "mfts/papermark",
+  "pr": 1993,
+  "agent": "Cursor",
+  "outcome": "no-test-suite",
+  "detail": "no package.json with a real test script above the changed files",
+  "wall_seconds": 9.1
+}

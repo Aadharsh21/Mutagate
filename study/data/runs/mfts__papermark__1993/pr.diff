@@ -1,0 +1,20 @@
+diff --git a/ee/stripe/webhooks/checkout-session-completed.ts b/ee/stripe/webhooks/checkout-session-completed.ts
+index feeea92f..0f5d440d 100644
+--- a/ee/stripe/webhooks/checkout-session-completed.ts
++++ b/ee/stripe/webhooks/checkout-session-completed.ts
+@@ -96,0 +97,5 @@ export async function checkoutSessionCompleted(
++      // Clear cancellation and pause state when purchasing a new plan
++      cancelledAt: null,
++      pausedAt: null,
++      pauseStartsAt: null,
++      pauseEndsAt: null,
+diff --git a/ee/stripe/webhooks/customer-subscription-deleted.ts b/ee/stripe/webhooks/customer-subscription-deleted.ts
+index cdb309bf..3316631b 100644
+--- a/ee/stripe/webhooks/customer-subscription-deleted.ts
++++ b/ee/stripe/webhooks/customer-subscription-deleted.ts
+@@ -34,0 +35,5 @@ export async function customerSubscriptionDeleted(
++        // Clear cancellation and pause state when downgrading to free
++        cancelledAt: null,
++        pausedAt: null,
++        pauseStartsAt: null,
++        pauseEndsAt: null,

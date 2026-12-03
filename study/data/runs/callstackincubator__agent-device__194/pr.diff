@@ -1,0 +1,311 @@
+diff --git a/src/daemon.ts b/src/daemon.ts
+index 6eb957d76..ef573cfbe 100644
+--- a/src/daemon.ts
++++ b/src/daemon.ts
+@@ -23 +23,8 @@ import { resolveEffectiveSessionName } from './daemon/session-routing.ts';
+-import { clearRequestCanceled, isRequestCanceled, markRequestCanceled } from './daemon/request-cancel.ts';
++import {
++  clearRequestCanceled,
++  createRequestCanceledError,
++  isRequestCanceled,
++  markRequestCanceled,
++  registerRequestAbort,
++  resolveRequestTrackingId,
++} from './daemon/request-cancel.ts';
+@@ -440,6 +447,9 @@ function createSocketServer(): net.Server {
+-          requestIdForCleanup = req.meta?.requestId;
+-          if (requestIdForCleanup) {
+-            activeRequestIds.add(requestIdForCleanup);
+-            if (isRequestCanceled(requestIdForCleanup)) {
+-              throw new AppError('COMMAND_FAILED', 'request canceled');
+-            }
++          requestIdForCleanup = resolveRequestTrackingId(req.meta?.requestId, 'socket');
++          req.meta = {
++            ...req.meta,
++            requestId: requestIdForCleanup,
++          };
++          activeRequestIds.add(requestIdForCleanup);
++          registerRequestAbort(requestIdForCleanup);
++          if (isRequestCanceled(requestIdForCleanup)) {
++            throw createRequestCanceledError();
+diff --git a/src/daemon/__tests__/request-cancel.test.ts b/src/daemon/__tests__/request-cancel.test.ts
+new file mode 100644
+index 000000000..b57b980f1
+--- /dev/null
++++ b/src/daemon/__tests__/request-cancel.test.ts
+@@ -0,0 +1,33 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { AppError } from '../../utils/errors.ts';
++import {
++  createRequestCanceledError,
++  isRequestCanceledError,
++  resolveRequestTrackingId,
++} from '../request-cancel.ts';
++
++test('resolveRequestTrackingId keeps explicit request id', () => {
++  assert.equal(resolveRequestTrackingId('req-123'), 'req-123');
++});
++
++test('resolveRequestTrackingId generates unique ids for fallback seeds', () => {
++  const first = resolveRequestTrackingId(undefined, 42);
++  const second = resolveRequestTrackingId(undefined, 42);
++  assert.match(first, /^req:42:/);
++  assert.match(second, /^req:42:/);
++  assert.notEqual(first, second);
++});
++
++test('createRequestCanceledError includes stable cancellation reason marker', () => {
++  const err = createRequestCanceledError();
++  assert.equal(err.code, 'COMMAND_FAILED');
++  assert.equal(err.message, 'request canceled');
++  assert.equal(err.details?.reason, 'request_canceled');
++});
++
++test('isRequestCanceledError accepts structured and legacy cancellation errors', () => {
++  assert.equal(isRequestCanceledError(createRequestCanceledError()), true);
++  assert.equal(isRequestCanceledError(new AppError('COMMAND_FAILED', 'request canceled')), true);
++  assert.equal(isRequestCanceledError(new AppError('COMMAND_FAILED', 'different message')), false);
++});
+diff --git a/src/daemon/http-server.ts b/src/daemon/http-server.ts
+index 0cfc0bb1b..a10663d66 100644
+--- a/src/daemon/http-server.ts
++++ b/src/daemon/http-server.ts
+@@ -4,0 +5,6 @@ import { normalizeTenantId } from './config.ts';
++import {
++  clearRequestCanceled,
++  markRequestCanceled,
++  registerRequestAbort,
++  resolveRequestTrackingId,
++} from './request-cancel.ts';
+@@ -289,0 +296 @@ export async function createDaemonHttpServer(options: {
++      let requestIdForCleanup: string | undefined;
+@@ -300,0 +308,12 @@ export async function createDaemonHttpServer(options: {
++        requestIdForCleanup = resolveRequestTrackingId(daemonRequest.meta?.requestId, rpcRequest.id);
++        daemonRequest.meta = {
++          ...daemonRequest.meta,
++          requestId: requestIdForCleanup,
++        };
++        registerRequestAbort(requestIdForCleanup);
++        req.on('close', () => {
++          if (!res.writableFinished) {
++            markRequestCanceled(requestIdForCleanup);
++          }
++        });
++
+@@ -339,0 +359,2 @@ export async function createDaemonHttpServer(options: {
++      } finally {
++        clearRequestCanceled(requestIdForCleanup);
+diff --git a/src/daemon/request-cancel.ts b/src/daemon/request-cancel.ts
+index dfc315c07..1394db38e 100644
+--- a/src/daemon/request-cancel.ts
++++ b/src/daemon/request-cancel.ts
+@@ -0,0 +1,2 @@
++import { AppError } from '../utils/errors.ts';
++
+@@ -1,0 +4,22 @@ const canceledRequestIds = new Set<string>();
++const requestAbortControllers = new Map<string, AbortController>();
++const REQUEST_CANCELED_REASON = 'request_canceled';
++const REQUEST_CANCELED_MESSAGE = 'request canceled';
++
++export function resolveRequestTrackingId(requestId: string | undefined, fallbackSeed?: unknown): string {
++  if (typeof requestId === 'string' && requestId.length > 0) return requestId;
++  const rawSeed = typeof fallbackSeed === 'string'
++    ? fallbackSeed
++    : (typeof fallbackSeed === 'number' && Number.isFinite(fallbackSeed) ? String(fallbackSeed) : 'generated');
++  const normalizedSeed = rawSeed.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'generated';
++  const nonce = Math.random().toString(36).slice(2, 10);
++  return `req:${normalizedSeed}:${process.pid}:${Date.now()}:${nonce}`;
++}
++
++export function registerRequestAbort(requestId: string | undefined): void {
++  if (!requestId) return;
++  const controller = new AbortController();
++  requestAbortControllers.set(requestId, controller);
++  if (canceledRequestIds.has(requestId)) {
++    controller.abort();
++  }
++}
+@@ -5,0 +30 @@ export function markRequestCanceled(requestId: string | undefined): void {
++  requestAbortControllers.get(requestId)?.abort();
+@@ -10,0 +36 @@ export function clearRequestCanceled(requestId: string | undefined): void {
++  requestAbortControllers.delete(requestId);
+@@ -16,0 +43,18 @@ export function isRequestCanceled(requestId: string | undefined): boolean {
++
++export function getRequestSignal(requestId: string | undefined): AbortSignal | undefined {
++  if (!requestId) return undefined;
++  return requestAbortControllers.get(requestId)?.signal;
++}
++
++export function createRequestCanceledError(): AppError {
++  return new AppError('COMMAND_FAILED', REQUEST_CANCELED_MESSAGE, {
++    reason: REQUEST_CANCELED_REASON,
++  });
++}
++
++export function isRequestCanceledError(error: unknown): boolean {
++  if (!(error instanceof AppError)) return false;
++  if (error.code !== 'COMMAND_FAILED') return false;
++  if (error.details?.reason === REQUEST_CANCELED_REASON) return true;
++  return error.message === REQUEST_CANCELED_MESSAGE;
++}
+diff --git a/src/platforms/ios/__tests__/runner-transport.test.ts b/src/platforms/ios/__tests__/runner-transport.test.ts
+new file mode 100644
+index 000000000..3c9169fde
+--- /dev/null
++++ b/src/platforms/ios/__tests__/runner-transport.test.ts
+@@ -0,0 +1,28 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import type { DeviceInfo } from '../../../utils/device.ts';
++import { AppError } from '../../../utils/errors.ts';
++import { waitForRunner } from '../runner-transport.ts';
++
++const iosSimulator: DeviceInfo = {
++  platform: 'ios',
++  id: 'sim-1',
++  name: 'iPhone Simulator',
++  kind: 'simulator',
++  booted: true,
++};
++
++test('waitForRunner propagates request cancellation without fallback', async () => {
++  const signal = AbortSignal.abort();
++  await assert.rejects(
++    () => waitForRunner(iosSimulator, 8100, { command: 'snapshot' }, undefined, 5_000, undefined, signal),
++    (error: unknown) => {
++      assert.equal(error instanceof AppError, true);
++      const appError = error as AppError;
++      assert.equal(appError.code, 'COMMAND_FAILED');
++      assert.equal(appError.message, 'request canceled');
++      assert.equal(appError.message.includes('Runner did not accept connection'), false);
++      return true;
++    },
++  );
++});
+diff --git a/src/platforms/ios/runner-client.ts b/src/platforms/ios/runner-client.ts
+index 1e7c6a5bb..709e8178e 100644
+--- a/src/platforms/ios/runner-client.ts
++++ b/src/platforms/ios/runner-client.ts
+@@ -3,0 +4 @@ import type { DeviceInfo } from '../../utils/device.ts';
++import { getRequestSignal } from '../../daemon/request-cancel.ts';
+@@ -95,0 +97 @@ async function executeRunnerCommand(
++  const signal = getRequestSignal(options.requestId);
+@@ -105,0 +108 @@ async function executeRunnerCommand(
++      signal,
+@@ -128,0 +132,2 @@ async function executeRunnerCommand(
++        undefined,
++        signal,
+diff --git a/src/platforms/ios/runner-errors.ts b/src/platforms/ios/runner-errors.ts
+index 8baa7f1ac..ed39a214e 100644
+--- a/src/platforms/ios/runner-errors.ts
++++ b/src/platforms/ios/runner-errors.ts
+@@ -3 +3 @@ import { bootFailureHint, classifyBootFailure } from '../boot-diagnostics.ts';
+-import { isRequestCanceled } from '../../daemon/request-cancel.ts';
++import { createRequestCanceledError, isRequestCanceled } from '../../daemon/request-cancel.ts';
+@@ -112 +112 @@ export function assertRunnerRequestActive(requestId: string | undefined): void {
+-  throw new AppError('COMMAND_FAILED', 'request canceled');
++  throw createRequestCanceledError();
+diff --git a/src/platforms/ios/runner-session.ts b/src/platforms/ios/runner-session.ts
+index cedd3cc11..949b80e23 100644
+--- a/src/platforms/ios/runner-session.ts
++++ b/src/platforms/ios/runner-session.ts
+@@ -249,0 +250 @@ export async function executeRunnerCommandWithSession(
++  signal?: AbortSignal,
+@@ -251 +252 @@ export async function executeRunnerCommandWithSession(
+-  const response = await waitForRunner(device, session.port, command, logPath, timeoutMs, session);
++  const response = await waitForRunner(device, session.port, command, logPath, timeoutMs, session, signal);
+diff --git a/src/platforms/ios/runner-transport.ts b/src/platforms/ios/runner-transport.ts
+index e23e2b99f..f4f3b04ae 100644
+--- a/src/platforms/ios/runner-transport.ts
++++ b/src/platforms/ios/runner-transport.ts
+@@ -4,0 +5 @@ import net from 'node:net';
++import { createRequestCanceledError, isRequestCanceledError } from '../../daemon/request-cancel.ts';
+@@ -67,0 +69 @@ export async function waitForRunner(
++  signal?: AbortSignal,
+@@ -104,0 +107 @@ export async function waitForRunner(
++              signal,
+@@ -107,0 +111,3 @@ export async function waitForRunner(
++            if (signal?.aborted || isRequestCanceledError(err)) {
++              throw createRequestCanceledError();
++            }
+@@ -124 +130 @@ export async function waitForRunner(
+-      { deadline, phase: 'ios_runner_connect' },
++      { deadline, phase: 'ios_runner_connect', signal },
+@@ -126,0 +133,3 @@ export async function waitForRunner(
++    if (signal?.aborted || isRequestCanceledError(error)) {
++      throw createRequestCanceledError();
++    }
+@@ -131,0 +141,4 @@ export async function waitForRunner(
++  if (signal?.aborted) {
++    throw createRequestCanceledError();
++  }
++
+@@ -163,0 +177 @@ async function fetchWithTimeout(
++  requestSignal?: AbortSignal,
+@@ -166,0 +181,10 @@ async function fetchWithTimeout(
++  let onRequestAbort: (() => void) | undefined;
++  if (requestSignal) {
++    if (requestSignal.aborted) {
++      clearTimeout(timeout);
++      controller.abort();
++    } else {
++      onRequestAbort = () => controller.abort();
++      requestSignal.addEventListener('abort', onRequestAbort, { once: true });
++    }
++  }
+@@ -170,0 +195,3 @@ async function fetchWithTimeout(
++    if (onRequestAbort && requestSignal) {
++      requestSignal.removeEventListener('abort', onRequestAbort);
++    }
+diff --git a/src/utils/interactors.ts b/src/utils/interactors.ts
+index 2386ef328..06610e8cb 100644
+--- a/src/utils/interactors.ts
++++ b/src/utils/interactors.ts
+@@ -24 +24 @@ import { runIosRunnerCommand } from '../platforms/ios/runner-client.ts';
+-import { isRequestCanceled } from '../daemon/request-cancel.ts';
++import { createRequestCanceledError, isRequestCanceled } from '../daemon/request-cancel.ts';
+@@ -98 +98 @@ function iosRunnerOverrides(device: DeviceInfo, ctx: RunnerContext): IoRunnerOve
+-    throw new AppError('COMMAND_FAILED', 'request canceled');
++    throw createRequestCanceledError();
+diff --git a/src/utils/retry.ts b/src/utils/retry.ts
+index 31b34813f..c76710363 100644
+--- a/src/utils/retry.ts
++++ b/src/utils/retry.ts
+@@ -93,0 +94 @@ export async function retryWithPolicy<T>(
++    signal?: AbortSignal;
+@@ -106,0 +108,3 @@ export async function retryWithPolicy<T>(
++    if (options.signal?.aborted) {
++      throw new AppError('COMMAND_FAILED', 'request canceled', { reason: 'request_canceled' });
++    }
+@@ -158 +162 @@ export async function retryWithPolicy<T>(
+-      await sleep(boundedDelay);
++      await sleep(boundedDelay, options.signal);
+@@ -195,2 +199,25 @@ function computeDelay(base: number, max: number, jitter: number, attempt: number
+-function sleep(ms: number): Promise<void> {
+-  return new Promise((resolve) => setTimeout(resolve, ms));
++function sleep(ms: number, signal?: AbortSignal): Promise<void> {
++  return new Promise((resolve) => {
++    if (signal?.aborted) {
++      resolve();
++      return;
++    }
++    let settled = false;
++    let onAbort: (() => void) | undefined;
++    const finish = () => {
++      if (settled) return;
++      settled = true;
++      if (signal && onAbort) {
++        signal.removeEventListener('abort', onAbort);
++      }
++      resolve();
++    };
++    const timer = setTimeout(finish, ms);
++    onAbort = () => {
++      clearTimeout(timer);
++      finish();
++    };
++    if (signal) {
++      signal.addEventListener('abort', onAbort, { once: true });
++    }
++  });

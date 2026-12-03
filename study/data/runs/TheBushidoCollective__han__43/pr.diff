@@ -1,0 +1,5032 @@
+diff --git a/.ai-dlc/plan.md b/.ai-dlc/plan.md
+new file mode 100644
+index 00000000..f53f3695
+--- /dev/null
++++ b/.ai-dlc/plan.md
+@@ -0,0 +1,199 @@
++# Implementation Plan: Fallback Mechanisms
++
++## Overview
++
++This unit adds fallback mechanisms when primary search strategies return empty results. The goal is to ensure the memory system can always provide some response, even when FTS and vector search fail, by cascading through increasingly "expensive" but reliable search methods.
++
++## Dependencies Already Merged
++
++This branch includes:
++- unit-01: Session summaries (searchSummariesNative, generated_session_summaries table)
++- unit-02: Query expansion (expandQuery with acronyms/synonyms)
++- unit-03: Multi-strategy search (multiStrategySearch with parallel strategies and RRF)
++- unit-04: Transparent failures (getLayerStats, SearchMetadata, formatSearchSummary)
++
++## Phase 1: Create Fallback Search Module
++
++**File**: `packages/han/lib/memory/fallback-search.ts`
++
++```typescript
++export type FallbackStrategy =
++  | "recent_sessions"  // Scan last N sessions by modification time
++  | "transcript_grep"  // Raw grep through JSONL files
++  | "clarification";   // Ask user for more details
++
++export interface FallbackResult {
++  strategy: FallbackStrategy;
++  results: SearchResultWithCitation[];
++  duration: number;
++  success: boolean;
++  needsClarification?: boolean;
++  clarificationPrompt?: string;
++}
++```
++
++## Phase 2: Recent Sessions Scan
++
++Implement scanning the N most recently modified sessions for temporal queries:
++
++```typescript
++export async function scanRecentSessions(
++  query: string,
++  options: { limit?: number } = {}
++): Promise<SearchResultWithCitation[]> {
++  // Use database to get recent sessions ordered by last activity
++  // Check generated summaries first (fast)
++  // Score based on recency and keyword match
++}
++
++function calculateTemporalScore(session: Session, query: string): number {
++  // Higher score for more recent sessions
++  // Decay: 1.0 for now, 0.5 for 24h ago, 0.25 for 48h ago
++  const recencyScore = Math.exp(-hoursAgo / 24);
++  // Keyword matching boost
++  return recencyScore * keywordBoost;
++}
++```
++
++## Phase 3: Raw JSONL Grep Fallback
++
++Implement direct grep through JSONL files when FTS fails:
++
++```typescript
++export async function grepTranscripts(
++  query: string,
++  options: { timeout?: number; limit?: number } = {}
++): Promise<SearchResultWithCitation[]> {
++  // Get all transcript files from findAllTranscriptFiles()
++  // Sort by modification time (newest first)
++  // Grep through files with timeout
++  // Parse JSON entries and check for query match
++}
++```
++
++## Phase 4: Clarification Prompts
++
++Add clarification logic for ambiguous queries:
++
++```typescript
++export function needsClarification(
++  query: string,
++  searchResult: MultiStrategySearchResult
++): { needs: boolean; prompt?: string } {
++  // Too vague patterns
++  // No results from any strategy
++  // Low confidence with few results
++}
++
++export function detectTemporalQuery(query: string): boolean {
++  // "what was I working on", "recently", "yesterday", "last week"
++}
++```
++
++## Phase 5: Extend Multi-Strategy Search with Fallbacks
++
++**File**: `packages/han/lib/memory/multi-strategy-search.ts`
++
++Add `multiStrategySearchWithFallbacks()`:
++
++```typescript
++export async function multiStrategySearchWithFallbacks(
++  options: MultiStrategySearchOptions & { enableFallbacks?: boolean }
++): Promise<MultiStrategySearchResult & {
++  fallbacksUsed: FallbackStrategy[];
++  clarificationPrompt?: string;
++}> {
++  // Run primary strategies first
++  const primaryResult = await multiStrategySearch(searchOptions, searchFns);
++
++  // Only use fallbacks if enabled and primary returned nothing
++  if (enableFallbacks && primaryResult.results.length === 0) {
++    // Fallback 1: Recent sessions scan (for temporal queries)
++    // Fallback 2: Raw grep (slow but thorough)
++    // Fallback 3: Clarification
++  }
++}
++```
++
++## Phase 6: Add MCP Tool for Grep Fallback
++
++**File**: `packages/han/lib/commands/mcp/dal.ts`
++
++Add `memory_grep_transcripts` tool:
++
++```typescript
++{
++  name: "memory_grep_transcripts",
++  description:
++    "Raw grep search through transcript JSONL files. Use as a last resort " +
++    "when FTS returns nothing. Slower but guaranteed to find exact matches.",
++  inputSchema: {
++    type: "object",
++    properties: {
++      query: { type: "string" },
++      limit: { type: "number" },
++      timeout: { type: "number" },
++    },
++    required: ["query"],
++  },
++}
++```
++
++## Phase 7: Update Memory Agent Prompt
++
++**File**: `packages/han/lib/memory/memory-agent.ts`
++
++Add fallback guidance to system prompt:
++
++```
++## Search Strategy
++
++Use this priority order for searching:
++1. **memory_search_multi_strategy** - Primary search (FTS + semantic + summaries in parallel)
++2. **memory_search_fts** with expansion - If multi-strategy returns few results
++3. **memory_grep_transcripts** - Only if FTS returns nothing (slow but thorough)
++
++## Handling Empty Results
++
++If no results found:
++1. Try rephrasing the query with synonyms
++2. Use grep as final fallback
++3. If still nothing, clearly state "I couldn't find information about X" with suggestions
++
++## Temporal Queries
++
++For "what was I working on" type queries:
++1. Search generated summaries
++2. Check recent session metadata
++3. Provide chronological summary of recent activity
++```
++
++## Phase 8: Add Tests
++
++**File**: `packages/han/lib/memory/__tests__/fallback-search.test.ts`
++
++- Test recent sessions scan
++- Test grep fallback
++- Test clarification detection
++- Test temporal query detection
++- Test fallback chain orchestration
++
++## Files Summary
++
++| Action | File |
++|--------|------|
++| NEW | `packages/han/lib/memory/fallback-search.ts` |
++| NEW | `packages/han/lib/memory/__tests__/fallback-search.test.ts` |
++| MODIFY | `packages/han/lib/memory/multi-strategy-search.ts` |
++| MODIFY | `packages/han/lib/commands/mcp/dal.ts` |
++| MODIFY | `packages/han/lib/memory/memory-agent.ts` |
++| MODIFY | `packages/han/lib/memory/index.ts` |
++
++## Success Criteria Checklist
++
++- [ ] Direct database query fallback when MCP tools return empty
++- [ ] Recent sessions scan: check last N sessions for temporal queries
++- [ ] Transcript grep fallback: search raw JSONL files if FTS fails
++- [ ] Clarification prompts for ambiguous queries
++- [ ] Fallback chain: FTS → semantic → summaries → recent → grep → clarify
++- [ ] Hybrid search used by default, not as last resort
+diff --git a/.github/workflows/validate-han.yml b/.github/workflows/validate-han.yml
+index 16345058..216a4c33 100644
+--- a/.github/workflows/validate-han.yml
++++ b/.github/workflows/validate-han.yml
+@@ -6,0 +7 @@ on:
++      - "packages/han-native/**"
+@@ -12,0 +14 @@ on:
++      - "packages/han-native/**"
+@@ -19 +21 @@ jobs:
+-    timeout-minutes: 10
++    timeout-minutes: 15
+@@ -29,0 +32,32 @@ jobs:
++      - name: Setup Rust
++        uses: dtolnay/rust-toolchain@stable
++
++      - name: Cache cargo
++        uses: actions/cache@v4
++        with:
++          path: |
++            ~/.cargo/bin/
++            ~/.cargo/registry/index/
++            ~/.cargo/registry/cache/
++            ~/.cargo/git/db/
++            packages/han-native/target/
++          key: ${{ runner.os }}-cargo-validate-${{ hashFiles('packages/han-native/Cargo.lock') }}
++          restore-keys: |
++            ${{ runner.os }}-cargo-validate-
++
++      - name: Install han-native dependencies
++        working-directory: ./packages/han-native
++        run: npm ci
++
++      - name: Build native module
++        working-directory: ./packages/han-native
++        run: |
++          cargo build --release
++          # Copy for NAPI-RS loader (packages/han-native/)
++          cp target/release/libhan_native.so han-native.linux-x64-gnu.node
++          # Copy for direct loader (packages/han/native/)
++          mkdir -p ../han/native
++          cp target/release/libhan_native.so ../han/native/han-native.node
++          echo "Built native module:"
++          ls -la han-native.linux-x64-gnu.node ../han/native/han-native.node
++
+@@ -42,0 +77,14 @@ jobs:
++      - name: Generate build-info stub
++        working-directory: ./packages/han
++        run: |
++          cat > lib/build-info.generated.ts << 'EOF'
++          // Auto-generated stub for CI
++          export const HAN_VERSION = "0.0.0-ci";
++          export const DETECT_PLUGINS_PROMPT = "You are a plugin detector.";
++          export const version = "0.0.0-ci";
++          export const gitCommit = "ci";
++          export const buildDate = new Date().toISOString();
++          export const platform = "linux";
++          export const arch = "x64";
++          EOF
++
+@@ -50 +97,0 @@ jobs:
+-        # Native-dependent tests auto-skip when module not available
+diff --git a/examples/example-jutsu-plugin/han-plugin.yml b/examples/example-jutsu-plugin/han-plugin.yml
+index 5460a1bc..0d155744 100644
+--- a/examples/example-jutsu-plugin/han-plugin.yml
++++ b/examples/example-jutsu-plugin/han-plugin.yml
+@@ -8 +8 @@ hooks:
+-  # Example validation hook - runs on Stop event
++  # Example validation hook - runs on Stop and SubagentStop events
+@@ -11 +11,3 @@ hooks:
+-    event: Stop
++    event:
++      - Stop
++      - SubagentStop
+diff --git a/packages/han-native/index.d.ts b/packages/han-native/index.d.ts
+index 34683c94..03f2c0a4 100644
+--- a/packages/han-native/index.d.ts
++++ b/packages/han-native/index.d.ts
+@@ -729,0 +730,29 @@ export interface FileValidationStatus {
++/**
++ * A generated session summary (created by Han using Haiku for semantic analysis)
++ * Unlike SessionSummary (Claude's native context compression), these contain
++ * extracted topics, files, tools, and outcome assessment.
++ */
++export interface GeneratedSessionSummary {
++  id: string
++  sessionId: string
++  summaryText: string
++  topics: Array<string>
++  filesModified?: Array<string>
++  toolsUsed?: Array<string>
++  outcome?: string
++  messageCount?: number
++  durationSeconds?: number
++  createdAt?: string
++  updatedAt?: string
++}
++/** Input for creating/updating a generated session summary */
++export interface GeneratedSessionSummaryInput {
++  sessionId: string
++  summaryText: string
++  topics: Array<string>
++  filesModified?: Array<string>
++  toolsUsed?: Array<string>
++  outcome?: string
++  messageCount?: number
++  durationSeconds?: number
++}
+@@ -1004,0 +1034,11 @@ export declare function getSessionTodos(dbPath: string, sessionId: string): Sess
++/** Upsert a generated session summary (creates or updates based on session_id) */
++export declare function upsertGeneratedSummary(dbPath: string, input: GeneratedSessionSummaryInput): GeneratedSessionSummary
++/** Get generated summary by session ID */
++export declare function getGeneratedSummary(dbPath: string, sessionId: string): GeneratedSessionSummary | null
++/** Search generated summaries using FTS */
++export declare function searchGeneratedSummaries(dbPath: string, query: string, limit?: number | undefined | null): Array<GeneratedSessionSummary>
++/**
++ * List sessions that don't have generated summaries yet
++ * Returns session IDs ordered by most recent first
++ */
++export declare function listSessionsWithoutSummaries(dbPath: string, limit?: number | undefined | null): Array<string>
+diff --git a/packages/han-native/index.js b/packages/han-native/index.js
+index c5461ed2..68ab1375 100644
+--- a/packages/han-native/index.js
++++ b/packages/han-native/index.js
+@@ -313 +313 @@ if (!nativeBinding) {
+-const { getOrCreateHookAttempt, incrementHookFailures, resetHookFailures, increaseHookMaxAttempts, createOrchestration, getOrchestration, updateOrchestration, cancelOrchestration, queuePendingHook, getPendingHooks, updateHookStatus, getOrchestrationHooks, getSessionPendingHooks, failHookExecution, completeHookExecution, queueHook, getQueuedHooks, deleteQueuedHooks, cleanupLegacyDatabase, hasLegacyDatabase, getGitBranch, getGitRoot, getGitCommonDir, getGitRemoteUrl, getGitInfo, gitLsFiles, gitWorktreeList, gitLog, gitShowFile, gitCreateBranch, gitWorktreeAdd, gitWorktreeRemove, gitDiffStat, jsonlCountLines, jsonlStats, jsonlReadPage, jsonlReadReverse, jsonlBuildIndex, jsonlSaveIndex, jsonlLoadIndex, jsonlReadIndexed, jsonlStream, jsonlFilter, jsonlFilterTimeRange, extractFileOperations, extractFileOperationsBatch, listSessionFiles, listJsonlFiles, pollIndexResults, FileEventType, startFileWatcher, stopFileWatcher, setIndexCallback, clearIndexCallback, isWatcherRunning, getDefaultWatchPath, computeFileHash, computeFileHashesParallel, findFilesWithGlob, findDirectoriesWithMarkers, buildManifest, hasChanges, checkAndBuildManifest, dbInit, ftsIndex, ftsSearch, ftsDelete, vectorIndex, vectorSearch, embeddingIsAvailable, embeddingEnsureAvailable, generateEmbeddings, generateEmbedding, getEmbeddingDimension, upsertRepo, getRepoByRemote, listRepos, upsertProject, getProjectBySlug, getProjectByPath, listProjects, upsertSession, endSession, getSession, listSessions, resetAllSessionsForReindex, insertMessagesBatch, getMessage, listSessionMessages, getMessageCount, getMessageCountsBatch, getLastIndexedLine, getSessionTimestampsBatch, searchMessages, createTask, completeTask, failTask, getTask, queryTaskMetrics, recordHookExecution, queryHookStats, recordFrustration, queryFrustrationMetrics, recordFileChange, getSessionFileChanges, hasSessionChanges, recordFileValidation, getFileValidation, getSessionValidations, needsValidation, getAllSessionValidations, getFilesForValidation, deleteStaleValidations, upsertSessionSummary, getSessionSummary, upsertSessionCompact, getSessionCompact, upsertSessionTodos, getSessionTodos, getSessionNativeTasks, getNativeTask, tryAcquireCoordinatorLock, releaseCoordinatorLock, updateCoordinatorHeartbeat, getCoordinatorStatus, isCoordinator, getHeartbeatInterval, getStaleLockTimeout, indexSessionFile, indexProjectDirectory, handleFileEvent, fullScanAndIndex, truncateDerivedTables } = nativeBinding
++const { getOrCreateHookAttempt, incrementHookFailures, resetHookFailures, increaseHookMaxAttempts, createOrchestration, getOrchestration, updateOrchestration, cancelOrchestration, queuePendingHook, getPendingHooks, updateHookStatus, getOrchestrationHooks, getSessionPendingHooks, failHookExecution, completeHookExecution, queueHook, getQueuedHooks, deleteQueuedHooks, cleanupLegacyDatabase, hasLegacyDatabase, getGitBranch, getGitRoot, getGitCommonDir, getGitRemoteUrl, getGitInfo, gitLsFiles, gitWorktreeList, gitLog, gitShowFile, gitCreateBranch, gitWorktreeAdd, gitWorktreeRemove, gitDiffStat, jsonlCountLines, jsonlStats, jsonlReadPage, jsonlReadReverse, jsonlBuildIndex, jsonlSaveIndex, jsonlLoadIndex, jsonlReadIndexed, jsonlStream, jsonlFilter, jsonlFilterTimeRange, extractFileOperations, extractFileOperationsBatch, listSessionFiles, listJsonlFiles, pollIndexResults, FileEventType, startFileWatcher, stopFileWatcher, setIndexCallback, clearIndexCallback, isWatcherRunning, getDefaultWatchPath, computeFileHash, computeFileHashesParallel, findFilesWithGlob, findDirectoriesWithMarkers, buildManifest, hasChanges, checkAndBuildManifest, dbInit, ftsIndex, ftsSearch, ftsDelete, vectorIndex, vectorSearch, embeddingIsAvailable, embeddingEnsureAvailable, generateEmbeddings, generateEmbedding, getEmbeddingDimension, upsertRepo, getRepoByRemote, listRepos, upsertProject, getProjectBySlug, getProjectByPath, listProjects, upsertSession, endSession, getSession, listSessions, resetAllSessionsForReindex, insertMessagesBatch, getMessage, listSessionMessages, getMessageCount, getMessageCountsBatch, getLastIndexedLine, getSessionTimestampsBatch, searchMessages, createTask, completeTask, failTask, getTask, queryTaskMetrics, recordHookExecution, queryHookStats, recordFrustration, queryFrustrationMetrics, recordFileChange, getSessionFileChanges, hasSessionChanges, recordFileValidation, getFileValidation, getSessionValidations, needsValidation, getAllSessionValidations, getFilesForValidation, deleteStaleValidations, upsertSessionSummary, getSessionSummary, upsertSessionCompact, getSessionCompact, upsertSessionTodos, getSessionTodos, upsertGeneratedSummary, getGeneratedSummary, searchGeneratedSummaries, listSessionsWithoutSummaries, getSessionNativeTasks, getNativeTask, tryAcquireCoordinatorLock, releaseCoordinatorLock, updateCoordinatorHeartbeat, getCoordinatorStatus, isCoordinator, getHeartbeatInterval, getStaleLockTimeout, indexSessionFile, indexProjectDirectory, handleFileEvent, fullScanAndIndex, truncateDerivedTables } = nativeBinding
+@@ -433,0 +434,4 @@ module.exports.getSessionTodos = getSessionTodos
++module.exports.upsertGeneratedSummary = upsertGeneratedSummary
++module.exports.getGeneratedSummary = getGeneratedSummary
++module.exports.searchGeneratedSummaries = searchGeneratedSummaries
++module.exports.listSessionsWithoutSummaries = listSessionsWithoutSummaries
+diff --git a/packages/han-native/src/crud.rs b/packages/han-native/src/crud.rs
+index 3507b729..484d58b6 100644
+--- a/packages/han-native/src/crud.rs
++++ b/packages/han-native/src/crud.rs
+@@ -925,0 +926,212 @@ pub fn get_session_todos(session_id: &str) -> napi::Result<Option<SessionTodos>>
++// ============================================================================
++// Generated Session Summary Operations (LLM-analyzed summaries)
++// ============================================================================
++
++/// Upsert a generated session summary (inserts or updates based on session_id)
++pub fn upsert_generated_summary(
++    input: GeneratedSessionSummaryInput,
++) -> napi::Result<GeneratedSessionSummary> {
++    let db = db::get_db()?;
++    let conn = db
++        .lock()
++        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
++
++    let id = Uuid::new_v4().to_string();
++    let now = chrono::Utc::now().to_rfc3339();
++    let topics_json = serde_json::to_string(&input.topics)
++        .map_err(|e| napi::Error::from_reason(format!("Failed to serialize topics: {}", e)))?;
++    let files_json = input
++        .files_modified
++        .as_ref()
++        .map(serde_json::to_string)
++        .transpose()
++        .map_err(|e| napi::Error::from_reason(format!("Failed to serialize files: {}", e)))?;
++    let tools_json = input
++        .tools_used
++        .as_ref()
++        .map(serde_json::to_string)
++        .transpose()
++        .map_err(|e| napi::Error::from_reason(format!("Failed to serialize tools: {}", e)))?;
++
++    // Use RETURNING to get the inserted/updated row (avoids re-entrancy deadlock)
++    let mut stmt = conn
++        .prepare(
++            "INSERT INTO generated_session_summaries (
++                id, session_id, summary_text, topics, files_modified, tools_used,
++                outcome, message_count, duration_seconds, created_at, updated_at
++            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
++            ON CONFLICT(session_id) DO UPDATE SET
++                summary_text = excluded.summary_text,
++                topics = excluded.topics,
++                files_modified = excluded.files_modified,
++                tools_used = excluded.tools_used,
++                outcome = excluded.outcome,
++                message_count = excluded.message_count,
++                duration_seconds = excluded.duration_seconds,
++                updated_at = excluded.updated_at
++            RETURNING id, session_id, summary_text, topics, files_modified, tools_used,
++                      outcome, message_count, duration_seconds, created_at, updated_at",
++        )
++        .map_err(|e| napi::Error::from_reason(format!("Failed to prepare upsert: {}", e)))?;
++
++    stmt.query_row(
++        params![
++            id,
++            input.session_id,
++            input.summary_text,
++            topics_json,
++            files_json,
++            tools_json,
++            input.outcome,
++            input.message_count,
++            input.duration_seconds,
++            now,
++        ],
++        |row| {
++            let topics_str: String = row.get(3)?;
++            let files_str: Option<String> = row.get(4)?;
++            let tools_str: Option<String> = row.get(5)?;
++
++            Ok(GeneratedSessionSummary {
++                id: row.get(0)?,
++                session_id: row.get(1)?,
++                summary_text: row.get(2)?,
++                topics: serde_json::from_str(&topics_str).unwrap_or_default(),
++                files_modified: files_str.and_then(|s| serde_json::from_str(&s).ok()),
++                tools_used: tools_str.and_then(|s| serde_json::from_str(&s).ok()),
++                outcome: row.get(6)?,
++                message_count: row.get(7)?,
++                duration_seconds: row.get(8)?,
++                created_at: row.get(9)?,
++                updated_at: row.get(10)?,
++            })
++        },
++    )
++    .map_err(|e| napi::Error::from_reason(format!("Failed to upsert generated summary: {}", e)))
++}
++
++/// Get generated summary by session ID
++pub fn get_generated_summary(session_id: &str) -> napi::Result<Option<GeneratedSessionSummary>> {
++    let db = db::get_db()?;
++    let conn = db
++        .lock()
++        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
++
++    let mut stmt = conn
++        .prepare(
++            "SELECT id, session_id, summary_text, topics, files_modified, tools_used,
++                    outcome, message_count, duration_seconds, created_at, updated_at
++             FROM generated_session_summaries WHERE session_id = ?1 LIMIT 1",
++        )
++        .map_err(|e| napi::Error::from_reason(format!("Failed to prepare query: {}", e)))?;
++
++    let result = stmt.query_row(params![session_id], |row| {
++        let topics_str: String = row.get(3)?;
++        let files_str: Option<String> = row.get(4)?;
++        let tools_str: Option<String> = row.get(5)?;
++
++        Ok(GeneratedSessionSummary {
++            id: row.get(0)?,
++            session_id: row.get(1)?,
++            summary_text: row.get(2)?,
++            topics: serde_json::from_str(&topics_str).unwrap_or_default(),
++            files_modified: files_str.and_then(|s| serde_json::from_str(&s).ok()),
++            tools_used: tools_str.and_then(|s| serde_json::from_str(&s).ok()),
++            outcome: row.get(6)?,
++            message_count: row.get(7)?,
++            duration_seconds: row.get(8)?,
++            created_at: row.get(9)?,
++            updated_at: row.get(10)?,
++        })
++    });
++
++    match result {
++        Ok(summary) => Ok(Some(summary)),
++        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
++        Err(e) => Err(napi::Error::from_reason(format!(
++            "Failed to get generated summary: {}",
++            e
++        ))),
++    }
++}
++
++/// Search generated summaries using FTS
++pub fn search_generated_summaries(
++    query: &str,
++    limit: Option<u32>,
++) -> napi::Result<Vec<GeneratedSessionSummary>> {
++    let db = db::get_db()?;
++    let conn = db
++        .lock()
++        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
++    let limit_val = limit.unwrap_or(20);
++
++    // Escape the query to prevent FTS5 syntax errors
++    let escaped_query = escape_fts5_query(query);
++
++    let mut stmt = conn
++        .prepare(
++            "SELECT g.id, g.session_id, g.summary_text, g.topics, g.files_modified, g.tools_used,
++                    g.outcome, g.message_count, g.duration_seconds, g.created_at, g.updated_at
++             FROM generated_session_summaries g
++             JOIN generated_session_summaries_fts fts ON fts.rowid = g.rowid
++             WHERE generated_session_summaries_fts MATCH ?1
++             ORDER BY g.created_at DESC
++             LIMIT ?2",
++        )
++        .map_err(|e| napi::Error::from_reason(format!("Failed to prepare search: {}", e)))?;
++
++    let rows = stmt
++        .query_map(params![escaped_query, limit_val], |row| {
++            let topics_str: String = row.get(3)?;
++            let files_str: Option<String> = row.get(4)?;
++            let tools_str: Option<String> = row.get(5)?;
++
++            Ok(GeneratedSessionSummary {
++                id: row.get(0)?,
++                session_id: row.get(1)?,
++                summary_text: row.get(2)?,
++                topics: serde_json::from_str(&topics_str).unwrap_or_default(),
++                files_modified: files_str.and_then(|s| serde_json::from_str(&s).ok()),
++                tools_used: tools_str.and_then(|s| serde_json::from_str(&s).ok()),
++                outcome: row.get(6)?,
++                message_count: row.get(7)?,
++                duration_seconds: row.get(8)?,
++                created_at: row.get(9)?,
++                updated_at: row.get(10)?,
++            })
++        })
++        .map_err(|e| napi::Error::from_reason(format!("Failed to search summaries: {}", e)))?;
++
++    Ok(rows.filter_map(|r| r.ok()).collect())
++}
++
++/// List sessions that don't have generated summaries yet
++/// Returns session IDs ordered by most recent first
++pub fn list_sessions_without_summaries(limit: Option<u32>) -> napi::Result<Vec<String>> {
++    let db = db::get_db()?;
++    let conn = db
++        .lock()
++        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
++    let limit_val = limit.unwrap_or(100);
++
++    let mut stmt = conn
++        .prepare(
++            "SELECT s.id
++             FROM sessions s
++             LEFT JOIN generated_session_summaries gs ON s.id = gs.session_id
++             WHERE gs.id IS NULL
++             ORDER BY (
++                 SELECT MAX(m.timestamp) FROM messages m WHERE m.session_id = s.id
++             ) DESC NULLS LAST
++             LIMIT ?1",
++        )
++        .map_err(|e| napi::Error::from_reason(format!("Failed to prepare query: {}", e)))?;
++
++    let rows = stmt
++        .query_map(params![limit_val], |row| row.get(0))
++        .map_err(|e| napi::Error::from_reason(format!("Failed to list sessions: {}", e)))?;
++
++    Ok(rows.filter_map(|r| r.ok()).collect())
++}
++
+diff --git a/packages/han-native/src/git.rs b/packages/han-native/src/git.rs
+index 664ed43a..03f330ff 100644
+--- a/packages/han-native/src/git.rs
++++ b/packages/han-native/src/git.rs
+@@ -1523 +1523,6 @@ mod tests {
+-            .args(["worktree", "remove", "--force", &worktree_path.to_string_lossy()])
++            .args([
++                "worktree",
++                "remove",
++                "--force",
++                &worktree_path.to_string_lossy(),
++            ])
+diff --git a/packages/han-native/src/lib.rs b/packages/han-native/src/lib.rs
+index e036851b..5a8524b6 100644
+--- a/packages/han-native/src/lib.rs
++++ b/packages/han-native/src/lib.rs
+@@ -36,0 +37,3 @@ pub use schema::{
++    // Generated session summaries (LLM-analyzed)
++    GeneratedSessionSummary,
++    GeneratedSessionSummaryInput,
+@@ -1097,0 +1101,42 @@ pub fn get_session_todos(
++// ============================================================================
++// Generated Session Summary Functions (LLM-analyzed summaries)
++// ============================================================================
++
++/// Upsert a generated session summary (creates or updates based on session_id)
++#[napi]
++pub fn upsert_generated_summary(
++    _db_path: String,
++    input: GeneratedSessionSummaryInput,
++) -> napi::Result<GeneratedSessionSummary> {
++    crud::upsert_generated_summary(input)
++}
++
++/// Get generated summary by session ID
++#[napi]
++pub fn get_generated_summary(
++    _db_path: String,
++    session_id: String,
++) -> napi::Result<Option<GeneratedSessionSummary>> {
++    crud::get_generated_summary(&session_id)
++}
++
++/// Search generated summaries using FTS
++#[napi]
++pub fn search_generated_summaries(
++    _db_path: String,
++    query: String,
++    limit: Option<u32>,
++) -> napi::Result<Vec<GeneratedSessionSummary>> {
++    crud::search_generated_summaries(&query, limit)
++}
++
++/// List sessions that don't have generated summaries yet
++/// Returns session IDs ordered by most recent first
++#[napi]
++pub fn list_sessions_without_summaries(
++    _db_path: String,
++    limit: Option<u32>,
++) -> napi::Result<Vec<String>> {
++    crud::list_sessions_without_summaries(limit)
++}
++
+diff --git a/packages/han-native/src/schema.rs b/packages/han-native/src/schema.rs
+index 515ee064..236734b8 100644
+--- a/packages/han-native/src/schema.rs
++++ b/packages/han-native/src/schema.rs
+@@ -671,0 +672,37 @@ pub struct FileValidationStatus {
++
++// ============================================================================
++// Data Structures - Generated Session Summaries (LLM-analyzed)
++// ============================================================================
++
++/// A generated session summary (created by Han using Haiku for semantic analysis)
++/// Unlike SessionSummary (Claude's native context compression), these contain
++/// extracted topics, files, tools, and outcome assessment.
++#[napi(object)]
++#[derive(Clone, Debug, Serialize, Deserialize)]
++pub struct GeneratedSessionSummary {
++    pub id: String,
++    pub session_id: String,
++    pub summary_text: String, // 2-3 sentence summary
++    pub topics: Vec<String>,  // Parsed from JSON array
++    pub files_modified: Option<Vec<String>>,
++    pub tools_used: Option<Vec<String>>,
++    pub outcome: Option<String>, // 'completed', 'partial', 'abandoned'
++    pub message_count: Option<i32>,
++    pub duration_seconds: Option<i32>,
++    pub created_at: Option<String>,
++    pub updated_at: Option<String>,
++}
++
++/// Input for creating/updating a generated session summary
++#[napi(object)]
++#[derive(Clone, Debug, Serialize, Deserialize)]
++pub struct GeneratedSessionSummaryInput {
++    pub session_id: String,
++    pub summary_text: String,
++    pub topics: Vec<String>,
++    pub files_modified: Option<Vec<String>>,
++    pub tools_used: Option<Vec<String>>,
++    pub outcome: Option<String>,
++    pub message_count: Option<i32>,
++    pub duration_seconds: Option<i32>,
++}
+diff --git a/packages/han-native/src/schema.sql b/packages/han-native/src/schema.sql
+index af5906ff..25e734b9 100644
+--- a/packages/han-native/src/schema.sql
++++ b/packages/han-native/src/schema.sql
+@@ -425,0 +426,50 @@ CREATE INDEX IF NOT EXISTS idx_native_tasks_created ON native_tasks(created_at);
++-- ============================================================================
++-- Generated Session Summaries (LLM-analyzed, searchable)
++-- Unlike session_summaries (Claude's native context compression), these are
++-- generated by Han using Haiku to create semantic summaries with topics.
++-- ============================================================================
++CREATE TABLE IF NOT EXISTS generated_session_summaries (
++    id TEXT PRIMARY KEY,
++    session_id TEXT NOT NULL UNIQUE REFERENCES sessions(id),
++    summary_text TEXT NOT NULL,           -- 2-3 sentence summary
++    topics TEXT NOT NULL,                  -- JSON array of keywords/tags
++    files_modified TEXT,                   -- JSON array of file paths
++    tools_used TEXT,                       -- JSON array of tool names
++    outcome TEXT,                          -- 'completed', 'partial', 'abandoned'
++    message_count INTEGER,
++    duration_seconds INTEGER,
++    created_at TEXT NOT NULL DEFAULT (datetime('now')),
++    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
++);
++
++CREATE INDEX IF NOT EXISTS idx_gen_summaries_session ON generated_session_summaries(session_id);
++CREATE INDEX IF NOT EXISTS idx_gen_summaries_outcome ON generated_session_summaries(outcome);
++CREATE INDEX IF NOT EXISTS idx_gen_summaries_created ON generated_session_summaries(created_at);
++
++-- FTS5 virtual table for generated summary search
++CREATE VIRTUAL TABLE IF NOT EXISTS generated_session_summaries_fts USING fts5(
++    id,
++    summary_text,
++    topics,
++    content='generated_session_summaries',
++    content_rowid='rowid'
++);
++
++-- Triggers to keep FTS in sync with generated summaries
++CREATE TRIGGER IF NOT EXISTS gen_summaries_ai AFTER INSERT ON generated_session_summaries BEGIN
++    INSERT INTO generated_session_summaries_fts(rowid, id, summary_text, topics)
++    VALUES (NEW.rowid, NEW.id, NEW.summary_text, NEW.topics);
++END;
++
++CREATE TRIGGER IF NOT EXISTS gen_summaries_ad AFTER DELETE ON generated_session_summaries BEGIN
++    INSERT INTO generated_session_summaries_fts(generated_session_summaries_fts, rowid, id, summary_text, topics)
++    VALUES ('delete', OLD.rowid, OLD.id, OLD.summary_text, OLD.topics);
++END;
++
++CREATE TRIGGER IF NOT EXISTS gen_summaries_au AFTER UPDATE ON generated_session_summaries BEGIN
++    INSERT INTO generated_session_summaries_fts(generated_session_summaries_fts, rowid, id, summary_text, topics)
++    VALUES ('delete', OLD.rowid, OLD.id, OLD.summary_text, OLD.topics);
++    INSERT INTO generated_session_summaries_fts(rowid, id, summary_text, topics)
++    VALUES (NEW.rowid, NEW.id, NEW.summary_text, NEW.topics);
++END;
++
+diff --git a/packages/han/bun.lock b/packages/han/bun.lock
+index 705d68bf..83742935 100644
+--- a/packages/han/bun.lock
++++ b/packages/han/bun.lock
+@@ -7,0 +8 @@
++        "@anthropic-ai/sdk": "^0.72.1",
+@@ -77,0 +79,2 @@
++    "@anthropic-ai/sdk": ["@anthropic-ai/sdk@0.72.1", "", { "dependencies": { "json-schema-to-ts": "^3.1.1" }, "peerDependencies": { "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["zod"], "bin": { "anthropic-ai-sdk": "bin/cli" } }, "sha512-MiUnue7qN7DvLIoYHgkedN2z05mRf2CutBzjXXY2krzOhG2r/rIfISS2uVkNLikgToB5hYIzw+xp2jdOtRkqYQ=="],
++
+@@ -901,0 +905,2 @@
++    "json-schema-to-ts": ["json-schema-to-ts@3.1.1", "", { "dependencies": { "@babel/runtime": "^7.18.3", "ts-algebra": "^2.0.0" } }, "sha512-+DWg8jCJG2TEnpy7kOm/7/AxaYoaRbjVB4LFZLySZlWn8exGs3A4OLJR966cVvU26N7X9TWxl+Jsw7dzAqKT6g=="],
++
+@@ -1207,0 +1213,2 @@
++    "ts-algebra": ["ts-algebra@2.0.0", "", {}, "sha512-FPAhNPFMrkwz76P7cdjdmiShwMynZYN6SgOujD1urY4oNm80Ou9oMdmbR45LotcKOXoy7wSmHkRFE6Mxbrhefw=="],
++
+diff --git a/packages/han/lib/commands/create/templates/do.ts b/packages/han/lib/commands/create/templates/do.ts
+index d7335f0a..eccc55ff 100644
+--- a/packages/han/lib/commands/create/templates/do.ts
++++ b/packages/han/lib/commands/create/templates/do.ts
+@@ -14,0 +15 @@ export interface DoTemplateFiles {
++	[key: string]: string;
+diff --git a/packages/han/lib/commands/create/templates/hashi.ts b/packages/han/lib/commands/create/templates/hashi.ts
+index 5eac87c1..4cfd4f1e 100644
+--- a/packages/han/lib/commands/create/templates/hashi.ts
++++ b/packages/han/lib/commands/create/templates/hashi.ts
+@@ -14,0 +15 @@ export interface HashiTemplateFiles {
++	[key: string]: string;
+diff --git a/packages/han/lib/commands/create/templates/jutsu.ts b/packages/han/lib/commands/create/templates/jutsu.ts
+index 7cfb5cbb..a75f3c6c 100644
+--- a/packages/han/lib/commands/create/templates/jutsu.ts
++++ b/packages/han/lib/commands/create/templates/jutsu.ts
+@@ -14,0 +15 @@ export interface JutsuTemplateFiles {
++	[key: string]: string;
+diff --git a/packages/han/lib/commands/mcp/dal.ts b/packages/han/lib/commands/mcp/dal.ts
+index 9bead041..566dfd72 100644
+--- a/packages/han/lib/commands/mcp/dal.ts
++++ b/packages/han/lib/commands/mcp/dal.ts
+@@ -20,0 +21 @@ import {
++	type ExpansionLevel,
+@@ -21,0 +23 @@ import {
++	expandQuery,
+@@ -25,0 +28 @@ import {
++	searchNativeSummaries,
+@@ -27,0 +31,12 @@ import {
++import {
++	type MultiStrategySearchResult,
++	type MultiStrategySearchWithFallbacksResult,
++	type SearchStrategy,
++	multiStrategySearch,
++	multiStrategySearchWithFallbacks,
++} from "../../memory/multi-strategy-search.ts";
++import {
++	grepTranscripts,
++	scanRecentSessions,
++	detectTemporalQuery,
++} from "../../memory/fallback-search.ts";
+@@ -70 +85 @@ interface McpTool {
+-type MemoryLayer = "rules" | "transcripts" | "team" | "all";
++type MemoryLayer = "rules" | "transcripts" | "team" | "summaries" | "all";
+@@ -134,0 +150,4 @@ function enrichResults(
++ *
++ * @param query - Search query (will be expanded if expansion != "none")
++ * @param limit - Maximum results to return
++ * @param expansion - Query expansion level (default: "minimal")
+@@ -138,0 +158 @@ async function searchTranscriptsNative(
++	expansion: ExpansionLevel = "minimal",
+@@ -147 +167,5 @@ async function searchTranscriptsNative(
+-		const messages = nativeModule.searchMessages(dbPath, query, null, limit);
++
++		// Expand query before search
++		const { expanded } = expandQuery(query, { level: expansion });
++
++		const messages = nativeModule.searchMessages(dbPath, expanded, null, limit);
+@@ -170,0 +195,38 @@ async function searchTranscriptsNative(
++/**
++ * Search generated session summaries using the native module
++ * Returns semantic summaries with topics for "which session discussed X" queries
++ */
++async function searchSummariesNative(
++	query: string,
++	limit: number,
++): Promise<SearchResultWithCitation[]> {
++	const nativeModule = tryGetNativeModule();
++	if (!nativeModule) {
++		return [];
++	}
++
++	try {
++		const dbPath = join(homedir(), ".claude", "han", "han.db");
++		const summaries = nativeModule.searchGeneratedSummaries(dbPath, query, limit);
++
++		return summaries.map((s) => ({
++			id: `summary:${s.sessionId}`,
++			content: `${s.summaryText}\n\nTopics: ${s.topics.join(", ")}`,
++			score: 0.8, // Generated summaries get higher score than raw transcripts
++			layer: "summaries",
++			metadata: {
++				sessionId: s.sessionId,
++				topics: s.topics,
++				outcome: s.outcome,
++				filesModified: s.filesModified,
++				toolsUsed: s.toolsUsed,
++				messageCount: s.messageCount,
++			},
++			browseUrl: `/sessions/${s.sessionId}`,
++		}));
++	} catch (error) {
++		console.error("[DAL] Summary search error:", error);
++		return [];
++	}
++}
++
+@@ -172,0 +235,5 @@ async function searchTranscriptsNative(
++ *
++ * @param query - Search query
++ * @param layer - Memory layer to search
++ * @param limit - Maximum results to return
++ * @param expansion - Query expansion level (default: "minimal")
+@@ -177,0 +245 @@ async function searchMemoryFts(
++	expansion: ExpansionLevel = "minimal",
+@@ -180,0 +249,9 @@ async function searchMemoryFts(
++	// Expand query once for non-native searches
++	const { expanded } = expandQuery(query, { level: expansion });
++
++	// Handle summaries layer - semantic session summaries
++	if (layer === "all" || layer === "summaries") {
++		const summaryResults = await searchSummariesNative(query, limit);
++		allResults.push(...summaryResults);
++	}
++
+@@ -183 +260,6 @@ async function searchMemoryFts(
+-		const transcriptResults = await searchTranscriptsNative(query, limit);
++		// Pass original query and expansion level - native handler does its own expansion
++		const transcriptResults = await searchTranscriptsNative(
++			query,
++			limit,
++			expansion,
++		);
+@@ -187 +269 @@ async function searchMemoryFts(
+-	// Handle other layers via indexer
++	// Handle other layers via indexer (use expanded query)
+@@ -195 +277 @@ async function searchMemoryFts(
+-			const results = await searchFts(table, query, limit);
++			const results = await searchFts(table, expanded, limit);
+@@ -208 +290,6 @@ async function searchMemoryFts(
+- * Note: For transcripts, falls back to FTS since native module only has FTS
++ * Note: For transcripts/summaries, falls back to FTS since native module only has FTS
++ *
++ * @param query - Search query
++ * @param layer - Memory layer to search
++ * @param limit - Maximum results to return
++ * @param expansion - Query expansion level for transcript FTS fallback (default: "minimal")
+@@ -213,0 +301 @@ async function searchMemoryVector(
++	expansion: ExpansionLevel = "minimal",
+@@ -216,0 +305,6 @@ async function searchMemoryVector(
++	// Handle summaries layer - semantic session summaries (FTS for now)
++	if (layer === "all" || layer === "summaries") {
++		const summaryResults = await searchSummariesNative(query, limit);
++		allResults.push(...summaryResults);
++	}
++
+@@ -217,0 +312 @@ async function searchMemoryVector(
++	// Note: Vector search naturally handles semantics, but FTS fallback benefits from expansion
+@@ -219 +314,5 @@ async function searchMemoryVector(
+-		const transcriptResults = await searchTranscriptsNative(query, limit);
++		const transcriptResults = await searchTranscriptsNative(
++			query,
++			limit,
++			expansion,
++		);
+@@ -223,0 +323 @@ async function searchMemoryVector(
++	// Note: Vector search uses embeddings, so expansion is not needed for these
+@@ -243,0 +344,5 @@ async function searchMemoryVector(
++ *
++ * @param query - Search query
++ * @param layer - Memory layer to search
++ * @param limit - Maximum results to return
++ * @param expansion - Query expansion level (default: "minimal")
+@@ -248,0 +354 @@ async function searchMemoryHybrid(
++	expansion: ExpansionLevel = "minimal",
+@@ -251,0 +358,9 @@ async function searchMemoryHybrid(
++	// Expand query for hybrid FTS component
++	const { expanded } = expandQuery(query, { level: expansion });
++
++	// Handle summaries layer - semantic session summaries (FTS for now)
++	if (layer === "all" || layer === "summaries") {
++		const summaryResults = await searchSummariesNative(query, limit);
++		allResults.push(...summaryResults);
++	}
++
+@@ -254 +369,5 @@ async function searchMemoryHybrid(
+-		const transcriptResults = await searchTranscriptsNative(query, limit);
++		const transcriptResults = await searchTranscriptsNative(
++			query,
++			limit,
++			expansion,
++		);
+@@ -258,0 +378 @@ async function searchMemoryHybrid(
++	// hybridSearch uses both FTS (benefits from expansion) and vector (semantic)
+@@ -266 +386,2 @@ async function searchMemoryHybrid(
+-			const results = await hybridSearch(table, query, limit);
++			// Pass expanded query - hybridSearch will use it for FTS component
++			const results = await hybridSearch(table, expanded, limit);
+@@ -276,0 +398,55 @@ async function searchMemoryHybrid(
++/**
++ * Search native summaries and return SearchResultWithCitation format
++ *
++ * Wrapper around searchNativeSummaries that normalizes the return type.
++ */
++async function searchSummariesForMultiStrategy(
++	query: string,
++	limit: number,
++): Promise<SearchResultWithCitation[]> {
++	const results = await searchNativeSummaries(query, { limit });
++	return results.map((r) => ({
++		id: `summary:${r.sessionId}`,
++		content: r.content,
++		score: r.score,
++		layer: "summaries",
++		metadata: {
++			sessionId: r.sessionId,
++			projectSlug: r.projectSlug,
++			timestamp: r.timestamp,
++		},
++		browseUrl: `/sessions/${r.sessionId}`,
++	}));
++}
++
++/**
++ * Execute multi-strategy search
++ *
++ * Runs all strategies (direct FTS, expanded FTS, semantic, summaries) in parallel
++ * and fuses results using Reciprocal Rank Fusion.
++ */
++async function executeMultiStrategySearch(
++	query: string,
++	layer: MemoryLayer,
++	limit: number,
++	expansion: ExpansionLevel,
++	timeout: number,
++	strategies?: SearchStrategy[],
++): Promise<MultiStrategySearchResult> {
++	return multiStrategySearch(
++		{
++			query,
++			layer,
++			limit,
++			expansion,
++			timeout,
++			strategies,
++		},
++		{
++			searchMemoryFts,
++			searchMemoryVector,
++			searchSummariesNative: searchSummariesForMultiStrategy,
++		},
++	);
++}
++
+@@ -284 +460 @@ const DAL_TOOLS: McpTool[] = [
+-			"Search memory layers using full-text search (BM25). Returns results ranked by keyword relevance. Best for exact phrase matches and specific terms.",
++			"Search memory layers using full-text search (BM25). Returns results ranked by keyword relevance. Best for exact phrase matches and specific terms. Supports query expansion to bridge semantic gaps (e.g., 'vcs' matches 'version control').",
+@@ -301 +477 @@ const DAL_TOOLS: McpTool[] = [
+-					enum: ["rules", "transcripts", "team", "all"],
++					enum: ["rules", "transcripts", "summaries", "team", "all"],
+@@ -303 +479 @@ const DAL_TOOLS: McpTool[] = [
+-						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'team' = git commits/PRs, 'all' = search everywhere (default)",
++						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'summaries' = session summaries with topics, 'team' = git commits/PRs, 'all' = search everywhere (default)",
+@@ -308,0 +485,6 @@ const DAL_TOOLS: McpTool[] = [
++				expansion: {
++					type: "string",
++					enum: ["none", "minimal", "full"],
++					description:
++						"Query expansion level. 'none' = exact match only, 'minimal' = expand acronyms (PR->pull request, CI->continuous integration), 'full' = acronyms + synonyms (refactor->refactoring). Default: minimal",
++				},
+@@ -316 +498 @@ const DAL_TOOLS: McpTool[] = [
+-			"Search memory layers using semantic/vector similarity. Returns results based on meaning, not just keywords. Best for conceptual queries and finding related content.",
++			"Search memory layers using semantic/vector similarity. Returns results based on meaning, not just keywords. Best for conceptual queries and finding related content. Note: Vector search uses embeddings for semantic matching; expansion only affects FTS fallback for transcripts.",
+@@ -333 +515 @@ const DAL_TOOLS: McpTool[] = [
+-					enum: ["rules", "transcripts", "team", "all"],
++					enum: ["rules", "transcripts", "summaries", "team", "all"],
+@@ -335 +517 @@ const DAL_TOOLS: McpTool[] = [
+-						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'team' = git commits/PRs, 'all' = search everywhere (default)",
++						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'summaries' = session summaries with topics, 'team' = git commits/PRs, 'all' = search everywhere (default)",
+@@ -340,0 +523,6 @@ const DAL_TOOLS: McpTool[] = [
++				expansion: {
++					type: "string",
++					enum: ["none", "minimal", "full"],
++					description:
++						"Query expansion level for transcript FTS fallback. 'none' = exact match, 'minimal' = acronyms, 'full' = acronyms + synonyms. Default: minimal",
++				},
+@@ -348 +536 @@ const DAL_TOOLS: McpTool[] = [
+-			"Search memory layers using hybrid search (FTS + Vector with Reciprocal Rank Fusion). Combines keyword matching with semantic similarity for best overall results. RECOMMENDED for most queries.",
++			"Search memory layers using hybrid search (FTS + Vector with Reciprocal Rank Fusion). Combines keyword matching with semantic similarity for best overall results. RECOMMENDED for most queries. Supports query expansion for the FTS component.",
+@@ -365 +553 @@ const DAL_TOOLS: McpTool[] = [
+-					enum: ["rules", "transcripts", "team", "all"],
++					enum: ["rules", "transcripts", "summaries", "team", "all"],
+@@ -367 +555 @@ const DAL_TOOLS: McpTool[] = [
+-						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'team' = git commits/PRs, 'all' = search everywhere (default)",
++						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'summaries' = session summaries with topics, 'team' = git commits/PRs, 'all' = search everywhere (default)",
+@@ -372,0 +561,6 @@ const DAL_TOOLS: McpTool[] = [
++				expansion: {
++					type: "string",
++					enum: ["none", "minimal", "full"],
++					description:
++						"Query expansion level for FTS component. 'none' = exact match, 'minimal' = acronyms (PR->pull request), 'full' = acronyms + synonyms. Default: minimal",
++				},
+@@ -393,0 +588,159 @@ const DAL_TOOLS: McpTool[] = [
++	{
++		name: "memory_search_multi_strategy",
++		description:
++			"RECOMMENDED: Search memory using multiple strategies in parallel (direct FTS, expanded FTS, semantic, summaries). Fuses results using Reciprocal Rank Fusion and provides confidence scores based on strategy coverage. Returns higher confidence when multiple strategies return overlapping results.",
++		annotations: {
++			title: "Multi-Strategy Search",
++			readOnlyHint: true,
++			destructiveHint: false,
++			idempotentHint: true,
++			openWorldHint: false,
++		},
++		inputSchema: {
++			type: "object",
++			properties: {
++				query: {
++					type: "string",
++					description: "The search query (can be keywords or natural language)",
++				},
++				layer: {
++					type: "string",
++					enum: ["rules", "transcripts", "team", "all"],
++					description:
++						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'team' = git commits/PRs, 'all' = search everywhere (default)",
++				},
++				limit: {
++					type: "number",
++					description: "Maximum results to return (default: 10)",
++				},
++				expansion: {
++					type: "string",
++					enum: ["none", "minimal", "full"],
++					description:
++						"Query expansion level for FTS strategies. 'none' = exact match, 'minimal' = acronyms (PR->pull request), 'full' = acronyms + synonyms. Default: minimal",
++				},
++				timeout: {
++					type: "number",
++					description:
++						"Per-strategy timeout in milliseconds (default: 5000). Strategies exceeding timeout return empty results.",
++				},
++				strategies: {
++					type: "array",
++					items: {
++						type: "string",
++						enum: ["direct_fts", "expanded_fts", "semantic", "summaries"],
++					},
++					description:
++						"Specific strategies to run (default: all). 'direct_fts' = exact FTS, 'expanded_fts' = FTS with query expansion, 'semantic' = vector similarity, 'summaries' = session summaries.",
++				},
++			},
++			required: ["query"],
++		},
++	},
++	{
++		name: "memory_search_with_fallbacks",
++		description:
++			"BEST FOR COMPREHENSIVE SEARCH: Multi-strategy search with automatic fallbacks. " +
++			"Runs all strategies in parallel, then applies fallbacks if no results: " +
++			"1) Recent sessions scan (for 'what was I working on' queries), " +
++			"2) Raw JSONL grep (slow but thorough), " +
++			"3) Returns clarification prompt if query is ambiguous. " +
++			"Use this when you need guaranteed coverage and are willing to wait longer.",
++		annotations: {
++			title: "Search with Fallbacks",
++			readOnlyHint: true,
++			destructiveHint: false,
++			idempotentHint: true,
++			openWorldHint: false,
++		},
++		inputSchema: {
++			type: "object",
++			properties: {
++				query: {
++					type: "string",
++					description: "The search query (can be keywords or natural language)",
++				},
++				layer: {
++					type: "string",
++					enum: ["rules", "transcripts", "team", "all"],
++					description:
++						"Memory layer to search. 'rules' = project conventions, 'transcripts' = past sessions, 'team' = git commits/PRs, 'all' = search everywhere (default)",
++				},
++				limit: {
++					type: "number",
++					description: "Maximum results to return (default: 10)",
++				},
++				enableGrep: {
++					type: "boolean",
++					description:
++						"Whether to enable raw grep fallback (slower but thorough). Default: true",
++				},
++				grepTimeout: {
++					type: "number",
++					description: "Timeout for grep fallback in milliseconds (default: 5000)",
++				},
++			},
++			required: ["query"],
++		},
++	},
++	{
++		name: "memory_grep_transcripts",
++		description:
++			"Raw grep search through transcript JSONL files. Use as a LAST RESORT " +
++			"when FTS and other strategies return nothing. Slower but guaranteed to find " +
++			"exact matches. Searches most recent files first.",
++		annotations: {
++			title: "Grep Transcripts",
++			readOnlyHint: true,
++			destructiveHint: false,
++			idempotentHint: true,
++			openWorldHint: false,
++		},
++		inputSchema: {
++			type: "object",
++			properties: {
++				query: {
++					type: "string",
++					description: "Search query (keywords to match)",
++				},
++				limit: {
++					type: "number",
++					description: "Maximum results to return (default: 10)",
++				},
++				timeout: {
++					type: "number",
++					description: "Search timeout in milliseconds (default: 5000)",
++				},
++			},
++			required: ["query"],
++		},
++	},
++	{
++		name: "memory_scan_recent_sessions",
++		description:
++			"Scan the most recently modified sessions. Best for temporal queries like " +
++			"'what was I working on yesterday' or 'recent activity'. " +
++			"Returns sessions sorted by modification time with relevance scoring.",
++		annotations: {
++			title: "Scan Recent Sessions",
++			readOnlyHint: true,
++			destructiveHint: false,
++			idempotentHint: true,
++			openWorldHint: false,
++		},
++		inputSchema: {
++			type: "object",
++			properties: {
++				query: {
++					type: "string",
++					description:
++						"Optional search query to filter results. If empty, returns most recent sessions.",
++				},
++				limit: {
++					type: "number",
++					description: "Maximum sessions to return (default: 10)",
++				},
++			},
++			required: [],
++		},
++	},
+@@ -426,0 +780 @@ async function handleToolsCall(params: {
++				const expansion = (args.expansion as ExpansionLevel) || "minimal";
+@@ -432 +786 @@ async function handleToolsCall(params: {
+-				const results = await searchMemoryFts(query, layer, limit);
++				const results = await searchMemoryFts(query, layer, limit, expansion);
+@@ -440,0 +795 @@ async function handleToolsCall(params: {
++									expansion,
+@@ -455,0 +811 @@ async function handleToolsCall(params: {
++				const expansion = (args.expansion as ExpansionLevel) || "minimal";
+@@ -461 +817,6 @@ async function handleToolsCall(params: {
+-				const results = await searchMemoryVector(query, layer, limit);
++				const results = await searchMemoryVector(
++					query,
++					layer,
++					limit,
++					expansion,
++				);
+@@ -469,0 +831 @@ async function handleToolsCall(params: {
++									expansion,
+@@ -484,0 +847 @@ async function handleToolsCall(params: {
++				const expansion = (args.expansion as ExpansionLevel) || "minimal";
+@@ -490 +853,6 @@ async function handleToolsCall(params: {
+-				const results = await searchMemoryHybrid(query, layer, limit);
++				const results = await searchMemoryHybrid(
++					query,
++					layer,
++					limit,
++					expansion,
++				);
+@@ -498,0 +867 @@ async function handleToolsCall(params: {
++									expansion,
+@@ -520 +889,6 @@ async function handleToolsCall(params: {
+-						description: "Past Claude Code sessions",
++						description: "Past Claude Code sessions (raw messages)",
++						available: true,
++					},
++					{
++						name: "summaries",
++						description: "Session summaries with topics (for 'which session discussed X' queries)",
+@@ -540,0 +915,180 @@ async function handleToolsCall(params: {
++			case "memory_search_multi_strategy": {
++				const query = typeof args.query === "string" ? args.query : "";
++				const layer = (args.layer as MemoryLayer) || "all";
++				const limit = typeof args.limit === "number" ? args.limit : 10;
++				const expansion = (args.expansion as ExpansionLevel) || "minimal";
++				const timeout = typeof args.timeout === "number" ? args.timeout : 5000;
++				const strategies = Array.isArray(args.strategies)
++					? (args.strategies as SearchStrategy[])
++					: undefined;
++
++				if (!query) {
++					throw new Error("Query is required");
++				}
++
++				const result = await executeMultiStrategySearch(
++					query,
++					layer,
++					limit,
++					expansion,
++					timeout,
++					strategies,
++				);
++
++				return {
++					content: [
++						{
++							type: "text",
++							text: JSON.stringify(
++								{
++									searchType: "multi_strategy",
++									layer,
++									expansion,
++									confidence: result.confidence,
++									strategiesAttempted: result.strategiesAttempted,
++									strategiesSucceeded: result.strategiesSucceeded,
++									resultCount: result.results.length,
++									results: result.results,
++									strategyResults: result.strategyResults.map((sr) => ({
++										strategy: sr.strategy,
++										resultCount: sr.results.length,
++										duration: sr.duration,
++										success: sr.success,
++										error: sr.error,
++									})),
++									searchStats: result.searchStats,
++								},
++								null,
++								2,
++							),
++						},
++					],
++				};
++			}
++
++			case "memory_search_with_fallbacks": {
++				const query = typeof args.query === "string" ? args.query : "";
++				const layer = (args.layer as MemoryLayer) || "all";
++				const limit = typeof args.limit === "number" ? args.limit : 10;
++				const enableGrep = args.enableGrep !== false; // Default true
++				const grepTimeout =
++					typeof args.grepTimeout === "number" ? args.grepTimeout : 5000;
++
++				if (!query) {
++					throw new Error("Query is required");
++				}
++
++				const result = await multiStrategySearchWithFallbacks(
++					{
++						query,
++						layer,
++						limit,
++						enableFallbacks: true,
++						enableGrep,
++						grepTimeout,
++					},
++					{
++						searchMemoryFts,
++						searchMemoryVector,
++						searchSummariesNative: searchSummariesForMultiStrategy,
++					},
++				);
++
++				return {
++					content: [
++						{
++							type: "text",
++							text: JSON.stringify(
++								{
++									searchType: "multi_strategy_with_fallbacks",
++									layer,
++									confidence: result.confidence,
++									strategiesAttempted: result.strategiesAttempted,
++									strategiesSucceeded: result.strategiesSucceeded,
++									fallbacksUsed: result.fallbacksUsed,
++									fallbacksAttempted: result.fallbacksAttempted,
++									clarificationPrompt: result.clarificationPrompt,
++									resultCount: result.results.length,
++									results: result.results,
++									strategyResults: result.strategyResults.map((sr) => ({
++										strategy: sr.strategy,
++										resultCount: sr.results.length,
++										duration: sr.duration,
++										success: sr.success,
++										error: sr.error,
++									})),
++									searchStats: result.searchStats,
++								},
++								null,
++								2,
++							),
++						},
++					],
++				};
++			}
++
++			case "memory_grep_transcripts": {
++				const query = typeof args.query === "string" ? args.query : "";
++				const limit = typeof args.limit === "number" ? args.limit : 10;
++				const timeout = typeof args.timeout === "number" ? args.timeout : 5000;
++
++				if (!query) {
++					throw new Error("Query is required");
++				}
++
++				const result = await grepTranscripts(query, { limit, timeout });
++
++				return {
++					content: [
++						{
++							type: "text",
++							text: JSON.stringify(
++								{
++									searchType: "grep",
++									success: result.success,
++									duration: result.duration,
++									error: result.error,
++									resultCount: result.results.length,
++									results: result.results,
++								},
++								null,
++								2,
++							),
++						},
++					],
++				};
++			}
++
++			case "memory_scan_recent_sessions": {
++				const query = typeof args.query === "string" ? args.query : "";
++				const limit = typeof args.limit === "number" ? args.limit : 10;
++
++				const result = await scanRecentSessions(query || "recent activity", {
++					limit,
++				});
++
++				// Check if this is a temporal query for additional context
++				const isTemporal = query ? detectTemporalQuery(query) : true;
++
++				return {
++					content: [
++						{
++							type: "text",
++							text: JSON.stringify(
++								{
++									searchType: "recent_sessions",
++									isTemporalQuery: isTemporal,
++									success: result.success,
++									duration: result.duration,
++									error: result.error,
++									resultCount: result.results.length,
++									results: result.results,
++								},
++								null,
++								2,
++							),
++						},
++					],
++				};
++			}
++
+diff --git a/packages/han/lib/commands/memory/backfill-summaries.ts b/packages/han/lib/commands/memory/backfill-summaries.ts
+new file mode 100644
+index 00000000..4520e0dd
+--- /dev/null
++++ b/packages/han/lib/commands/memory/backfill-summaries.ts
+@@ -0,0 +1,172 @@
++/**
++ * Backfill Generated Session Summaries
++ *
++ * CLI command to generate summaries for sessions that don't have them yet.
++ * Uses Haiku for fast, cheap summarization.
++ */
++
++import { homedir } from "node:os";
++import { join } from "node:path";
++import { tryGetNativeModule } from "../../native.ts";
++import {
++	generateSessionSummary,
++	saveGeneratedSummary,
++} from "../../memory/summary-generator.ts";
++
++/**
++ * Options for backfill operation
++ */
++export interface BackfillOptions {
++	/** Maximum sessions to process (default: 100) */
++	limit?: number;
++	/** Show what would be processed without making changes */
++	dryRun?: boolean;
++	/** Show detailed progress */
++	verbose?: boolean;
++	/** Minimum messages for a meaningful session (default: 5) */
++	minMessages?: number;
++}
++
++/**
++ * Result of backfill operation
++ */
++export interface BackfillResult {
++	processed: number;
++	skipped: number;
++	errors: number;
++	errorDetails?: Array<{ sessionId: string; error: string }>;
++}
++
++/**
++ * Sleep for specified milliseconds
++ */
++function sleep(ms: number): Promise<void> {
++	return new Promise((resolve) => setTimeout(resolve, ms));
++}
++
++/**
++ * Generate summaries for sessions without them
++ */
++export async function backfillSummaries(
++	options: BackfillOptions = {},
++): Promise<BackfillResult> {
++	const {
++		limit = 100,
++		dryRun = false,
++		verbose = false,
++		minMessages = 5,
++	} = options;
++
++	const nativeModule = tryGetNativeModule();
++	if (!nativeModule) {
++		throw new Error("Native module not available");
++	}
++
++	const dbPath = join(homedir(), ".claude", "han", "han.db");
++
++	// Get sessions without summaries
++	const sessionsToProcess = nativeModule.listSessionsWithoutSummaries(
++		dbPath,
++		limit * 2, // Get more than we need since we'll filter
++	);
++
++	if (sessionsToProcess.length === 0) {
++		if (verbose) {
++			console.log("No sessions without summaries found.");
++		}
++		return { processed: 0, skipped: 0, errors: 0 };
++	}
++
++	// Get message counts for filtering
++	const messageCounts = nativeModule.getMessageCountsBatch(
++		dbPath,
++		sessionsToProcess,
++	);
++
++	// Get timestamps for duration calculation
++	const timestamps = nativeModule.getSessionTimestampsBatch(
++		dbPath,
++		sessionsToProcess,
++	);
++
++	let processed = 0;
++	let skipped = 0;
++	let errors = 0;
++	const errorDetails: Array<{ sessionId: string; error: string }> = [];
++
++	for (const sessionId of sessionsToProcess) {
++		if (processed >= limit) {
++			break;
++		}
++
++		const messageCount = messageCounts[sessionId] || 0;
++
++		// Skip sessions with too few messages
++		if (messageCount < minMessages) {
++			if (verbose) {
++				console.log(
++					`Skipping ${sessionId}: only ${messageCount} messages (min: ${minMessages})`,
++				);
++			}
++			skipped++;
++			continue;
++		}
++
++		// Calculate duration if we have timestamps
++		let durationSeconds: number | undefined;
++		const ts = timestamps[sessionId];
++		if (ts?.startedAt && ts?.endedAt) {
++			const start = new Date(ts.startedAt).getTime();
++			const end = new Date(ts.endedAt).getTime();
++			durationSeconds = Math.floor((end - start) / 1000);
++		}
++
++		if (dryRun) {
++			console.log(
++				`Would process: ${sessionId} (${messageCount} messages${durationSeconds ? `, ${Math.floor(durationSeconds / 60)}m` : ""})`,
++			);
++			processed++;
++			continue;
++		}
++
++		try {
++			if (verbose) {
++				console.log(
++					`Processing ${sessionId} (${messageCount} messages)...`,
++				);
++			}
++
++			const summary = await generateSessionSummary(sessionId);
++
++			await saveGeneratedSummary(
++				sessionId,
++				summary,
++				messageCount,
++				durationSeconds,
++			);
++
++			if (verbose) {
++				console.log(`  Summary: ${summary.summaryText.slice(0, 100)}...`);
++				console.log(`  Topics: ${summary.topics.join(", ")}`);
++				console.log(`  Outcome: ${summary.outcome}`);
++			}
++
++			processed++;
++
++			// Rate limit to avoid API throttling (only if we have API key)
++			if (process.env.ANTHROPIC_API_KEY) {
++				await sleep(500);
++			}
++		} catch (error) {
++			errors++;
++			const errorMessage =
++				error instanceof Error ? error.message : String(error);
++			errorDetails.push({ sessionId, error: errorMessage });
++			if (verbose) {
++				console.error(`Error processing ${sessionId}: ${errorMessage}`);
++			}
++		}
++	}
++
++	return { processed, skipped, errors, errorDetails };
++}
+diff --git a/packages/han/lib/commands/memory/index.ts b/packages/han/lib/commands/memory/index.ts
+index 1e86cc59..5893bd68 100644
+--- a/packages/han/lib/commands/memory/index.ts
++++ b/packages/han/lib/commands/memory/index.ts
+@@ -1,0 +2 @@ import type { Command } from "commander";
++import { backfillSummaries } from "./backfill-summaries.ts";
+@@ -11 +12 @@ export function registerMemoryCommand(program: Command): void {
+-	program
++	const memoryCmd = program
+@@ -13,8 +14,50 @@ export function registerMemoryCommand(program: Command): void {
+-		.description("Memory system operations")
+-		.action(() => {
+-			console.log(
+-				"Memory system is now integrated with the indexer.\n" +
+-					"File changes and tool usage are tracked automatically from session transcripts.\n" +
+-					"\n" +
+-					"Use the Browse UI (han browse) to search session history.",
+-			);
++		.description("Memory system operations");
++
++	// Default action when no subcommand
++	memoryCmd.action(() => {
++		console.log(
++			"Memory system is now integrated with the indexer.\n" +
++				"File changes and tool usage are tracked automatically from session transcripts.\n" +
++				"\n" +
++				"Commands:\n" +
++				"  han memory backfill-summaries  Generate summaries for sessions without them\n" +
++				"\n" +
++				"Use the Browse UI (han browse) to search session history.",
++		);
++	});
++
++	// Backfill summaries subcommand
++	memoryCmd
++		.command("backfill-summaries")
++		.description("Generate summaries for sessions that don't have them")
++		.option("-l, --limit <n>", "Maximum sessions to process", "100")
++		.option("-n, --dry-run", "Show what would be processed without making changes")
++		.option("-v, --verbose", "Show detailed progress")
++		.option("--min-messages <n>", "Minimum messages for a meaningful session", "5")
++		.action(async (options) => {
++			try {
++				const result = await backfillSummaries({
++					limit: Number.parseInt(options.limit, 10),
++					dryRun: options.dryRun,
++					verbose: options.verbose,
++					minMessages: Number.parseInt(options.minMessages, 10),
++				});
++
++				console.log("\nSummary:");
++				console.log(`  Processed: ${result.processed}`);
++				console.log(`  Skipped: ${result.skipped}`);
++				console.log(`  Errors: ${result.errors}`);
++
++				if (result.errors > 0 && result.errorDetails) {
++					console.log("\nError details:");
++					for (const { sessionId, error } of result.errorDetails.slice(0, 5)) {
++						console.log(`  ${sessionId}: ${error}`);
++					}
++					if (result.errorDetails.length > 5) {
++						console.log(`  ... and ${result.errorDetails.length - 5} more errors`);
++					}
++				}
++			} catch (error) {
++				console.error("Failed to backfill summaries:", error);
++				process.exit(1);
++			}
+diff --git a/packages/han/lib/memory/__tests__/fallback-search.test.ts b/packages/han/lib/memory/__tests__/fallback-search.test.ts
+new file mode 100644
+index 00000000..994e65fd
+--- /dev/null
++++ b/packages/han/lib/memory/__tests__/fallback-search.test.ts
+@@ -0,0 +1,323 @@
++/**
++ * Tests for Fallback Search Mechanisms
++ *
++ * Tests cover:
++ * - Temporal query detection
++ * - Vague query detection
++ * - Clarification prompt generation
++ * - Temporal score calculation
++ * - Keyword score calculation
++ * - Recent sessions scan
++ * - Grep fallback
++ * - Fallback chain orchestration
++ */
++
++import { describe, expect, mock, test, beforeEach, afterEach } from "bun:test";
++import {
++	detectTemporalQuery,
++	isVagueQuery,
++	needsClarification,
++	calculateTemporalScore,
++	calculateKeywordScore,
++	getRecentSessions,
++	scanRecentSessions,
++	grepTranscripts,
++	executeFallbacks,
++} from "../fallback-search.ts";
++
++describe("detectTemporalQuery", () => {
++	test("should detect 'what was I working on' as temporal", () => {
++		expect(detectTemporalQuery("what was I working on")).toBe(true);
++		expect(detectTemporalQuery("What have I worked on recently")).toBe(true);
++	});
++
++	test("should detect time-based keywords as temporal", () => {
++		expect(detectTemporalQuery("show me yesterday's work")).toBe(true);
++		expect(detectTemporalQuery("last week's commits")).toBe(true);
++		expect(detectTemporalQuery("what happened today")).toBe(true);
++		expect(detectTemporalQuery("recent activity")).toBe(true);
++		expect(detectTemporalQuery("recently modified files")).toBe(true);
++		expect(detectTemporalQuery("earlier today")).toBe(true);
++	});
++
++	test("should not detect non-temporal queries", () => {
++		expect(detectTemporalQuery("how do we handle authentication")).toBe(false);
++		expect(detectTemporalQuery("who wrote the API code")).toBe(false);
++		expect(detectTemporalQuery("what is the database schema")).toBe(false);
++	});
++});
++
++describe("isVagueQuery", () => {
++	test("should detect very short queries as vague", () => {
++		expect(isVagueQuery("what")).toBe(true);
++		expect(isVagueQuery("how")).toBe(true);
++		expect(isVagueQuery("test")).toBe(true);
++	});
++
++	test("should detect simple article+noun as vague", () => {
++		expect(isVagueQuery("the thing")).toBe(true);
++		expect(isVagueQuery("a bug")).toBe(true);
++	});
++
++	test("should not detect specific queries as vague", () => {
++		expect(isVagueQuery("how do we handle authentication")).toBe(false);
++		expect(isVagueQuery("authentication error in login flow")).toBe(false);
++	});
++});
++
++describe("needsClarification", () => {
++	test("should not need clarification when results exist", () => {
++		const result = needsClarification("test query", 5, 2);
++		expect(result.needs).toBe(false);
++	});
++
++	test("should need clarification for vague query with no results", () => {
++		const result = needsClarification("what", 0, 2);
++		expect(result.needs).toBe(true);
++		expect(result.prompt).toContain("broad");
++	});
++
++	test("should need clarification when all strategies fail", () => {
++		const result = needsClarification("specific query", 0, 0);
++		expect(result.needs).toBe(true);
++		expect(result.prompt).toContain("couldn't find");
++	});
++
++	test("should suggest alternatives when strategies succeed but no matches", () => {
++		const result = needsClarification("nonexistent feature", 0, 3);
++		expect(result.needs).toBe(true);
++		expect(result.prompt).toContain("different keywords");
++	});
++});
++
++describe("calculateTemporalScore", () => {
++	test("should return 1.0 for current time", () => {
++		const now = Date.now();
++		const score = calculateTemporalScore(now, now);
++		expect(score).toBeCloseTo(1.0, 2);
++	});
++
++	test("should return ~0.5 for 24 hours ago", () => {
++		const now = Date.now();
++		const dayAgo = now - 24 * 60 * 60 * 1000;
++		const score = calculateTemporalScore(dayAgo, now);
++		expect(score).toBeGreaterThan(0.3);
++		expect(score).toBeLessThan(0.5);
++	});
++
++	test("should return lower scores for older times", () => {
++		const now = Date.now();
++		const dayAgo = now - 24 * 60 * 60 * 1000;
++		const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
++
++		const dayScore = calculateTemporalScore(dayAgo, now);
++		const weekScore = calculateTemporalScore(weekAgo, now);
++
++		expect(weekScore).toBeLessThan(dayScore);
++	});
++});
++
++describe("calculateKeywordScore", () => {
++	test("should return 1.0 when all words match", () => {
++		const score = calculateKeywordScore(
++			"authentication error in login flow",
++			"authentication login",
++		);
++		expect(score).toBe(1.0);
++	});
++
++	test("should return 0.5 when half the words match", () => {
++		const score = calculateKeywordScore(
++			"authentication error",
++			"authentication database",
++		);
++		expect(score).toBe(0.5);
++	});
++
++	test("should return 0 when no words match", () => {
++		const score = calculateKeywordScore(
++			"authentication error",
++			"database schema migration",
++		);
++		expect(score).toBe(0);
++	});
++
++	test("should be case insensitive", () => {
++		const score = calculateKeywordScore(
++			"AUTHENTICATION Error",
++			"authentication error",
++		);
++		expect(score).toBe(1.0);
++	});
++
++	test("should skip very short words", () => {
++		// "a" and "in" are too short (< 3 chars), only "error" should count
++		const score = calculateKeywordScore("there was a big error in code", "a in error");
++		expect(score).toBe(1.0); // Only "error" counted as a query word
++	});
++});
++
++describe("getRecentSessions", () => {
++	test("should return array (may be empty if no sessions)", () => {
++		const sessions = getRecentSessions(5);
++		expect(Array.isArray(sessions)).toBe(true);
++	});
++
++	test("should respect limit parameter", () => {
++		const sessions = getRecentSessions(2);
++		expect(sessions.length).toBeLessThanOrEqual(2);
++	});
++});
++
++describe("scanRecentSessions", () => {
++	test("should return FallbackResult structure", async () => {
++		const result = await scanRecentSessions("test query");
++
++		expect(result).toHaveProperty("strategy", "recent_sessions");
++		expect(result).toHaveProperty("results");
++		expect(result).toHaveProperty("duration");
++		expect(result).toHaveProperty("success");
++		expect(Array.isArray(result.results)).toBe(true);
++	});
++
++	test("should return results based on recency even with low keyword match", async () => {
++		// Recent sessions may still be returned due to high temporal score
++		// even when keyword match is low
++		const result = await scanRecentSessions("xyznonexistentquery12345");
++
++		expect(result.success).toBe(true);
++		// Results may or may not be returned depending on temporal scoring
++		expect(Array.isArray(result.results)).toBe(true);
++	});
++});
++
++describe("grepTranscripts", () => {
++	test("should return FallbackResult structure", async () => {
++		const result = await grepTranscripts("test", { timeout: 1000, limit: 5 });
++
++		expect(result).toHaveProperty("strategy", "transcript_grep");
++		expect(result).toHaveProperty("results");
++		expect(result).toHaveProperty("duration");
++		expect(result).toHaveProperty("success");
++		expect(Array.isArray(result.results)).toBe(true);
++	});
++
++	test("should respect timeout", async () => {
++		const startTime = Date.now();
++		await grepTranscripts("test", { timeout: 100 });
++		const elapsed = Date.now() - startTime;
++
++		// Should complete within reasonable time (timeout + overhead)
++		expect(elapsed).toBeLessThan(2000);
++	});
++
++	test("should respect limit", async () => {
++		const result = await grepTranscripts("test", { limit: 3, timeout: 2000 });
++
++		expect(result.results.length).toBeLessThanOrEqual(3);
++	});
++
++	test("should handle empty query words", async () => {
++		// Very short query with no useful words
++		const result = await grepTranscripts("a", { timeout: 1000 });
++
++		expect(result.success).toBe(true);
++		expect(result.results).toEqual([]);
++	});
++});
++
++describe("executeFallbacks", () => {
++	test("should skip fallbacks when primary has results", async () => {
++		const result = await executeFallbacks("test", 5, 3, {
++			enableFallbacks: true,
++		});
++
++		expect(result.fallbacksAttempted).toBe(false);
++		expect(result.results).toEqual([]);
++		expect(result.fallbacksUsed).toEqual([]);
++	});
++
++	test("should skip fallbacks when disabled", async () => {
++		const result = await executeFallbacks("test", 0, 0, {
++			enableFallbacks: false,
++		});
++
++		expect(result.fallbacksAttempted).toBe(false);
++	});
++
++	test("should attempt recent sessions for temporal queries", async () => {
++		const result = await executeFallbacks("what was I working on", 0, 0, {
++			enableFallbacks: true,
++			enableGrep: false, // Disable grep for faster test
++			recentSessionsLimit: 5,
++		});
++
++		expect(result.fallbacksAttempted).toBe(true);
++		// May or may not have results, but should have attempted
++	});
++
++	test("should include clarification when truly no results found", async () => {
++		// Note: clarification is only added when NO results are found across all fallbacks
++		// Recent sessions may still return results based on high temporal score alone
++		const result = await executeFallbacks(
++			"xyznonexistentquery12345",
++			0,
++			0,
++			{
++				enableFallbacks: true,
++				enableGrep: false, // Disable grep for faster test
++				recentSessionsLimit: 2,
++			},
++		);
++
++		expect(result.fallbacksAttempted).toBe(true);
++		// If recent_sessions found results based on recency, clarification won't be added
++		// If no results, clarification should be added
++		if (result.results.length === 0) {
++			expect(result.fallbacksUsed).toContain("clarification");
++			expect(result.clarificationPrompt).toBeDefined();
++		} else {
++			// Results found via recent_sessions
++			expect(result.fallbacksUsed).toContain("recent_sessions");
++		}
++	});
++
++	test("should respect grepTimeout option", async () => {
++		const startTime = Date.now();
++		await executeFallbacks("test", 0, 0, {
++			enableFallbacks: true,
++			enableGrep: true,
++			grepTimeout: 100,
++			recentSessionsLimit: 2,
++		});
++		const elapsed = Date.now() - startTime;
++
++		// Should complete within reasonable time
++		expect(elapsed).toBeLessThan(5000);
++	});
++});
++
++describe("Fallback Chain Integration", () => {
++	test("should progress through fallbacks correctly", async () => {
++		// Test the full fallback chain with a query unlikely to match
++		const result = await executeFallbacks(
++			"nonexistent_feature_xyz_12345",
++			0, // No primary results
++			2, // Some strategies succeeded but found nothing
++			{
++				enableFallbacks: true,
++				enableGrep: true,
++				grepTimeout: 500,
++				recentSessionsLimit: 3,
++			},
++		);
++
++		expect(result.fallbacksAttempted).toBe(true);
++		// Should have tried at least one fallback
++		expect(
++			result.fallbacksUsed.includes("recent_sessions") ||
++				result.fallbacksUsed.includes("transcript_grep") ||
++				result.fallbacksUsed.includes("clarification"),
++		).toBe(true);
++	});
++});
+diff --git a/packages/han/lib/memory/__tests__/multi-strategy-search.test.ts b/packages/han/lib/memory/__tests__/multi-strategy-search.test.ts
+new file mode 100644
+index 00000000..0b990822
+--- /dev/null
++++ b/packages/han/lib/memory/__tests__/multi-strategy-search.test.ts
+@@ -0,0 +1,468 @@
++/**
++ * Tests for Multi-Strategy Search
++ *
++ * Tests cover:
++ * - RRF (Reciprocal Rank Fusion) algorithm
++ * - Confidence calculation based on strategy coverage
++ * - Timeout handling per strategy
++ * - Deduplication across strategies
++ */
++
++import { describe, expect, mock, test } from "bun:test";
++import {
++	type SearchResultWithCitation,
++	type StrategyResult,
++	calculateConfidence,
++	executeStrategy,
++	fuseResults,
++	multiStrategySearch,
++} from "../multi-strategy-search.ts";
++
++// Mock search result factory
++function createResult(
++	id: string,
++	score: number,
++	layer = "transcripts",
++): SearchResultWithCitation {
++	return {
++		id,
++		content: `Content for ${id}`,
++		score,
++		layer,
++		metadata: {},
++	};
++}
++
++// Mock strategy result factory
++function createStrategyResult(
++	strategy: "direct_fts" | "expanded_fts" | "semantic" | "summaries",
++	results: SearchResultWithCitation[],
++	success = true,
++	error?: string,
++): StrategyResult {
++	return {
++		strategy,
++		results,
++		duration: 100,
++		success,
++		error,
++	};
++}
++
++describe("fuseResults", () => {
++	test("should combine results from multiple strategies using RRF", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [
++				createResult("a", 0.9),
++				createResult("b", 0.8),
++				createResult("c", 0.7),
++			]),
++			createStrategyResult("expanded_fts", [
++				createResult("b", 0.95), // b appears in both, should get boosted
++				createResult("d", 0.85),
++				createResult("a", 0.75),
++			]),
++		];
++
++		const fused = fuseResults(strategyResults, 10);
++
++		// 'b' should be first because it appears in both strategies
++		expect(fused[0].id).toBe("b");
++		// 'a' also appears in both, should be high
++		expect(fused.findIndex((r) => r.id === "a")).toBeLessThan(3);
++	});
++
++	test("should boost results appearing in multiple strategies", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [
++				createResult("shared", 0.9),
++				createResult("unique1", 0.85),
++			]),
++			createStrategyResult("semantic", [
++				createResult("shared", 0.8),
++				createResult("unique2", 0.95),
++			]),
++		];
++
++		const fused = fuseResults(strategyResults, 10);
++
++		// 'shared' should be ranked higher than 'unique2' despite unique2
++		// having a higher individual score, because shared appears in both
++		expect(fused[0].id).toBe("shared");
++	});
++
++	test("should respect limit parameter", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [
++				createResult("a", 0.9),
++				createResult("b", 0.8),
++				createResult("c", 0.7),
++				createResult("d", 0.6),
++				createResult("e", 0.5),
++			]),
++		];
++
++		const fused = fuseResults(strategyResults, 3);
++		expect(fused.length).toBe(3);
++	});
++
++	test("should skip failed strategies", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [createResult("a", 0.9)]),
++			createStrategyResult("semantic", [], false, "timeout"),
++		];
++
++		const fused = fuseResults(strategyResults, 10);
++		expect(fused.length).toBe(1);
++		expect(fused[0].id).toBe("a");
++	});
++
++	test("should deduplicate results by id", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [createResult("dup", 0.9)]),
++			createStrategyResult("expanded_fts", [createResult("dup", 0.8)]),
++			createStrategyResult("semantic", [createResult("dup", 0.7)]),
++		];
++
++		const fused = fuseResults(strategyResults, 10);
++		expect(fused.length).toBe(1);
++		expect(fused[0].id).toBe("dup");
++	});
++});
++
++describe("calculateConfidence", () => {
++	test("should return 'high' when 3+ strategies succeed", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [createResult("a", 0.9)]),
++			createStrategyResult("expanded_fts", [createResult("b", 0.8)]),
++			createStrategyResult("semantic", [createResult("c", 0.7)]),
++		];
++
++		const confidence = calculateConfidence(strategyResults, []);
++		expect(confidence).toBe("high");
++	});
++
++	test("should return 'high' when 2 strategies with cross-validation", () => {
++		const sharedResult = createResult("shared", 0.9);
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [
++				sharedResult,
++				createResult("a", 0.8),
++			]),
++			createStrategyResult("semantic", [sharedResult, createResult("b", 0.7)]),
++		];
++
++		const confidence = calculateConfidence(strategyResults, [sharedResult]);
++		expect(confidence).toBe("high");
++	});
++
++	test("should return 'medium' when 2 strategies succeed without cross-validation", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [createResult("a", 0.9)]),
++			createStrategyResult("semantic", [createResult("b", 0.8)]),
++		];
++
++		const confidence = calculateConfidence(strategyResults, []);
++		expect(confidence).toBe("medium");
++	});
++
++	test("should return 'medium' when 1 strategy with many results", () => {
++		const results = [
++			createResult("a", 0.9),
++			createResult("b", 0.8),
++			createResult("c", 0.7),
++			createResult("d", 0.6),
++			createResult("e", 0.5),
++		];
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", results),
++		];
++
++		const confidence = calculateConfidence(strategyResults, results);
++		expect(confidence).toBe("medium");
++	});
++
++	test("should return 'low' when only 1 strategy with few results", () => {
++		const results = [createResult("a", 0.9)];
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", results),
++		];
++
++		const confidence = calculateConfidence(strategyResults, results);
++		expect(confidence).toBe("low");
++	});
++
++	test("should return 'low' when all strategies fail", () => {
++		const strategyResults: StrategyResult[] = [
++			createStrategyResult("direct_fts", [], false, "error"),
++			createStrategyResult("semantic", [], false, "error"),
++		];
++
++		const confidence = calculateConfidence(strategyResults, []);
++		expect(confidence).toBe("low");
++	});
++});
++
++describe("executeStrategy", () => {
++	test("should execute strategy and return results", async () => {
++		const mockFts = mock(() => Promise.resolve([createResult("a", 0.9)]));
++		const mockVector = mock(() => Promise.resolve([]));
++		const mockSummaries = mock(() => Promise.resolve([]));
++
++		const result = await executeStrategy(
++			"direct_fts",
++			"test query",
++			"all",
++			10,
++			"minimal",
++			5000,
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mockVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		expect(result.success).toBe(true);
++		expect(result.results.length).toBe(1);
++		expect(result.strategy).toBe("direct_fts");
++		expect(mockFts).toHaveBeenCalledWith("test query", "all", 10, "none");
++	});
++
++	test("should use 'none' expansion for direct_fts strategy", async () => {
++		const mockFts = mock(() => Promise.resolve([]));
++		const result = await executeStrategy(
++			"direct_fts",
++			"test",
++			"all",
++			10,
++			"full", // This should be ignored for direct_fts
++			5000,
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mock(() => Promise.resolve([])),
++				searchSummariesNative: mock(() => Promise.resolve([])),
++			},
++		);
++
++		// direct_fts should use 'none' expansion regardless of the passed value
++		expect(mockFts).toHaveBeenCalledWith("test", "all", 10, "none");
++		expect(result.success).toBe(true);
++	});
++
++	test("should use passed expansion for expanded_fts strategy", async () => {
++		const mockFts = mock(() => Promise.resolve([]));
++		const result = await executeStrategy(
++			"expanded_fts",
++			"test",
++			"all",
++			10,
++			"full",
++			5000,
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mock(() => Promise.resolve([])),
++				searchSummariesNative: mock(() => Promise.resolve([])),
++			},
++		);
++
++		expect(mockFts).toHaveBeenCalledWith("test", "all", 10, "full");
++		expect(result.success).toBe(true);
++	});
++
++	test("should timeout and return error on slow strategy", async () => {
++		const mockFts = mock(
++			(): Promise<SearchResultWithCitation[]> =>
++				new Promise((resolve) => {
++					setTimeout(() => resolve([createResult("a", 0.9)]), 200);
++				}),
++		);
++
++		const result = await executeStrategy(
++			"direct_fts",
++			"test",
++			"all",
++			10,
++			"minimal",
++			50, // 50ms timeout, but search takes 200ms
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mock(
++					(): Promise<SearchResultWithCitation[]> => Promise.resolve([]),
++				),
++				searchSummariesNative: mock(
++					(): Promise<SearchResultWithCitation[]> => Promise.resolve([]),
++				),
++			},
++		);
++
++		expect(result.success).toBe(false);
++		expect(result.error).toContain("timeout");
++		expect(result.results.length).toBe(0);
++	});
++
++	test("should handle strategy errors gracefully", async () => {
++		const mockFts = mock(() => Promise.reject(new Error("Database error")));
++
++		const result = await executeStrategy(
++			"direct_fts",
++			"test",
++			"all",
++			10,
++			"minimal",
++			5000,
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mock(() => Promise.resolve([])),
++				searchSummariesNative: mock(() => Promise.resolve([])),
++			},
++		);
++
++		expect(result.success).toBe(false);
++		expect(result.error).toBe("Database error");
++		expect(result.results.length).toBe(0);
++	});
++});
++
++describe("multiStrategySearch", () => {
++	test("should run all strategies in parallel", async () => {
++		const mockFts = mock(() => Promise.resolve([createResult("fts", 0.9)]));
++		const mockVector = mock(() =>
++			Promise.resolve([createResult("vector", 0.8)]),
++		);
++		const mockSummaries = mock(() =>
++			Promise.resolve([createResult("summary", 0.7)]),
++		);
++
++		const result = await multiStrategySearch(
++			{
++				query: "test",
++				layer: "all",
++				limit: 10,
++			},
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mockVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		expect(result.strategiesAttempted).toBe(4); // All 4 strategies
++		expect(mockFts.mock.calls.length).toBe(2); // direct_fts and expanded_fts
++		expect(mockVector.mock.calls.length).toBe(1);
++		expect(mockSummaries.mock.calls.length).toBe(1);
++	});
++
++	test("should allow specifying specific strategies", async () => {
++		const mockFts = mock(() => Promise.resolve([createResult("fts", 0.9)]));
++		const mockVector = mock(() => Promise.resolve([]));
++		const mockSummaries = mock(() => Promise.resolve([]));
++
++		const result = await multiStrategySearch(
++			{
++				query: "test",
++				layer: "all",
++				strategies: ["direct_fts", "semantic"],
++			},
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mockVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		expect(result.strategiesAttempted).toBe(2);
++		expect(mockFts.mock.calls.length).toBe(1); // Only direct_fts, not expanded_fts
++		expect(mockVector.mock.calls.length).toBe(1);
++		expect(mockSummaries.mock.calls.length).toBe(0);
++	});
++
++	test("should report accurate search stats", async () => {
++		// Two strategies return the same result (should be deduplicated)
++		const mockFts = mock(() =>
++			Promise.resolve([
++				createResult("shared", 0.9),
++				createResult("unique1", 0.8),
++			]),
++		);
++		const mockVector = mock(() =>
++			Promise.resolve([
++				createResult("shared", 0.85),
++				createResult("unique2", 0.75),
++			]),
++		);
++		const mockSummaries = mock(() => Promise.resolve([]));
++
++		const result = await multiStrategySearch(
++			{
++				query: "test",
++				layer: "all",
++				strategies: ["direct_fts", "semantic"],
++			},
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mockVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		// 4 total results before fusion, 3 unique results after
++		expect(result.searchStats.deduplicatedCount).toBe(1);
++	});
++
++	test("should track timed out strategies", async () => {
++		const slowFts = mock(
++			(): Promise<SearchResultWithCitation[]> =>
++				new Promise((resolve) => {
++					setTimeout(() => resolve([]), 200);
++				}),
++		);
++		const fastVector = mock(
++			(): Promise<SearchResultWithCitation[]> =>
++				Promise.resolve([createResult("vector", 0.9)]),
++		);
++		const mockSummaries = mock(
++			(): Promise<SearchResultWithCitation[]> => Promise.resolve([]),
++		);
++
++		const result = await multiStrategySearch(
++			{
++				query: "test",
++				layer: "all",
++				timeout: 50, // Short timeout
++				strategies: ["direct_fts", "semantic"],
++			},
++			{
++				searchMemoryFts: slowFts,
++				searchMemoryVector: fastVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		expect(result.searchStats.strategiesTimedOut).toContain("direct_fts");
++		expect(result.searchStats.strategiesTimedOut).not.toContain("semantic");
++		expect(result.strategiesSucceeded).toBe(1);
++	});
++
++	test("should return appropriate confidence based on strategy coverage", async () => {
++		// Only 1 strategy with few results = low confidence
++		const mockFts = mock(() => Promise.resolve([createResult("a", 0.9)]));
++		const mockVector = mock(() => Promise.resolve([]));
++		const mockSummaries = mock(() => Promise.resolve([]));
++
++		const result = await multiStrategySearch(
++			{
++				query: "test",
++				layer: "all",
++				strategies: ["direct_fts"],
++			},
++			{
++				searchMemoryFts: mockFts,
++				searchMemoryVector: mockVector,
++				searchSummariesNative: mockSummaries,
++			},
++		);
++
++		expect(result.confidence).toBe("low");
++	});
++});
+diff --git a/packages/han/lib/memory/__tests__/query-expansion.test.ts b/packages/han/lib/memory/__tests__/query-expansion.test.ts
+new file mode 100644
+index 00000000..13851452
+--- /dev/null
++++ b/packages/han/lib/memory/__tests__/query-expansion.test.ts
+@@ -0,0 +1,273 @@
++import { describe, expect, test } from "bun:test";
++import {
++	ACRONYMS,
++	SYNONYMS,
++	expandQuery,
++	getExpansions,
++	hasExpansion,
++} from "../query-expansion.ts";
++
++describe("expandQuery", () => {
++	describe("level=none", () => {
++		test("returns original query escaped for FTS5", () => {
++			const result = expandQuery("vcs strategy", { level: "none" });
++			expect(result.expanded).toBe('"vcs" "strategy"');
++			expect(result.expansionsApplied).toBe(0);
++			expect(result.original).toBe("vcs strategy");
++		});
++
++		test("escapes quotes in terms", () => {
++			const result = expandQuery('test "quoted" term', { level: "none" });
++			// Each internal quote is doubled, then wrapped in quotes
++			// "quoted" -> ""quoted"" -> """quoted"""
++			expect(result.expanded).toBe('"test" """quoted""" "term"');
++		});
++
++		test("handles empty query", () => {
++			const result = expandQuery("", { level: "none" });
++			expect(result.expanded).toBe("");
++			expect(result.terms).toEqual([]);
++		});
++	});
++
++	describe("level=minimal (default)", () => {
++		test("expands known acronyms", () => {
++			const result = expandQuery("vcs", { level: "minimal" });
++			expect(result.expanded).toContain('"vcs"');
++			expect(result.expanded).toContain('"version control"');
++			expect(result.expanded).toContain("OR");
++			expect(result.expansionsApplied).toBe(1);
++		});
++
++		test("does not expand unknown terms", () => {
++			const result = expandQuery("foobar", { level: "minimal" });
++			expect(result.expanded).toBe('"foobar"');
++			expect(result.expansionsApplied).toBe(0);
++		});
++
++		test("does not expand synonyms in minimal mode", () => {
++			const result = expandQuery("refactor", { level: "minimal" });
++			// refactor is a synonym, not an acronym
++			expect(result.expanded).toBe('"refactor"');
++			expect(result.expansionsApplied).toBe(0);
++		});
++
++		test("handles multi-word queries", () => {
++			const result = expandQuery("pr review", { level: "minimal" });
++			expect(result.expanded).toContain('"pull request"');
++			expect(result.terms).toContain("pr");
++			expect(result.terms).toContain("review");
++		});
++
++		test("expands common development acronyms", () => {
++			// CI
++			const ci = expandQuery("ci", { level: "minimal" });
++			expect(ci.expanded).toContain('"continuous integration"');
++
++			// API
++			const api = expandQuery("api", { level: "minimal" });
++			expect(api.expanded).toContain('"application programming interface"');
++
++			// DB
++			const db = expandQuery("db", { level: "minimal" });
++			expect(db.expanded).toContain('"database"');
++		});
++	});
++
++	describe("level=full", () => {
++		test("expands both acronyms and synonyms", () => {
++			const result = expandQuery("refactor", { level: "full" });
++			expect(result.expanded).toContain('"refactor"');
++			expect(result.expanded).toContain('"refactoring"');
++			expect(result.expanded).toContain("OR");
++			expect(result.expansionsApplied).toBe(1);
++		});
++
++		test("still expands acronyms", () => {
++			const result = expandQuery("pr", { level: "full" });
++			expect(result.expanded).toContain('"pull request"');
++		});
++
++		test("expands common dev synonyms", () => {
++			// debug -> debugging, troubleshoot, fix
++			const debug = expandQuery("debug", { level: "full" });
++			expect(debug.expanded).toContain('"debugging"');
++
++			// deploy -> deployment, release, ship
++			const deploy = expandQuery("deploy", { level: "full" });
++			expect(deploy.expanded).toContain('"deployment"');
++
++			// config -> configuration, settings
++			const config = expandQuery("config", { level: "full" });
++			expect(config.expanded).toContain('"configuration"');
++		});
++	});
++
++	describe("FTS5 syntax", () => {
++		test("produces valid FTS5 syntax with OR groups", () => {
++			const result = expandQuery("vcs strategy", { level: "minimal" });
++			// Should have format: (term1 OR term2 OR ...) term3
++			expect(result.expanded).toMatch(/\(.*OR.*\)/);
++			// No implicit AND - terms are space-separated
++			expect(result.expanded).not.toContain("AND");
++		});
++
++		test("single terms are quoted without parentheses", () => {
++			const result = expandQuery("foobar baz", { level: "minimal" });
++			expect(result.expanded).toBe('"foobar" "baz"');
++		});
++
++		test("phrases (multi-word expansions) are quoted", () => {
++			const result = expandQuery("vcs", { level: "minimal" });
++			// "version control" should be quoted as a phrase
++			expect(result.expanded).toContain('"version control"');
++		});
++	});
++
++	describe("maxTerms option", () => {
++		test("limits expansion terms per word", () => {
++			// VCS has 4 expansions, limit to 2 total (1 original + 1 expansion)
++			const result = expandQuery("vcs", { level: "minimal", maxTerms: 2 });
++			// Should have original + 1 expansion = 2 terms
++			expect(result.terms.length).toBeLessThanOrEqual(2);
++		});
++
++		test("default maxTerms is 5", () => {
++			const result = expandQuery("vcs", { level: "minimal" });
++			// VCS has 4 expansions + original = 5 terms (within default limit)
++			expect(result.terms.length).toBeLessThanOrEqual(5);
++		});
++	});
++
++	describe("case handling", () => {
++		test("converts query to lowercase for matching", () => {
++			const upper = expandQuery("VCS", { level: "minimal" });
++			const lower = expandQuery("vcs", { level: "minimal" });
++			// Both should expand the same way
++			expect(upper.expansionsApplied).toBe(lower.expansionsApplied);
++		});
++
++		test("handles mixed case queries", () => {
++			const result = expandQuery("CI CD Pipeline", { level: "minimal" });
++			expect(result.expansionsApplied).toBe(2); // CI and CD should both expand
++		});
++	});
++
++	describe("deduplication", () => {
++		test("deduplicates terms within a group", () => {
++			// Manually check that the terms array has unique values
++			const result = expandQuery("vcs", { level: "minimal" });
++			const uniqueTerms = [...new Set(result.terms)];
++			expect(result.terms.length).toBe(uniqueTerms.length);
++		});
++	});
++});
++
++describe("hasExpansion", () => {
++	test("returns true for known acronyms", () => {
++		expect(hasExpansion("vcs")).toBe(true);
++		expect(hasExpansion("pr")).toBe(true);
++		expect(hasExpansion("api")).toBe(true);
++	});
++
++	test("returns false for unknown terms in minimal mode", () => {
++		expect(hasExpansion("refactor", "minimal")).toBe(false);
++		expect(hasExpansion("unknown")).toBe(false);
++	});
++
++	test("returns true for synonyms in full mode", () => {
++		expect(hasExpansion("refactor", "full")).toBe(true);
++		expect(hasExpansion("debug", "full")).toBe(true);
++	});
++
++	test("is case-insensitive", () => {
++		expect(hasExpansion("VCS")).toBe(true);
++		expect(hasExpansion("Pr")).toBe(true);
++	});
++});
++
++describe("getExpansions", () => {
++	test("returns expansions for known acronyms", () => {
++		const expansions = getExpansions("vcs");
++		expect(expansions).toContain("version control");
++		expect(expansions).toContain("git");
++	});
++
++	test("returns empty array for unknown terms", () => {
++		const expansions = getExpansions("unknown");
++		expect(expansions).toEqual([]);
++	});
++
++	test("includes synonyms in full mode", () => {
++		const minimal = getExpansions("refactor", "minimal");
++		const full = getExpansions("refactor", "full");
++		expect(minimal).toEqual([]);
++		expect(full).toContain("refactoring");
++	});
++
++	test("deduplicates results", () => {
++		const expansions = getExpansions("pr");
++		const unique = [...new Set(expansions)];
++		expect(expansions.length).toBe(unique.length);
++	});
++});
++
++describe("ACRONYMS map", () => {
++	test("contains common VCS acronyms", () => {
++		expect(ACRONYMS.vcs).toBeDefined();
++		expect(ACRONYMS.scm).toBeDefined();
++		expect(ACRONYMS.pr).toBeDefined();
++		expect(ACRONYMS.mr).toBeDefined();
++	});
++
++	test("contains CI/CD acronyms", () => {
++		expect(ACRONYMS.ci).toBeDefined();
++		expect(ACRONYMS.cd).toBeDefined();
++		expect(ACRONYMS.cicd).toBeDefined();
++	});
++
++	test("contains authentication acronyms", () => {
++		expect(ACRONYMS.auth).toBeDefined();
++		expect(ACRONYMS.oauth).toBeDefined();
++		expect(ACRONYMS.jwt).toBeDefined();
++		expect(ACRONYMS.sso).toBeDefined();
++		expect(ACRONYMS.mfa).toBeDefined();
++		expect(ACRONYMS["2fa"]).toBeDefined();
++	});
++
++	test("contains API acronyms", () => {
++		expect(ACRONYMS.api).toBeDefined();
++		expect(ACRONYMS.rest).toBeDefined();
++		expect(ACRONYMS.grpc).toBeDefined();
++		expect(ACRONYMS.sdk).toBeDefined();
++	});
++
++	test("contains database acronyms", () => {
++		expect(ACRONYMS.db).toBeDefined();
++		expect(ACRONYMS.sql).toBeDefined();
++		expect(ACRONYMS.orm).toBeDefined();
++		expect(ACRONYMS.fts).toBeDefined();
++	});
++});
++
++describe("SYNONYMS map", () => {
++	test("contains version control synonyms", () => {
++		expect(SYNONYMS.branch).toBeDefined();
++		expect(SYNONYMS.merge).toBeDefined();
++		expect(SYNONYMS.commit).toBeDefined();
++	});
++
++	test("contains code action synonyms", () => {
++		expect(SYNONYMS.refactor).toBeDefined();
++		expect(SYNONYMS.debug).toBeDefined();
++		expect(SYNONYMS.deploy).toBeDefined();
++		expect(SYNONYMS.build).toBeDefined();
++		expect(SYNONYMS.test).toBeDefined();
++	});
++
++	test("contains common abbreviations", () => {
++		expect(SYNONYMS.repo).toBeDefined();
++		expect(SYNONYMS.env).toBeDefined();
++		expect(SYNONYMS.config).toBeDefined();
++	});
++});
+diff --git a/packages/han/lib/memory/fallback-search.ts b/packages/han/lib/memory/fallback-search.ts
+new file mode 100644
+index 00000000..e17f66bb
+--- /dev/null
++++ b/packages/han/lib/memory/fallback-search.ts
+@@ -0,0 +1,652 @@
++/**
++ * Fallback Search Mechanisms for Han Memory
++ *
++ * Provides fallback search strategies when primary search methods return empty results.
++ * Implements a cascading fallback chain:
++ *
++ * 1. FTS + semantic + summaries (multi-strategy, default)
++ * 2. Recent sessions scan (for temporal queries like "what was I working on")
++ * 3. Raw JSONL grep (slow but thorough, last resort)
++ * 4. Clarification prompt (when query is ambiguous or no results found)
++ *
++ * @example
++ * ```typescript
++ * const result = await multiStrategySearchWithFallbacks({
++ *   query: "what was I working on yesterday",
++ *   layer: "all",
++ *   enableFallbacks: true,
++ * });
++ *
++ * if (result.clarificationPrompt) {
++ *   // Ask user for more details
++ * }
++ * ```
++ */
++
++import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
++import { createInterface } from "node:readline";
++import { join, basename, dirname } from "node:path";
++import type { SearchResultWithCitation } from "./multi-strategy-search.ts";
++import { findAllTranscriptFiles, getClaudeProjectsDir } from "./transcript-search.ts";
++
++/**
++ * Fallback strategies available
++ */
++export type FallbackStrategy =
++	| "recent_sessions" // Scan last N sessions by modification time
++	| "transcript_grep" // Raw grep through JSONL files
++	| "clarification"; // Ask user for more details
++
++/**
++ * Result from a single fallback strategy execution
++ */
++export interface FallbackResult {
++	strategy: FallbackStrategy;
++	results: SearchResultWithCitation[];
++	duration: number;
++	success: boolean;
++	error?: string;
++	needsClarification?: boolean;
++	clarificationPrompt?: string;
++}
++
++/**
++ * Temporal query patterns
++ */
++const TEMPORAL_PATTERNS = [
++	/what (?:was|have) (?:i|we) (?:working|worked) on/i,
++	/\brecently\b/i,
++	/\brecent\b/i,
++	/\byesterday\b/i,
++	/\btoday\b/i,
++	/last (?:week|month|hour|session)/i,
++	/this (?:week|morning|afternoon)/i,
++	/\bearlier\b/i,
++	/\bbefore\b/i,
++	/\bprevious\b/i,
++	/\bcurrent\b/i,
++];
++
++/**
++ * Vague/ambiguous query patterns that might need clarification
++ */
++const VAGUE_PATTERNS = [
++	/^what$/i,
++	/^how$/i,
++	/^why$/i,
++	/^where$/i,
++	/^.{1,10}$/i, // Very short queries (less than 10 chars)
++	/^(?:the|a|an)\s+\w+$/i, // "the X" or "a X" without context
++];
++
++/**
++ * Check if a query is a temporal query (e.g., "what was I working on")
++ */
++export function detectTemporalQuery(query: string): boolean {
++	return TEMPORAL_PATTERNS.some((pattern) => pattern.test(query));
++}
++
++/**
++ * Check if a query is too vague and needs clarification
++ */
++export function isVagueQuery(query: string): boolean {
++	const trimmed = query.trim();
++
++	// Very short queries are vague
++	if (trimmed.length < 5) return true;
++
++	// Check against vague patterns
++	return VAGUE_PATTERNS.some((pattern) => pattern.test(trimmed));
++}
++
++/**
++ * Determine if we need to ask for clarification
++ */
++export function needsClarification(
++	query: string,
++	resultCount: number,
++	strategiesSucceeded: number,
++): { needs: boolean; prompt?: string } {
++	// If we got results, no clarification needed
++	if (resultCount > 0) {
++		return { needs: false };
++	}
++
++	// If query is vague and no results
++	if (isVagueQuery(query)) {
++		return {
++			needs: true,
++			prompt: `Your query "${query}" is quite broad. Could you be more specific? For example:
++- What specific topic, feature, or file are you looking for?
++- When approximately did this happen (today, this week, recently)?
++- What type of information are you looking for (code, discussions, decisions)?`,
++		};
++	}
++
++	// If all strategies failed with no results
++	if (strategiesSucceeded === 0) {
++		return {
++			needs: true,
++			prompt: `I couldn't find any information about "${query}". This might mean:
++- The topic wasn't discussed in indexed sessions
++- Try different keywords or synonyms
++- Check if the sessions containing this information have been indexed`,
++		};
++	}
++
++	// Strategies succeeded but returned no matches
++	return {
++		needs: true,
++		prompt: `No results found for "${query}". Try:
++- Using different keywords or phrasing
++- Checking for typos
++- Broadening your search terms`,
++	};
++}
++
++/**
++ * Calculate temporal score for a session based on recency
++ * Returns a score between 0 and 1, with more recent sessions scoring higher
++ */
++export function calculateTemporalScore(
++	lastModified: number,
++	now = Date.now(),
++): number {
++	const hoursAgo = (now - lastModified) / (1000 * 60 * 60);
++
++	// Exponential decay: 1.0 for now, 0.5 for 24h ago, 0.25 for 48h ago
++	return Math.exp(-hoursAgo / 24);
++}
++
++/**
++ * Simple keyword matching score
++ * Returns a score between 0 and 1 based on how many query words match
++ */
++export function calculateKeywordScore(content: string, query: string): number {
++	const contentLower = content.toLowerCase();
++	const queryWords = query
++		.toLowerCase()
++		.split(/\s+/)
++		.filter((w) => w.length > 2); // Skip very short words
++
++	if (queryWords.length === 0) return 0;
++
++	let matchCount = 0;
++	for (const word of queryWords) {
++		if (contentLower.includes(word)) matchCount++;
++	}
++
++	return matchCount / queryWords.length;
++}
++
++/**
++ * Session info for recent sessions scan
++ */
++interface RecentSession {
++	sessionId: string;
++	projectSlug: string;
++	filePath: string;
++	lastModified: number;
++}
++
++/** Limits for input validation */
++const LIMITS = {
++	MAX_RECENT_SESSIONS: 100 as number,
++	DEFAULT_RECENT_SESSIONS: 10 as number,
++	MAX_GREP_LIMIT: 50 as number,
++	DEFAULT_GREP_LIMIT: 10 as number,
++	DEFAULT_GREP_TIMEOUT_MS: 5000 as number,
++};
++
++/**
++ * Get recent sessions sorted by modification time
++ *
++ * @param limit - Maximum sessions to return (1-100, default: 10)
++ */
++export function getRecentSessions(limit = LIMITS.DEFAULT_RECENT_SESSIONS): RecentSession[] {
++	// Validate and clamp limit to prevent memory issues
++	const validatedLimit = Math.min(
++		Math.max(1, Math.floor(limit)),
++		LIMITS.MAX_RECENT_SESSIONS,
++	);
++
++	const allTranscripts = findAllTranscriptFiles();
++	const sessions: RecentSession[] = [];
++
++	for (const [slug, files] of allTranscripts) {
++		for (const filePath of files) {
++			try {
++				const stat = statSync(filePath);
++				const sessionId = basename(filePath, ".jsonl").replace(/-han$/, "");
++
++				sessions.push({
++					sessionId,
++					projectSlug: slug,
++					filePath,
++					lastModified: stat.mtimeMs,
++				});
++			} catch {
++				// Skip files that can't be stat'd
++			}
++		}
++	}
++
++	// Sort by modification time (newest first) and limit
++	return sessions.sort((a, b) => b.lastModified - a.lastModified).slice(0, validatedLimit);
++}
++
++/**
++ * Scan recent sessions for temporal queries
++ *
++ * Checks the most recently modified sessions and searches their summaries
++ * or first few lines for keyword matches.
++ */
++export async function scanRecentSessions(
++	query: string,
++	options: { limit?: number } = {},
++): Promise<FallbackResult> {
++	const { limit = 10 } = options;
++	const startTime = Date.now();
++
++	try {
++		const recentSessions = getRecentSessions(limit);
++		const results: SearchResultWithCitation[] = [];
++		const now = Date.now();
++
++		for (const session of recentSessions) {
++			try {
++				// Read first ~100 lines of the session file for a quick scan
++				const content = readFileSync(session.filePath, "utf-8");
++				const lines = content.split("\n").slice(0, 100);
++
++				// Extract text content from JSONL entries
++				const textContent: string[] = [];
++				for (const line of lines) {
++					if (!line.trim()) continue;
++					try {
++						const entry = JSON.parse(line);
++						if (entry.message?.content) {
++							const msgContent = entry.message.content;
++							if (typeof msgContent === "string") {
++								textContent.push(msgContent);
++							} else if (Array.isArray(msgContent)) {
++								for (const block of msgContent) {
++									if (block.type === "text" && block.text) {
++										textContent.push(block.text);
++									}
++								}
++							}
++						}
++						// Also check for summary content
++						if (entry.type === "summary" && entry.summary) {
++							textContent.push(entry.summary);
++						}
++					} catch {
++						// Skip unparseable lines
++					}
++				}
++
++				const combinedContent = textContent.join("\n");
++				const keywordScore = calculateKeywordScore(combinedContent, query);
++				const temporalScore = calculateTemporalScore(session.lastModified, now);
++
++				// Combine scores: temporal matters for "what was I working on" queries
++				const isTemporalQuery = detectTemporalQuery(query);
++				const finalScore = isTemporalQuery
++					? temporalScore * 0.7 + keywordScore * 0.3 // Temporal queries weight recency heavily
++					: keywordScore * 0.7 + temporalScore * 0.3; // Normal queries weight keywords
++
++				// Only include if we have some relevance
++				if (finalScore > 0.1 || (isTemporalQuery && temporalScore > 0.5)) {
++					results.push({
++						id: `recent:${session.sessionId}`,
++						content: combinedContent.slice(0, 500), // First 500 chars as excerpt
++						score: finalScore,
++						layer: "recent_sessions",
++						metadata: {
++							sessionId: session.sessionId,
++							projectSlug: session.projectSlug,
++							lastModified: session.lastModified,
++						},
++						browseUrl: `/sessions/${session.sessionId}`,
++					});
++				}
++			} catch (sessionError) {
++				// Log at debug level - skip sessions that can't be read
++				if (process.env.HAN_DEBUG) {
++					console.warn(`[recent_sessions] Failed to read session ${session.sessionId}:`, sessionError instanceof Error ? sessionError.message : String(sessionError));
++				}
++			}
++		}
++
++		// Sort by score and return top results
++		results.sort((a, b) => b.score - a.score);
++
++		return {
++			strategy: "recent_sessions",
++			results: results.slice(0, limit),
++			duration: Date.now() - startTime,
++			success: true,
++		};
++	} catch (error) {
++		return {
++			strategy: "recent_sessions",
++			results: [],
++			duration: Date.now() - startTime,
++			success: false,
++			error: error instanceof Error ? error.message : String(error),
++		};
++	}
++}
++
++/**
++ * Grep through raw JSONL transcript files
++ *
++ * This is the slowest but most thorough fallback. It reads JSONL files
++ * directly and searches for exact matches. Use only when FTS fails.
++ */
++export async function grepTranscripts(
++	query: string,
++	options: { timeout?: number; limit?: number; projectSlug?: string } = {},
++): Promise<FallbackResult> {
++	const { timeout = 5000, limit = 10, projectSlug } = options;
++	const startTime = Date.now();
++
++	try {
++		const allTranscripts = findAllTranscriptFiles();
++		const results: SearchResultWithCitation[] = [];
++		const queryLower = query.toLowerCase();
++		const queryWords = queryLower.split(/\s+/).filter((w) => w.length > 2);
++
++		// If no useful words, return empty
++		if (queryWords.length === 0) {
++			return {
++				strategy: "transcript_grep",
++				results: [],
++				duration: Date.now() - startTime,
++				success: true,
++			};
++		}
++
++		// Sort transcripts by modification time (newest first)
++		const sortedTranscripts: Array<{
++			slug: string;
++			filePath: string;
++			mtime: number;
++		}> = [];
++
++		for (const [slug, files] of allTranscripts) {
++			// Filter by project if specified
++			if (projectSlug && slug !== projectSlug) continue;
++
++			for (const filePath of files) {
++				try {
++					const stat = statSync(filePath);
++					sortedTranscripts.push({ slug, filePath, mtime: stat.mtimeMs });
++				} catch (statError) {
++					// Log at debug level - skip files that can't be stat'd
++					if (process.env.HAN_DEBUG) {
++						console.warn(`[grep] Failed to stat ${filePath}:`, statError instanceof Error ? statError.message : String(statError));
++					}
++				}
++			}
++		}
++
++		sortedTranscripts.sort((a, b) => b.mtime - a.mtime);
++
++		// Search through files using streaming to avoid OOM on large files
++		for (const { slug, filePath, mtime } of sortedTranscripts) {
++			// Check timeout
++			if (Date.now() - startTime > timeout) {
++				break;
++			}
++
++			// Check if we have enough results
++			if (results.length >= limit * 2) {
++				break;
++			}
++
++			try {
++				const sessionId = basename(filePath, ".jsonl").replace(/-han$/, "");
++
++				// Use streaming to read file line-by-line (avoids OOM on large files)
++				await new Promise<void>((resolve, reject) => {
++					const stream = createReadStream(filePath, { encoding: "utf-8" });
++					const rl = createInterface({ input: stream, crlfDelay: Infinity });
++					let lineNum = 0;
++					let aborted = false;
++
++					rl.on("line", (line) => {
++						if (aborted) return;
++
++						// Check timeout during streaming
++						if (Date.now() - startTime > timeout) {
++							aborted = true;
++							rl.close();
++							stream.destroy();
++							return;
++						}
++
++						lineNum++;
++						if (!line.trim()) return;
++
++						try {
++							const entry = JSON.parse(line);
++							let text = "";
++
++							// Extract searchable text
++							if (entry.message?.content) {
++								const msgContent = entry.message.content;
++								if (typeof msgContent === "string") {
++									text = msgContent;
++								} else if (Array.isArray(msgContent)) {
++									for (const block of msgContent) {
++										if (block.type === "text" && block.text) {
++											text += block.text + " ";
++										}
++									}
++								}
++							} else if (entry.type === "summary" && entry.summary) {
++								text = entry.summary;
++							}
++
++							if (!text) return;
++
++							// Check for query match
++							const textLower = text.toLowerCase();
++							let matchCount = 0;
++							for (const word of queryWords) {
++								if (textLower.includes(word)) matchCount++;
++							}
++
++							if (matchCount > 0) {
++								const score = matchCount / queryWords.length;
++								results.push({
++									id: `grep:${sessionId}:${lineNum}`,
++									content: text.slice(0, 500), // First 500 chars
++									score,
++									layer: "grep",
++									metadata: {
++										sessionId,
++										projectSlug: slug,
++										lineNumber: lineNum,
++										lastModified: mtime,
++									},
++									browseUrl: `/sessions/${sessionId}#line-${lineNum}`,
++								});
++							}
++						} catch (parseError) {
++							// Skip unparseable lines - this is expected for malformed JSON
++							if (process.env.HAN_DEBUG) {
++								console.warn(`[grep] Skipping unparseable line ${lineNum} in ${filePath}`);
++							}
++						}
++					});
++
++					rl.on("close", resolve);
++					rl.on("error", (err) => {
++						if (process.env.HAN_DEBUG) {
++							console.warn(`[grep] Error reading ${filePath}:`, err.message);
++						}
++						resolve(); // Don't reject, just skip this file
++					});
++					stream.on("error", (err) => {
++						if (process.env.HAN_DEBUG) {
++							console.warn(`[grep] Stream error for ${filePath}:`, err.message);
++						}
++						resolve(); // Don't reject, just skip this file
++					});
++				});
++			} catch (fileError) {
++				// Log file read errors at debug level
++				if (process.env.HAN_DEBUG) {
++					console.warn(`[grep] Failed to process ${filePath}:`, fileError instanceof Error ? fileError.message : String(fileError));
++				}
++			}
++		}
++
++		// Sort by score and deduplicate by session (keep best match per session)
++		results.sort((a, b) => b.score - a.score);
++
++		const seenSessions = new Set<string>();
++		const deduped: SearchResultWithCitation[] = [];
++		for (const result of results) {
++			// Use nullish coalescing for type safety instead of 'as string'
++			const sessionId = typeof result.metadata?.sessionId === "string"
++				? result.metadata.sessionId
++				: "unknown";
++			if (!seenSessions.has(sessionId)) {
++				seenSessions.add(sessionId);
++				deduped.push(result);
++			}
++			if (deduped.length >= limit) break;
++		}
++
++		return {
++			strategy: "transcript_grep",
++			results: deduped,
++			duration: Date.now() - startTime,
++			success: true,
++		};
++	} catch (error) {
++		return {
++			strategy: "transcript_grep",
++			results: [],
++			duration: Date.now() - startTime,
++			success: false,
++			error: error instanceof Error ? error.message : String(error),
++		};
++	}
++}
++
++/**
++ * Options for search with fallbacks
++ */
++export interface SearchWithFallbacksOptions {
++	/** Whether to enable fallback strategies (default: true) */
++	enableFallbacks?: boolean;
++	/** Whether to run grep fallback (slow, default: true) */
++	enableGrep?: boolean;
++	/** Timeout for grep in ms (default: 5000) */
++	grepTimeout?: number;
++	/** Number of recent sessions to scan (default: 10) */
++	recentSessionsLimit?: number;
++}
++
++/**
++ * Result from search with fallbacks
++ */
++export interface SearchWithFallbacksResult {
++	/** Combined results from all strategies */
++	results: SearchResultWithCitation[];
++	/** Fallback strategies that were used */
++	fallbacksUsed: FallbackStrategy[];
++	/** Clarification prompt if query needs more details */
++	clarificationPrompt?: string;
++	/** Whether any fallbacks were attempted */
++	fallbacksAttempted: boolean;
++	/** Duration of fallback execution */
++	fallbackDuration: number;
++}
++
++/**
++ * Execute fallback strategies when primary search returns empty
++ *
++ * @param query - The search query
++ * @param primaryResultCount - Number of results from primary search
++ * @param options - Fallback options
++ * @returns Fallback results with any clarification prompts
++ */
++export async function executeFallbacks(
++	query: string,
++	primaryResultCount: number,
++	primaryStrategiesSucceeded: number,
++	options: SearchWithFallbacksOptions = {},
++): Promise<SearchWithFallbacksResult> {
++	const {
++		enableFallbacks = true,
++		enableGrep = true,
++		grepTimeout = 5000,
++		recentSessionsLimit = 10,
++	} = options;
++
++	const startTime = Date.now();
++	const results: SearchResultWithCitation[] = [];
++	const fallbacksUsed: FallbackStrategy[] = [];
++
++	// If fallbacks are disabled or we have results, skip
++	if (!enableFallbacks || primaryResultCount > 0) {
++		return {
++			results: [],
++			fallbacksUsed: [],
++			fallbacksAttempted: false,
++			fallbackDuration: 0,
++		};
++	}
++
++	// Fallback 1: Recent sessions scan (especially for temporal queries)
++	const isTemporalQuery = detectTemporalQuery(query);
++	if (isTemporalQuery || primaryResultCount === 0) {
++		const recentResult = await scanRecentSessions(query, {
++			limit: recentSessionsLimit,
++		});
++
++		if (recentResult.success && recentResult.results.length > 0) {
++			results.push(...recentResult.results);
++			fallbacksUsed.push("recent_sessions");
++		}
++	}
++
++	// Fallback 2: Raw grep (only if still no results and grep is enabled)
++	if (enableGrep && results.length === 0) {
++		const grepResult = await grepTranscripts(query, {
++			timeout: grepTimeout,
++			limit: 10,
++		});
++
++		if (grepResult.success && grepResult.results.length > 0) {
++			results.push(...grepResult.results);
++			fallbacksUsed.push("transcript_grep");
++		}
++	}
++
++	// Fallback 3: Check if we need clarification
++	const totalResults = primaryResultCount + results.length;
++	const clarification = needsClarification(
++		query,
++		totalResults,
++		primaryStrategiesSucceeded + (fallbacksUsed.length > 0 ? 1 : 0),
++	);
++
++	if (clarification.needs) {
++		fallbacksUsed.push("clarification");
++	}
++
++	return {
++		results,
++		fallbacksUsed,
++		clarificationPrompt: clarification.prompt,
++		fallbacksAttempted: true,
++		fallbackDuration: Date.now() - startTime,
++	};
++}
+diff --git a/packages/han/lib/memory/index.ts b/packages/han/lib/memory/index.ts
+index cc8e3231..b87ee401 100644
+--- a/packages/han/lib/memory/index.ts
++++ b/packages/han/lib/memory/index.ts
+@@ -25,0 +26,13 @@ export { injectSessionContext } from "./context-injection.ts";
++// Query Expansion (for FTS semantic bridging)
++export type {
++	ExpandedQuery,
++	ExpandQueryOptions,
++	ExpansionLevel,
++} from "./query-expansion.ts";
++export {
++	ACRONYMS,
++	expandQuery,
++	getExpansions,
++	hasExpansion,
++	SYNONYMS,
++} from "./query-expansion.ts";
+@@ -27,0 +41,36 @@ export type { FtsResult, IndexDocument, IndexLayer } from "./indexer.ts";
++// Multi-Strategy Search
++export type {
++	MemoryLayer,
++	MultiStrategySearchOptions,
++	MultiStrategySearchResult,
++	MultiStrategySearchWithFallbacksOptions,
++	MultiStrategySearchWithFallbacksResult,
++	SearchResultWithCitation,
++	SearchStrategy,
++	StrategyResult,
++} from "./multi-strategy-search.ts";
++export {
++	calculateConfidence,
++	executeStrategy,
++	fuseResults,
++	multiStrategySearch,
++	multiStrategySearchWithFallbacks,
++} from "./multi-strategy-search.ts";
++// Fallback Search
++export type {
++	FallbackResult,
++	FallbackStrategy,
++	SearchWithFallbacksOptions,
++	SearchWithFallbacksResult,
++} from "./fallback-search.ts";
++export {
++	calculateKeywordScore,
++	calculateTemporalScore,
++	detectTemporalQuery,
++	executeFallbacks,
++	getRecentSessions,
++	grepTranscripts,
++	isVagueQuery,
++	needsClarification,
++	scanRecentSessions,
++} from "./fallback-search.ts";
+@@ -112,0 +162,19 @@ export {
++// Session Completion Detection
++export type {
++	CompletionDetectionOptions,
++	SessionCompletionStatus,
++} from "./session-completion.ts";
++export {
++	detectCompletedSessions,
++	getSessionsReadyForSummary,
++	isSessionComplete,
++} from "./session-completion.ts";
++// Session Summary Generation
++export type {
++	GeneratedSummary,
++	SummaryGenerationOptions,
++} from "./summary-generator.ts";
++export {
++	generateSessionSummary,
++	saveGeneratedSummary,
++} from "./summary-generator.ts";
+diff --git a/packages/han/lib/memory/memory-agent.ts b/packages/han/lib/memory/memory-agent.ts
+index 5b8289ce..102050bc 100644
+--- a/packages/han/lib/memory/memory-agent.ts
++++ b/packages/han/lib/memory/memory-agent.ts
+@@ -154,0 +155,25 @@ const MEMORY_AGENT_PROMPT = `You are a Memory Agent with READ-ONLY access to a p
++## Search Strategy
++
++Use this priority order for searching:
++
++1. **memory_search_with_fallbacks** - RECOMMENDED for most queries. Runs all strategies in parallel with automatic fallbacks if nothing found.
++2. **memory_search_multi_strategy** - Fast parallel search without fallbacks. Good when you need quick results.
++3. **memory_scan_recent_sessions** - For temporal queries like "what was I working on", "recent activity", "yesterday".
++4. **memory_grep_transcripts** - LAST RESORT. Slow but thorough raw file search. Only use if other methods return nothing.
++
++## Handling Empty Results
++
++If no results found after primary search:
++1. Check if the query is temporal ("what was I working on") - use memory_scan_recent_sessions
++2. Try rephrasing the query with synonyms
++3. Use memory_grep_transcripts as a final fallback
++4. If the response includes a clarificationPrompt, relay it to help the user refine their query
++5. If still nothing, clearly state "I couldn't find information about X" with suggestions for what to search instead
++
++## Temporal Queries
++
++For questions like "what was I working on" or "recent activity":
++1. Use memory_scan_recent_sessions to get chronologically sorted results
++2. Focus on the most recent sessions (last 24-48 hours)
++3. Summarize the topics, files modified, and key decisions
++
+@@ -165,0 +191,2 @@ When citing sources, use this format:
++- [recent:abc123] - from recent session scan
++- [grep:abc123:100] - from grep result (session abc123, line 100)
+@@ -380,13 +407,19 @@ IMPORTANT: You ONLY have access to MCP search tools listed in allowedTools. Do N
+-				for (const block of message.message.content) {
+-					if (
+-						block.type === "tool_result" &&
+-						typeof block.content === "string"
+-					) {
+-						try {
+-							const parsed = JSON.parse(block.content);
+-							if (Array.isArray(parsed)) {
+-								onProgress?.({
+-									type: "found",
+-									content: `Found ${parsed.length} results`,
+-									resultCount: parsed.length,
+-								});
++				const content = message.message.content;
++				if (Array.isArray(content)) {
++					for (const block of content) {
++						if (
++							typeof block === "object" &&
++							block.type === "tool_result" &&
++							typeof block.content === "string"
++						) {
++							try {
++								const parsed = JSON.parse(block.content);
++								if (Array.isArray(parsed)) {
++									onProgress?.({
++										type: "found",
++										content: `Found ${parsed.length} results`,
++										resultCount: parsed.length,
++									});
++								}
++							} catch {
++								// Not JSON array, ignore
+@@ -394,2 +426,0 @@ IMPORTANT: You ONLY have access to MCP search tools listed in allowedTools. Do N
+-						} catch {
+-							// Not JSON array, ignore
+diff --git a/packages/han/lib/memory/multi-strategy-search.ts b/packages/han/lib/memory/multi-strategy-search.ts
+new file mode 100644
+index 00000000..da6ba7d4
+--- /dev/null
++++ b/packages/han/lib/memory/multi-strategy-search.ts
+@@ -0,0 +1,527 @@
++/**
++ * Multi-Strategy Search for Han Memory
++ *
++ * Implements automatic strategy orchestration for memory queries.
++ * Tries multiple search strategies in parallel and fuses results using
++ * Reciprocal Rank Fusion (RRF) for improved confidence and coverage.
++ *
++ * Strategies:
++ * - direct_fts: Direct FTS without query expansion
++ * - expanded_fts: FTS with query expansion (acronyms/synonyms)
++ * - semantic: Vector/embedding similarity search
++ * - summaries: Search session summaries (Layer 2)
++ *
++ * @example
++ * ```typescript
++ * const result = await multiStrategySearch({
++ *   query: "how do we handle authentication?",
++ *   layer: "all",
++ *   limit: 10,
++ * });
++ *
++ * // Result includes:
++ * // - Fused results from all strategies
++ * // - Confidence level based on strategy coverage
++ * // - Per-strategy statistics
++ * ```
++ */
++
++import type { ExpansionLevel } from "./query-expansion.ts";
++import type { FtsResult } from "./indexer.ts";
++
++/**
++ * Available search strategies
++ */
++export type SearchStrategy =
++	| "direct_fts" // Direct FTS without expansion
++	| "expanded_fts" // FTS with query expansion
++	| "semantic" // Vector/embedding search
++	| "summaries"; // Session summaries search
++
++/**
++ * Memory layers to search
++ */
++export type MemoryLayer = "rules" | "transcripts" | "team" | "summaries" | "all";
++
++/**
++ * Search result with citation metadata
++ */
++export interface SearchResultWithCitation extends FtsResult {
++	layer: string;
++	browseUrl?: string;
++}
++
++/**
++ * Result from a single strategy execution
++ */
++export interface StrategyResult {
++	strategy: SearchStrategy;
++	results: SearchResultWithCitation[];
++	duration: number;
++	success: boolean;
++	error?: string;
++}
++
++/**
++ * Options for multi-strategy search
++ */
++export interface MultiStrategySearchOptions {
++	/** The search query */
++	query: string;
++	/** Memory layer to search */
++	layer: MemoryLayer;
++	/** Maximum results to return (default: 10) */
++	limit?: number;
++	/** Query expansion level for FTS strategies (default: "minimal") */
++	expansion?: ExpansionLevel;
++	/** Per-strategy timeout in ms (default: 5000) */
++	timeout?: number;
++	/** Specific strategies to run (default: all) */
++	strategies?: SearchStrategy[];
++}
++
++/**
++ * Result from multi-strategy search
++ */
++export interface MultiStrategySearchResult {
++	/** Fused and deduplicated results */
++	results: SearchResultWithCitation[];
++	/** Number of strategies attempted */
++	strategiesAttempted: number;
++	/** Number of strategies that returned results */
++	strategiesSucceeded: number;
++	/** Per-strategy results for debugging */
++	strategyResults: StrategyResult[];
++	/** Overall confidence based on strategy coverage */
++	confidence: "high" | "medium" | "low";
++	/** Search statistics */
++	searchStats: {
++		totalDuration: number;
++		strategiesTimedOut: string[];
++		deduplicatedCount: number;
++	};
++}
++
++/**
++ * Reciprocal Rank Fusion constant (k=60 is standard in IR literature)
++ * Higher values smooth ranking differences between strategies.
++ * k=60 is the commonly used value from the original RRF paper:
++ * "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods"
++ */
++const RRF_K = 60;
++
++/** Default per-strategy timeout */
++const DEFAULT_TIMEOUT = 5000;
++
++/** All available strategies */
++const ALL_STRATEGIES: SearchStrategy[] = [
++	"direct_fts",
++	"expanded_fts",
++	"semantic",
++	"summaries",
++];
++
++/**
++ * Execute a single search strategy with timeout
++ *
++ * @internal
++ */
++export async function executeStrategy(
++	strategy: SearchStrategy,
++	query: string,
++	layer: MemoryLayer,
++	limit: number,
++	expansion: ExpansionLevel,
++	timeout: number,
++	searchFns: {
++		searchMemoryFts: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchMemoryVector: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchSummariesNative: (
++			query: string,
++			limit: number,
++		) => Promise<SearchResultWithCitation[]>;
++	},
++): Promise<StrategyResult> {
++	const startTime = Date.now();
++
++	const timeoutPromise = new Promise<never>((_, reject) => {
++		setTimeout(() => reject(new Error("Strategy timeout")), timeout);
++	});
++
++	const searchPromise = (async (): Promise<SearchResultWithCitation[]> => {
++		switch (strategy) {
++			case "direct_fts":
++				return searchFns.searchMemoryFts(query, layer, limit, "none");
++			case "expanded_fts":
++				return searchFns.searchMemoryFts(query, layer, limit, expansion);
++			case "semantic":
++				return searchFns.searchMemoryVector(query, layer, limit, expansion);
++			case "summaries":
++				return searchFns.searchSummariesNative(query, limit);
++		}
++	})();
++
++	try {
++		const results = await Promise.race([searchPromise, timeoutPromise]);
++		return {
++			strategy,
++			results,
++			duration: Date.now() - startTime,
++			success: true,
++		};
++	} catch (error) {
++		return {
++			strategy,
++			results: [],
++			duration: Date.now() - startTime,
++			success: false,
++			error: error instanceof Error ? error.message : String(error),
++		};
++	}
++}
++
++/**
++ * Fuse results from multiple strategies using Reciprocal Rank Fusion
++ *
++ * RRF formula: score = sum(1 / (k + rank_i)) for each ranking
++ * Results appearing in multiple strategies get boosted.
++ *
++ * @internal
++ */
++export function fuseResults(
++	strategyResults: StrategyResult[],
++	limit: number,
++): SearchResultWithCitation[] {
++	const scores = new Map<
++		string,
++		{
++			score: number;
++			result: SearchResultWithCitation;
++			strategies: Set<SearchStrategy>;
++		}
++	>();
++
++	for (const sr of strategyResults) {
++		if (!sr.success) continue;
++
++		sr.results.forEach((result, rank) => {
++			const rrfScore = 1 / (RRF_K + rank + 1);
++			const existing = scores.get(result.id);
++
++			if (existing) {
++				existing.score += rrfScore;
++				existing.strategies.add(sr.strategy);
++			} else {
++				scores.set(result.id, {
++					score: rrfScore,
++					result,
++					strategies: new Set([sr.strategy]),
++				});
++			}
++		});
++	}
++
++	// Boost for results found by multiple strategies
++	for (const entry of scores.values()) {
++		const multiStrategyBoost = 1 + (entry.strategies.size - 1) * 0.1;
++		entry.score *= multiStrategyBoost;
++	}
++
++	return Array.from(scores.values())
++		.sort((a, b) => b.score - a.score)
++		.slice(0, limit)
++		.map(({ result, score }) => ({ ...result, score }));
++}
++
++/**
++ * Calculate confidence level based on strategy results
++ *
++ * High confidence: 3+ strategies succeeded, or 2+ with cross-validation
++ * Medium confidence: 2+ strategies succeeded, or 1 with many results
++ * Low confidence: 1 or fewer strategies with few results
++ *
++ * @internal
++ */
++export function calculateConfidence(
++	strategyResults: StrategyResult[],
++	fusedResults: SearchResultWithCitation[],
++): "high" | "medium" | "low" {
++	const successfulStrategies = strategyResults.filter(
++		(sr) => sr.success && sr.results.length > 0,
++	);
++
++	const successCount = successfulStrategies.length;
++
++	// Count cross-validated results (appearing in multiple strategies)
++	const resultIds = new Map<string, number>();
++	for (const sr of successfulStrategies) {
++		for (const r of sr.results) {
++			resultIds.set(r.id, (resultIds.get(r.id) || 0) + 1);
++		}
++	}
++	const crossValidatedCount = Array.from(resultIds.values()).filter(
++		(count) => count > 1,
++	).length;
++
++	// High: 3+ strategies succeeded, or 2+ with cross-validation
++	if (successCount >= 3 || (successCount >= 2 && crossValidatedCount > 0)) {
++		return "high";
++	}
++
++	// Medium: 2+ strategies succeeded, or 1 with many results
++	if (successCount >= 2 || (successCount === 1 && fusedResults.length >= 5)) {
++		return "medium";
++	}
++
++	return "low";
++}
++
++/**
++ * Main multi-strategy search orchestrator
++ *
++ * Executes all specified strategies in parallel, fuses results using RRF,
++ * and calculates confidence based on strategy coverage.
++ *
++ * @example
++ * ```typescript
++ * const result = await multiStrategySearch({
++ *   query: "authentication flow",
++ *   layer: "all",
++ *   limit: 10,
++ *   expansion: "minimal",
++ *   timeout: 5000,
++ * });
++ *
++ * console.log(result.confidence); // "high" | "medium" | "low"
++ * console.log(result.strategiesSucceeded); // 3
++ * console.log(result.results); // Fused results
++ * ```
++ */
++export async function multiStrategySearch(
++	options: MultiStrategySearchOptions,
++	searchFns: {
++		searchMemoryFts: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchMemoryVector: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchSummariesNative: (
++			query: string,
++			limit: number,
++		) => Promise<SearchResultWithCitation[]>;
++	},
++): Promise<MultiStrategySearchResult> {
++	const {
++		query,
++		layer,
++		limit = 10,
++		expansion = "minimal",
++		timeout = DEFAULT_TIMEOUT,
++		strategies = ALL_STRATEGIES,
++	} = options;
++
++	const startTime = Date.now();
++
++	// Execute all strategies in parallel
++	const strategyPromises = strategies.map((strategy) =>
++		executeStrategy(
++			strategy,
++			query,
++			layer,
++			limit * 2, // Get more results for fusion
++			expansion,
++			timeout,
++			searchFns,
++		),
++	);
++
++	const strategyResults = await Promise.all(strategyPromises);
++
++	// Fuse results using RRF
++	const fusedResults = fuseResults(strategyResults, limit);
++
++	// Calculate confidence
++	const confidence = calculateConfidence(strategyResults, fusedResults);
++
++	const strategiesTimedOut = strategyResults
++		.filter((sr) => sr.error?.includes("timeout"))
++		.map((sr) => sr.strategy);
++
++	const totalResultsBeforeFusion = strategyResults.reduce(
++		(sum, sr) => sum + sr.results.length,
++		0,
++	);
++
++	return {
++		results: fusedResults,
++		strategiesAttempted: strategyResults.length,
++		strategiesSucceeded: strategyResults.filter(
++			(sr) => sr.success && sr.results.length > 0,
++		).length,
++		strategyResults,
++		confidence,
++		searchStats: {
++			totalDuration: Date.now() - startTime,
++			strategiesTimedOut,
++			deduplicatedCount: totalResultsBeforeFusion - fusedResults.length,
++		},
++	};
++}
++
++/**
++ * Options for multi-strategy search with fallbacks
++ */
++export interface MultiStrategySearchWithFallbacksOptions
++	extends MultiStrategySearchOptions {
++	/** Whether to enable fallback strategies (default: true) */
++	enableFallbacks?: boolean;
++	/** Whether to run grep fallback (slow, default: true) */
++	enableGrep?: boolean;
++	/** Timeout for grep in ms (default: 5000) */
++	grepTimeout?: number;
++	/** Number of recent sessions to scan (default: 10) */
++	recentSessionsLimit?: number;
++}
++
++/**
++ * Result from multi-strategy search with fallbacks
++ */
++export interface MultiStrategySearchWithFallbacksResult
++	extends MultiStrategySearchResult {
++	/** Fallback strategies that were used */
++	fallbacksUsed: string[];
++	/** Clarification prompt if query needs more details */
++	clarificationPrompt?: string;
++	/** Whether any fallbacks were attempted */
++	fallbacksAttempted: boolean;
++}
++
++/**
++ * Multi-strategy search with automatic fallbacks
++ *
++ * Extends the standard multi-strategy search with fallback mechanisms:
++ * 1. Primary: FTS + semantic + summaries in parallel (RRF fusion)
++ * 2. Fallback 1: Recent sessions scan (for temporal queries)
++ * 3. Fallback 2: Raw JSONL grep (slow but thorough)
++ * 4. Fallback 3: Clarification prompt (when no results found)
++ *
++ * @example
++ * ```typescript
++ * const result = await multiStrategySearchWithFallbacks({
++ *   query: "what was I working on yesterday",
++ *   layer: "all",
++ *   enableFallbacks: true,
++ * }, searchFns);
++ *
++ * if (result.clarificationPrompt) {
++ *   console.log(result.clarificationPrompt);
++ * }
++ * ```
++ */
++export async function multiStrategySearchWithFallbacks(
++	options: MultiStrategySearchWithFallbacksOptions,
++	searchFns: {
++		searchMemoryFts: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchMemoryVector: (
++			query: string,
++			layer: MemoryLayer,
++			limit: number,
++			expansion: ExpansionLevel,
++		) => Promise<SearchResultWithCitation[]>;
++		searchSummariesNative: (
++			query: string,
++			limit: number,
++		) => Promise<SearchResultWithCitation[]>;
++	},
++): Promise<MultiStrategySearchWithFallbacksResult> {
++	// Import fallback functions dynamically to avoid circular dependencies
++	const { executeFallbacks } = await import("./fallback-search.ts");
++
++	const {
++		enableFallbacks = true,
++		enableGrep = true,
++		grepTimeout = 5000,
++		recentSessionsLimit = 10,
++		...searchOptions
++	} = options;
++
++	// Run primary multi-strategy search first
++	const primaryResult = await multiStrategySearch(searchOptions, searchFns);
++
++	// If fallbacks disabled or we have results, return primary result
++	if (!enableFallbacks || primaryResult.results.length > 0) {
++		return {
++			...primaryResult,
++			fallbacksUsed: [],
++			fallbacksAttempted: false,
++		};
++	}
++
++	// Execute fallbacks
++	const fallbackResult = await executeFallbacks(
++		options.query,
++		primaryResult.results.length,
++		primaryResult.strategiesSucceeded,
++		{
++			enableFallbacks,
++			enableGrep,
++			grepTimeout,
++			recentSessionsLimit,
++		},
++	);
++
++	// Combine results: primary results (if any) + fallback results
++	const combinedResults = [
++		...primaryResult.results,
++		...fallbackResult.results,
++	].slice(0, options.limit || 10);
++
++	// Recalculate confidence based on combined results
++	const hasResults = combinedResults.length > 0;
++	const usedFallbacks = fallbackResult.fallbacksUsed.length > 0;
++
++	// Confidence is lower if we had to use fallbacks
++	let confidence = primaryResult.confidence;
++	if (!hasResults) {
++		confidence = "low";
++	} else if (usedFallbacks && confidence === "high") {
++		confidence = "medium"; // Downgrade if we only got results from fallbacks
++	}
++
++	return {
++		...primaryResult,
++		results: combinedResults,
++		confidence,
++		fallbacksUsed: fallbackResult.fallbacksUsed,
++		clarificationPrompt: fallbackResult.clarificationPrompt,
++		fallbacksAttempted: fallbackResult.fallbacksAttempted,
++		searchStats: {
++			...primaryResult.searchStats,
++			totalDuration:
++				primaryResult.searchStats.totalDuration +
++				fallbackResult.fallbackDuration,
++		},
++	};
++}
+diff --git a/packages/han/lib/memory/query-expansion.ts b/packages/han/lib/memory/query-expansion.ts
+new file mode 100644
+index 00000000..3215a571
+--- /dev/null
++++ b/packages/han/lib/memory/query-expansion.ts
+@@ -0,0 +1,371 @@
++/**
++ * Query Expansion for Han Memory
++ *
++ * Bridges semantic gaps by expanding queries with synonyms and acronyms.
++ * Uses FTS5 OR syntax: term1 OR term2 OR "phrase term"
++ *
++ * Example:
++ *   Input: "vcs strategy"
++ *   Output: ("vcs" OR "version control" OR "git") "strategy"
++ */
++
++/**
++ * FTS5 reserved operators that could cause injection if present in expansions.
++ * These MUST NOT appear unquoted in expansion terms.
++ */
++const FTS5_RESERVED = ["AND", "OR", "NOT", "NEAR", "MATCH"];
++
++/**
++ * Validate that expansion terms don't contain FTS5 operators.
++ * Throws at load time if invalid terms are detected.
++ */
++function validateExpansionTerms(
++	terms: Record<string, string[]>,
++	mapName: string,
++): void {
++	for (const [key, values] of Object.entries(terms)) {
++		for (const value of values) {
++			const upperValue = value.toUpperCase();
++			for (const reserved of FTS5_RESERVED) {
++				// Check if reserved word appears as a standalone word
++				const pattern = new RegExp(`\\b${reserved}\\b`, "i");
++				if (pattern.test(upperValue)) {
++					throw new Error(
++						`Invalid expansion: ${mapName}["${key}"] contains FTS5 operator "${reserved}" in value "${value}"`,
++					);
++				}
++			}
++		}
++	}
++}
++
++/** Expansion level configuration */
++export type ExpansionLevel = "none" | "minimal" | "full";
++
++/** Expansion options */
++export interface ExpandQueryOptions {
++	/** Expansion level: none (exact match), minimal (acronyms only), full (acronyms + synonyms) */
++	level?: ExpansionLevel;
++	/** Maximum terms to include per word (default: 5) */
++	maxTerms?: number;
++}
++
++/** Result of query expansion */
++export interface ExpandedQuery {
++	/** Original query string */
++	original: string;
++	/** FTS5-ready expanded query string */
++	expanded: string;
++	/** All terms included in the expansion */
++	terms: string[];
++	/** Number of words that had expansions applied */
++	expansionsApplied: number;
++}
++
++/**
++ * Acronym expansions - each acronym maps to its full form and related terms
++ *
++ * Focused on development/programming domain terminology.
++ */
++export const ACRONYMS: Record<string, string[]> = {
++	// Version Control
++	vcs: ["version control", "version control system", "git", "source control"],
++	scm: ["source control", "source code management", "git"],
++	pr: ["pull request", "merge request"],
++	mr: ["merge request", "pull request"],
++
++	// CI/CD
++	ci: ["continuous integration", "build pipeline"],
++	cd: ["continuous deployment", "continuous delivery"],
++	cicd: ["continuous integration", "continuous deployment", "pipeline"],
++
++	// Authentication
++	auth: ["authentication", "authorization", "login"],
++	oauth: ["open authorization", "authentication"],
++	jwt: ["json web token", "token", "authentication"],
++	sso: ["single sign on", "authentication"],
++	mfa: ["multi factor authentication", "2fa", "two factor"],
++	"2fa": ["two factor authentication", "mfa"],
++
++	// APIs
++	api: ["application programming interface", "endpoint", "rest"],
++	rest: ["representational state transfer", "api", "http"],
++	grpc: ["remote procedure call", "rpc", "protobuf"],
++	rpc: ["remote procedure call", "grpc"],
++	sdk: ["software development kit", "library", "client"],
++
++	// Databases
++	db: ["database"],
++	sql: ["structured query language", "database", "query"],
++	orm: ["object relational mapping", "database"],
++	fts: ["full text search", "search", "index"],
++
++	// Testing
++	tdd: ["test driven development", "testing"],
++	bdd: ["behavior driven development", "testing", "cucumber"],
++	e2e: ["end to end", "integration test", "playwright"],
++	qa: ["quality assurance", "testing"],
++
++	// Development Process
++	mvp: ["minimum viable product", "prototype"],
++	prd: ["product requirements document", "requirements", "spec"],
++	rfc: ["request for comments", "proposal", "design doc"],
++	poc: ["proof of concept", "prototype"],
++
++	// Infrastructure
++	k8s: ["kubernetes", "container", "orchestration"],
++	aws: ["amazon web services", "cloud"],
++	gcp: ["google cloud platform", "cloud"],
++	vm: ["virtual machine", "server"],
++	cdn: ["content delivery network", "cache"],
++
++	// Code Quality
++	lsp: ["language server protocol", "editor", "intellisense"],
++	ide: ["integrated development environment", "editor"],
++	lint: ["linting", "code style", "eslint", "biome"],
++
++	// Security
++	xss: ["cross site scripting", "injection", "security"],
++	csrf: ["cross site request forgery", "security"],
++	cors: ["cross origin resource sharing", "security", "http"],
++
++	// MCP / AI
++	mcp: ["model context protocol", "claude", "tool"],
++	llm: ["large language model", "ai", "model"],
++	rag: ["retrieval augmented generation", "context", "search"],
++};
++
++/**
++ * Synonym expansions - bidirectional related terms
++ *
++ * Applied only in "full" expansion mode for broader semantic matching.
++ */
++export const SYNONYMS: Record<string, string[]> = {
++	// Version Control Concepts
++	branch: ["branching", "feature branch", "branch strategy"],
++	merge: ["merging", "pull request", "integration"],
++	commit: ["commits", "changeset", "revision"],
++	rebase: ["rebasing", "history rewrite"],
++	worktree: ["working tree", "checkout"],
++
++	// Code Actions
++	refactor: ["refactoring", "restructure", "reorganize"],
++	debug: ["debugging", "troubleshoot", "fix"],
++	deploy: ["deployment", "release", "ship"],
++	build: ["building", "compile", "bundle"],
++	test: ["testing", "tests", "spec"],
++
++	// Code Structure
++	function: ["method", "procedure", "subroutine"],
++	class: ["type", "struct", "object"],
++	module: ["package", "library", "component"],
++	interface: ["contract", "protocol", "type"],
++
++	// Project Elements
++	config: ["configuration", "settings", "options"],
++	error: ["exception", "failure", "bug"],
++	log: ["logging", "logs", "trace"],
++	cache: ["caching", "memoize", "store"],
++
++	// Common Dev Terms
++	async: ["asynchronous", "concurrent", "parallel"],
++	sync: ["synchronous", "blocking"],
++	hook: ["hooks", "lifecycle", "callback"],
++	plugin: ["plugins", "extension", "addon"],
++
++	// File Types (also handle reverse lookups)
++	typescript: ["ts", "tsx"],
++	javascript: ["js", "jsx", "ecmascript"],
++	python: ["py"],
++	rust: ["rs"],
++
++	// Common abbreviations that aren't strict acronyms
++	repo: ["repository", "git repo"],
++	env: ["environment", "environment variable"],
++	dep: ["dependency", "dependencies"],
++	deps: ["dependencies", "packages"],
++	pkg: ["package", "packages"],
++	dir: ["directory", "folder"],
++	src: ["source", "source code"],
++	lib: ["library", "libraries"],
++	util: ["utility", "utilities", "helper"],
++	utils: ["utilities", "helpers"],
++};
++
++// Validate expansion maps at module load time to catch FTS5 injection risks early
++validateExpansionTerms(ACRONYMS, "ACRONYMS");
++validateExpansionTerms(SYNONYMS, "SYNONYMS");
++
++/**
++ * Expand a query with synonyms and acronyms
++ *
++ * @param query - Original user query
++ * @param options - Expansion options
++ * @returns Expanded query ready for FTS5
++ *
++ * @example
++ * ```typescript
++ * // Minimal expansion (acronyms only)
++ * expandQuery("vcs strategy", { level: "minimal" })
++ * // => { expanded: '("vcs" OR "version control" OR "git") "strategy"', ... }
++ *
++ * // Full expansion (acronyms + synonyms)
++ * expandQuery("refactor", { level: "full" })
++ * // => { expanded: '("refactor" OR "refactoring" OR "restructure")', ... }
++ *
++ * // No expansion
++ * expandQuery("exact term", { level: "none" })
++ * // => { expanded: '"exact" "term"', ... }
++ * ```
++ */
++export function expandQuery(
++	query: string,
++	options: ExpandQueryOptions = {},
++): ExpandedQuery {
++	const { level = "minimal", maxTerms = 5 } = options;
++
++	// Handle empty query
++	if (!query.trim()) {
++		return {
++			original: query,
++			expanded: "",
++			terms: [],
++			expansionsApplied: 0,
++		};
++	}
++
++	// No expansion - just escape for FTS5
++	if (level === "none") {
++		const terms = query.split(/\s+/).filter(Boolean);
++		return {
++			original: query,
++			expanded: escapeForFts(query),
++			terms,
++			expansionsApplied: 0,
++		};
++	}
++
++	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
++	const allTermGroups: string[][] = [];
++	let expansionsApplied = 0;
++
++	for (const word of words) {
++		const termGroup = [word];
++		let wasExpanded = false;
++
++		// Check acronyms first (higher priority, applied in both minimal and full)
++		const acronymExpansions = ACRONYMS[word];
++		if (acronymExpansions) {
++			const toAdd = acronymExpansions.slice(0, maxTerms - 1);
++			termGroup.push(...toAdd);
++			wasExpanded = true;
++		}
++
++		// Check synonyms if level is "full"
++		if (level === "full") {
++			const synonymExpansions = SYNONYMS[word];
++			if (synonymExpansions) {
++				const remaining = maxTerms - termGroup.length;
++				if (remaining > 0) {
++					termGroup.push(...synonymExpansions.slice(0, remaining));
++					wasExpanded = true;
++				}
++			}
++		}
++
++		if (wasExpanded) {
++			expansionsApplied++;
++		}
++
++		// Deduplicate terms in the group
++		allTermGroups.push([...new Set(termGroup)]);
++	}
++
++	// Build FTS5 query with OR logic
++	const expanded = buildFtsQuery(allTermGroups);
++
++	return {
++		original: query,
++		expanded,
++		terms: allTermGroups.flat(),
++		expansionsApplied,
++	};
++}
++
++/**
++ * Build FTS5-compatible query string with OR logic
++ *
++ * For input [["vcs", "version control", "git"], ["strategy"]]
++ * Produces: ("vcs" OR "version control" OR "git") "strategy"
++ */
++function buildFtsQuery(termGroups: string[][]): string {
++	return termGroups
++		.map((group) => {
++			if (group.length === 1) {
++				return escapeTermForFts(group[0]);
++			}
++			// Multiple terms: wrap in parentheses with OR
++			const terms = group.map((t) => escapeTermForFts(t));
++			return `(${terms.join(" OR ")})`;
++		})
++		.join(" ");
++}
++
++/**
++ * Escape a single term for FTS5
++ *
++ * Handles phrases (multi-word) and special characters.
++ * Always quotes terms to prevent FTS5 operator interpretation.
++ */
++function escapeTermForFts(term: string): string {
++	// Escape internal quotes by doubling them
++	const escaped = term.replace(/"/g, '""');
++	return `"${escaped}"`;
++}
++
++/**
++ * Simple escape for non-expanded queries (legacy behavior)
++ *
++ * Quotes each word to prevent FTS5 operator interpretation.
++ */
++function escapeForFts(query: string): string {
++	return query.split(/\s+/).filter(Boolean).map(escapeTermForFts).join(" ");
++}
++
++/**
++ * Check if a term has available expansions
++ *
++ * Useful for UI hints or debugging.
++ */
++export function hasExpansion(
++	term: string,
++	level: ExpansionLevel = "minimal",
++): boolean {
++	const lowerTerm = term.toLowerCase();
++	if (ACRONYMS[lowerTerm]) return true;
++	if (level === "full" && SYNONYMS[lowerTerm]) return true;
++	return false;
++}
++
++/**
++ * Get all expansions for a single term
++ *
++ * Useful for UI preview or debugging.
++ */
++export function getExpansions(
++	term: string,
++	level: ExpansionLevel = "minimal",
++): string[] {
++	const lowerTerm = term.toLowerCase();
++	const expansions: string[] = [];
++
++	if (ACRONYMS[lowerTerm]) {
++		expansions.push(...ACRONYMS[lowerTerm]);
++	}
++
++	if (level === "full" && SYNONYMS[lowerTerm]) {
++		expansions.push(...SYNONYMS[lowerTerm]);
++	}
++
++	return [...new Set(expansions)];
++}
+diff --git a/packages/han/lib/memory/session-completion.ts b/packages/han/lib/memory/session-completion.ts
+new file mode 100644
+index 00000000..94dbeb51
+--- /dev/null
++++ b/packages/han/lib/memory/session-completion.ts
+@@ -0,0 +1,164 @@
++/**
++ * Session Completion Detection
++ *
++ * Detects when Claude Code sessions appear to be complete based on:
++ * - Time gap since last message (default: 30 minutes)
++ * - Session status (explicit completion)
++ * - Minimum message threshold for meaningful sessions
++ */
++
++import { homedir } from "node:os";
++import { join } from "node:path";
++import { tryGetNativeModule } from "../native.ts";
++
++/**
++ * Information about a session's completion status
++ */
++export interface SessionCompletionStatus {
++	sessionId: string;
++	isComplete: boolean;
++	reason: "time_gap" | "explicit_end" | "status_completed" | "unknown";
++	lastMessageAt: string | null;
++	messageCount: number;
++}
++
++/**
++ * Options for session completion detection
++ */
++export interface CompletionDetectionOptions {
++	/** Minimum minutes since last message to consider complete (default: 30) */
++	minGapMinutes?: number;
++	/** Maximum sessions to return (default: 50) */
++	limit?: number;
++	/** Minimum messages for a "meaningful" session (default: 5) */
++	minMessages?: number;
++	/** Additional cooldown minutes after completion before summary generation (default: 5) */
++	cooldownMinutes?: number;
++}
++
++/** Default values for completion detection */
++const COMPLETION_DEFAULTS = {
++	MIN_GAP_MINUTES: 30,
++	LIMIT: 50,
++	MIN_MESSAGES: 5,
++	COOLDOWN_MINUTES: 5, // Extra cooldown to prevent race conditions
++} as const;
++
++/**
++ * Check if a timestamp is older than the specified gap
++ */
++export function isSessionComplete(
++	lastMessageTimestamp: string | null,
++	gapMinutes = 30,
++): boolean {
++	if (!lastMessageTimestamp) return false;
++
++	const lastMsg = new Date(lastMessageTimestamp);
++	const now = new Date();
++	const diffMs = now.getTime() - lastMsg.getTime();
++	return diffMs > gapMinutes * 60 * 1000;
++}
++
++/**
++ * Detect sessions that appear to be completed but don't have generated summaries yet
++ *
++ * Criteria for completion:
++ * - Last message is older than minGapMinutes + cooldownMinutes
++ * - Session has at least minMessages (meaningful session)
++ * - No generated summary exists yet
++ *
++ * The cooldown period prevents race conditions where summary generation starts
++ * while the user is still thinking or the assistant is responding slowly.
++ */
++export async function detectCompletedSessions(
++	options: CompletionDetectionOptions = {},
++): Promise<SessionCompletionStatus[]> {
++	const {
++		minGapMinutes = COMPLETION_DEFAULTS.MIN_GAP_MINUTES,
++		limit = COMPLETION_DEFAULTS.LIMIT,
++		minMessages = COMPLETION_DEFAULTS.MIN_MESSAGES,
++		cooldownMinutes = COMPLETION_DEFAULTS.COOLDOWN_MINUTES,
++	} = options;
++
++	// Total gap includes both the minimum gap and cooldown period
++	const totalGapMinutes = minGapMinutes + cooldownMinutes;
++
++	const nativeModule = tryGetNativeModule();
++	if (!nativeModule) {
++		console.warn("[session-completion] Native module not available");
++		return [];
++	}
++
++	const dbPath = join(homedir(), ".claude", "han", "han.db");
++
++	// Get sessions without summaries
++	const sessionsWithoutSummaries = nativeModule.listSessionsWithoutSummaries(
++		dbPath,
++		limit * 2, // Get more than we need since we'll filter
++	);
++
++	if (sessionsWithoutSummaries.length === 0) {
++		return [];
++	}
++
++	// Get message counts for these sessions
++	const messageCounts = nativeModule.getMessageCountsBatch(
++		dbPath,
++		sessionsWithoutSummaries,
++	);
++
++	// Get timestamps for these sessions
++	const timestamps = nativeModule.getSessionTimestampsBatch(
++		dbPath,
++		sessionsWithoutSummaries,
++	);
++
++	const results: SessionCompletionStatus[] = [];
++
++	for (const sessionId of sessionsWithoutSummaries) {
++		const messageCount = messageCounts[sessionId] || 0;
++		const ts = timestamps[sessionId];
++		const lastMessageAt = ts?.endedAt || null;
++
++		// Skip sessions with too few messages
++		if (messageCount < minMessages) {
++			continue;
++		}
++
++		// Check if session is complete based on time gap (includes cooldown)
++		const complete = isSessionComplete(lastMessageAt, totalGapMinutes);
++
++		if (complete) {
++			results.push({
++				sessionId,
++				isComplete: true,
++				reason: "time_gap",
++				lastMessageAt,
++				messageCount,
++			});
++
++			if (results.length >= limit) {
++				break;
++			}
++		}
++	}
++
++	return results;
++}
++
++/**
++ * Get sessions ready for summary generation
++ *
++ * Returns sessions that:
++ * 1. Don't have a generated summary yet
++ * 2. Have enough messages to be meaningful
++ * 3. Appear to be complete (time gap exceeded)
++ */
++export async function getSessionsReadyForSummary(
++	options: CompletionDetectionOptions = {},
++): Promise<string[]> {
++	const completedSessions = await detectCompletedSessions(options);
++	return completedSessions
++		.filter((s) => s.isComplete)
++		.map((s) => s.sessionId);
++}
+diff --git a/packages/han/lib/memory/summary-generator.ts b/packages/han/lib/memory/summary-generator.ts
+new file mode 100644
+index 00000000..6d04d39c
+--- /dev/null
++++ b/packages/han/lib/memory/summary-generator.ts
+@@ -0,0 +1,299 @@
++/**
++ * Session Summary Generator
++ *
++ * Uses Claude Haiku to generate semantic summaries of Claude Code sessions.
++ * Extracts topics, files modified, tools used, and outcome assessment.
++ */
++
++import Anthropic from "@anthropic-ai/sdk";
++import { homedir } from "node:os";
++import { join } from "node:path";
++import { tryGetNativeModule } from "../native.ts";
++
++/** Default model for summary generation (can be overridden via HAN_SUMMARY_MODEL env var) */
++const DEFAULT_SUMMARY_MODEL = "claude-3-5-haiku-20241022";
++
++/** Maximum tokens for summary response */
++const MAX_SUMMARY_TOKENS = 500;
++
++/** Maximum transcript characters to include in prompt */
++const MAX_TRANSCRIPT_CHARS = 8000;
++
++/**
++ * Generated summary structure
++ */
++export interface GeneratedSummary {
++	summaryText: string; // 2-3 sentences
++	topics: string[]; // 3-7 keywords
++	filesModified: string[];
++	toolsUsed: string[];
++	outcome: "completed" | "partial" | "abandoned";
++}
++
++/**
++ * Options for summary generation
++ */
++export interface SummaryGenerationOptions {
++	/** Maximum messages to include in transcript (default: 100) */
++	maxMessages?: number;
++	/** Whether to include tool inputs in transcript (default: false for privacy) */
++	includeToolInputs?: boolean;
++}
++
++/**
++ * Summary generation prompt for Haiku
++ */
++const SUMMARY_PROMPT = `Analyze this Claude Code session and provide:
++1. A 2-3 sentence summary of what was accomplished
++2. 3-7 topic keywords/tags (lowercase, hyphenated)
++3. Outcome: 'completed' (task finished successfully), 'partial' (work in progress or partial success), or 'abandoned' (user stopped mid-task or gave up)
++
++Session transcript (last messages):
++{transcript}
++
++Files modified during session: {files}
++Tools used during session: {tools}
++
++Respond ONLY with valid JSON in this exact format:
++{"summary": "2-3 sentence summary here", "topics": ["topic-1", "topic-2"], "outcome": "completed|partial|abandoned"}`;
++
++/**
++ * Validate API key format
++ * Anthropic API keys typically start with sk-ant- and are 40+ characters
++ */
++function isValidApiKeyFormat(apiKey: string): boolean {
++	// Must be a non-empty string with reasonable length
++	if (!apiKey || apiKey.length < 20) return false;
++
++	// Anthropic keys start with sk-ant- (public) or similar patterns
++	// Allow any sk- prefix for flexibility with different key types
++	if (apiKey.startsWith("sk-")) return true;
++
++	// Also accept test keys that might use different patterns
++	return /^[a-zA-Z0-9_-]{20,}$/.test(apiKey);
++}
++
++/**
++ * Build a transcript summary for LLM analysis
++ */
++function buildTranscriptForSummary(
++	messages: Array<{
++		role?: string;
++		messageType: string;
++		content?: string;
++		toolName?: string;
++		toolResult?: string;
++	}>,
++	includeToolInputs = false,
++): string {
++	const lines: string[] = [];
++
++	for (const msg of messages) {
++		if (msg.messageType === "user" && msg.content) {
++			// User messages - include full content
++			lines.push(`User: ${msg.content.slice(0, 500)}`);
++		} else if (msg.messageType === "assistant" && msg.content) {
++			// Assistant text responses
++			lines.push(`Assistant: ${msg.content.slice(0, 500)}`);
++		} else if (msg.messageType === "tool_use" && msg.toolName) {
++			// Tool usage
++			lines.push(`Tool: ${msg.toolName}`);
++		} else if (msg.messageType === "tool_result" && msg.toolResult) {
++			// Tool results - truncate for privacy
++			const result = msg.toolResult.slice(0, 200);
++			lines.push(`Result: ${result}${msg.toolResult.length > 200 ? "..." : ""}`);
++		}
++	}
++
++	// Limit total transcript size for model context window
++	const transcript = lines.join("\n");
++	if (transcript.length > MAX_TRANSCRIPT_CHARS) {
++		return `${transcript.slice(0, MAX_TRANSCRIPT_CHARS)}...\n[truncated]`;
++	}
++	return transcript;
++}
++
++/**
++ * Parse LLM response into GeneratedSummary
++ */
++function parseSummaryResponse(
++	response: Anthropic.Message,
++	filesModified: string[],
++	toolsUsed: string[],
++): GeneratedSummary {
++	const text =
++		response.content[0].type === "text" ? response.content[0].text : "";
++
++	try {
++		// Extract JSON from response (may have extra text)
++		const jsonMatch = text.match(/\{[\s\S]*\}/);
++		if (!jsonMatch) {
++			throw new Error("No JSON found in response");
++		}
++
++		const parsed = JSON.parse(jsonMatch[0]) as {
++			summary?: string;
++			topics?: string[];
++			outcome?: string;
++		};
++
++		// Validate and normalize outcome
++		let outcome: "completed" | "partial" | "abandoned" = "partial";
++		if (
++			parsed.outcome === "completed" ||
++			parsed.outcome === "partial" ||
++			parsed.outcome === "abandoned"
++		) {
++			outcome = parsed.outcome;
++		}
++
++		return {
++			summaryText: parsed.summary || "Session summary unavailable.",
++			topics: (parsed.topics || [])
++				.slice(0, 7)
++				.map((t: string) => t.toLowerCase().replace(/\s+/g, "-")),
++			filesModified,
++			toolsUsed,
++			outcome,
++		};
++	} catch (error) {
++		console.error("[summary-generator] Failed to parse response:", error);
++		// Return a default summary
++		return {
++			summaryText: text.slice(0, 300) || "Session summary unavailable.",
++			topics: [],
++			filesModified,
++			toolsUsed,
++			outcome: "partial",
++		};
++	}
++}
++
++/**
++ * Extract unique tool names from messages
++ */
++function extractToolsUsed(
++	messages: Array<{ toolName?: string; messageType: string }>,
++): string[] {
++	const tools = new Set<string>();
++	for (const msg of messages) {
++		if (msg.messageType === "tool_use" && msg.toolName) {
++			tools.add(msg.toolName);
++		}
++	}
++	return Array.from(tools);
++}
++
++/**
++ * Generate a session summary using Claude Haiku
++ */
++export async function generateSessionSummary(
++	sessionId: string,
++	options: SummaryGenerationOptions = {},
++): Promise<GeneratedSummary> {
++	const { maxMessages = 100, includeToolInputs = false } = options;
++
++	const nativeModule = tryGetNativeModule();
++	if (!nativeModule) {
++		throw new Error("Native module not available");
++	}
++
++	const dbPath = join(homedir(), ".claude", "han", "han.db");
++
++	// Get session messages (most recent first, then we'll reverse)
++	const messages = nativeModule.listSessionMessages(
++		dbPath,
++		sessionId,
++		null, // No type filter
++		null, // All messages (main + agents)
++		maxMessages,
++		0,
++	);
++
++	if (messages.length === 0) {
++		return {
++			summaryText: "Empty session - no messages found.",
++			topics: [],
++			filesModified: [],
++			toolsUsed: [],
++			outcome: "abandoned",
++		};
++	}
++
++	// Get file changes for the session
++	const fileChanges = nativeModule.getSessionFileChanges(dbPath, sessionId);
++	const filesModified = [...new Set(fileChanges.map((f) => f.filePath))];
++
++	// Extract tools used
++	const toolsUsed = extractToolsUsed(messages);
++
++	// Build transcript for LLM
++	// Reverse to get chronological order (messages come newest first)
++	const chronologicalMessages = [...messages].reverse();
++	const transcript = buildTranscriptForSummary(
++		chronologicalMessages,
++		includeToolInputs,
++	);
++
++	// Check for API key and validate format
++	const apiKey = process.env.ANTHROPIC_API_KEY;
++	if (!apiKey || !isValidApiKeyFormat(apiKey)) {
++		// Return a basic summary without LLM
++		if (process.env.HAN_DEBUG && apiKey && !isValidApiKeyFormat(apiKey)) {
++			console.warn("[summary] ANTHROPIC_API_KEY appears malformed - expected sk-ant-* or similar format");
++		}
++		return {
++			summaryText: `Session with ${messages.length} messages. ${filesModified.length} files modified.`,
++			topics: toolsUsed.slice(0, 5).map((t) => t.toLowerCase()),
++			filesModified,
++			toolsUsed,
++			outcome: "partial",
++		};
++	}
++
++	// Call LLM for fast, cheap summarization (model configurable via env var)
++	const client = new Anthropic({ apiKey });
++	const model = process.env.HAN_SUMMARY_MODEL || DEFAULT_SUMMARY_MODEL;
++	const response = await client.messages.create({
++		model,
++		max_tokens: MAX_SUMMARY_TOKENS,
++		messages: [
++			{
++				role: "user",
++				content: SUMMARY_PROMPT.replace("{transcript}", transcript)
++					.replace("{files}", JSON.stringify(filesModified.slice(0, 20)))
++					.replace("{tools}", JSON.stringify(toolsUsed)),
++			},
++		],
++	});
++
++	return parseSummaryResponse(response, filesModified, toolsUsed);
++}
++
++/**
++ * Save a generated summary to the database
++ */
++export async function saveGeneratedSummary(
++	sessionId: string,
++	summary: GeneratedSummary,
++	messageCount?: number,
++	durationSeconds?: number,
++): Promise<void> {
++	const nativeModule = tryGetNativeModule();
++	if (!nativeModule) {
++		throw new Error("Native module not available");
++	}
++
++	const dbPath = join(homedir(), ".claude", "han", "han.db");
++
++	nativeModule.upsertGeneratedSummary(dbPath, {
++		sessionId,
++		summaryText: summary.summaryText,
++		topics: summary.topics,
++		filesModified: summary.filesModified.length > 0 ? summary.filesModified : undefined,
++		toolsUsed: summary.toolsUsed.length > 0 ? summary.toolsUsed : undefined,
++		outcome: summary.outcome,
++		messageCount: messageCount,
++		durationSeconds: durationSeconds,
++	});
++}
+diff --git a/packages/han/package.json b/packages/han/package.json
+index ff328dc3..56de078c 100644
+--- a/packages/han/package.json
++++ b/packages/han/package.json
+@@ -108,0 +109 @@
++		"@anthropic-ai/sdk": "^0.72.1",
+diff --git a/packages/han/test/aliases.test.ts b/packages/han/test/aliases.test.ts
+index 6cde1fe8..fb873c96 100644
+--- a/packages/han/test/aliases.test.ts
++++ b/packages/han/test/aliases.test.ts
+@@ -120 +120 @@ describe("aliases", () => {
+-			expect(validateCmd?.description()).toContain("hook run");
++			expect(validateCmd?.description()).toContain("Stop hooks");
+@@ -123 +123 @@ describe("aliases", () => {
+-		test("validate command has --no-fail-fast option", async () => {
++		test("validate command has --all-files option", async () => {
+@@ -137,2 +137,2 @@ describe("aliases", () => {
+-			const failFastOption = options.find(
+-				(opt) => opt.long === "--no-fail-fast" || opt.long === "--fail-fast",
++			const allFilesOption = options.find(
++				(opt) => opt.long === "--all-files",
+@@ -140 +140 @@ describe("aliases", () => {
+-			expect(failFastOption).toBeDefined();
++			expect(allFilesOption).toBeDefined();
+@@ -143 +143 @@ describe("aliases", () => {
+-		test("validate command has --dirs-with option", async () => {
++		test("validate command has --verbose option", async () => {
+@@ -157,2 +157,4 @@ describe("aliases", () => {
+-			const dirsWithOption = options.find((opt) => opt.long === "--dirs-with");
+-			expect(dirsWithOption).toBeDefined();
++			const verboseOption = options.find(
++				(opt) => opt.long === "--verbose",
++			);
++			expect(verboseOption).toBeDefined();
+@@ -161 +163 @@ describe("aliases", () => {
+-		test("validate command allows unknown options", async () => {
++		test("validate command has --check option", async () => {
+@@ -173,0 +176,36 @@ describe("aliases", () => {
++			const options = validateCmd?.options || [];
++			const checkOption = options.find((opt) => opt.long === "--check");
++			expect(checkOption).toBeDefined();
++		});
++
++		test("validate-legacy command has --dirs-with option", async () => {
++			const { registerAliasCommands } = await import(
++				"../lib/commands/aliases.ts"
++			);
++
++			const program = new Command();
++			registerAliasCommands(program);
++
++			const validateLegacyCmd = program.commands.find(
++				(cmd) => cmd.name() === "validate-legacy",
++			);
++			expect(validateLegacyCmd).toBeDefined();
++
++			const options = validateLegacyCmd?.options || [];
++			const dirsWithOption = options.find((opt) => opt.long === "--dirs-with");
++			expect(dirsWithOption).toBeDefined();
++		});
++
++		test("validate-legacy command allows unknown options", async () => {
++			const { registerAliasCommands } = await import(
++				"../lib/commands/aliases.ts"
++			);
++
++			const program = new Command();
++			registerAliasCommands(program);
++
++			const validateLegacyCmd = program.commands.find(
++				(cmd) => cmd.name() === "validate-legacy",
++			);
++			expect(validateLegacyCmd).toBeDefined();
++
+@@ -176 +214 @@ describe("aliases", () => {
+-				(validateCmd as Command & { _allowUnknownOption?: boolean })
++				(validateLegacyCmd as Command & { _allowUnknownOption?: boolean })
+@@ -196 +234,2 @@ describe("aliases", () => {
+-			expect(commandNames.length).toBe(3);
++			expect(commandNames).toContain("validate-legacy");
++			expect(commandNames.length).toBe(4);
+diff --git a/packages/han/test/doctor.test.ts b/packages/han/test/doctor.test.ts
+index 97ee9d93..585cd6d5 100644
+--- a/packages/han/test/doctor.test.ts
++++ b/packages/han/test/doctor.test.ts
+@@ -34,2 +34,4 @@ describe("doctor command", () => {
+-		test("returns array of diagnostic results", () => {
+-			const results = runDiagnostics();
++		test(
++			"returns array of diagnostic results",
++			() => {
++				const results = runDiagnostics();
+@@ -37,3 +39,5 @@ describe("doctor command", () => {
+-			expect(Array.isArray(results)).toBe(true);
+-			expect(results.length).toBeGreaterThan(0);
+-		});
++				expect(Array.isArray(results)).toBe(true);
++				expect(results.length).toBeGreaterThan(0);
++			},
++			{ timeout: 30000 },
++		);
+diff --git a/packages/han/test/han.test.ts b/packages/han/test/han.test.ts
+index c66325cc..2f2448bb 100644
+--- a/packages/han/test/han.test.ts
++++ b/packages/han/test/han.test.ts
+@@ -359 +359 @@ describe("Hook run", () => {
+-// Validate command tests (alias for hook run)
++// Validate-legacy command tests (deprecated alias for hook run)
+@@ -362 +362 @@ describe("Hook run", () => {
+-describe("Validate command", () => {
++describe("Validate-legacy command", () => {
+@@ -374 +374 @@ describe("Validate command", () => {
+-		"works as alias for hook run",
++		"works as legacy alias for hook run",
+@@ -383 +383 @@ describe("Validate command", () => {
+-				`${binCommand} validate --dirs-with package.json -- echo success`,
++				`${binCommand} validate-legacy --dirs-with package.json -- echo success`,

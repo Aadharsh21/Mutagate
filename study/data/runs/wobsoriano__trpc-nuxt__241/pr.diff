@@ -1,0 +1,16 @@
+diff --git a/apps/docs/src/content/docs/setup.mdx b/apps/docs/src/content/docs/setup.mdx
+index fe90022..c2c1a0b 100644
+--- a/apps/docs/src/content/docs/setup.mdx
++++ b/apps/docs/src/content/docs/setup.mdx
+@@ -43,11 +42,0 @@ We recommend a file structure like this one, although it is not enforced by tRPC
+-    Add `trpc-nuxt` to your `nuxt.config.ts`'s `build.transpile`:
+-
+-    ```ts
+-    // nuxt.config.ts
+-    export default defineNuxtConfig({
+-      build: {
+-        transpile: ['trpc-nuxt']
+-      }
+-    })
+-    ```
+-

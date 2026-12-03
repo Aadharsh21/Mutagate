@@ -1,0 +1,88 @@
+diff --git a/src/presentation/web/app/actions/get-merge-review-data.ts b/src/presentation/web/app/actions/get-merge-review-data.ts
+index eed65f5c..ec5e2727 100644
+--- a/src/presentation/web/app/actions/get-merge-review-data.ts
++++ b/src/presentation/web/app/actions/get-merge-review-data.ts
+@@ -10,0 +11 @@ import type {
++import { computeWorktreePath } from '@shepai/core/infrastructure/services/ide-launchers/compute-worktree-path';
+@@ -49 +50,7 @@ export async function getMergeReviewData(featureId: string): Promise<GetMergeRev
+-    if (!feature.worktreePath) {
++    const worktreePath =
++      feature.worktreePath ??
++      (feature.repositoryPath && feature.branch
++        ? computeWorktreePath(feature.repositoryPath, feature.branch)
++        : null);
++
++    if (!worktreePath) {
+@@ -56,2 +63,2 @@ export async function getMergeReviewData(featureId: string): Promise<GetMergeRev
+-        gitPrService.getPrDiffSummary(feature.worktreePath, 'main'),
+-        gitPrService.getFileDiffs(feature.worktreePath, 'main').catch(() => undefined),
++        gitPrService.getPrDiffSummary(worktreePath, 'main'),
++        gitPrService.getFileDiffs(worktreePath, 'main').catch(() => undefined),
+diff --git a/tests/unit/application/ports/output/services/git-pr-service.interface.test.ts b/tests/unit/application/ports/output/services/git-pr-service.interface.test.ts
+index dd27999b..013acd7a 100644
+--- a/tests/unit/application/ports/output/services/git-pr-service.interface.test.ts
++++ b/tests/unit/application/ports/output/services/git-pr-service.interface.test.ts
+@@ -187 +187 @@ describe('IGitPrService', () => {
+-    expect(methodNames).toHaveLength(16);
++    expect(methodNames).toHaveLength(17);
+diff --git a/tests/unit/application/use-cases/features/cleanup-feature-worktree.use-case.test.ts b/tests/unit/application/use-cases/features/cleanup-feature-worktree.use-case.test.ts
+index 00839882..17fa0083 100644
+--- a/tests/unit/application/use-cases/features/cleanup-feature-worktree.use-case.test.ts
++++ b/tests/unit/application/use-cases/features/cleanup-feature-worktree.use-case.test.ts
+@@ -89,0 +90 @@ describe('CleanupFeatureWorktreeUseCase', () => {
++      getFileDiffs: vi.fn(),
+diff --git a/tests/unit/presentation/web/actions/merge-review/get-merge-review-data.test.ts b/tests/unit/presentation/web/actions/merge-review/get-merge-review-data.test.ts
+index a965c43c..ccecda48 100644
+--- a/tests/unit/presentation/web/actions/merge-review/get-merge-review-data.test.ts
++++ b/tests/unit/presentation/web/actions/merge-review/get-merge-review-data.test.ts
+@@ -7,0 +8,3 @@ const mockPlanExecute = vi.fn();
++const mockComputeWorktreePath = vi.fn(
++  (_repoPath: string, branch: string) => `/computed/wt/${branch.replace(/\//g, '-')}`
++);
+@@ -18,0 +22,5 @@ vi.mock('@/lib/server-container', () => ({
++vi.mock('@shepai/core/infrastructure/services/ide-launchers/compute-worktree-path', () => ({
++  computeWorktreePath: (...args: unknown[]) =>
++    mockComputeWorktreePath(...(args as [string, string])),
++}));
++
+@@ -34,0 +43 @@ const baseFeature = {
++  repositoryPath: '/Users/test/repo',
+@@ -104,2 +113,8 @@ describe('getMergeReviewData server action', () => {
+-  it('returns warning when feature has no PR and no worktree', async () => {
+-    mockFindById.mockResolvedValue({ ...baseFeature, pr: undefined, worktreePath: undefined });
++  it('returns warning when feature has no PR, no worktree, and no repo+branch', async () => {
++    mockFindById.mockResolvedValue({
++      ...baseFeature,
++      pr: undefined,
++      worktreePath: undefined,
++      repositoryPath: undefined,
++      branch: undefined,
++    });
+@@ -112 +126,0 @@ describe('getMergeReviewData server action', () => {
+-      branch: { source: 'feat/test-feature', target: 'main' },
+@@ -154 +168 @@ describe('getMergeReviewData server action', () => {
+-  it('returns PR data without warning when worktreePath is undefined', async () => {
++  it('computes worktree path fallback when worktreePath is undefined but repo+branch exist', async () => {
+@@ -155,0 +170 @@ describe('getMergeReviewData server action', () => {
++    mockGetPrDiffSummary.mockResolvedValue(baseDiffSummary);
+@@ -159,11 +174,6 @@ describe('getMergeReviewData server action', () => {
+-    expect(result).toMatchObject({
+-      pr: {
+-        url: 'https://github.com/org/repo/pull/42',
+-        number: 42,
+-        status: PrStatus.Open,
+-        commitHash: 'abc1234def',
+-        ciStatus: CiStatus.Success,
+-      },
+-      warning: undefined,
+-    });
+-    expect(mockGetPrDiffSummary).not.toHaveBeenCalled();
++    expect(mockComputeWorktreePath).toHaveBeenCalledWith(
++      baseFeature.repositoryPath,
++      baseFeature.branch
++    );
++    expect(mockGetPrDiffSummary).toHaveBeenCalledWith('/computed/wt/feat-test-feature', 'main');
++    expect(result).toMatchObject({ diffSummary: baseDiffSummary });
+@@ -181,0 +192,2 @@ describe('getMergeReviewData server action', () => {
++      repositoryPath: undefined,
++      branch: undefined,

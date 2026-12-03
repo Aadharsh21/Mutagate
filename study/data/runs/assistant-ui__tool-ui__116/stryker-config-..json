@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "components/tool-ui/weather-widget/generated/weather-runtime-core.generated.ts:1-1",
+    "components/tool-ui/weather-widget/weather-data-overlay.tsx:27-27",
+    "components/tool-ui/weather-widget/weather-data-overlay.tsx:31-31",
+    "components/tool-ui/weather-widget/weather-data-overlay.tsx:198-201",
+    "components/tool-ui/weather-widget/weather-widget-container.tsx:13-13",
+    "components/tool-ui/weather-widget/weather-widget-container.tsx:81-81",
+    "lib/weather-authoring/weather-widget/weather-data-overlay.generated.ts:1-1",
+    "lib/weather-codegen/compile-weather-runtime.ts:40-40",
+    "lib/weather-codegen/compile-weather-runtime.ts:50-50",
+    "lib/weather-codegen/compile-weather-runtime.ts:390-390",
+    "lib/weather-codegen/compile-weather-runtime.ts:538-538"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-uwfvwq2h",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "corepack pnpm@10.28.0 run test"
+  }
+}

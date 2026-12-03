@@ -1,0 +1,8 @@
+{
+  "repo": "kortix-ai/suna",
+  "pr": 2657,
+  "agent": "Cursor",
+  "outcome": "too-large",
+  "detail": "260257 changed source lines > 400",
+  "wall_seconds": 32.9
+}

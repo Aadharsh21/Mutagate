@@ -1,0 +1,8 @@
+{
+  "repo": "mattermost/mattermost",
+  "pr": 33754,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "0 files changed, none JS/TS non-test source",
+  "wall_seconds": 29.4
+}

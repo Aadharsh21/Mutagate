@@ -1,0 +1,8 @@
+[phase0 17:05:02] $ git clone --filter=blob:none --no-tags -q https://github.com/23blocks-OS/ai-maestro.git /tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:05:11] $ git fetch -q origin refs/pull/33/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)
+[phase0 17:05:11] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)
+[phase0 17:05:11] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)
+[phase0 17:05:11] $ git merge-base --is-ancestor 50bfe1107fdd6b55411015a9d91a60c585d1890d origin/main  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=120s)
+[phase0 17:05:11] $ git merge-base 50bfe1107fdd6b55411015a9d91a60c585d1890d origin/main  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)
+[phase0 17:05:11] $ git -c core.quotePath=false checkout -q --detach 50bfe1107fdd6b55411015a9d91a60c585d1890d  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)
+[phase0 17:05:12] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 5bc96738a72b8b2d7f26b171e3ac7d60420853e5 50bfe1107fdd6b55411015a9d91a60c585d1890d  (cwd=/tmp/mutagate-phase0-work/23blocks-OS__ai-maestro__33, net=on, timeout=600s)

@@ -1,0 +1,29 @@
+{
+  "repo": "antvis/AVA",
+  "pr": 947,
+  "agent": "Copilot",
+  "stryker": "10.1.1",
+  "head": "3e5c47eef4d9ebb7cdf73e740b24a5ef0f73abab",
+  "base": "f0280184d9023f4c8a83b689826c21014d0ff3bc",
+  "base_method": "merge-base",
+  "changed_files": [
+    "site/components/DataPreview.tsx",
+    "site/components/Visualization.tsx"
+  ],
+  "changed_source_lines": 134,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "outcome": "install-failed",
+      "detail": "npm error Cannot read properties of null (reading 'edgesOut')\nnpm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-11-21T22_47_52_571Z-debug-0.log\n"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "install-failed",
+  "wall_seconds": 28.9
+}

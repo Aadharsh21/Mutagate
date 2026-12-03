@@ -1,0 +1,8 @@
+{
+  "repo": "scraly/developers-conferences-agenda",
+  "pr": 2439,
+  "agent": "Claude_Code",
+  "outcome": "too-large",
+  "detail": "542 changed source lines > 400",
+  "wall_seconds": 3.9
+}

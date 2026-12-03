@@ -1,0 +1,40 @@
+diff --git a/apps/agor-ui/src/components/SettingsModal/AudioSettingsTab.tsx b/apps/agor-ui/src/components/SettingsModal/AudioSettingsTab.tsx
+index ba38fdd9..be0b5f0c 100644
+--- a/apps/agor-ui/src/components/SettingsModal/AudioSettingsTab.tsx
++++ b/apps/agor-ui/src/components/SettingsModal/AudioSettingsTab.tsx
+@@ -27,0 +28,2 @@ import {
++  MIN_DURATION_MAX,
++  MIN_DURATION_MIN,
+@@ -228,2 +230,2 @@ export const AudioSettingsTab: React.FC<AudioSettingsTabProps> = ({ user, form }
+-                      min={0}
+-                      max={60}
++                      min={MIN_DURATION_MIN}
++                      max={MIN_DURATION_MAX}
+diff --git a/apps/agor-ui/src/components/SettingsModal/UserSettingsModal.tsx b/apps/agor-ui/src/components/SettingsModal/UserSettingsModal.tsx
+index 69055eea..3b466e33 100644
+--- a/apps/agor-ui/src/components/SettingsModal/UserSettingsModal.tsx
++++ b/apps/agor-ui/src/components/SettingsModal/UserSettingsModal.tsx
+@@ -28,0 +29 @@ import { useCallback, useEffect, useState } from 'react';
++import { DEFAULT_AUDIO_PREFERENCES } from '../../utils/audio';
+@@ -127,4 +128,5 @@ export const UserSettingsModal: React.FC<UserSettingsModalProps> = ({
+-        enabled: audioPrefs?.enabled ?? true,
+-        chime: audioPrefs?.chime ?? 'bell',
+-        volume: audioPrefs?.volume ?? 50,
+-        minDurationSeconds: audioPrefs?.minDurationSeconds ?? 5,
++        enabled: audioPrefs?.enabled ?? DEFAULT_AUDIO_PREFERENCES.enabled,
++        chime: audioPrefs?.chime ?? DEFAULT_AUDIO_PREFERENCES.chime,
++        volume: audioPrefs?.volume ?? DEFAULT_AUDIO_PREFERENCES.volume,
++        minDurationSeconds:
++          audioPrefs?.minDurationSeconds ?? DEFAULT_AUDIO_PREFERENCES.minDurationSeconds,
+diff --git a/apps/agor-ui/src/utils/audio.ts b/apps/agor-ui/src/utils/audio.ts
+index 51c63586..9b7a2cb0 100644
+--- a/apps/agor-ui/src/utils/audio.ts
++++ b/apps/agor-ui/src/utils/audio.ts
+@@ -49,0 +50,4 @@ function getChimeAssetPath(chime: ChimeSound | string): string | null {
++/** Minimum duration bounds for the chimes setting (in seconds) */
++export const MIN_DURATION_MIN = 0;
++export const MIN_DURATION_MAX = 300;
++
+@@ -57 +61 @@ export const DEFAULT_AUDIO_PREFERENCES: AudioPreferences = {
+-  minDurationSeconds: 5,
++  minDurationSeconds: 30,

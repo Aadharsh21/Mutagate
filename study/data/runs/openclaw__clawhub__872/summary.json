@@ -1,0 +1,46 @@
+{
+  "repo": "openclaw/clawhub",
+  "pr": 872,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "a0d0ec0e1e243216f5913cdce72da03dbf9a95df",
+  "base": "674ca01a3b8a5cfba29a7116dc8e2e7c64a1ce20",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "convex/maintenance.ts",
+    "convex/search.ts",
+    "convex/skills.ts"
+  ],
+  "changed_source_lines": 95,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 76.9
+        },
+        {
+          "exit": 0,
+          "seconds": 76.5
+        }
+      ],
+      "runner": "vitest",
+      "stryker_exit": 0,
+      "stryker_seconds": 30.4,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "NoCoverage": 20,
+    "Survived": 16,
+    "Killed": 16
+  },
+  "score": 0.3077,
+  "outcome": "analyzed",
+  "wall_seconds": 201.4
+}

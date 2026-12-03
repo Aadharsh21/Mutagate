@@ -1,0 +1,8 @@
+[phase0 17:56:55] $ git clone --filter=blob:none --no-tags -q https://github.com/mattermost/mattermost.git /tmp/mutagate-phase0-work/mattermost__mattermost__33754  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 17:57:16] $ git fetch -q origin refs/pull/33754/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)
+[phase0 17:57:17] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)
+[phase0 17:57:17] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)
+[phase0 17:57:17] $ git merge-base --is-ancestor dea965935978e9846c642b970db36c3d939404ea origin/master  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=120s)
+[phase0 17:57:17] $ git merge-base dea965935978e9846c642b970db36c3d939404ea origin/master  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)
+[phase0 17:57:17] $ git -c core.quotePath=false checkout -q --detach dea965935978e9846c642b970db36c3d939404ea  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)
+[phase0 17:57:24] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 36b00d9bb6f1defe499c5a17500a4af34f6fc91a dea965935978e9846c642b970db36c3d939404ea  (cwd=/tmp/mutagate-phase0-work/mattermost__mattermost__33754, net=on, timeout=600s)

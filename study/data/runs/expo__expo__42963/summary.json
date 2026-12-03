@@ -1,0 +1,45 @@
+{
+  "repo": "expo/expo",
+  "pr": 42963,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "563104b97f1001772f69847ff81b1bb77038ed85",
+  "base": "4a144ac3e059c95b6341b5393c3b2f52f7de4898",
+  "base_method": "merge-base",
+  "changed_files": [
+    "docs/scripts/check-markdown-pages.ts",
+    "docs/scripts/generate-markdown-pages-utils.ts"
+  ],
+  "changed_source_lines": 287,
+  "packages": [
+    "docs"
+  ],
+  "package_results": [
+    {
+      "package": "docs",
+      "install_root": "docs",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 14.6
+        },
+        {
+          "exit": 0,
+          "seconds": 14.4
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 2383.5,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 208,
+    "Killed": 65,
+    "Timeout": 6
+  },
+  "score": 0.2545,
+  "outcome": "analyzed",
+  "wall_seconds": 2531.6
+}

@@ -1,0 +1,8 @@
+[phase0 15:22:00] $ git clone --filter=blob:none --no-tags -q https://github.com/agent-era/devteam.git /tmp/mutagate-phase0-work/agent-era__devteam__60  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 15:22:02] $ git fetch -q origin refs/pull/60/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)
+[phase0 15:22:03] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)
+[phase0 15:22:03] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)
+[phase0 15:22:03] $ git merge-base --is-ancestor 60d4816291e7e85c8109a9dee6ccf250cfc9c726 origin/main  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=120s)
+[phase0 15:22:03] $ git merge-base 60d4816291e7e85c8109a9dee6ccf250cfc9c726 origin/main  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)
+[phase0 15:22:03] $ git -c core.quotePath=false checkout -q --detach 60d4816291e7e85c8109a9dee6ccf250cfc9c726  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)
+[phase0 15:22:04] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 29740a22cb5f10b18f3a9118273cebb593b94d1f 60d4816291e7e85c8109a9dee6ccf250cfc9c726  (cwd=/tmp/mutagate-phase0-work/agent-era__devteam__60, net=on, timeout=600s)

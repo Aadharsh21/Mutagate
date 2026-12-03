@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/Emulator.jsx:5-5",
+    "src/Emulator.jsx:63-63",
+    "src/Emulator.jsx:70-70",
+    "src/Emulator.jsx:78-78",
+    "src/Emulator.jsx:168-168",
+    "src/FrameTimer.js:1-2",
+    "src/FrameTimer.js:79-79",
+    "src/GamepadController.js:171-171",
+    "src/GamepadController.js:182-182",
+    "src/KeyboardController.js:38-38",
+    "src/KeyboardController.js:49-49",
+    "src/Speakers.js:2-2",
+    "src/Speakers.js:47-47",
+    "src/Speakers.js:73-73",
+    "src/debug.js:1-21"
+  ],
+  "testRunner": "vitest",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-rufqtvz5",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "plugins": [
+    "/tmp/mutagate-phase0-work/bfirsh__jsnes__545/web/node_modules/@stryker-mutator/vitest-runner/dist/src/index.js"
+  ]
+}

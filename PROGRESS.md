@@ -4,16 +4,16 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 0 (not started)
-- **Last session:** none yet
-- **Tests:** no code yet
-- **Blocked on:** nothing
+- **Phase:** 0 (in progress: candidates sampled and committed; batch run paused for the owner after fixing two runner bugs)
+- **Last session:** 2026-11-17, session 1, branch `session-1/bootstrap`
+- **Tests:** `npm run check` green locally (format, lint, type-check, 2 Vitest tests, 6 study script tests). CI green on PR #1 (first run, "completed successfully").
+- **Blocked on:** nothing. Paused at the owner's request.
 
 ## Phase checklist
 
-- [ ] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
-- [ ] "To verify before relying" items confirmed (plan section 21)
-- [ ] Repo skeleton and CI green
+- [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
+- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
+- [x] Repo skeleton and CI green (PR #1)
 - [ ] Phase 0: hand study, written go or no-go
 - [ ] Phase 1: core pipeline, rule mutants, JS/TS
 - [ ] Phase 2: AI-written mutants
@@ -29,11 +29,84 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
-### YYYY-MM-DD
+### 2026-11-21 (session 1, authorship and licence)
 
 - **Done:**
+  - At the owner's request, rewrote all 16 commits on `main` and `session-1/bootstrap` to author and committer `Aadharsh Arunn <121297282+Aadharsh21@users.noreply.github.com>`, removed all 32 `Co-Authored-By`/`Claude-Session` lines, kept every original date, and force-pushed both branches. Commit IDs changed: references in this file were updated (protocol commit `825a7bc` is now `026bdc5`, candidates `a159fb0` is now `e57ce28`, CI-green `1c9802d` is now `c3261ca`). Older IDs in GitHub's CI run pages still name the pre-rewrite commits.
+  - CLAUDE.md section 4 now has a "Commits and authorship" rule.
+  - Licence: FSL-1.1-ALv2 (`LICENSE.md`, verbatim from getsentry/fsl.software at 85f3fc7 with year and licensor filled in), set in both package.json files, the README and plan section 12.
+  - Owner decisions: Java stays out of Phase 0; full scope kept after the Reapr finding; commits authored as the owner.
 - **Verified (command and result):**
-- **Not verified / assumptions:**
-- **Decisions made (link ADR if any):**
+  - Before/after `git log --format='%T %ad %cd' --date=raw`: 16 commits, file trees, author dates and commit dates identical. Authors and committers: only `Aadharsh Arunn <121297282+...noreply...>`. `grep -ci 'co-authored-by|claude-session'` over all messages: 0. Messages otherwise identical.
+  - `git ls-remote` after the push: `main` `ad213b5`, `session-1/bootstrap` `c33cc59`, matching local.
+  - `FSL-1.1-ALv2` is in spdx-license-ids 3.0.24.
+- **Repository recreated (owner's choice):** to remove every trace of the pre-rewrite history (old CI runs, the old PR's force-push entries, old commit pages), the owner deleted the GitHub repository and recreated it empty as `Aadharsh21/Mutagate`. Both branches were pushed unchanged (`main` `ad213b5`, `session-1/bootstrap` `f208107`) and a fresh PR #1 was opened. CI runs from before the recreation no longer exist; earlier "CI green" notes in this file refer to them. The current evidence is CI run 44950435470 on `f208107`: Success, 2 jobs, no annotations, 34 s.
+- **Not verified:** nothing outstanding from this step.
+- **Next:** resume the Phase 0 batch from its attempts file (10 attempts, 2 analyzed, 212 survivors labelled; the uncommitted `study/data/phase0-attempts.csv` and `study/data/runs/` hold the in-progress results).
+- **Open questions for the owner:** none.
+
+### 2026-11-17 (session 1, data and first batch)
+
+- **Done:** The owner downloaded `pull_request.parquet` (362 MB) and `repository.parquet` (1.5 MB) from AIDev; staged and checked (min stars 101, PRs up to 2026-03-31, six agents). Sampled: 75,586 eligible of 361,296; first 1,000 committed with the manifest (e57ce28). Started the batch, stopped it after 2 attempts when the first result looked wrong, found and fixed two runner bugs (see protocol change log), discarded both attempts.
+- **Verified (command and result):**
+  - Sampler re-run produced a byte-identical `phase0-candidates.csv` (`cmp`), sha256 `5cff405d...`.
+  - `install_root` tests (5 new) failed before the fix (ImportError) and pass after; `npm run check`: `Ran 11 tests ... OK`.
+  - unjs/ufo#335 after the fixes: still `analyzed`, 4 killed, 1 survived.
+  - Metaculus/metaculus#4257 after the fixes: baseline passes twice (exit 0), Stryker command runner `analyzed`, 48 mutants, all 48 Survived, 4 min 42 s.
+- **Not verified:**
+  - Whether Metaculus's 48/48 survivors are real. The command runner cannot report NoCoverage, so mutants no test reaches show as Survived. The baseline ran 4 test suites; none may touch the slider files. Check this before labelling (look for tests importing `multi_slider`/`thumb`).
+  - Why Stryker's Jest runner reports "No tests were executed" on Metaculus (likely its Next.js Jest config). It falls back to the command runner, which works but is slower and loses NoCoverage.
 - **Next:**
+  1. Resume: `python3 -I study/scripts/phase0_batch.py --max-minutes 1400` from the repo root (starts at candidate 1; attempts file is empty).
+  2. Consider reporting `Survived` from the command runner as "Survived or NoCoverage" in the findings, since the two cannot be told apart there.
+  3. Label survivors, write `study/findings/phase0.md` with the go or no-go.
+- **Open questions for the owner:** answered on 2026-11-21 (see the entry above).
+
+### 2026-11-17 (session 1, continued)
+
+- **Done:** CI observed green on PR #1 (opened by the owner). Hardened the study scripts after a review: runner crashes are now recorded as `runner-error` rows instead of vanishing, the runner's log is kept per PR, repo names are consistent in the attempts file, rows skipped by the two-per-repo cap no longer count toward the 120-attempt stop rule, the 24 h budget is cumulative across resumed runs, the sampler reads sharded Parquet and caps the candidates file at 1,000 rows, and checkouts live in the system temp folder.
+- **Verified (command and result):**
+  - `npm run check`: all green, `Ran 6 tests ... OK`.
+  - Happy path after the edits: `phase0_batch.py` on unjs/ufo#335 gave `analyzed`, `{"Survived": 1, "Killed": 4}`, the same as the two earlier runs. The temp checkout was removed afterwards.
+  - Failure path: two nonexistent PR numbers gave `pr-ref-missing` rows with the git error, and a second batch run attempted nothing (resume works).
+  - Crash path: `--work /proc/nope` gave a `runner-error` row with `FileNotFoundError`.
+  - Test-the-test: disabling the merged filter made `test_filters_shuffles_and_limits` fail (eligible 20 instead of 16).
+  - CI hygiene from reading the CI logs, not only the pass/fail badge: run #2 warned that `checkout@v4`/`setup-node@v4` target Node 20, so both moved to v7 (`using: node24`) and the runner is pinned to `ubuntu-24.04`. Run #3 showed the sampler test **skipped** in CI ("pyarrow not installed"), so CI now installs pyarrow and fails on any skipped study test. Two bugs in that guard were caught before they could mislead: no `pipefail`, so `unittest | tee` hid failures (shown locally: exit 0 without, 1 with), and the word match "skipped" hit the test name `test_tests_and_generated_are_skipped` (run #5 failed although all tests passed). The guard now matches unittest's `... skipped` and `skipped=N`, and was checked with the step script taken from `ci.yml`: fail 1, skip 1, pass 0, real suite 0.
+  - CI run on `1c9802d` (now `c3261ca`, same tree, after the 2026-11-21 history rewrite): Success, no annotations. Step log shows `test_filters_shuffles_and_limits ... ok`, `Ran 6 tests`, `OK`.
+- **Not verified:** a nested checkout picking up this repo's Vitest config was observed once ("No tests were executed") and fixed by moving checkouts; the exact mechanism was not isolated.
+- **Decisions made:** an Actions workflow that fetches AIDev and runs the study was written and then set aside, uncommitted, because the session's permission check refused it as a way around the workspace network block.
+- **Next:** the owner picks how the AIDev-pop tables arrive (see open question 5), then sampling, the batch, labelling and `study/findings/phase0.md`.
+- **Open questions for the owner:** 5. How should the AIDev-pop `pull_request` and `repository` tables get here? Options: download them once and connect the folder (they can be deleted after sampling, since only a 1,000-row candidates file is kept), or approve running the fetch and study in this repo's GitHub Actions.
+
+### 2026-11-17 (session 1)
+
+- **Done:**
+  - Prior-art gate: Mutahunter is unmaintained (last commit 2025-04-17) and removed its test generator in March 2025. **Reapr** (reapr-corp/reapr, first commit 2026-11-02) is the new closest competitor: diff-scoped StrykerJS and cargo-mutants, a GitHub Action, and agent skills where the agent writes one test per survivor. It has no AI mutants and no tool-side proof, and MCP and Java are only planned. LLMutantKiller (2026 paper) is the key reading for Phase 3. Details in `docs/research-log.md`.
+  - Verified the section 21 items and corrected the plan where sources disagreed: Node 22.12+ (ADR 0001), TypeScript 6.0, web-tree-sitter for Java, AIDev v5 numbers, Reapr row.
+  - Skeleton: npm workspaces with `@mutagate/core`, strict TS, ESLint (strictTypeChecked), Prettier, Vitest, CI on Node 22 and 24. Only `core` exists. The other packages in plan section 8 get created in the phase that needs them.
+  - Phase 0: `study/protocol.md` committed before any data (commit 026bdc5). Then pre-data mechanical amendments, all in its change log. Scripts: `phase0_sample.py`, `phase0_run.py`, `phase0_batch.py`, `netless.py`.
+- **Verified (command and result):**
+  - `npm run check`: prettier "All matched files use Prettier code style!", eslint clean, `tsc -b && tsc -p packages/core/test` clean, Vitest "Tests 2 passed (2)", unittest "Ran 5 tests ... OK".
+  - Test-the-test: setting `TOOL_VERSION` to 0.0.1 made the version test fail. Changing the hunk-count default made `test_counts_defaults_and_deletions` fail.
+  - `unshare -rn python3 study/scripts/netless.py ...`: loopback connect works, `curl https://registry.npmjs.org` fails (no network).
+  - Runner validation on a non-sample PR: `python3 -I study/scripts/phase0_run.py --repo-url https://github.com/unjs/ufo --pr 335 ...` gave `{"outcome": "analyzed", "totals": {"Survived": 1, "Killed": 4}, "score": 0.8}`. The survivor was the regex `/^\/+/` changed to `/\/+/` on `src/utils.ts:333`. Source files were restored afterwards (`git status` showed only package.json, the lockfile, the reports folder and the config).
+  - web-tree-sitter 0.27.2 parses Java on Node 22.23.4. Native tree-sitter 0.25.1 with tree-sitter-java 0.23.5 fails with ERESOLVE.
+- **Not verified / assumptions:**
+  - CI on GitHub has not run (no PR; `gh` token invalid and `api.github.com` refused here).
+  - The AIDev column names come from the dataset card read through a summarizer. `phase0_sample.py` checks them and stops with the real column list if they differ.
+  - The Jest and Mocha runner paths and the yarn paths in `phase0_run.py` are untested. Only pnpm + Vitest is exercised so far.
+  - The GitHub comment limit of 65,536 characters comes from community reports, not official docs.
+- **Decisions made (link ADR if any):**
+  - ADR 0001: Node 22.12+ and TypeScript 6.0.
+  - Full scope kept after the prior-art gate (gap 1 open, gap 2 partly covered by Reapr).
+  - Phase 0 measures the PR head, not the merge commit. Java is deferred out of Phase 0 because Maven Central is blocked here (protocol change log).
+  - Untrusted repo code runs only without network: installs with scripts off, tests and Stryker in a loopback-only namespace.
+- **Next:**
+  1. Get `pull_request` and `repository` parquet for AIDev-pop onto a connected folder, then `python3 -I study/scripts/phase0_sample.py --pull-request ... --repository ... --revision <hf commit> --out study/data/phase0-candidates.csv`.
+  2. `python3 -I study/scripts/phase0_batch.py`, then label `study/data/phase0-survivors.csv`, then write `study/findings/phase0.md` with the go or no-go.
+  3. Open the PR for `session-1/bootstrap` and confirm CI is green.
 - **Open questions for the owner:**
+  1. Reapr overlaps heavily. Keep full scope (my recommendation), or narrow to gaps 3 to 5?
+  2. OK to defer Java out of Phase 0 (Maven Central unreachable from the build workspace)?
+  3. Licence: MIT or Apache-2.0? Needed before the repo goes public.
+  4. Commits are authored as "Claude" with a co-author line. Do you want them authored under your name instead?

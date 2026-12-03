@@ -1,0 +1,47 @@
+diff --git a/packages/backend/src/auth/auth.routes.config.ts b/packages/backend/src/auth/auth.routes.config.ts
+index 8d17db7e6..e3ba8b0f0 100644
+--- a/packages/backend/src/auth/auth.routes.config.ts
++++ b/packages/backend/src/auth/auth.routes.config.ts
+@@ -21,5 +21,3 @@ export class AuthRoutes extends CommonRoutesConfig {
+-    this.app.route(`/api/auth/google`).get([
+-      verifySession(),
+-      //@ts-expect-error res.promise is not returning response types correctly
+-      authController.verifyGToken,
+-    ]);
++    this.app
++      .route(`/api/auth/google`)
++      .get([verifySession(), authController.verifyGToken]);
+@@ -30 +27,0 @@ export class AuthRoutes extends CommonRoutesConfig {
+-      //@ts-expect-error res.promise is not returning response types correctly
+@@ -33,5 +30 @@ export class AuthRoutes extends CommonRoutesConfig {
+-      .get([
+-        verifySession(),
+-        //@ts-expect-error res.promise is not returning response types correctly
+-        authController.getUserIdFromSession,
+-      ]);
++      .get([verifySession(), authController.getUserIdFromSession]);
+@@ -47,5 +40,6 @@ export class AuthRoutes extends CommonRoutesConfig {
+-    this.app.route(`/api/oauth/google`).post([
+-      authMiddleware.verifyGoogleOauthCode,
+-      //@ts-expect-error res.promise is not returning response types correctly
+-      authController.loginOrSignup,
+-    ]);
++    this.app
++      .route(`/api/oauth/google`)
++      .post([
++        authMiddleware.verifyGoogleOauthCode,
++        authController.loginOrSignup,
++      ]);
+diff --git a/packages/backend/src/common/middleware/promise.middleware.ts b/packages/backend/src/common/middleware/promise.middleware.ts
+index 172c17463..679ee5597 100644
+--- a/packages/backend/src/common/middleware/promise.middleware.ts
++++ b/packages/backend/src/common/middleware/promise.middleware.ts
+@@ -33 +33 @@ export const requestMiddleware = () => {
+-    res.promise = (p: Promise<any> | SyncFunction) => {
++    res.promise = (p: Promise<any> | SyncFunction | unknown) => {
+@@ -44 +44 @@ export const requestMiddleware = () => {
+-      return toResolve
++      toResolve
+@@ -46,0 +47,2 @@ export const requestMiddleware = () => {
++
++      return res;

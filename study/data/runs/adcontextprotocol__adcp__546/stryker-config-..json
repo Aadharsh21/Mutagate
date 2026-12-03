@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": [
+    "server/src/addie/bolt-app.ts:463-464",
+    "server/src/addie/email-handler.ts:16-16",
+    "server/src/addie/email-handler.ts:216-217",
+    "server/src/addie/handler.ts:194-195",
+    "server/src/addie/home/html-renderer.ts:279-280",
+    "server/src/addie/home/web-home-service.ts:10-10",
+    "server/src/addie/home/web-home-service.ts:27-28",
+    "server/src/addie/mcp/admin-tools.ts:4-4",
+    "server/src/addie/mcp/admin-tools.ts:8-13",
+    "server/src/addie/mcp/admin-tools.ts:102-103",
+    "server/src/addie/mcp/admin-tools.ts:122-122",
+    "server/src/addie/mcp/admin-tools.ts:132-190",
+    "server/src/addie/mcp/admin-tools.ts:192-193"
+  ],
+  "testRunner": "command",
+  "inPlace": true,
+  "concurrency": 2,
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutagate-phase0/mutation.json"
+  },
+  "tempDirName": "/tmp/mutagate-stryker-0cggci5f",
+  "cleanTempDir": "always",
+  "disableTypeChecks": true,
+  "logLevel": "info",
+  "commandRunner": {
+    "command": "npm run test"
+  }
+}

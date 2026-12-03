@@ -1,0 +1,42 @@
+{
+  "repo": "michaellatman/mcp-get",
+  "pr": 131,
+  "agent": "Devin",
+  "stryker": "10.1.1",
+  "head": "8c8a68bb14914799704c9c6f03f630857e62f8a4",
+  "base": "c3584bc33eaa9fd6e4ee223b1720d84d1c061225",
+  "base_method": "merge-commit",
+  "changed_files": [
+    "src/scripts/pr-check.js"
+  ],
+  "changed_source_lines": 47,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 0,
+          "seconds": 3.8
+        },
+        {
+          "exit": 0,
+          "seconds": 2.6
+        }
+      ],
+      "runner": "command",
+      "stryker_exit": 0,
+      "stryker_seconds": 85.2,
+      "outcome": "analyzed"
+    }
+  ],
+  "totals": {
+    "Survived": 45
+  },
+  "score": 0.0,
+  "outcome": "analyzed",
+  "wall_seconds": 110.0
+}

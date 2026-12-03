@@ -1,0 +1,37 @@
+{
+  "repo": "pollinations/pollinations",
+  "pr": 3820,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "b5343e8d216ab719a6323141f9f826e1e6e7ed85",
+  "base": "b6b795b68a20487a28b8536768e33d27cbe19c4c",
+  "base_method": "merge-base",
+  "changed_files": [
+    "pollinations.ai/src/config/newsList.js"
+  ],
+  "changed_source_lines": 2,
+  "packages": [
+    "pollinations.ai"
+  ],
+  "package_results": [
+    {
+      "package": "pollinations.ai",
+      "install_root": "pollinations.ai",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 0.5
+        },
+        {
+          "exit": 1,
+          "seconds": 0.5
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 45.1
+}

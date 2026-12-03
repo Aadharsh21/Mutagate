@@ -1,0 +1,8 @@
+[phase0 16:58:34] $ git clone --filter=blob:none --no-tags -q https://github.com/memodb-io/Acontext.git /tmp/mutagate-phase0-work/memodb-io__Acontext__407  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 16:58:37] $ git fetch -q origin refs/pull/407/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)
+[phase0 16:58:38] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)
+[phase0 16:58:38] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)
+[phase0 16:58:38] $ git merge-base --is-ancestor 17db7bfe1a32848d0479ccd72d9f92624b3e714a origin/main  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=120s)
+[phase0 16:58:38] $ git merge-base 17db7bfe1a32848d0479ccd72d9f92624b3e714a origin/main  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)
+[phase0 16:58:38] $ git -c core.quotePath=false checkout -q --detach 17db7bfe1a32848d0479ccd72d9f92624b3e714a  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)
+[phase0 16:58:39] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 23ee3bdb6e5138b5730a43dec08b9ffd6a85be91 17db7bfe1a32848d0479ccd72d9f92624b3e714a  (cwd=/tmp/mutagate-phase0-work/memodb-io__Acontext__407, net=on, timeout=600s)

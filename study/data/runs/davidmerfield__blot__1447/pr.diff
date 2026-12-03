@@ -1,0 +1,1282 @@
+diff --git a/app/dashboard/site/folder/index.js b/app/dashboard/site/folder/index.js
+index 04dfdb9cc..c847e5508 100644
+--- a/app/dashboard/site/folder/index.js
++++ b/app/dashboard/site/folder/index.js
+@@ -51,0 +52,10 @@ const folderCache = {};
++const invalidateCache = (blog) => {
++  const prefix = `${blog.id}_${blog.cacheID}_`;
++
++  for (const key of Object.keys(folderCache)) {
++    if (key.startsWith(prefix)) {
++      delete folderCache[key];
++    }
++  }
++};
++
+@@ -107,0 +118,2 @@ const loadFolder = async (blog, dir) => {
++middleware.invalidateCache = invalidateCache;
++
+diff --git a/app/dashboard/site/folder/remove.js b/app/dashboard/site/folder/remove.js
+new file mode 100644
+index 000000000..f0aec6478
+--- /dev/null
++++ b/app/dashboard/site/folder/remove.js
+@@ -0,0 +1,146 @@
++const fs = require("fs-extra");
++const path = require("path");
++const clients = require("clients");
++const localPath = require("helper/localPath");
++const establishSyncLock = require("sync/establishSyncLock");
++const folderMiddleware = require("./index");
++
++const isAbsolutePathAttempt = (inputPath = "") => {
++  const value = String(inputPath).trim();
++
++  if (!value) return false;
++
++  return (
++    value.startsWith("/") ||
++    value.startsWith("\\") ||
++    /^[a-zA-Z]:[\\/]/.test(value)
++  );
++};
++
++const resolveDestination = (blogID, relativePath) => {
++  const root = localPath(blogID, "/");
++  const absolute = localPath(blogID, `/${relativePath}`);
++
++  const relative = path.relative(root, absolute);
++  const outside =
++    relative === ".." ||
++    relative.startsWith(`..${path.sep}`) ||
++    path.isAbsolute(relative);
++
++  if (outside) {
++    return { valid: false, absolute };
++  }
++
++  return { valid: true, absolute };
++};
++
++const removeClientPath = (client, blogID, relativePath) =>
++  new Promise((resolve, reject) => {
++    client.remove(blogID, relativePath, (err) => {
++      if (err) return reject(err);
++      resolve();
++    });
++  });
++
++module.exports = async (req, res) => {
++  const rawPath = (req.params.path || req.body.path || "")
++    .normalize("NFC")
++    .replace(/\\/g, "/")
++    .trim();
++
++  if (!rawPath) {
++    return res.status(400).json({
++      ok: false,
++      removed: null,
++      error: "Missing path",
++    });
++  }
++
++  if (isAbsolutePathAttempt(rawPath)) {
++    return res.status(400).json({
++      ok: false,
++      removed: null,
++      error: "Absolute paths are not allowed",
++    });
++  }
++
++  const normalizedPath = rawPath.replace(/^\/+/, "");
++  const destination = resolveDestination(req.blog.id, normalizedPath);
++
++  if (!destination.valid) {
++    return res.status(400).json({
++      ok: false,
++      removed: null,
++      error: "Path escapes blog folder",
++    });
++  }
++
++  const exists = await fs.pathExists(destination.absolute);
++
++  if (!exists) {
++    return res.status(404).json({
++      ok: false,
++      removed: normalizedPath,
++      error: "Path not found",
++    });
++  }
++
++  const { folder, done } = await establishSyncLock(req.blog.id);
++
++  try {
++    const connectedClient =
++      (req.blog.client && typeof req.blog.client.remove === "function"
++        ? req.blog.client
++        : clients[req.blog.client]) || null;
++
++    if (connectedClient) {
++      await removeClientPath(connectedClient, req.blog.id, normalizedPath);
++    } else {
++      await fs.remove(destination.absolute);
++    }
++
++    await folder.update(`/${normalizedPath}`);
++
++    if (typeof folderMiddleware.invalidateCache === "function") {
++      folderMiddleware.invalidateCache(req.blog);
++    }
++
++    return res.json({
++      ok: true,
++      removed: normalizedPath,
++      error: null,
++    });
++  } catch (err) {
++    if (err && err.code === "ENOENT") {
++      return res.status(404).json({
++        ok: false,
++        removed: normalizedPath,
++        error: "Path not found",
++      });
++    }
++
++    if (err && (err.code === "EACCES" || err.code === "EPERM")) {
++      return res.status(403).json({
++        ok: false,
++        removed: normalizedPath,
++        error: "Permission denied",
++      });
++    }
++
++    if (err && err.name === "ValidationError") {
++      return res.status(400).json({
++        ok: false,
++        removed: normalizedPath,
++        error: err.message,
++      });
++    }
++
++    return res.status(502).json({
++      ok: false,
++      removed: normalizedPath,
++      error: err && err.message ? err.message : "Failed to remove path",
++    });
++  } finally {
++    await done();
++  }
++};
+diff --git a/app/dashboard/site/index.js b/app/dashboard/site/index.js
+index ea6befd58..40f64a554 100644
+--- a/app/dashboard/site/index.js
++++ b/app/dashboard/site/index.js
+@@ -34,0 +35 @@ site.post("/folder/upload", require("./folder/upload"));
++site.post("/folder/remove/:path(*)", require("./folder/remove"));
+diff --git a/app/dashboard/tests/folder-remove-modal-listener.js b/app/dashboard/tests/folder-remove-modal-listener.js
+new file mode 100644
+index 000000000..4bddac4be
+--- /dev/null
++++ b/app/dashboard/tests/folder-remove-modal-listener.js
+@@ -0,0 +1,282 @@
++const fs = require('fs');
++const path = require('path');
++const vm = require('vm');
++
++function extractNamedFunction(source, functionName) {
++  const signature = `function ${functionName}(`;
++  const start = source.indexOf(signature);
++  if (start === -1) {
++    throw new Error(`Could not find ${functionName} in template`);
++  }
++
++  const braceStart = source.indexOf('{', start);
++  let depth = 0;
++  let end = braceStart;
++
++  for (; end < source.length; end += 1) {
++    const char = source[end];
++    if (char === '{') depth += 1;
++    if (char === '}') {
++      depth -= 1;
++      if (depth === 0) {
++        end += 1;
++        break;
++      }
++    }
++  }
++
++  return source.slice(start, end);
++}
++
++function extractInlineFunction(source, signature) {
++  const start = source.indexOf(signature);
++  if (start === -1) {
++    throw new Error(`Could not find signature: ${signature}`);
++  }
++
++  const functionStart = source.indexOf('function', start);
++  const braceStart = source.indexOf('{', functionStart);
++  let depth = 0;
++  let end = braceStart;
++
++  for (; end < source.length; end += 1) {
++    const char = source[end];
++    if (char === '{') depth += 1;
++    if (char === '}') {
++      depth -= 1;
++      if (depth === 0) {
++        end += 1;
++        break;
++      }
++    }
++  }
++
++  return source.slice(functionStart, end);
++}
++
++describe('folder directory remove modal behavior', function () {
++  it('opens remove modal from menu, closes on cancel without fetch, submits remove and refreshes content', async function () {
++    const templatePath = path.join(__dirname, '../../views/dashboard/folder/directory.html');
++    const templateSource = fs.readFileSync(templatePath, 'utf8');
++
++    const resolveMenuRemovePathSource = extractNamedFunction(templateSource, 'resolveMenuRemovePath');
++    const openRemoveModalSource = extractNamedFunction(templateSource, 'openRemoveModal');
++    const closeRemoveModalSource = extractNamedFunction(templateSource, 'closeRemoveModal');
++    const resetRemoveModalButtonStateSource = extractNamedFunction(templateSource, 'resetRemoveModalButtonState');
++    const setRemoveModalButtonsDisabledSource = extractNamedFunction(templateSource, 'setRemoveModalButtonsDisabled');
++    const commitRemoveSource = extractNamedFunction(templateSource, 'commitRemove');
++    const handleRemoveMenuClickSource = extractNamedFunction(templateSource, 'handleRemoveMenuClick');
++    const handleRemoveModalClickSource = extractNamedFunction(templateSource, 'handleRemoveModalClick');
++
++    const modalButtons = [
++      { disabled: false, getAttribute: (name) => (name === 'data-remove-action' ? 'remove' : null) },
++      { disabled: false, getAttribute: (name) => (name === 'data-remove-action' ? 'cancel' : null) },
++    ];
++
++    const pathLabel = { textContent: '' };
++    const removeModal = {
++      hidden: true,
++      querySelector: (selector) => (selector === '[data-remove-path-label]' ? pathLabel : null),
++      querySelectorAll: (selector) => (selector === '[data-remove-action]' ? modalButtons : []),
++    };
++
++    const fetchCalls = [];
++    let refreshCount = 0;
++
++    const context = {
++      Promise,
++      removeModal,
++      removeTargetPath: null,
++      csrfToken: 'token',
++      fetch: (url, options) => {
++        fetchCalls.push({ url, options });
++        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
++      },
++      refreshFolderContents: () => {
++        refreshCount += 1;
++      },
++      '{{{base}}}': '',
++    };
++
++    vm.runInNewContext(
++      `${resolveMenuRemovePathSource}
++${resetRemoveModalButtonStateSource}
++${setRemoveModalButtonsDisabledSource}
++${openRemoveModalSource}
++${closeRemoveModalSource}
++${commitRemoveSource}
++${handleRemoveMenuClickSource}
++${handleRemoveModalClickSource}
++this.handleRemoveMenuClick = handleRemoveMenuClick;
++this.handleRemoveModalClick = handleRemoveModalClick;`,
++      context
++    );
++
++    const preventDefault = jasmine.createSpy('preventDefault');
++    context.handleRemoveMenuClick({
++      preventDefault,
++      target: {
++        closest: (selector) => {
++          if (selector === '[data-menu-link="remove"]') {
++            return { getAttribute: () => 'action:remove-file:posts%2Fhello.md' };
++          }
++          return null;
++        },
++      },
++    });
++
++    expect(preventDefault).toHaveBeenCalled();
++    expect(removeModal.hidden).toBe(false);
++    expect(pathLabel.textContent).toBe('posts/hello.md');
++
++    context.handleRemoveModalClick({
++      target: {
++        closest: (selector) => {
++          if (selector === '[data-remove-modal-close]') return null;
++          if (selector === '[data-remove-action]') {
++            return { disabled: false, getAttribute: () => 'cancel' };
++          }
++          return null;
++        },
++      },
++    });
++
++    expect(removeModal.hidden).toBe(true);
++    expect(fetchCalls.length).toBe(0);
++
++    context.handleRemoveMenuClick({
++      preventDefault: () => {},
++      target: {
++        closest: (selector) => {
++          if (selector === '[data-menu-link="remove"]') {
++            return { getAttribute: () => 'action:remove-file:posts%2Fhello.md' };
++          }
++          return null;
++        },
++      },
++    });
++
++    context.handleRemoveModalClick({
++      target: {
++        closest: (selector) => {
++          if (selector === '[data-remove-modal-close]') return null;
++          if (selector === '[data-remove-action]') {
++            return { disabled: false, getAttribute: () => 'remove' };
++          }
++          return null;
++        },
++      },
++    });
++
++    await Promise.resolve();
++    await Promise.resolve();
++    await new Promise((resolve) => setImmediate(resolve));
++
++    expect(fetchCalls.length).toBe(1);
++    expect(fetchCalls[0].url).toBe('{{{base}}}/folder/remove/posts%2Fhello.md');
++    expect(refreshCount).toBe(1);
++    expect(removeModal.hidden).toBe(true);
++  });
++
++  it('locks remove modal buttons during in-flight request and unlocks on failure', async function () {
++    const flush = () => new Promise((resolve) => setImmediate(resolve));
++    const templatePath = path.join(__dirname, '../../views/dashboard/folder/directory.html');
++    const templateSource = fs.readFileSync(templatePath, 'utf8');
++
++    const setRemoveModalButtonsDisabledSource = extractNamedFunction(templateSource, 'setRemoveModalButtonsDisabled');
++    const resetRemoveModalButtonStateSource = extractNamedFunction(templateSource, 'resetRemoveModalButtonState');
++    const openRemoveModalSource = extractNamedFunction(templateSource, 'openRemoveModal');
++    const handleRemoveModalClickSource = extractNamedFunction(templateSource, 'handleRemoveModalClick');
++
++    const modalButtons = [
++      { disabled: false, getAttribute: (name) => (name === 'data-remove-action' ? 'remove' : null) },
++      { disabled: false, getAttribute: (name) => (name === 'data-remove-action' ? 'cancel' : null) },
++    ];
++
++    const removeModal = {
++      hidden: true,
++      querySelector: () => ({ textContent: '' }),
++      querySelectorAll: (selector) => (selector === '[data-remove-action]' ? modalButtons : []),
++    };
++
++    let rejectCommit;
++    const context = {
++      Promise,
++      removeModal,
++      removeTargetPath: null,
++      commitRemove: () =>
++        new Promise((resolve, reject) => {
++          rejectCommit = reject;
++        }),
++    };
++
++    vm.runInNewContext(
++      `${resetRemoveModalButtonStateSource}
++${setRemoveModalButtonsDisabledSource}
++${openRemoveModalSource}
++${handleRemoveModalClickSource}
++this.openRemoveModal = openRemoveModal;
++this.handleRemoveModalClick = handleRemoveModalClick;`,
++      context
++    );
++
++    context.openRemoveModal('drafts/a.md');
++    context.handleRemoveModalClick({
++      target: {
++        closest: (selector) => {
++          if (selector === '[data-remove-modal-close]') return null;
++          if (selector === '[data-remove-action]') {
++            return { disabled: false, getAttribute: () => 'remove' };
++          }
++          return null;
++        },
++      },
++    });
++
++    modalButtons.forEach((button) => {
++      expect(button.disabled).toBe(true);
++    });
++
++    rejectCommit(new Error('boom'));
++    await flush();
++
++    modalButtons.forEach((button) => {
++      expect(button.disabled).toBe(false);
++    });
++  });
++});
++
++describe('folder directory remove action state', function () {
++  it('keeps remove action disabled for entry rows', function () {
++    const templatePath = path.join(__dirname, '../../views/dashboard/folder/directory.html');
++    const templateSource = fs.readFileSync(templatePath, 'utf8');
++
++    const removeLinkResolverSource = extractInlineFunction(
++      templateSource,
++      "remove: function (dataset)"
++    );
++
++    const context = {};
++
++    vm.runInNewContext(
++      `var removeResolver = ${removeLinkResolverSource};\nthis.removeResolver = removeResolver;`,
++      context
++    );
++
++    const entryResult = context.removeResolver({
++      directory: 'false',
++      entry: 'true',
++      url: '/entry.md',
++    });
++
++    const fileResult = context.removeResolver({
++      directory: 'false',
++      entry: 'false',
++      url: '/plain.md',
++    });
++
++    expect(entryResult.disabled).toBe(true);
++    expect(fileResult.disabled).toBe(false);
++    expect(fileResult.href).toContain('action:remove-file:');
++  });
++});
+diff --git a/app/dashboard/tests/folder-remove.js b/app/dashboard/tests/folder-remove.js
+new file mode 100644
+index 000000000..cb6310925
+--- /dev/null
++++ b/app/dashboard/tests/folder-remove.js
+@@ -0,0 +1,225 @@
++const path = require('path');
++const Module = require('module');
++
++process.env.NODE_PATH = [path.join(__dirname, '../../'), process.env.NODE_PATH || '']
++  .filter(Boolean)
++  .join(path.delimiter);
++Module._initPaths();
++
++const removeRoutePath = require.resolve('../site/folder/remove');
++
++const resolveModulePath = (moduleName) => {
++  try {
++    return require.resolve(moduleName);
++  } catch (err) {
++    return require.resolve(path.join(__dirname, '../../', moduleName));
++  }
++};
++
++const setModuleMock = (moduleName, exportsValue, touched) => {
++  const resolved = resolveModulePath(moduleName);
++  touched.push({ resolved, previous: require.cache[resolved] });
++  require.cache[resolved] = {
++    id: resolved,
++    filename: resolved,
++    loaded: true,
++    exports: exportsValue,
++  };
++};
++
++const setResolvedModuleMock = (resolvedPath, exportsValue, touched) => {
++  touched.push({ resolved: resolvedPath, previous: require.cache[resolvedPath] });
++  require.cache[resolvedPath] = {
++    id: resolvedPath,
++    filename: resolvedPath,
++    loaded: true,
++    exports: exportsValue,
++  };
++};
++
++const restoreModuleMocks = (touched) => {
++  touched.reverse().forEach(({ resolved, previous }) => {
++    if (previous) {
++      require.cache[resolved] = previous;
++    } else {
++      delete require.cache[resolved];
++    }
++  });
++};
++
++const createRes = () => {
++  const res = {
++    statusCode: 200,
++    body: null,
++    status(code) {
++      this.statusCode = code;
++      return this;
++    },
++    json(payload) {
++      this.body = payload;
++      return this;
++    },
++  };
++
++  return res;
++};
++
++describe('dashboard folder remove route', function () {
++  let touched;
++  let fs;
++  let establishSyncLock;
++  let folderUpdate;
++  let done;
++  let folderIndexMock;
++
++  beforeEach(function () {
++    touched = [];
++    folderUpdate = jasmine.createSpy('folder.update').and.returnValue(Promise.resolve());
++    done = jasmine.createSpy('done').and.returnValue(Promise.resolve());
++
++    fs = {
++      pathExists: jasmine.createSpy('pathExists').and.returnValue(Promise.resolve(true)),
++      remove: jasmine.createSpy('remove').and.returnValue(Promise.resolve()),
++    };
++
++    establishSyncLock = jasmine
++      .createSpy('establishSyncLock')
++      .and.returnValue(Promise.resolve({ folder: { update: folderUpdate }, done }));
++
++    folderIndexMock = {
++      invalidateCache: jasmine.createSpy('invalidateCache'),
++    };
++
++    setModuleMock('fs-extra', fs, touched);
++    setModuleMock('clients', {}, touched);
++    setModuleMock('sync/establishSyncLock', establishSyncLock, touched);
++    setModuleMock(
++      'helper/localPath',
++      (blogID, relPath) => path.join('/blogs', String(blogID), relPath.replace(/^\/+/, '')),
++      touched
++    );
++    setResolvedModuleMock(require.resolve('../site/folder/index'), folderIndexMock, touched);
++
++    delete require.cache[removeRoutePath];
++  });
++
++  afterEach(function () {
++    delete require.cache[removeRoutePath];
++    restoreModuleMocks(touched);
++  });
++
++  it('returns 400 when path is missing', async function () {
++    const handler = require('../site/folder/remove');
++    const req = { params: {}, body: {}, blog: { id: 'blog-1' } };
++    const res = createRes();
++
++    await handler(req, res);
++
++    expect(res.statusCode).toBe(400);
++    expect(res.body.error).toBe('Missing path');
++    expect(establishSyncLock).not.toHaveBeenCalled();
++  });
++
++  it('rejects absolute and path traversal attempts with 400', async function () {
++    const handler = require('../site/folder/remove');
++
++    const absoluteRes = createRes();
++    await handler(
++      { params: { path: '/etc/passwd' }, body: {}, blog: { id: 'blog-1' } },
++      absoluteRes
++    );
++
++    expect(absoluteRes.statusCode).toBe(400);
++    expect(absoluteRes.body.error).toBe('Absolute paths are not allowed');
++
++    const traversalRes = createRes();
++    await handler(
++      { params: { path: '../../outside.txt' }, body: {}, blog: { id: 'blog-1' } },
++      traversalRes
++    );
++
++    expect(traversalRes.statusCode).toBe(400);
++    expect(traversalRes.body.error).toBe('Path escapes blog folder');
++    expect(establishSyncLock).not.toHaveBeenCalled();
++  });
++
++  it('returns 404 when path is not found', async function () {
++    fs.pathExists.and.returnValue(Promise.resolve(false));
++    const handler = require('../site/folder/remove');
++    const res = createRes();
++
++    await handler(
++      { params: { path: 'missing.txt' }, body: {}, blog: { id: 'blog-1' } },
++      res
++    );
++
++    expect(res.statusCode).toBe(404);
++    expect(res.body).toEqual({
++      ok: false,
++      removed: 'missing.txt',
++      error: 'Path not found',
++    });
++    expect(establishSyncLock).not.toHaveBeenCalled();
++  });
++
++  it('removes an existing local file and returns ok true', async function () {
++    const handler = require('../site/folder/remove');
++    const req = { params: { path: 'post.md' }, body: {}, blog: { id: 'blog-1', cacheID: 'c1' } };
++    const res = createRes();
++
++    await handler(req, res);
++
++    expect(res.statusCode).toBe(200);
++    expect(res.body.ok).toBe(true);
++    expect(res.body.removed).toBe('post.md');
++    expect(fs.remove).toHaveBeenCalledWith('/blogs/blog-1/post.md');
++    expect(folderUpdate).toHaveBeenCalledWith('/post.md');
++    expect(folderIndexMock.invalidateCache).toHaveBeenCalledWith(req.blog);
++    expect(done).toHaveBeenCalledTimes(1);
++  });
++
++  it('maps client and entry errors to 403, 400, and 502 responses', async function () {
++    const clients = {
++      mockClient: {
++        remove: (blogID, relativePath, cb) => cb({ code: 'EACCES', message: 'denied' }),
++      },
++    };
++
++    setModuleMock('clients', clients, touched);
++    delete require.cache[removeRoutePath];
++    let handler = require('../site/folder/remove');
++
++    let res = createRes();
++    await handler(
++      { params: { path: 'locked.txt' }, body: {}, blog: { id: 'blog-1', client: 'mockClient' } },
++      res
++    );
++    expect(res.statusCode).toBe(403);
++
++    clients.mockClient.remove = (blogID, relativePath, cb) =>
++      cb({ name: 'ValidationError', message: 'bad target' });
++
++    delete require.cache[removeRoutePath];
++    handler = require('../site/folder/remove');
++
++    res = createRes();
++    await handler(
++      { params: { path: 'invalid.txt' }, body: {}, blog: { id: 'blog-1', client: 'mockClient' } },
++      res
++    );
++    expect(res.statusCode).toBe(400);
++
++    clients.mockClient.remove = (blogID, relativePath, cb) => cb(new Error('upstream failed'));
++
++    delete require.cache[removeRoutePath];
++    handler = require('../site/folder/remove');
++
++    res = createRes();
++    await handler(
++      { params: { path: 'broken.txt' }, body: {}, blog: { id: 'blog-1', client: 'mockClient' } },
++      res
++    );
++    expect(res.statusCode).toBe(502);
++    expect(done.calls.count()).toBe(3);
++  });
++});
+diff --git a/app/views/dashboard/css/row-action-menu.css b/app/views/dashboard/css/row-action-menu.css
+new file mode 100644
+index 000000000..28b411551
+--- /dev/null
++++ b/app/views/dashboard/css/row-action-menu.css
+@@ -0,0 +1,105 @@
++:root {
++  --row-action-menu-trigger-padding: 0.125em 0.1875em;
++  --row-action-menu-trigger-margin: 0 0.25em;
++  --row-action-menu-trigger-border-radius: 4px;
++  --row-action-menu-trigger-color: #7f8799;
++  --row-action-menu-trigger-font-size: 16px;
++  --row-action-menu-trigger-opacity: 0;
++  --row-action-menu-trigger-opacity-active: 1;
++
++  --row-action-menu-right: -120px;
++  --row-action-menu-margin-top: 28px;
++  --row-action-menu-width: 180px;
++  --row-action-menu-border-radius: 8px;
++  --row-action-menu-bg: #fff;
++  --row-action-menu-shadow: 0px 18px 40px rgba(24, 34, 67, 0.12), 0px 2px 6px rgba(24, 34, 67, 0.08);
++  --row-action-menu-link-padding: 0.219em 0.5625em;
++  --row-action-menu-link-gap: 0.3125em;
++  --row-action-menu-link-font-size: 13px;
++  --row-action-menu-link-color: #434a5d;
++  --row-action-menu-link-hover-bg: #f2f4fb;
++}
++
++.row-action-menu__trigger {
++  appearance: none;
++  padding: var(--row-action-menu-trigger-padding);
++  margin: var(--row-action-menu-trigger-margin);
++  border: none;
++  border-radius: var(--row-action-menu-trigger-border-radius);
++  background: none;
++  color: var(--row-action-menu-trigger-color);
++  font-size: var(--row-action-menu-trigger-font-size);
++  line-height: 1;
++  cursor: pointer;
++  opacity: var(--row-action-menu-trigger-opacity);
++  transition: opacity 0.15s ease, background-color 0.15s ease;
++}
++
++.row-action-menu-row:hover .row-action-menu__trigger,
++.row-action-menu-row.menu-open .row-action-menu__trigger,
++.row-action-menu__trigger:focus-visible {
++  opacity: var(--row-action-menu-trigger-opacity-active);
++}
++
++.row-action-menu {
++  position: absolute;
++  right: var(--row-action-menu-right);
++  z-index: 20;
++  min-width: var(--row-action-menu-width);
++  margin-top: var(--row-action-menu-margin-top);
++  border-radius: var(--row-action-menu-border-radius);
++  background: var(--row-action-menu-bg);
++  box-shadow: var(--row-action-menu-shadow);
++  opacity: 0;
++  transform: translateY(-6px);
++  transition: opacity 0.15s ease, transform 0.15s ease;
++  pointer-events: none;
++}
++
++.row-action-menu.is-open {
++  opacity: 1;
++  transform: translateY(0);
++  pointer-events: auto;
++}
++
++.row-action-menu ul {
++  margin: 0;
++  padding: 0.25em 0;
++  list-style: none;
++}
++
++.row-action-menu li {
++  margin: 0;
++}
++
++.row-action-menu a {
++  display: flex;
++  align-items: center;
++  padding: var(--row-action-menu-link-padding);
++  gap: var(--row-action-menu-link-gap);
++  font-size: var(--row-action-menu-link-font-size);
++  color: var(--row-action-menu-link-color);
++  text-decoration: none;
++}
++
++.row-action-menu a:hover,
++.row-action-menu a:focus-visible {
++  background: var(--row-action-menu-link-hover-bg);
++  color: var(--accent-color);
++  outline: none;
++}
++
++.row-action-menu a.is-disabled,
++.row-action-menu a.is-disabled:hover,
++.row-action-menu a.is-disabled:focus-visible {
++  color: var(--light-text-color);
++}
++
++.row-action-menu a.is-disabled {
++  cursor: default;
++}
++
++.row-action-menu a.is-disabled:hover,
++.row-action-menu a.is-disabled:focus-visible {
++  background: transparent;
++}
+diff --git a/app/views/dashboard/folder/directory.html b/app/views/dashboard/folder/directory.html
+index e2c5fd7c9..bb5c1087b 100644
+--- a/app/views/dashboard/folder/directory.html
++++ b/app/views/dashboard/folder/directory.html
+@@ -58 +58 @@
+-          <tr>
++          <tr class="directory-row row-action-menu-row" data-directory-row="true">
+@@ -60 +60,2 @@
+-              <a href="{{{base}}}/folder{{{url}}}" class="{{#directory}}directory{{/directory}} {{#entry}}entry{{/entry}}">
++              <div class="directory-row__name-cell">
++                <a href="{{{base}}}/folder{{{url}}}" class="directory-row__link {{#directory}}directory{{/directory}} {{#entry}}entry{{/entry}}">
+@@ -62,12 +63,26 @@
+-            {{#directory}}
+-            <span class="icon-folder"></span>
+-            {{/directory}}
+-            {{^directory}}  
+-            {{#entry}}    
+-            <span class="icon-file-check"></span>
+-            {{/entry}}
+-            {{^entry}}
+-            <span class="icon-file"></span>
+-            {{/entry}}
+-            {{/directory}}
+-            <span class="truncate">{{name}}</span></a>
++                {{#directory}}
++                <span class="icon-folder"></span>
++                {{/directory}}
++                {{^directory}}  
++                {{#entry}}    
++                <span class="icon-file-check"></span>
++                {{/entry}}
++                {{^entry}}
++                <span class="icon-file"></span>
++                {{/entry}}
++                {{/directory}}
++                <span class="truncate">{{name}}</span>
++                </a>
++                <button
++                  class="directory-row__menu-trigger row-action-menu__trigger"
++                  type="button"
++                  aria-haspopup="true"
++                  aria-expanded="false"
++                  data-url="{{{url}}}"
++                  data-name="{{name}}"
++                  data-directory="{{#directory}}true{{/directory}}{{^directory}}false{{/directory}}"
++                  data-entry="{{#entry}}true{{/entry}}{{^entry}}false{{/entry}}"
++                >
++                  <span class="icon-dots"></span>
++                </button>
++              </div>
+@@ -80,0 +96,7 @@
++        <div id="folder-file-action-menu" class="template-action-menu row-action-menu" aria-hidden="true">
++          <ul>
++            <li><a data-menu-link="download" href="#">Download</a></li>
++            <li><a data-menu-link="remove" href="#">Remove</a></li>
++          </ul>
++        </div>
++
+@@ -92,0 +115,12 @@
++
++      <div class="remove-entry-modal" hidden>
++        <div class="remove-entry-modal-backdrop" data-remove-modal-close></div>
++        <div class="remove-entry-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-entry-title">
++          <h2 id="remove-entry-title">Remove item</h2>
++          <p data-remove-path-label></p>
++          <div class="buttons">
++            <button type="button" data-remove-action="remove">Remove</button>
++            <button type="button" data-remove-action="cancel">Cancel</button>
++          </div>
++        </div>
++      </div>
+@@ -95,0 +130 @@
++          const folderFileActionMenu = document.getElementById('folder-file-action-menu');
+@@ -97,0 +133 @@
++          const removeModal = document.querySelector('.remove-entry-modal');
+@@ -100,0 +137,2 @@
++          var removeTargetPath = null;
++          var removeTargetFile = null;
+@@ -132,0 +171,191 @@
++
++          if (folderBox) {
++            Array.from(folderBox.querySelectorAll('.row-action-menu__trigger')).forEach(function (trigger) {
++              var rowUrl = trigger.getAttribute('data-url') || '';
++              trigger.setAttribute('data-encoded-url', encodeURIComponent(rowUrl));
++            });
++          }
++
++          if (folderBox && folderFileActionMenu && typeof window.initSidebarActionMenu === 'function') {
++            window.initSidebarActionMenu({
++              container: folderBox,
++              menuElement: folderFileActionMenu,
++              rowSelector: '.directory-row',
++              triggerSelector: '.row-action-menu__trigger',
++              linkMap: {
++                download: function (dataset) {
++                  if (!dataset || !dataset.url) return null;
++                  return '{{{base}}}/folder-download' + dataset.url;
++                },
++                remove: function (dataset) {
++                  var removeLink = folderFileActionMenu && folderFileActionMenu.querySelector('[data-menu-link="remove"]');
++                  if (removeLink) {
++                    removeLink.dataset.url = (dataset && dataset.url) || '';
++                    removeLink.dataset.name = (dataset && dataset.name) || '';
++                    removeLink.dataset.entry = (dataset && dataset.entry) || 'false';
++                  }
++
++                  if (!dataset || dataset.directory === 'true' || !dataset.url) {
++                    return null;
++                  }
++
++                  return {
++                    href: 'action:remove-file:' + encodePathSegments(dataset.url.replace(/^\/+/, '')),
++                    disabled: dataset.entry === 'true'
++                  };
++                }
++              }
++            });
++          }
++
++          function encodePathSegments(path) {
++            return String(path || '')
++              .split('/')
++              .filter(function (segment) {
++                return segment !== '';
++              })
++              .map(function (segment) {
++                return encodeURIComponent(segment);
++              })
++              .join('/');
++          }
++
++          function resetRemoveModalButtonState() {
++            if (!removeModal || typeof removeModal.querySelectorAll !== 'function') return;
++            Array.from(removeModal.querySelectorAll('[data-remove-action]')).forEach(function (button) {
++              button.disabled = false;
++            });
++          }
++
++          function setRemoveModalButtonsDisabled(disabled) {
++            if (!removeModal || typeof removeModal.querySelectorAll !== 'function') return;
++            Array.from(removeModal.querySelectorAll('[data-remove-action]')).forEach(function (button) {
++              button.disabled = disabled;
++            });
++          }
++
++          function openRemoveModal(targetFile) {
++            if (!removeModal || !targetFile || !targetFile.path) return;
++            removeTargetFile = targetFile;
++            removeTargetPath = targetFile.path;
++            var label = removeModal.querySelector('[data-remove-path-label]');
++            if (label) {
++              label.textContent = targetFile.name || targetFile.path;
++            }
++            resetRemoveModalButtonState();
++            removeModal.hidden = false;
++          }
++
++          function closeRemoveModal() {
++            if (!removeModal) return;
++            removeModal.hidden = true;
++            removeTargetPath = null;
++            removeTargetFile = null;
++            resetRemoveModalButtonState();
++          }
++
++          function removeFile(relativeUrl) {
++            var encodedPath = encodePathSegments(relativeUrl);
++
++            return fetch('{{{base}}}/folder/remove/' + encodedPath, {
++              method: 'POST',
++              headers: {
++                'x-csrf-token': csrfToken
++              }
++            }).then(function (response) {
++              return response.json().catch(function () {
++                return null;
++              }).then(function (result) {
++                if (!response.ok) {
++                  throw new Error((result && (result.error || result.message)) || 'Remove failed');
++                }
++
++                if (!result || result.ok !== true) {
++                  throw new Error((result && (result.error || result.message)) || 'Remove failed');
++                }
++
++                closeRemoveModal();
++                refreshFolderContents();
++              });
++            });
++          }
++
++          function decodePathSegments(path) {
++            return String(path || '')
++              .split('/')
++              .filter(function (segment) {
++                return segment !== '';
++              })
++              .map(function (segment) {
++                return decodeURIComponent(segment);
++              })
++              .join('/');
++          }
++
++          function resolveMenuRemovePath(link) {
++            if (!link) return null;
++            var href = (link.getAttribute('href') || '').trim();
++            var prefix = 'action:remove-file:';
++            if (href.indexOf(prefix) !== 0) return null;
++
++            var encodedPath = href.slice(prefix.length);
++            if (!encodedPath) return null;
++
++            try {
++              return decodePathSegments(encodedPath);
++            } catch (err) {
++              return null;
++            }
++          }
++
++          function handleRemoveMenuClick(event) {
++            var link = event.target.closest('[data-menu-link="remove"]');
++            if (!link) return;
++
++            var targetPath = resolveMenuRemovePath(link);
++            if (!targetPath) return;
++
++            event.preventDefault();
++            if (link.classList.contains('is-disabled') || link.dataset.entry === 'true') {
++              return;
++            }
++
++            removeTargetFile = {
++              path: targetPath,
++              name: (link.dataset && link.dataset.name) || targetPath.split('/').pop() || targetPath
++            };
++            openRemoveModal(removeTargetFile);
++          }
++
++          function handleRemoveModalClick(event) {
++            var close = event.target.closest('[data-remove-modal-close]');
++            if (close) {
++              closeRemoveModal();
++              return;
++            }
++
++            var button = event.target.closest('[data-remove-action]');
++            if (!button || button.disabled) return;
++
++            var action = button.getAttribute('data-remove-action');
++            if (action === 'cancel') {
++              closeRemoveModal();
++              return;
++            }
++
++            if (action !== 'remove' || !removeTargetPath) return;
++
++            var pendingPath = (removeTargetFile && removeTargetFile.path) || removeTargetPath;
++            setRemoveModalButtonsDisabled(true);
++            removeFile(pendingPath).catch(function () {
++              setRemoveModalButtonsDisabled(false);
++            });
++          }
++
++          if (folderFileActionMenu) {
++            folderFileActionMenu.addEventListener('click', handleRemoveMenuClick);
++          }
++
++          if (removeModal) {
++            removeModal.addEventListener('click', handleRemoveModalClick);
++          }
+diff --git a/app/views/dashboard/folder/folder.css b/app/views/dashboard/folder/folder.css
+index 57b203610..62f5a5e42 100644
+--- a/app/views/dashboard/folder/folder.css
++++ b/app/views/dashboard/folder/folder.css
+@@ -343,0 +344,35 @@ body.upload-modal-open {
++
++
++.directory-row__name-cell {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++}
++
++.directory-row__link {
++  min-width: 0;
++  flex: 1;
++}
++
++.folder-box.directory {
++  --row-action-menu-right: 12px;
++  --row-action-menu-margin-top: 28px;
++  --row-action-menu-trigger-opacity: 1;
++  --row-action-menu-trigger-color: var(--light-text-color);
++}
++
++.directory-row__menu-trigger {
++  flex-shrink: 0;
++  width: 26px;
++  height: 26px;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++}
++
++.directory-row__menu-trigger:hover,
++.directory-row__menu-trigger:focus-visible,
++.directory-row.menu-open .directory-row__menu-trigger {
++  background: var(--light-background-color);
++  color: var(--text-color);
++}
+diff --git a/app/views/dashboard/template/css/template-editor.css b/app/views/dashboard/template/css/template-editor.css
+index 3d37a2a81..2830d5b41 100644
+--- a/app/views/dashboard/template/css/template-editor.css
++++ b/app/views/dashboard/template/css/template-editor.css
+@@ -13,13 +12,0 @@
+-  --template-row-menu-trigger-opacity: 0;
+-  --template-row-menu-trigger-opacity-active: 1;
+-  --template-action-menu-right: -120px;
+-  --template-action-menu-margin-top: 28px;
+-  --template-action-menu-width: 180px;
+-  --template-action-menu-bg: #fff;
+-  --template-action-menu-border-radius: 8px;
+-  --template-action-menu-shadow: 0px 18px 40px rgba(24, 34, 67, 0.12), 0px 2px 6px rgba(24, 34, 67, 0.08);
+-  --template-action-menu-link-color: #434a5d;
+-  --template-action-menu-link-padding: 0.219em 0.5625em;
+-  --template-action-menu-link-gap: 0.3125em;
+-  --template-action-menu-link-font-size: 13px;
+-  --template-action-menu-link-hover-bg: #f2f4fb;
+@@ -286,78 +273,3 @@ form.upload-control:last-of-type {
+-.template-row__menu-trigger {
+-  appearance: none;
+-  padding: 0.125em 0.1875em;
+-  margin: 0 0.25em;
+-  border: none;
+-  border-radius: 4px;
+-  background: none;
+-  color: #7f8799;
+-  font-size: 16px;
+-  line-height: 1;
+-  cursor: pointer;
+-  opacity: var(--template-row-menu-trigger-opacity);
+-  transition: opacity 0.15s ease, background-color 0.15s ease;
+-}
+-
+-.template-row:hover .template-row__menu-trigger,
+-.template-row.menu-open .template-row__menu-trigger,
+-.template-row__menu-trigger:focus-visible {
+-  opacity: var(--template-row-menu-trigger-opacity-active);
+-}
+-
+-.template-action-menu {
+-  position: absolute;
+-  right: var(--template-action-menu-right);
+-  z-index: 20;
+-  min-width: var(--template-action-menu-width);
+-  margin-top: var(--template-action-menu-margin-top);
+-  border-radius: var(--template-action-menu-border-radius);
+-  background: var(--template-action-menu-bg);
+-  box-shadow: var(--template-action-menu-shadow);
+-  opacity: 0;
+-  transform: translateY(-6px);
+-  transition: opacity 0.15s ease, transform 0.15s ease;
+-  pointer-events: none;
+-}
+-
+-.template-action-menu.is-open {
+-  opacity: 1;
+-  transform: translateY(0);
+-  pointer-events: auto;
+-}
+-
+-.template-action-menu ul {
+-  margin: 0;
+-  padding: 0.25em 0;
+-  list-style: none;
+-}
+-
+-.template-action-menu li {
+-  margin: 0;
+-}
+-
+-.template-action-menu a {
+-  display: flex;
+-  align-items: center;
+-  padding: var(--template-action-menu-link-padding);
+-  gap: var(--template-action-menu-link-gap);
+-  font-size: var(--template-action-menu-link-font-size);
+-  color: var(--template-action-menu-link-color);
+-  text-decoration: none;
+-}
+-
+-.template-action-menu a:hover,
+-.template-action-menu a:focus-visible {
+-  background: var(--template-action-menu-link-hover-bg);
+-  color: var(--accent-color);
+-  outline: none;
+-}
+-
+-.template-action-menu a.is-disabled {
+-  cursor: default;
+-  color: var(--light-text-color);
+-}
+-
+-.template-action-menu a.is-disabled:hover,
+-.template-action-menu a.is-disabled:focus-visible {
+-  background: transparent;
+-  color: var(--light-text-color);
++.template-sidebar {
++  --row-action-menu-right: -120px;
++  --row-action-menu-margin-top: 28px;
+diff --git a/app/views/dashboard/template/js/sidebar-action-menu.js b/app/views/dashboard/template/js/sidebar-action-menu.js
+index 8eed50d63..51d714395 100644
+--- a/app/views/dashboard/template/js/sidebar-action-menu.js
++++ b/app/views/dashboard/template/js/sidebar-action-menu.js
+@@ -9 +9 @@ function initSidebarActionMenu(options) {
+-  var triggerSelector = options.triggerSelector || ".template-row__menu-trigger";
++  var triggerSelector = options.triggerSelector || ".row-action-menu__trigger";
+@@ -228,0 +229,4 @@ module.exports = initSidebarActionMenu;
++
++if (typeof window !== "undefined") {
++  window.initSidebarActionMenu = initSidebarActionMenu;
++}
+diff --git a/app/views/dashboard/template/js/source-code-editor.js b/app/views/dashboard/template/js/source-code-editor.js
+index 4aaeb32fe..c9d6bd96c 100644
+--- a/app/views/dashboard/template/js/source-code-editor.js
++++ b/app/views/dashboard/template/js/source-code-editor.js
+@@ -202 +202 @@ function initializeSourceSidebarMenu() {
+-    triggerSelector: ".template-row__menu-trigger",
++    triggerSelector: ".row-action-menu__trigger",
+diff --git a/app/views/dashboard/template/js/template-editor.js b/app/views/dashboard/template/js/template-editor.js
+index 203b1d077..bb2badd41 100644
+--- a/app/views/dashboard/template/js/template-editor.js
++++ b/app/views/dashboard/template/js/template-editor.js
+@@ -31 +31 @@ if (template_list) {
+-      triggerSelector: ".template-row__menu-trigger",
++      triggerSelector: ".row-action-menu__trigger",
+diff --git a/app/views/dashboard/template/layout.html b/app/views/dashboard/template/layout.html
+index c1fffddc0..a391e6c4e 100644
+--- a/app/views/dashboard/template/layout.html
++++ b/app/views/dashboard/template/layout.html
+@@ -16 +16 @@
+-<div id="template-action-menu" class="template-action-menu" aria-hidden="true">
++<div id="template-action-menu" class="template-action-menu row-action-menu" aria-hidden="true">
+diff --git a/app/views/dashboard/template/source-code/source-code-sidebar.html b/app/views/dashboard/template/source-code/source-code-sidebar.html
+index 6b626d629..bf2bf6e85 100644
+--- a/app/views/dashboard/template/source-code/source-code-sidebar.html
++++ b/app/views/dashboard/template/source-code/source-code-sidebar.html
+@@ -17 +17 @@
+-        <div class="template-row {{selected}}">
++        <div class="template-row row-action-menu-row {{selected}}">
+@@ -43 +43 @@
+-            class="template-row__menu-trigger"
++            class="template-row__menu-trigger row-action-menu__trigger"
+@@ -75 +75 @@
+-        <div id="source-file-action-menu" class="template-action-menu" aria-hidden="true">
++        <div id="source-file-action-menu" class="template-action-menu row-action-menu" aria-hidden="true">
+diff --git a/app/views/dashboard/template/template-row.html b/app/views/dashboard/template/template-row.html
+index 6b6164873..bea6bed07 100644
+--- a/app/views/dashboard/template/template-row.html
++++ b/app/views/dashboard/template/template-row.html
+@@ -2 +2 @@
+-  class="template-row {{#selected}}selected{{/selected}}"
++  class="template-row row-action-menu-row {{#selected}}selected{{/selected}}"
+@@ -50 +50 @@
+-    class="template-row__menu-trigger"
++    class="template-row__menu-trigger row-action-menu__trigger"
+diff --git a/app/views/js/dashboard.js b/app/views/js/dashboard.js
+index 2b9902c48..fff74e333 100644
+--- a/app/views/js/dashboard.js
++++ b/app/views/js/dashboard.js
+@@ -20 +20,3 @@ require('./site-settings-images.js');
+-require('./site-settings-redirects.js');
+\ No newline at end of file
++require('./site-settings-redirects.js');
++require('../dashboard/template/js/sidebar-action-menu.js');
++

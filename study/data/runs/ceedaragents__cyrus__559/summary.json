@@ -1,0 +1,8 @@
+{
+  "repo": "ceedaragents/cyrus",
+  "pr": 559,
+  "agent": "Claude_Code",
+  "outcome": "no-source-change",
+  "detail": "10 files changed, none JS/TS non-test source",
+  "wall_seconds": 5.0
+}

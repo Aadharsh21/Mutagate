@@ -1,0 +1,37 @@
+{
+  "repo": "blueprintui/blueprintui",
+  "pr": 337,
+  "agent": "Claude_Code",
+  "stryker": "10.1.1",
+  "head": "9e64c535beaf049b9ba1c4a220cd51c4d56bea12",
+  "base": "1430c5182e3832e417877216ef47859bb7f1f518",
+  "base_method": "merge-base",
+  "changed_files": [
+    "projects/docs/src/_examples/tokens.examples.js"
+  ],
+  "changed_source_lines": 10,
+  "packages": [
+    "."
+  ],
+  "package_results": [
+    {
+      "package": ".",
+      "install_root": ".",
+      "baseline": [
+        {
+          "exit": 1,
+          "seconds": 13.2
+        },
+        {
+          "exit": 1,
+          "seconds": 5.0
+        }
+      ],
+      "outcome": "baseline-failing"
+    }
+  ],
+  "totals": {},
+  "score": null,
+  "outcome": "baseline-failing",
+  "wall_seconds": 38.5
+}

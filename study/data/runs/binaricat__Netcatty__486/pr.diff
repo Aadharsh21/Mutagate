@@ -1,0 +1,7 @@
+diff --git a/components/sftp/SftpFileRow.tsx b/components/sftp/SftpFileRow.tsx
+index 5e268b73..bcb94262 100644
+--- a/components/sftp/SftpFileRow.tsx
++++ b/components/sftp/SftpFileRow.tsx
+@@ -91 +91 @@ const SftpFileRowInner: React.FC<SftpFileRowProps> = ({
+-                <span className={cn("truncate", entry.type === 'symlink' && "italic pr-1")}>
++                <span className={cn("truncate", entry.type === 'symlink' && "italic pr-1")} title={entry.name}>

@@ -1,0 +1,52 @@
+diff --git a/exampleSite/config.toml b/exampleSite/hugo.toml
+similarity index 100%
+rename from exampleSite/config.toml
+rename to exampleSite/hugo.toml
+diff --git a/config.toml b/hugo.toml
+similarity index 100%
+rename from config.toml
+rename to hugo.toml
+diff --git a/layouts/partials/gallerydeluxe/create-thumbs.html b/layouts/_partials/gallerydeluxe/create-thumbs.html
+similarity index 100%
+rename from layouts/partials/gallerydeluxe/create-thumbs.html
+rename to layouts/_partials/gallerydeluxe/create-thumbs.html
+diff --git a/layouts/partials/gallerydeluxe/head.html b/layouts/_partials/gallerydeluxe/head.html
+similarity index 100%
+rename from layouts/partials/gallerydeluxe/head.html
+rename to layouts/_partials/gallerydeluxe/head.html
+diff --git a/layouts/partials/gallerydeluxe/init.html b/layouts/_partials/gallerydeluxe/init.html
+similarity index 89%
+rename from layouts/partials/gallerydeluxe/init.html
+rename to layouts/_partials/gallerydeluxe/init.html
+index 6c7b7a5..6153f8e 100644
+--- a/layouts/partials/gallerydeluxe/init.html
++++ b/layouts/_partials/gallerydeluxe/init.html
+@@ -36 +36 @@
+-      {{ range $k, $v := .Exif.Tags }}
++      {{ range $k, $v := .Meta.Tags }}
+@@ -41,3 +41,3 @@
+-        "Date" .Exif.Date
+-        "Lat" .Exif.Lat
+-        "Long" .Exif.Long
++        "Date" .Meta.Date
++        "Lat" .Meta.Lat
++        "Long" .Meta.Long
+@@ -46,4 +46 @@
+-    {{ if (ge hugo.Version "0.104") }}
+-      {{/* .Colors method was added in Hugo 0.104.0 */}}
+-      {{ $colors = $20.Colors }}
+-    {{ end }}
++    {{ $colors = $20.Colors }}
+diff --git a/netlify.toml b/netlify.toml
+index 8c53710..bfd3e50 100644
+--- a/netlify.toml
++++ b/netlify.toml
+@@ -6 +6 @@ command = "hugo --gc -s exampleSite --minify"
+-HUGO_VERSION = "0.109.0"
++HUGO_VERSION = "0.156.0"
+@@ -12 +12 @@ command = "hugo -s exampleSite --minify -D -F -b $DEPLOY_PRIME_URL"
+-HUGO_VERSION = "0.109.0"
++HUGO_VERSION = "0.156.0"
+@@ -18 +18 @@ command = "hugo -s exampleSite --minify --gc -b $DEPLOY_PRIME_URL"
+-HUGO_VERSION = "0.109.0"
++HUGO_VERSION = "0.156.0"

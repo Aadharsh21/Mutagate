@@ -1,0 +1,8 @@
+{
+  "repo": "Kha-kis/arr-dashboard",
+  "pr": 112,
+  "agent": "Claude_Code",
+  "outcome": "runner-error",
+  "detail": "RuntimeError: git merge-base 2c0dec1f5762c4a532bb81a91b3aff49ba8a74dd origin/main failed (1): ",
+  "wall_seconds": 5.8
+}

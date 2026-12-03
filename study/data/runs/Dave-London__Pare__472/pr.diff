@@ -1,0 +1,285 @@
+diff --git a/.changeset/security-s-gaps.md b/.changeset/security-s-gaps.md
+new file mode 100644
+index 0000000..4431cb3
+--- /dev/null
++++ b/.changeset/security-s-gaps.md
+@@ -0,0 +1,9 @@
++---
++"@paretools/security": minor
++---
++
++Implement S-complexity gaps for security tools
++
++- gitleaks: Add redact (default: true), config, baselinePath, logOpts, enableRule params
++- semgrep: Change config to accept string | string[] for repeatable --config; add exclude, include, excludeRule, baselineCommit params
++- trivy: Change severity to accept single value or array/CSV; add scanners, vulnType, skipDirs, skipFiles, platform, ignorefile params
+diff --git a/packages/server-security/src/tools/gitleaks.ts b/packages/server-security/src/tools/gitleaks.ts
+index 94c2308..6766a4b 100644
+--- a/packages/server-security/src/tools/gitleaks.ts
++++ b/packages/server-security/src/tools/gitleaks.ts
+@@ -31,0 +32,30 @@ export function registerGitleaksTool(server: McpServer) {
++        redact: z
++          .boolean()
++          .optional()
++          .default(true)
++          .describe(
++            "Redact raw secrets in output (--redact). Defaults to true to prevent secret leakage to LLM context.",
++          ),
++        config: z
++          .string()
++          .max(INPUT_LIMITS.PATH_MAX)
++          .optional()
++          .describe("Path to custom gitleaks rule file (--config)"),
++        baselinePath: z
++          .string()
++          .max(INPUT_LIMITS.PATH_MAX)
++          .optional()
++          .describe("Path to baseline report for differential scanning (--baseline-path)"),
++        logOpts: z
++          .string()
++          .max(INPUT_LIMITS.STRING_MAX)
++          .optional()
++          .describe(
++            "Git log options for scanning specific commit ranges/time windows (--log-opts, e.g., '--since=2024-01-01')",
++          ),
++        enableRule: z
++          .array(z.string().max(INPUT_LIMITS.SHORT_STRING_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Enable specific rules by ID (--enable-rule, e.g., ['aws-access-key'])"),
+@@ -74,0 +105,5 @@ export function registerGitleaksTool(server: McpServer) {
++      redact,
++      config,
++      baselinePath,
++      logOpts,
++      enableRule,
+@@ -82,0 +118,3 @@ export function registerGitleaksTool(server: McpServer) {
++      if (config) assertNoFlagInjection(config, "config");
++      if (baselinePath) assertNoFlagInjection(baselinePath, "baselinePath");
++      if (logOpts) assertNoFlagInjection(logOpts, "logOpts");
+@@ -83,0 +122,4 @@ export function registerGitleaksTool(server: McpServer) {
++      for (const r of enableRule ?? []) {
++        assertNoFlagInjection(r, "enableRule");
++      }
++
+@@ -88,0 +131,21 @@ export function registerGitleaksTool(server: McpServer) {
++      // Default to redacting secrets to prevent leakage
++      if (redact !== false) {
++        args.push("--redact");
++      }
++
++      if (config) {
++        args.push("--config", config);
++      }
++
++      if (baselinePath) {
++        args.push("--baseline-path", baselinePath);
++      }
++
++      if (logOpts) {
++        args.push("--log-opts", logOpts);
++      }
++
++      for (const r of enableRule ?? []) {
++        args.push("--enable-rule", r);
++      }
++
+diff --git a/packages/server-security/src/tools/semgrep.ts b/packages/server-security/src/tools/semgrep.ts
+index edede9c..ca39c17 100644
+--- a/packages/server-security/src/tools/semgrep.ts
++++ b/packages/server-security/src/tools/semgrep.ts
+@@ -34,2 +34,4 @@ export function registerSemgrepTool(server: McpServer) {
+-          .string()
+-          .max(INPUT_LIMITS.SHORT_STRING_MAX)
++          .union([
++            z.string().max(INPUT_LIMITS.SHORT_STRING_MAX),
++            z.array(z.string().max(INPUT_LIMITS.SHORT_STRING_MAX)).max(INPUT_LIMITS.ARRAY_MAX),
++          ])
+@@ -39 +41 @@ export function registerSemgrepTool(server: McpServer) {
+-            'Semgrep config/ruleset (e.g. "auto", "p/security-audit", "p/owasp-top-ten"). Default: "auto"',
++            'Semgrep config/ruleset(s). String or string[] for multiple configs (e.g., "auto", "p/security-audit", ["p/owasp-top-ten", "p/cwe-top-25"]). Default: "auto"',
+@@ -44,0 +47,25 @@ export function registerSemgrepTool(server: McpServer) {
++        exclude: z
++          .array(z.string().max(INPUT_LIMITS.PATH_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Glob patterns to exclude from scanning (--exclude)"),
++        include: z
++          .array(z.string().max(INPUT_LIMITS.PATH_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Glob patterns to include in scanning (--include)"),
++        excludeRule: z
++          .array(z.string().max(INPUT_LIMITS.SHORT_STRING_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Rule IDs to suppress (--exclude-rule, for known false positives)"),
++        baselineCommit: z
++          .string()
++          .max(INPUT_LIMITS.SHORT_STRING_MAX)
++          .optional()
++          .describe(
++            "Baseline commit for differential scanning in PR workflows (--baseline-commit)",
++          ),
+@@ -77,0 +105,4 @@ export function registerSemgrepTool(server: McpServer) {
++      exclude,
++      include,
++      excludeRule,
++      baselineCommit,
+@@ -88,0 +120,3 @@ export function registerSemgrepTool(server: McpServer) {
++      // Normalize config to array
++      const configs = config ? (Array.isArray(config) ? config : [config]) : ["auto"];
++
+@@ -90 +124,3 @@ export function registerSemgrepTool(server: McpServer) {
+-      if (config) assertNoFlagInjection(config, "config");
++      for (const c of configs) {
++        assertNoFlagInjection(c, "config");
++      }
+@@ -93,0 +130,10 @@ export function registerSemgrepTool(server: McpServer) {
++      for (const e of exclude ?? []) {
++        assertNoFlagInjection(e, "exclude");
++      }
++      for (const i of include ?? []) {
++        assertNoFlagInjection(i, "include");
++      }
++      for (const r of excludeRule ?? []) {
++        assertNoFlagInjection(r, "excludeRule");
++      }
++      if (baselineCommit) assertNoFlagInjection(baselineCommit, "baselineCommit");
+@@ -97,2 +143,2 @@ export function registerSemgrepTool(server: McpServer) {
+-      if (config) {
+-        args.push("--config", config);
++      for (const c of configs) {
++        args.push("--config", c);
+@@ -104,0 +151,16 @@ export function registerSemgrepTool(server: McpServer) {
++      for (const e of exclude ?? []) {
++        args.push("--exclude", e);
++      }
++
++      for (const i of include ?? []) {
++        args.push("--include", i);
++      }
++
++      for (const r of excludeRule ?? []) {
++        args.push("--exclude-rule", r);
++      }
++
++      if (baselineCommit) {
++        args.push("--baseline-commit", baselineCommit);
++      }
++
+@@ -129 +191,3 @@ export function registerSemgrepTool(server: McpServer) {
+-      const data = parseSemgrepJson(result.stdout, config);
++      // Use first config for display; join all for the structured output
++      const configDisplay = configs.join(",");
++      const data = parseSemgrepJson(result.stdout, configDisplay);
+diff --git a/packages/server-security/src/tools/trivy.ts b/packages/server-security/src/tools/trivy.ts
+index eed8d55..42867b9 100644
+--- a/packages/server-security/src/tools/trivy.ts
++++ b/packages/server-security/src/tools/trivy.ts
+@@ -35 +35,6 @@ export function registerTrivyTool(server: McpServer) {
+-          .enum(["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"])
++          .union([
++            z.enum(["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"]),
++            z
++              .array(z.enum(["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"]))
++              .max(INPUT_LIMITS.ARRAY_MAX),
++          ])
+@@ -37 +42,41 @@ export function registerTrivyTool(server: McpServer) {
+-          .describe("Severity filter. Default: all severities"),
++          .describe(
++            'Severity filter. Single value or array for CSV (e.g., ["CRITICAL", "HIGH"]). Default: all severities',
++          ),
++        scanners: z
++          .array(z.enum(["vuln", "misconfig", "secret", "license"]))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe(
++            'Scanner types to enable (--scanners, e.g., ["vuln", "misconfig"]). Default: all',
++          ),
++        vulnType: z
++          .array(z.enum(["os", "library"]))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe(
++            'Vulnerability types to scan (--vuln-type, e.g., ["os", "library"]). Default: all',
++          ),
++        skipDirs: z
++          .array(z.string().max(INPUT_LIMITS.PATH_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Directories to skip during scanning (--skip-dirs)"),
++        skipFiles: z
++          .array(z.string().max(INPUT_LIMITS.PATH_MAX))
++          .max(INPUT_LIMITS.ARRAY_MAX)
++          .optional()
++          .default([])
++          .describe("Files to skip during scanning (--skip-files)"),
++        platform: z
++          .string()
++          .max(INPUT_LIMITS.SHORT_STRING_MAX)
++          .optional()
++          .describe('Platform for multi-arch image scanning (--platform, e.g., "linux/amd64")'),
++        ignorefile: z
++          .string()
++          .max(INPUT_LIMITS.PATH_MAX)
++          .optional()
++          .describe("Path to custom .trivyignore file (--ignorefile)"),
+@@ -69,0 +115,6 @@ export function registerTrivyTool(server: McpServer) {
++      scanners,
++      vulnType,
++      skipDirs,
++      skipFiles,
++      platform,
++      ignorefile,
+@@ -76,0 +128,9 @@ export function registerTrivyTool(server: McpServer) {
++      if (platform) assertNoFlagInjection(platform, "platform");
++      if (ignorefile) assertNoFlagInjection(ignorefile, "ignorefile");
++      for (const d of skipDirs ?? []) {
++        assertNoFlagInjection(d, "skipDirs");
++      }
++      for (const f of skipFiles ?? []) {
++        assertNoFlagInjection(f, "skipFiles");
++      }
++
+@@ -81,0 +142 @@ export function registerTrivyTool(server: McpServer) {
++      // Handle severity as single value or CSV array
+@@ -83 +144,30 @@ export function registerTrivyTool(server: McpServer) {
+-        args.push("--severity", severity);
++        const severityStr = Array.isArray(severity) ? severity.join(",") : severity;
++        args.push("--severity", severityStr);
++      }
++
++      // Scanners (comma-separated)
++      if (scanners && scanners.length > 0) {
++        args.push("--scanners", scanners.join(","));
++      }
++
++      // Vulnerability types (comma-separated)
++      if (vulnType && vulnType.length > 0) {
++        args.push("--vuln-type", vulnType.join(","));
++      }
++
++      // Skip directories
++      for (const d of skipDirs ?? []) {
++        args.push("--skip-dirs", d);
++      }
++
++      // Skip files
++      for (const f of skipFiles ?? []) {
++        args.push("--skip-files", f);
++      }
++
++      if (platform) {
++        args.push("--platform", platform);
++      }
++
++      if (ignorefile) {
++        args.push("--ignorefile", ignorefile);

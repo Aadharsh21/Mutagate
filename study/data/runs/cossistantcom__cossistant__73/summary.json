@@ -1,0 +1,8 @@
+{
+  "repo": "cossistantcom/cossistant",
+  "pr": 73,
+  "agent": "OpenAI_Codex",
+  "outcome": "no-source-change",
+  "detail": "1 files changed, none JS/TS non-test source",
+  "wall_seconds": 8.6
+}

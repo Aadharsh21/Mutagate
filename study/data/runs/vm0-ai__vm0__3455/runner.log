@@ -1,0 +1,8 @@
+[phase0 18:06:08] $ git clone --filter=blob:none --no-tags -q https://github.com/vm0-ai/vm0.git /tmp/mutagate-phase0-work/vm0-ai__vm0__3455  (cwd=/tmp/mutagate-phase0-work, net=on, timeout=900s)
+[phase0 18:06:29] $ git fetch -q origin refs/pull/3455/head:refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)
+[phase0 18:06:31] $ git -c core.quotePath=false rev-parse refs/mutagate/pr  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)
+[phase0 18:06:31] $ git -c core.quotePath=false symbolic-ref --short refs/remotes/origin/HEAD  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)
+[phase0 18:06:31] $ git merge-base --is-ancestor 1816693eeb62b45cc9aeb4d2c447231348b7eb92 origin/main  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=120s)
+[phase0 18:06:31] $ git merge-base 1816693eeb62b45cc9aeb4d2c447231348b7eb92 origin/main  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)
+[phase0 18:06:32] $ git -c core.quotePath=false checkout -q --detach 1816693eeb62b45cc9aeb4d2c447231348b7eb92  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)
+[phase0 18:06:38] $ git -c core.quotePath=false diff --unified=0 --no-color --find-renames 2e7b471a7232ff21da01b4436dc6c958b59ebca7 1816693eeb62b45cc9aeb4d2c447231348b7eb92  (cwd=/tmp/mutagate-phase0-work/vm0-ai__vm0__3455, net=on, timeout=600s)

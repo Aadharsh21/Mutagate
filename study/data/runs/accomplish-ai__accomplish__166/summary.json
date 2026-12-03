@@ -1,0 +1,8 @@
+{
+  "repo": "accomplish-ai/accomplish",
+  "pr": 166,
+  "agent": "Claude_Code",
+  "outcome": "runner-error",
+  "detail": "RuntimeError: git merge-base 8d7b78e9ab2913686e04fcdf048b9079c0e31b0b origin/main failed (1): ",
+  "wall_seconds": 2.3
+}
