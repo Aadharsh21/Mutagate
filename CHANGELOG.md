@@ -15,3 +15,11 @@ versions follow semantic versioning.
   driver with the protocol's stop rule.
 - Licence: FSL-1.1-ALv2 (`LICENSE.md`).
 - Study and demo site (`site/`): how Mutagate works, the live Phase 0 board and a survivor explorer.
+- Phase 0 study finished (`study/findings/phase0.md`): outcome rethink; plan v3 narrows the kill-test promise (ADR 0003).
+- `mutagate run` (Phase 1): reads the pull request's diff, targets changed lines, plants rule
+  mutants (10 operators), validates them, runs a two-run baseline that detects flaky tests, runs
+  each mutant with Vitest or Jest, and writes a JSON report (also in the mutation-testing-report
+  schema) plus a terminal summary with one plain sentence per gap. Exit codes: 0 ok, 1 gate,
+  2 usage or config, 3 baseline, 4 internal.
+- Changed lines that only rename identifiers or reformat code are skipped and reported as
+  `renamed-or-reformatted`.

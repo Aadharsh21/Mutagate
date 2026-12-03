@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readDiff } from "../src/diff/git.js";
+import { baseline, classify, execute, type MutantResult } from "../src/execute/executor.js";
+import { WorkDir } from "../src/execute/workdir.js";
+import { ruleMutants } from "../src/mutants/rule.js";
+import { isFileSkip, targetFile } from "../src/target/targeter.js";
+import { fixtureRepo } from "./helpers/fixture-repo.js";
+
+describe("classify", () => {
+  const ok = { timedOut: false, exitCode: 1 };
+  const report = (
+    o: Partial<{
+      total: number;
+      failed: string[];
+      passed: string[];
+      suiteErrors: number;
+      reported: boolean;
+    }>,
+  ) => ({ reported: true, total: 2, failed: [], passed: [], suiteErrors: 0, ...o });
+  it.each([
+    ["timeout", { timedOut: true, exitCode: null }, report({}), "Timeout"],
+    ["no report", ok, report({ reported: false }), "RuntimeError"],
+    ["assertion failure", ok, report({ failed: ["a > t"] }), "Killed"],
+    ["suite failed to load", ok, report({ suiteErrors: 1 }), "RuntimeError"],
+    ["no tests related", { timedOut: false, exitCode: 0 }, report({ total: 0 }), "NoCoverage"],
+    ["all passed", { timedOut: false, exitCode: 0 }, report({ passed: ["a > t"] }), "Survived"],
+  ] as const)("%s -> %s", (_name, run, outcome, want) => {
+    expect(
+      classify(
+        run,
+        { ...outcome, failed: [...outcome.failed], passed: [...outcome.passed] },
+        new Set(),
+      ).status,
+    ).toBe(want);
+  });
+
+  it("never counts a flaky test as a killer", () => {
+    expect(
+      classify(
+        { timedOut: false, exitCode: 1 },
+        { reported: true, total: 2, failed: ["f > flaky"], passed: [], suiteErrors: 0 },
+        new Set(["f > flaky"]),
+      ).status,
+    ).toBe("Survived");
+  });
+});
+
+describe("executor on fixtures/js-simple (real vitest runs)", () => {
+  let repo: ReturnType<typeof fixtureRepo>;
+  let work: WorkDir;
+  let results: MutantResult[];
+
+  beforeAll(async () => {
+    repo = fixtureRepo("js-simple");
+    const [file] = await readDiff(repo.dir, "main");
+    if (!file) throw new Error("no diff");
+    const code = readFileSync(join(repo.dir, file.path), "utf8");
+    const t = targetFile(file.path, code, file.ranges);
+    if (isFileSkip(t)) throw new Error(t.reason);
+    work = WorkDir.create(repo.dir);
+    const base = await baseline(work, "vitest");
+    results = await execute(work, ruleMutants(t), new Map([[file.path, code]]), base, {
+      runner: "vitest",
+      timeBudgetMs: 120_000,
+    });
+  }, 180_000);
+
+  afterAll(() => {
+    work.dispose();
+    repo.dispose();
+  });
+
+  it("kills M2 and M3 and lets M1 (> to >=) survive, as in the builder's guide", () => {
+    expect(results.map((r) => `${r.mutant.original}->${r.mutant.replacement} ${r.status}`)).toEqual(
+      [">->>= Survived", ">-><= Killed", "false->true Killed"],
+    );
+  });
+
+  it("names the test that killed each mutant", () => {
+    expect(results.find((r) => r.mutant.replacement === "true")?.killedBy).toEqual([
+      "src/cart.test.js > over limit",
+    ]);
+  });
+
+  it("leaves the work directory and the repository unchanged", () => {
+    expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(
+      readFileSync(join(repo.dir, "src/cart.js"), "utf8"),
+    );
+  });
+});

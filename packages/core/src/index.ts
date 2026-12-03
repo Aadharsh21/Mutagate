@@ -1,18 +1,79 @@
 /**
  * Public entry point of @mutagate/core.
  *
- * Phase 0 has no product code by design (see CLAUDE.md section 10): the pipeline
- * stages arrive in Phase 1. This module only carries the tool identity that every
- * report will embed, so the skeleton has something real to build and test.
+ * Stages are added here as Phase 1 builds them (plan section 5).
  */
 
-export const TOOL_NAME = "mutagate";
+import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 
-/** Kept in step with packages/core/package.json by a test. */
-export const TOOL_VERSION = "0.0.0";
+export { TOOL_NAME, TOOL_VERSION };
 
 export type ToolInfo = { readonly name: string; readonly version: string };
 
 export function toolInfo(): ToolInfo {
   return { name: TOOL_NAME, version: TOOL_VERSION };
 }
+
+export {
+  parseUnifiedDiff,
+  unquoteGitPath,
+  DiffParseError,
+  type ChangedFile,
+  type LineSpan,
+} from "./diff/parse.js";
+export { readDiff, readBaseFile, GitDiffError, DIFF_ARGS } from "./diff/git.js";
+export { unchangedLogicLines } from "./target/rename.js";
+export {
+  targetFile,
+  classifyPath,
+  isGenerated,
+  isFileSkip,
+  ARID_OBJECTS,
+  type Target,
+  type FileSkip,
+  type FileSkipReason,
+  type LineSkipReason,
+} from "./target/targeter.js";
+export { ruleMutants, positionOf, type OperatorName } from "./mutants/rule.js";
+export { applyMutant, mutantId, type Mutant, type Position } from "./mutants/types.js";
+export {
+  validate,
+  type RejectReason,
+  type ValidationResult,
+  type ValidatorOptions,
+} from "./validate/validator.js";
+export {
+  baseline,
+  execute,
+  classify,
+  BaselineError,
+  type MutantResult,
+  type MutantStatus,
+  type Baseline,
+  type ExecOptions,
+} from "./execute/executor.js";
+export { WorkDir } from "./execute/workdir.js";
+export { runCommand, type RunResult } from "./execute/process.js";
+export {
+  detectRunner,
+  invocation,
+  readJsonReport,
+  type RunnerKind,
+  type TestOutcome,
+} from "./execute/runners.js";
+export { loadConfig, ConfigSchema, ConfigError, globToRegExp, type Config } from "./config.js";
+export { plan, branchingFunctions, type Plan } from "./plan/planner.js";
+export { changes } from "./report/explain.js";
+export {
+  score,
+  totalsOf,
+  gapsOf,
+  toSchemaReport,
+  terminalSummary,
+  STATUSES,
+  type Report,
+  type Gap,
+  type GapKind,
+  type SuspectedReason,
+} from "./report/report.js";
+export { runPipeline, type RunResultBundle } from "./pipeline.js";

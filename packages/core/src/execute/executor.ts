@@ -1,0 +1,182 @@
+/**
+ * Stages 6 and 7, Executor and Classifier (plan section 6.6).
+ *
+ * The baseline is mandatory: tests run twice on untouched code. A test failing both
+ * times stops the run (exit code 3); a test with mixed results is flaky, listed, and
+ * never counted as a killer. Then each mutant is applied to pristine source in a work
+ * directory, the related tests run with a timeout, and the file is restored.
+ */
+import { applyMutant, type Mutant } from "../mutants/types.js";
+import { runCommand, type RunResult } from "./process.js";
+import { invocation, readJsonReport, type RunnerKind, type TestOutcome } from "./runners.js";
+import { WorkDir } from "./workdir.js";
+import { join } from "node:path";
+
+export type MutantStatus =
+  | "Killed"
+  | "Survived"
+  | "NoCoverage"
+  | "Timeout"
+  | "CompileError"
+  | "RuntimeError"
+  | "Ignored"
+  | "Pending";
+
+export type MutantResult = {
+  mutant: Mutant;
+  status: MutantStatus;
+  killedBy?: string[];
+  durationMs: number;
+  /** Why a mutant is Ignored or RuntimeError, in plain words. */
+  detail?: string;
+};
+
+export type Baseline = { durationMs: number; tests: number; flaky: string[] };
+
+/** A stop condition the user must fix before mutation means anything. */
+export class BaselineError extends Error {
+  override name = "BaselineError";
+  constructor(
+    readonly what: string,
+    readonly why: string,
+    readonly fix: string,
+    readonly failing: string[] = [],
+  ) {
+    super(`${what}\n  Why: ${why}\n  Fix: ${fix}`);
+  }
+}
+
+export type ExecOptions = {
+  runner: Exclude<RunnerKind, "command">;
+  /** Stop scheduling new mutants after this long, counted from the first mutant. */
+  timeBudgetMs: number;
+  onProgress?: (done: number, total: number, last: MutantResult) => void;
+};
+
+/** Pure: turn one run into a status. Exported for tests. */
+export function classify(
+  run: Pick<RunResult, "timedOut" | "exitCode">,
+  outcome: TestOutcome,
+  flaky: Set<string>,
+): { status: MutantStatus; killedBy?: string[]; detail?: string } {
+  if (run.timedOut) return { status: "Timeout" };
+  if (!outcome.reported)
+    return { status: "RuntimeError", detail: "the test runner crashed or wrote no report" };
+  const killers = outcome.failed.filter((t) => !flaky.has(t));
+  if (killers.length > 0) return { status: "Killed", killedBy: killers };
+  if (outcome.suiteErrors > 0)
+    return { status: "RuntimeError", detail: "a test file failed to load" };
+  if (outcome.total === 0) return { status: "NoCoverage" };
+  if (outcome.failed.length > 0) return { status: "Survived", detail: "only flaky tests failed" };
+  return { status: "Survived" };
+}
+
+async function runTests(
+  work: WorkDir,
+  runner: ExecOptions["runner"],
+  n: number,
+  opts: { related?: string; bail: boolean; timeoutMs: number },
+): Promise<{ run: RunResult; outcome: TestOutcome }> {
+  const out = join(work.tmp, `report-${String(n)}.json`);
+  const inv = invocation(
+    runner,
+    work.path,
+    out,
+    opts.related === undefined ? { bail: opts.bail } : { related: opts.related, bail: opts.bail },
+  );
+  const run = await runCommand(inv.command, inv.args, {
+    cwd: work.path,
+    timeoutMs: opts.timeoutMs,
+    env: { TMPDIR: work.tmp, FORCE_COLOR: "0" },
+  });
+  return { run, outcome: readJsonReport(out, work.path) };
+}
+
+export async function baseline(
+  work: WorkDir,
+  runner: ExecOptions["runner"],
+  timeoutMs = 10 * 60_000,
+): Promise<Baseline> {
+  const runs = [
+    await runTests(work, runner, 0, { bail: false, timeoutMs }),
+    await runTests(work, runner, 1, { bail: false, timeoutMs }),
+  ];
+  for (const { run, outcome } of runs) {
+    if (run.timedOut)
+      throw new BaselineError(
+        "The test suite did not finish on unchanged code.",
+        `It ran longer than ${String(Math.round(timeoutMs / 1000))} seconds.`,
+        "Make the suite faster, or point Mutagate at a faster test command.",
+      );
+    if (!outcome.reported)
+      throw new BaselineError(
+        "The test runner wrote no report on unchanged code.",
+        (run.stderr || run.stdout).trim().split("\n").slice(-5).join("\n") ||
+          "It exited without output.",
+        `Run ${runner} yourself in the repository and fix what it reports.`,
+      );
+  }
+  const [a, b] = runs.map((r) => r.outcome) as [TestOutcome, TestOutcome];
+  if (a.total === 0 && b.total === 0)
+    throw new BaselineError(
+      "No tests were found.",
+      `${runner} ran but collected zero tests.`,
+      "Add tests, or tell Mutagate which test command to use in its config.",
+    );
+  const failedA = new Set(a.failed);
+  const failedB = new Set(b.failed);
+  const both = [...failedA].filter((t) => failedB.has(t));
+  if (both.length > 0)
+    throw new BaselineError(
+      "Tests fail on unchanged code.",
+      "Mutation results mean nothing while the suite is already failing.",
+      "Fix or skip these tests, then run again.",
+      both,
+    );
+  if (a.suiteErrors > 0 && b.suiteErrors > 0)
+    throw new BaselineError(
+      "A test file fails to load on unchanged code.",
+      "Mutation results mean nothing while part of the suite cannot run.",
+      `Run ${runner} yourself and fix the failing file.`,
+    );
+  const flaky = [...new Set([...failedA, ...failedB])]
+    .filter((t) => !(failedA.has(t) && failedB.has(t)))
+    .sort();
+  return {
+    durationMs: Math.max(runs[0]?.run.durationMs ?? 0, runs[1]?.run.durationMs ?? 0),
+    tests: Math.max(a.total, b.total),
+    flaky,
+  };
+}
+
+export async function execute(
+  work: WorkDir,
+  mutants: Mutant[],
+  sources: Map<string, string>,
+  base: Baseline,
+  opts: ExecOptions,
+): Promise<MutantResult[]> {
+  const flaky = new Set(base.flaky);
+  const timeoutMs = Math.max(3 * base.durationMs + 5000, 15000);
+  const results: MutantResult[] = [];
+  const started = performance.now();
+  let n = 2;
+  for (const m of mutants) {
+    if (performance.now() - started > opts.timeBudgetMs) {
+      results.push({ mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" });
+      continue;
+    }
+    const original = sources.get(m.file);
+    if (original === undefined) throw new Error(`no source for ${m.file}`);
+    const { run, outcome } = await work.withFile(m.file, original, applyMutant(original, m), () =>
+      runTests(work, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
+    );
+    const c = classify(run, outcome, flaky);
+    const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
+    if (c.killedBy) result.killedBy = c.killedBy;
+    if (c.detail) result.detail = c.detail;
+    results.push(result);
+    opts.onProgress?.(results.length, mutants.length, result);
+  }
+  return results;
+}

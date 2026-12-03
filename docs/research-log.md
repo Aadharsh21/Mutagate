@@ -111,3 +111,18 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
 - Consequence for positioning: Reapr's core uses the same licence family, so "OSI licence" from
   Q1 is no longer a differentiator. The remaining ones are AI-written mutants, proof done by the
   tool, Java, and the study.
+
+## Q6. Phase 1 stage 1 (DiffReader), 2026-11-21
+
+- **git diff output format**, checked by experiment with git 2.43.0 on a repository built for the
+  purpose (saved as `packages/core/test/fixtures/diff/tricky.diff`): a hunk header without a count
+  means one line; `+c,0` is a pure deletion; paths with spaces get a trailing tab on `---`/`+++`
+  lines; non-ASCII paths are C-quoted with octal bytes when `core.quotePath=true`; binary and
+  mode-only changes have no hunks; renames print `rename from`/`rename to`. User config can change
+  prefixes, quoting, external drivers and the algorithm, so every one is pinned in `DIFF_ARGS`.
+- **fast-check 4.11.0** (npm, 2026-11-21): `fc.assert(fc.asyncProperty(...), { numRuns, seed })`.
+  Option names confirmed in the package's own type definitions (`seed?: number`, `numRuns?: number`)
+  because the docs page did not list `seed`.
+- **@babel/parser 8.1.3** is `latest` on npm (2026-11-21). Docs: `parse(code, { sourceType,
+plugins: ["typescript", "jsx"], errorRecovery })`; nodes carry `start`/`end` offsets and
+  `loc.start.line`/`column` with columns starting at 0.

@@ -2,7 +2,10 @@
 
 - **Status:** builder's labels plus the owner's blind check of 8 of them (protocol section 5), done
   2026-11-21. The check disagreed on 6 of 8 labels; see "Owner check" at the end. The labels file
-  is unchanged, as the protocol requires. The go, rethink or no-go call is the owner's.
+  is unchanged, as the protocol requires.
+- **Decision (owner, 2026-11-21):** rethink, resolved by narrowing scope: keep detection, explain
+  every gap, prove tests only where a short test can reach the code. 16 analyzed pull requests are
+  accepted as the number reached under the stop rule. See `PROJECT_PLAN.md` v3 and ADR 0003.
 - **Protocol:** `study/protocol.md`, fixed before any data was seen. Tool fixes made during the run
   are listed in its change log; none changed a rule or a threshold.
 - **Data:** `study/data/phase0-attempts.csv` (every attempt and its outcome),
