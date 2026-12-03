@@ -15,6 +15,8 @@ export const ConfigSchema = z
     setup: z.string().min(1).optional(),
     maxMutants: z.number().int().positive().default(60),
     timeBudgetSeconds: z.number().positive().default(600),
+    /** Mutants run at once, one work directory each. Default: one per core, at most 4. */
+    concurrency: z.number().int().min(1).max(32).optional(),
     /** Secret-looking environment variables to pass to setup and tests anyway (plan 6.8). */
     passEnv: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).default([]),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */

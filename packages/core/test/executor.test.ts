@@ -97,3 +97,40 @@ describe("executor on fixtures/js-simple (real vitest runs)", () => {
     );
   });
 });
+
+describe("parallel execution on fixtures/twenty-lines (real vitest runs)", () => {
+  it("gives the same results, in the same order, with three work directories as with one", async () => {
+    const repo = fixtureRepo("twenty-lines");
+    const works = [WorkDir.create(repo.dir), WorkDir.create(repo.dir), WorkDir.create(repo.dir)];
+    try {
+      const [file] = await readDiff(repo.dir, "main");
+      if (!file) throw new Error("no diff");
+      const code = readFileSync(join(repo.dir, file.path), "utf8");
+      const t = targetFile(file.path, code, file.ranges);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const mutants = ruleMutants(t);
+      const first = works[0] as WorkDir;
+      const base = await baseline(first, "vitest");
+      const sources = new Map([[file.path, code]]);
+      const opts = { runner: "vitest" as const, timeBudgetMs: 300_000 };
+      const shape = (rs: MutantResult[]) =>
+        rs.map((r) => [r.mutant.id, r.status, r.killedBy ?? []]);
+      const one = await execute(first, mutants, sources, base, opts);
+      let seen = 0;
+      const three = await execute(works, mutants, sources, base, {
+        ...opts,
+        onProgress: (done) => {
+          seen = done;
+        },
+      });
+      expect(mutants.length).toBeGreaterThan(5);
+      expect(one.map((r) => r.mutant.id)).toEqual(mutants.map((m) => m.id));
+      expect(shape(three)).toEqual(shape(one));
+      expect(seen).toBe(mutants.length);
+      for (const w of works) expect(readFileSync(join(w.path, file.path), "utf8")).toBe(code);
+    } finally {
+      for (const w of works) w.dispose();
+      repo.dispose();
+    }
+  }, 600_000);
+});

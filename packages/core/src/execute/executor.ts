@@ -148,34 +148,55 @@ export async function baseline(
   };
 }
 
+/**
+ * Run each mutant in a work directory and classify it. With several work directories the
+ * mutants run in parallel, one per directory (plan 6.6); results keep the input order. A
+ * parallel run is slower per mutant than the baseline, so every Timeout from a parallel run
+ * is run again alone before it counts: a busy machine must never pass as a caught bug.
+ */
 export async function execute(
-  work: WorkDir,
+  work: WorkDir | WorkDir[],
   mutants: Mutant[],
   sources: Map<string, string>,
   base: Baseline,
   opts: ExecOptions,
 ): Promise<MutantResult[]> {
+  const works = Array.isArray(work) ? work : [work];
+  const first = works[0];
+  if (!first) throw new Error("execute needs at least one work directory");
   const flaky = new Set(base.flaky);
   const timeoutMs = Math.max(3 * base.durationMs + 5000, 15000);
-  const results: MutantResult[] = [];
+  const results: (MutantResult | undefined)[] = new Array<MutantResult | undefined>(mutants.length);
   const started = performance.now();
   let n = 2;
-  for (const m of mutants) {
-    if (performance.now() - started > opts.timeBudgetMs) {
-      results.push({ mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" });
-      continue;
-    }
+  let next = 0;
+  let done = 0;
+  const runOne = async (w: WorkDir, m: Mutant): Promise<MutantResult> => {
     const original = sources.get(m.file);
     if (original === undefined) throw new Error(`no source for ${m.file}`);
-    const { run, outcome } = await work.withFile(m.file, original, applyMutant(original, m), () =>
-      runTests(work, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
+    const { run, outcome } = await w.withFile(m.file, original, applyMutant(original, m), () =>
+      runTests(w, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
     );
     const c = classify(run, outcome, flaky);
     const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
     if (c.killedBy) result.killedBy = c.killedBy;
     if (c.detail) result.detail = c.detail;
-    results.push(result);
-    opts.onProgress?.(results.length, mutants.length, result);
-  }
-  return results;
+    return result;
+  };
+  const worker = async (w: WorkDir): Promise<void> => {
+    for (let i = next++; i < mutants.length; i = next++) {
+      const m = mutants[i] as Mutant;
+      const result =
+        performance.now() - started > opts.timeBudgetMs
+          ? { mutant: m, status: "Ignored" as const, durationMs: 0, detail: "time budget reached" }
+          : await runOne(w, m);
+      results[i] = result;
+      opts.onProgress?.(++done, mutants.length, result);
+    }
+  };
+  await Promise.all(works.map(worker));
+  if (works.length > 1)
+    for (const [i, r] of results.entries())
+      if (r?.status === "Timeout") results[i] = await runOne(first, r.mutant);
+  return results as MutantResult[];
 }

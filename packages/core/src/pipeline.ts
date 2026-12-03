@@ -7,6 +7,7 @@
  * A function that already has a surviving rule mutant has a known gap, so it is skipped.
  */
 import { execFileSync } from "node:child_process";
+import { availableParallelism } from "node:os";
 import { readFileSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
@@ -199,6 +200,14 @@ export async function runPipeline(
   const spend = new Spend(config.ai.prices, config.ai.maxCostUsd);
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
+  const extra: WorkDir[] = [];
+  const workers = config.concurrency ?? Math.min(4, availableParallelism());
+  /** The first work directory plus copies of it (made after setup), up to `workers`. */
+  const pool = (first: WorkDir, mutants: number): WorkDir[] => {
+    const want = Math.min(workers, mutants);
+    while (extra.length + 1 < want) extra.push(WorkDir.create(first.path));
+    return [first, ...extra.slice(0, Math.max(0, want - 1))];
+  };
   const ready = async (): Promise<{
     work: WorkDir;
     base: Baseline;
@@ -242,7 +251,9 @@ export async function runPipeline(
     // Round 1: rule mutants, the deterministic floor that always runs.
     if (planned.run.length > 0) {
       const r = await ready();
-      results = await execute(r.work, planned.run, sources, r.base, {
+      const works = pool(r.work, planned.run.length);
+      if (works.length > 1) log(`Running ${String(works.length)} mutants at a time.`);
+      results = await execute(works, planned.run, sources, r.base, {
         runner: r.runner,
         timeBudgetMs: budgetMs,
         onProgress: progress,
@@ -332,7 +343,7 @@ export async function runPipeline(
       if (toRun.length > 0) {
         const r = await ready();
         const left = Math.max(0, budgetMs - (performance.now() - t0));
-        const aiResults = await execute(r.work, toRun, sources, r.base, {
+        const aiResults = await execute(pool(r.work, toRun.length), toRun, sources, r.base, {
           runner: r.runner,
           timeBudgetMs: left,
           onProgress: progress,
@@ -401,6 +412,7 @@ export async function runPipeline(
     }
   } finally {
     (work as WorkDir | null)?.dispose();
+    for (const w of extra) w.dispose();
   }
   results.sort(byPosition);
 
