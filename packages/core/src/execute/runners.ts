@@ -155,13 +155,14 @@ export function invocation(
   kind: Exclude<RunnerKind, "command">,
   root: string,
   outFile: string,
-  opts: { related?: string; only?: string; bail: boolean },
+  opts: { related?: string | string[]; only?: string; bail: boolean },
 ): Invocation {
   const bin = runnerCommand(root, kind);
   const hints = repoScriptHints(root, kind);
   if (kind === "vitest") {
+    const related = opts.related === undefined ? [] : [opts.related].flat();
     const args = opts.related
-      ? ["related", opts.related, "--run"]
+      ? ["related", ...related, "--run"]
       : opts.only
         ? ["run", opts.only]
         : ["run"];
@@ -170,7 +171,7 @@ export function invocation(
     return { command: bin.command, args: [...bin.args, ...args, ...hints.args] };
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
-  if (opts.related) args.push("--findRelatedTests", opts.related);
+  if (opts.related) args.push("--findRelatedTests", ...[opts.related].flat());
   else if (opts.only) args.push("--runTestsByPath", opts.only);
   // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
   // (docs/research-log.md Q12), and a missing report reads as a crash. The mutant still dies

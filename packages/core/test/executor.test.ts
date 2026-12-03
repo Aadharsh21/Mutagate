@@ -183,3 +183,35 @@ describe("copiesThatFit", () => {
     expect(copiesThatFit(0, 0, 3)).toBe(3);
   });
 });
+
+describe("baseline scoped to the changed files (real vitest runs)", () => {
+  it("ignores a failing test that no changed file affects, and counts only related tests", async () => {
+    const repo = fixtureRepo("js-simple");
+    writeFileSync(
+      join(repo.dir, "src", "unrelated.test.js"),
+      'import { expect, test } from "vitest";\ntest("broken elsewhere", () => expect(1).toBe(2));\n',
+    );
+    const work = WorkDir.create(repo.dir);
+    try {
+      await expect(baseline(work, "vitest")).rejects.toThrow("Tests fail on unchanged code.");
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"]);
+      expect(b.tests).toBe(2);
+      expect(b.flaky).toEqual([]);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+
+  it("returns zero related tests, not an error, when only other files have tests", async () => {
+    const repo = fixtureRepo("untested-file");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const b = await baseline(work, "vitest", undefined, ["src/discount.js"]);
+      expect(b.tests).toBe(0);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+});

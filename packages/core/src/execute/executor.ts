@@ -16,6 +16,7 @@ import {
   type TestOutcome,
 } from "./runners.js";
 import { WorkDir } from "./workdir.js";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 
 export type MutantStatus =
@@ -81,9 +82,10 @@ export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,
-  opts: { related?: string; only?: string; bail: boolean; timeoutMs: number },
+  opts: { related?: string | string[]; only?: string; bail: boolean; timeoutMs: number },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
   const out = join(work.tmp, `report-${String(n)}.json`);
+  rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
   const inv = invocation(runner, work.path, out, {
     bail: opts.bail,
     ...(opts.related === undefined ? {} : { related: opts.related }),
@@ -97,15 +99,32 @@ export async function runTests(
   return { run, outcome: readJsonReport(out, work.path) };
 }
 
+/**
+ * Run the tests twice on unchanged code. With `related` (the changed source files), only
+ * the tests related to them run: the only ones a mutant will ever run, so the only ones
+ * whose flakiness matters (Phase 4: openclaw/clawhub spent 130 s of a 6-minute run on two
+ * runs of all 802 tests). When no test is related, the whole suite runs once to tell "no
+ * test touches this change" from "this repository has no tests".
+ */
 export async function baseline(
   work: WorkDir,
   runner: ExecOptions["runner"],
   timeoutMs = 10 * 60_000,
+  related?: string[],
 ): Promise<Baseline> {
+  const scope = related && related.length > 0 ? { related } : {};
   const runs = [
-    await runTests(work, runner, 0, { bail: false, timeoutMs }),
-    await runTests(work, runner, 1, { bail: false, timeoutMs }),
+    await runTests(work, runner, 0, { bail: false, timeoutMs, ...scope }),
+    await runTests(work, runner, 1, { bail: false, timeoutMs, ...scope }),
   ];
+  if (
+    "related" in scope &&
+    runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
+  ) {
+    const all = await runTests(work, runner, 999_999, { bail: false, timeoutMs });
+    if (all.outcome.reported && all.outcome.total > 0)
+      return { durationMs: Math.max(...runs.map((r) => r.run.durationMs)), tests: 0, flaky: [] };
+  }
   for (const { run, outcome } of runs) {
     if (run.timedOut)
       throw new BaselineError(

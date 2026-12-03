@@ -262,11 +262,16 @@ export async function runPipeline(
           "Run the setup command yourself and fix it.",
         );
     }
-    log(`Baseline: running ${runner} twice on unchanged code.`);
-    base = await baseline(work, runner);
+    log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
+    base = await baseline(
+      work,
+      runner,
+      undefined,
+      targets.map((t) => t.path),
+    );
     flaky = base.flaky;
     log(
-      `Baseline: ${String(base.tests)} tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
+      `Baseline: ${String(base.tests)} related tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
     );
     return { work, base, runner };
   };
