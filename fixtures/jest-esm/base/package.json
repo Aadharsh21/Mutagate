@@ -1,0 +1,7 @@
+{
+  "name": "fixture-jest-esm",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.json" },
+  "devDependencies": { "jest": "30.5.2" }
+}

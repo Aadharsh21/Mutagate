@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
 import { afterAll, describe, expect, it } from "vitest";
@@ -195,6 +195,22 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(r.out).toContain(
       "Tests run src/header.js (changed lines 2, 3, 4 ran) but catch none of its",
     );
+  }, 120_000);
+
+  it("fixtures/untested-file: one summary line for a file no test imports", async () => {
+    const r = await cli("untested-file", "--quiet");
+    expect(r.code).toBe(0);
+    const report = r.report() as { results: { status: string; durationMs: number }[] };
+    expect(report.results.length).toBeGreaterThan(3);
+    expect(report.results.every((x) => x.status === "NoCoverage")).toBe(true);
+    // Each parallel worker may start the runner once before the first answer is known.
+    const started = report.results.filter((x) => x.durationMs > 0).length;
+    expect(started).toBeLessThanOrEqual(Math.min(4, availableParallelism()));
+    expect(started).toBeLessThan(report.results.length);
+    expect(r.out).toMatch(
+      /src\/discount\.js: \d+ planted bugs on lines 2, 3; no test file imports this file/,
+    );
+    expect(r.out).not.toContain("src/discount.js:2:");
   }, 120_000);
 
   it("neither detector fires on fixtures/js-simple", async () => {

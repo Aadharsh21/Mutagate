@@ -8,7 +8,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
@@ -21,7 +21,7 @@ import {
   type MutantResult,
 } from "./execute/executor.js";
 import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
-import { detectRunner } from "./execute/runners.js";
+import { detectRunner, noRunnerHelp, type PackageJson } from "./execute/runners.js";
 import { WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
@@ -170,13 +170,15 @@ export async function runPipeline(
     `${String(files.length)} changed files, ${String(targets.length)} targeted, ${String(candidates.length)} rule mutants proposed, ${String(validated.accepted.length)} valid, ${String(validated.compileErrors.length)} do not type-check, ${String(planned.run.length)} to run.`,
   );
 
-  let pkg: { devDependencies?: Record<string, string>; dependencies?: Record<string, string> } = {};
+  let pkg: PackageJson = {};
   try {
     pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as typeof pkg;
   } catch {
     pkg = {};
   }
-  const detected = detectRunner(pkg);
+  const detected = detectRunner(pkg, (kind) =>
+    existsSync(join(root, "node_modules", kind, "package.json")),
+  );
   const runner = config.runner ?? (detected === "command" ? null : detected);
   const budgetMs = config.timeBudgetSeconds * 1000;
 
@@ -231,7 +233,7 @@ export async function runPipeline(
   }> => {
     if (!runner)
       throw new ConfigError(
-        'No supported test runner found.\n  Why: this version runs Vitest or Jest, read from package.json.\n  Fix: set "runner": "vitest" or "jest" in mutagate.config.json.',
+        `No supported test runner found.\n  Why: ${noRunnerHelp(pkg).why}\n  Fix: ${noRunnerHelp(pkg).fix}`,
       );
     if (work && base) return { work, base, runner };
     work = WorkDir.create(root);

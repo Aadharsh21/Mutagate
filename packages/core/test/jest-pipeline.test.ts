@@ -19,6 +19,11 @@ const kill = (fileName: string, head: string): string =>
 const CASES = [
   ["jest-cjs", "cart.limit.test.js", 'const { canCheckout } = require("./cart");'],
   [
+    "jest-esm",
+    "cart.limit.test.js",
+    'import { expect, test } from "@jest/globals";\nimport { canCheckout } from "./cart.js";',
+  ],
+  [
     "jest-ts",
     "cart.limit.test.ts",
     'import { expect, test } from "@jest/globals";\nimport { canCheckout } from "./cart";',

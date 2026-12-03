@@ -8,7 +8,13 @@
  */
 import { applyMutant, type Mutant } from "../mutants/types.js";
 import { runCommand, tempEnv, type RunResult } from "./process.js";
-import { invocation, readJsonReport, type RunnerKind, type TestOutcome } from "./runners.js";
+import {
+  invocation,
+  readJsonReport,
+  repoScriptHints,
+  type RunnerKind,
+  type TestOutcome,
+} from "./runners.js";
 import { WorkDir } from "./workdir.js";
 import { join } from "node:path";
 
@@ -86,7 +92,7 @@ export async function runTests(
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
-    env: { ...tempEnv(work.tmp), FORCE_COLOR: "0" },
+    env: { ...repoScriptHints(work.path, runner).env, ...tempEnv(work.tmp), FORCE_COLOR: "0" },
   });
   return { run, outcome: readJsonReport(out, work.path) };
 }
@@ -136,7 +142,8 @@ export async function baseline(
     throw new BaselineError(
       "A test file fails to load on unchanged code.",
       "Mutation results mean nothing while part of the suite cannot run.",
-      `Run ${runner} yourself and fix the failing file.`,
+      `Run ${runner} yourself on the files below and fix them. If your test script sets options Mutagate does not copy, set them in the runner's config file.`,
+      [...new Set([...a.brokenSuites, ...b.brokenSuites])].sort(),
     );
   const flaky = [...new Set([...failedA, ...failedB])]
     .filter((t) => !(failedA.has(t) && failedB.has(t)))
@@ -183,13 +190,26 @@ export async function execute(
     if (c.detail) result.detail = c.detail;
     return result;
   };
+  // Files for which the runner selected no test at all. Related-test selection follows the
+  // file's imports, which mutants never change, so every later mutant in the file would also
+  // select none: it is NoCoverage without another runner start (Phase 4: team-mirai/marumie
+  // spent 100 s starting Jest 40 times to learn this).
+  const noTests = new Set<string>();
   const worker = async (w: WorkDir): Promise<void> => {
     for (let i = next++; i < mutants.length; i = next++) {
       const m = mutants[i] as Mutant;
-      const result =
+      const result: MutantResult =
         performance.now() - started > opts.timeBudgetMs
-          ? { mutant: m, status: "Ignored" as const, durationMs: 0, detail: "time budget reached" }
-          : await runOne(w, m);
+          ? { mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" }
+          : noTests.has(m.file)
+            ? {
+                mutant: m,
+                status: "NoCoverage",
+                durationMs: 0,
+                detail: "no test file imports this file",
+              }
+            : await runOne(w, m);
+      if (result.status === "NoCoverage") noTests.add(m.file);
       results[i] = result;
       opts.onProgress?.(++done, mutants.length, result);
     }

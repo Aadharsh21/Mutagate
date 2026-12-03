@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { invocation, readJsonReport, runnerCommand } from "../src/execute/runners.js";
+import {
+  detectRunner,
+  invocation,
+  noRunnerHelp,
+  readJsonReport,
+  runnerCommand,
+  scriptHints,
+} from "../src/execute/runners.js";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const dirs: string[] = [];
@@ -61,5 +68,64 @@ describe("readJsonReport", () => {
       }),
     );
     expect(readJsonReport(out, link).failed).toEqual(["src/a.test.js > a"]);
+  });
+});
+
+describe("scriptHints", () => {
+  it.each([
+    [
+      "NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.mjs",
+      "jest",
+      {
+        found: true,
+        env: { NODE_OPTIONS: "--experimental-vm-modules" },
+        args: ["--config", "jest.config.mjs"],
+      },
+    ],
+    [
+      "cross-env NODE_OPTIONS='--max-old-space-size=4096' TZ=UTC npx jest --coverage",
+      "jest",
+      { found: true, env: { NODE_OPTIONS: "--max-old-space-size=4096", TZ: "UTC" }, args: [] },
+    ],
+    [
+      "tsc -b && vitest run --config ./vite.test.ts --watch",
+      "vitest",
+      { found: true, env: {}, args: ["--config", "./vite.test.ts"] },
+    ],
+    [
+      "node ./node_modules/.bin/jest --config=jest.json",
+      "jest",
+      { found: true, env: {}, args: ["--config=jest.json"] },
+    ],
+    ["eslint . && mocha", "jest", { found: false, env: {}, args: [] }],
+    [undefined, "vitest", { found: false, env: {}, args: [] }],
+  ] as const)("%s", (script, kind, want) => {
+    expect(scriptHints(script, kind)).toEqual(want);
+  });
+});
+
+describe("detectRunner and noRunnerHelp", () => {
+  it("takes the runner from dependencies, or from the test script when it is installed at the top", () => {
+    expect(detectRunner({ devDependencies: { jest: "30" } })).toBe("jest");
+    const hoisted = { scripts: { test: "vitest run" } };
+    expect(detectRunner(hoisted)).toBe("command");
+    expect(detectRunner(hoisted, (k) => k === "vitest")).toBe("vitest");
+    expect(detectRunner(hoisted, (k) => k === "jest")).toBe("command");
+  });
+
+  it.each([
+    ["turbo run test", true],
+    ["pnpm --filter vue-lynx-testing-library run test", true],
+    ["npm test -w packages/a", true],
+    ["pnpm -r test", true],
+    ["mocha", false],
+  ])("%s: points at a package folder = %s", (test, delegates) => {
+    const help = noRunnerHelp({ scripts: { test } });
+    expect(help.fix.includes("--cwd")).toBe(delegates);
+    expect(help.why).toContain(test);
+  });
+
+  it("says when there is no test script", () => {
+    expect(noRunnerHelp({}).why).toContain("there is no test script");
   });
 });

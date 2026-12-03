@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDiff } from "../src/diff/git.js";
@@ -30,7 +30,13 @@ describe("classify", () => {
     expect(
       classify(
         run,
-        { ...outcome, failed: [...outcome.failed], passed: [...outcome.passed], messages: [] },
+        {
+          ...outcome,
+          failed: [...outcome.failed],
+          passed: [...outcome.passed],
+          messages: [],
+          brokenSuites: [],
+        },
         new Set(),
       ).status,
     ).toBe(want);
@@ -42,6 +48,7 @@ describe("classify", () => {
         { timedOut: false, exitCode: 1 },
         {
           reported: true,
+          brokenSuites: [],
           total: 2,
           failed: ["f > flaky"],
           passed: [],
@@ -133,4 +140,37 @@ describe("parallel execution on fixtures/twenty-lines (real vitest runs)", () =>
       repo.dispose();
     }
   }, 600_000);
+});
+
+describe("a file no test imports (real vitest runs)", () => {
+  it("starts the runner once, then marks the file's other mutants NoCoverage", async () => {
+    const repo = fixtureRepo("js-simple");
+    rmSync(join(repo.dir, "src", "cart.test.js"));
+    writeFileSync(
+      join(repo.dir, "src", "other.test.js"),
+      'import { test } from "vitest";\ntest("x", () => {});\n',
+    );
+    const work = WorkDir.create(repo.dir);
+    try {
+      const [file] = await readDiff(repo.dir, "main");
+      if (!file) throw new Error("no diff");
+      const code = readFileSync(join(repo.dir, file.path), "utf8");
+      const t = targetFile(file.path, code, file.ranges);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const mutants = ruleMutants(t);
+      const base = await baseline(work, "vitest");
+      const results = await execute(work, mutants, new Map([[file.path, code]]), base, {
+        runner: "vitest",
+        timeBudgetMs: 300_000,
+      });
+      expect(results.every((r) => r.status === "NoCoverage")).toBe(true);
+      expect(results.filter((r) => r.durationMs > 0)).toHaveLength(1);
+      expect(results.slice(1).every((r) => r.detail === "no test file imports this file")).toBe(
+        true,
+      );
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
 });

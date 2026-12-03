@@ -212,19 +212,50 @@ export function terminalSummary(report: Report): string {
       lines.push(`    pins: ${g.pins ?? "?"}`);
     }
   }
+  // A file whose changed code no test runs gets one line, not one line per planted bug:
+  // the cause is the same for all of them (Phase 4: team-mirai/marumie listed 40).
+  const neverRun = new Map<string, "no-test" | "not-run">();
+  for (const u of report.uncheckedFiles)
+    if (u.linesRun.length === 0) neverRun.set(u.file, "not-run");
+  const byFile = new Map<string, typeof suspected>();
+  for (const g of suspected) {
+    const file = byId.get(g.mutantId)?.mutant.file ?? "?";
+    byFile.set(file, [...(byFile.get(file) ?? []), g]);
+  }
+  for (const [file, gs] of byFile)
+    if (gs.every((g) => byId.get(g.mutantId)?.status === "NoCoverage"))
+      neverRun.set(file, "no-test");
   if (suspected.length > 0) {
     lines.push(
       "",
       `${String(suspected.length)} suspected gap${suspected.length === 1 ? "" : "s"} (every test still passed):`,
     );
-    for (const g of suspected) {
-      const noCov = byId.get(g.mutantId)?.status === "NoCoverage" ? " (no test ran this code)" : "";
-      const why =
-        g.reason === "not-attempted"
-          ? ""
-          : `  [${g.reason ?? ""}${g.detail ? `: ${g.detail}` : ""}]`;
-      lines.push(`  ${where(g.mutantId)}  ${g.changes}${noCov}${tag(g.mutantId)}${why}`);
+    const LIMIT = 20;
+    let listed = 0;
+    for (const [file, gs] of byFile) {
+      const kind = neverRun.get(file);
+      if (kind) {
+        const at = [
+          ...new Set(gs.map((g) => byId.get(g.mutantId)?.mutant.location.start.line ?? 0)),
+        ].sort((a, b) => a - b);
+        lines.push(
+          `  ${file}: ${String(gs.length)} planted bug${gs.length === 1 ? "" : "s"} on line${at.length === 1 ? "" : "s"} ${at.join(", ")}; ${kind === "no-test" ? "no test file imports this file" : "tests import this file but never run these lines"}`,
+        );
+        continue;
+      }
+      for (const g of gs) {
+        if (listed++ >= LIMIT) continue;
+        const noCov =
+          byId.get(g.mutantId)?.status === "NoCoverage" ? " (no test ran this code)" : "";
+        const why =
+          g.reason === "not-attempted"
+            ? ""
+            : `  [${g.reason ?? ""}${g.detail ? `: ${g.detail}` : ""}]`;
+        lines.push(`  ${where(g.mutantId)}  ${g.changes}${noCov}${tag(g.mutantId)}${why}`);
+      }
     }
+    if (listed > LIMIT)
+      lines.push(`  ... and ${String(listed - LIMIT)} more, listed in mutagate-report.json.`);
   }
   const other = (["CompileError", "RuntimeError", "Ignored"] as const)
     .filter((s) => t[s] > 0)
@@ -233,6 +264,7 @@ export function terminalSummary(report: Report): string {
   for (const u of report.uncollectedTests)
     lines.push("", `Test file that never runs: ${u.file}. ${u.reason}`);
   for (const u of report.uncheckedFiles) {
+    if (u.linesRun.length === 0 && byFile.has(u.file)) continue; // said in the gap list
     const bugs = `${String(u.survived)} planted bug${u.survived === 1 ? "" : "s"}`;
     lines.push(
       "",
