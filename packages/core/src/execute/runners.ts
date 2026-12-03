@@ -4,8 +4,8 @@
  * kill is read from structured results, never from console text (CLAUDE.md section 7).
  * A "command" runner has only an exit code and says so in the report.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 
 export type RunnerKind = "vitest" | "jest" | "command";
 
@@ -99,6 +99,29 @@ type JsonReport = {
   }[];
 };
 
+export function realRootOf(root: string): string {
+  try {
+    return realpathSync(root);
+  } catch {
+    return root;
+  }
+}
+
+/**
+ * A runner's absolute file path as a repository path with "/" separators. Runners report
+ * real paths, so the root is compared as a real path too: on macOS the temp folder
+ * /var/... is really /private/var/..., and a plain relative() would climb out with "..".
+ */
+export function repoPath(realRoot: string, file: string): string {
+  let real = file;
+  try {
+    real = realpathSync(file);
+  } catch {
+    // a suite that failed to load may name a file that no longer exists
+  }
+  return relative(realRoot, real).split(sep).join("/");
+}
+
 /** Read a Jest-format JSON report (Vitest writes the same format). */
 export function readJsonReport(file: string, root: string): TestOutcome {
   const empty: TestOutcome = {
@@ -121,8 +144,9 @@ export function readJsonReport(file: string, root: string): TestOutcome {
   let suiteErrors = 0;
   const messages: string[] = [];
   const trim = (m: string): string => m.split("\n").slice(0, 12).join("\n").slice(0, 1500);
+  const realRoot = realRootOf(root);
   for (const suite of data.testResults ?? []) {
-    const rel = relative(root, suite.name);
+    const rel = repoPath(realRoot, suite.name);
     const asserts = suite.assertionResults ?? [];
     if (suite.status === "failed" && asserts.every((a) => a.status !== "failed")) {
       suiteErrors++;

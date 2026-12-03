@@ -8,9 +8,8 @@
  * `jest --listTests --json`), and when asked to run a file it does not collect it prints
  * the patterns that left it out. Both were checked by experiment (research log Q8).
  */
-import { relative } from "node:path";
 import { runCommand, tempEnv } from "../execute/process.js";
-import { runnerCommand, type RunnerKind } from "../execute/runners.js";
+import { realRootOf, repoPath, runnerCommand, type RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
 
 export type UncollectedTest = { file: string; reason: string };
@@ -41,7 +40,8 @@ export function parseListing(stdout: string, root: string): Set<string> | null {
           : undefined,
     );
     if (files.some((f) => typeof f !== "string")) return null;
-    return new Set((files as string[]).map((f) => relative(root, f).split("\\").join("/")));
+    const realRoot = realRootOf(root);
+    return new Set((files as string[]).map((f) => repoPath(realRoot, f)));
   } catch {
     return null;
   }
