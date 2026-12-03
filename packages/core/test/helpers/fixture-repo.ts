@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
  * An empty global git config, so the developer's own settings never change a fixture. A
  * real empty file, because Git for Windows cannot open the null device as a config file.
  */
-export const EMPTY_GIT_CONFIG = join(mkdtempSync(join(tmpdir(), "mutagate-gitcfg-")), "config");
+export const EMPTY_GIT_CONFIG = join(tmpdir(), "mutagate-empty-gitconfig");
 writeFileSync(EMPTY_GIT_CONFIG, "");
 
 /** Environment for git in tests: fixed identity, no global or system config. */

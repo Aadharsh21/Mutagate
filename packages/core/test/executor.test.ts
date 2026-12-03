@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDiff } from "../src/diff/git.js";
 import { baseline, classify, execute, type MutantResult } from "../src/execute/executor.js";
-import { WorkDir } from "../src/execute/workdir.js";
+import { copiesThatFit, WorkDir } from "../src/execute/workdir.js";
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
@@ -173,4 +173,13 @@ describe("a file no test imports (real vitest runs)", () => {
       repo.dispose();
     }
   }, 300_000);
+});
+
+describe("copiesThatFit", () => {
+  it("lets copies use at most half the free disk", () => {
+    expect(copiesThatFit(1e9, 10e9, 3)).toBe(3);
+    expect(copiesThatFit(1e9, 4e9, 3)).toBe(2);
+    expect(copiesThatFit(1e9, 1e9, 3)).toBe(0);
+    expect(copiesThatFit(0, 0, 3)).toBe(3);
+  });
 });

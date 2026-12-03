@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import {
   cpSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -86,4 +87,29 @@ export class WorkDir {
   dispose(): void {
     rmSync(this.base, { recursive: true, force: true });
   }
+}
+
+/** Bytes in a folder, not following links (node_modules is a link in a work directory). */
+export function dirBytes(path: string): number {
+  let total = 0;
+  const stack = [path];
+  while (stack.length > 0) {
+    const dir = stack.pop() as string;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (e.isFile()) total += lstatSync(full).size;
+    }
+  }
+  return total;
+}
+
+/**
+ * How many copies of a work directory fit: each parallel worker needs one, and a large
+ * repository copied four times can fill the disk (Phase 4: one real repository did).
+ * Copies may use at most half of the free space.
+ */
+export function copiesThatFit(bytesPerCopy: number, freeBytes: number, wanted: number): number {
+  if (bytesPerCopy <= 0) return wanted;
+  return Math.max(0, Math.min(wanted, Math.floor(freeBytes / 2 / bytesPerCopy)));
 }

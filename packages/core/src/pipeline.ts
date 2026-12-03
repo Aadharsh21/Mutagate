@@ -8,7 +8,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statfsSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
@@ -22,7 +22,7 @@ import {
 } from "./execute/executor.js";
 import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
 import { detectRunner, noRunnerHelp, type PackageJson } from "./execute/runners.js";
-import { WorkDir } from "./execute/workdir.js";
+import { copiesThatFit, dirBytes, WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
 import type { Mutant } from "./mutants/types.js";
@@ -221,8 +221,19 @@ export async function runPipeline(
   const extra: WorkDir[] = [];
   const workers = config.concurrency ?? Math.min(4, availableParallelism());
   /** The first work directory plus copies of it (made after setup), up to `workers`. */
+  let fit: number | null = null;
   const pool = (first: WorkDir, mutants: number): WorkDir[] => {
-    const want = Math.min(workers, mutants);
+    let want = Math.min(workers, mutants);
+    if (want > 1 && fit === null) {
+      const size = dirBytes(first.path);
+      const free = statfsSync(first.path);
+      fit = 1 + copiesThatFit(size, free.bavail * free.bsize, workers - 1);
+      if (fit < workers)
+        log(
+          `Running ${String(fit)} mutant${fit === 1 ? "" : "s"} at a time, not ${String(workers)}: each copy of the repository takes ${(size / 1e6).toFixed(0)} MB and the disk has ${((free.bavail * free.bsize) / 1e9).toFixed(1)} GB free.`,
+        );
+    }
+    want = Math.min(want, fit ?? want);
     while (extra.length + 1 < want) extra.push(WorkDir.create(first.path));
     return [first, ...extra.slice(0, Math.max(0, want - 1))];
   };
