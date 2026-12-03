@@ -368,7 +368,7 @@ export async function runPipeline(
           return true;
         });
         log(
-          `Witness check: ${String(aiValidated.counts["no-witness-difference"])} changed nothing, ${String(aiValidated.counts["bad-witness"])} had a bad witness, ${String(aiUnwitnessed)} unwitnessed.`,
+          `Witness check: ${String(aiValidated.counts["no-witness-difference"])} changed nothing, ${String(aiValidated.counts["bad-witness"])} had a bad witness, ${String(aiUnwitnessed)} unwitnessed.${badWitnesses[0] ? ` First bad one: \`${badWitnesses[0].witness.slice(0, 120)}\` (${badWitnesses[0].why.slice(0, 200)}).` : ""}`,
         );
       }
       if (toRun.length > 0) {
