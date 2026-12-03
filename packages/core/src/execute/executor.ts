@@ -7,7 +7,7 @@
  * directory, the related tests run with a timeout, and the file is restored.
  */
 import { applyMutant, type Mutant } from "../mutants/types.js";
-import { runCommand, type RunResult } from "./process.js";
+import { runCommand, tempEnv, type RunResult } from "./process.js";
 import { invocation, readJsonReport, type RunnerKind, type TestOutcome } from "./runners.js";
 import { WorkDir } from "./workdir.js";
 import { join } from "node:path";
@@ -86,7 +86,7 @@ export async function runTests(
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
-    env: { TMPDIR: work.tmp, FORCE_COLOR: "0" },
+    env: { ...tempEnv(work.tmp), FORCE_COLOR: "0" },
   });
   return { run, outcome: readJsonReport(out, work.path) };
 }

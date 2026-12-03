@@ -5,7 +5,7 @@
  * A "command" runner has only an exit code and says so in the report.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 export type RunnerKind = "vitest" | "jest" | "command";
 
@@ -34,6 +34,26 @@ export function detectRunner(pkgJson: {
 }
 
 /**
+ * How to start a runner from the repository's own install: Node on the package's bin
+ * script. Starting `node_modules/.bin/<name>` directly fails on Windows, where it is a
+ * .cmd file that Node will not spawn without a shell.
+ */
+export function runnerCommand(root: string, kind: Exclude<RunnerKind, "command">): Invocation {
+  const pkgFile = join(root, "node_modules", kind, "package.json");
+  try {
+    const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as {
+      bin?: string | Record<string, string>;
+    };
+    const entry = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[kind];
+    if (entry !== undefined)
+      return { command: process.execPath, args: [join(dirname(pkgFile), entry)] };
+  } catch {
+    // not installed where expected; fall through to the .bin link, which reports itself
+  }
+  return { command: join(root, "node_modules", ".bin", kind), args: [] };
+}
+
+/**
  * Command for a run. `related` limits the run to tests related to that source file;
  * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`).
  */
@@ -43,7 +63,7 @@ export function invocation(
   outFile: string,
   opts: { related?: string; only?: string; bail: boolean },
 ): Invocation {
-  const bin = join(root, "node_modules", ".bin", kind);
+  const bin = runnerCommand(root, kind);
   if (kind === "vitest") {
     const args = opts.related
       ? ["related", opts.related, "--run"]
@@ -52,13 +72,15 @@ export function invocation(
         : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
-    return { command: bin, args };
+    return { command: bin.command, args: [...bin.args, ...args] };
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
   if (opts.related) args.push("--findRelatedTests", opts.related);
   else if (opts.only) args.push("--runTestsByPath", opts.only);
-  if (opts.bail) args.push("--bail");
-  return { command: bin, args };
+  // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
+  // (docs/research-log.md Q11), and a missing report reads as a crash. The mutant still dies
+  // on the first failure; the run just finishes the remaining files.
+  return { command: bin.command, args: [...bin.args, ...args] };
 }
 
 type JsonReport = {

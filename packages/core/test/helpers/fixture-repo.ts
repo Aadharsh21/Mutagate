@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +11,8 @@ const ENV = {
   GIT_AUTHOR_EMAIL: "t@t",
   GIT_COMMITTER_NAME: "t",
   GIT_COMMITTER_EMAIL: "t@t",
-  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_GLOBAL: devNull,
+  GIT_CONFIG_NOSYSTEM: "1",
 };
 
 /** Build a git repository from fixtures/<name>: base commit on main, head commit on feat. */
@@ -32,7 +33,7 @@ export function fixtureRepo(
   cpSync(join(root, name, "head"), dir, { recursive: true });
   git("add", "-A");
   git("commit", "-q", "-m", "head");
-  symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "dir");
+  symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
   return {
     dir,
     dispose: () => {

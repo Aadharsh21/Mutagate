@@ -8,6 +8,7 @@ workspace's `node_modules` in, so fixtures need no install of their own.
 | Fixture | Known answer |
 | --- | --- |
 | `js-simple` | The builder's-guide example: 3 rule mutants on lines 2 to 4, `>` to `>=` survives, the other two are killed, line 3 is arid. |
+| `jest-cjs` | The same example as `js-simple` in CommonJS, run by Jest 30 instead of Vitest. |
 | `flaky-tests` | `src/fee.test.js > sometimes fails` alternates between runs (a marker file in `TMPDIR`); the baseline lists it as flaky and it never counts as a killer. |
 | `no-tests` | No test files at all: the run exits with code 3 and says "No tests were found." with a fix. |
 | `arid-lines` | Both changed lines are logging calls: no mutants, "Changed lines skipped: 2 arid." |

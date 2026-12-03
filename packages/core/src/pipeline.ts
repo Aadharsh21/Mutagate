@@ -19,7 +19,7 @@ import {
   type Baseline,
   type MutantResult,
 } from "./execute/executor.js";
-import { runCommand, setPassEnv } from "./execute/process.js";
+import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
 import { detectRunner } from "./execute/runners.js";
 import { WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
@@ -212,10 +212,10 @@ export async function runPipeline(
     work = WorkDir.create(root);
     if (config.setup) {
       log(`Setup: ${config.setup}`);
-      const r = await runCommand("sh", ["-c", config.setup], {
+      const r = await runShell(config.setup, {
         cwd: work.path,
         timeoutMs: 15 * 60_000,
-        env: { TMPDIR: work.tmp },
+        env: tempEnv(work.tmp),
       });
       if (r.exitCode !== 0)
         throw new BaselineError(

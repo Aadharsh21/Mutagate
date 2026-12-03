@@ -9,7 +9,7 @@
  * that needs one, such as a private registry token for its setup command, lists it in
  * `passEnv`.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const SECRET_NAME =
   /^(?:ANTHROPIC_|OPENAI_|AWS_|AZURE_|GOOGLE_|GCP_|ACTIONS_ID_TOKEN_REQUEST_)|^(?:GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|ACTIONS_RUNTIME_TOKEN)$|(?:SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIALS?|_KEY|APIKEY|PRIVATE_KEY)$/i;
@@ -47,8 +47,25 @@ export type RunOptions = {
   maxOutput?: number;
 };
 
-function killGroup(pid: number | undefined): void {
+const WINDOWS = process.platform === "win32";
+
+/**
+ * Kill the child and every process it started. POSIX: the child leads its own process
+ * group. Windows has no groups, so taskkill walks the tree (/T) and forces it (/F).
+ */
+function killTree(pid: number | undefined): void {
   if (pid === undefined) return;
+  if (WINDOWS) {
+    try {
+      spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    } catch {
+      // tree already gone
+    }
+    return;
+  }
   try {
     process.kill(-pid, "SIGKILL");
   } catch {
@@ -56,14 +73,32 @@ function killGroup(pid: number | undefined): void {
   }
 }
 
-export function runCommand(command: string, args: string[], opts: RunOptions): Promise<RunResult> {
+/** Temp folder variables for every platform: TMPDIR on POSIX, TEMP and TMP on Windows. */
+export function tempEnv(dir: string): NodeJS.ProcessEnv {
+  return { TMPDIR: dir, TEMP: dir, TMP: dir };
+}
+
+/** Run a command line through the platform shell (the user's `setup` config value). */
+export function runShell(commandLine: string, opts: RunOptions): Promise<RunResult> {
+  return runCommand(commandLine, [], opts, true);
+}
+
+export function runCommand(
+  command: string,
+  args: string[],
+  opts: RunOptions,
+  shell = false,
+): Promise<RunResult> {
   const max = opts.maxOutput ?? 2 * 1024 * 1024;
   const started = performance.now();
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       cwd: opts.cwd,
       env: { ...scrubEnv(process.env), ...opts.env, CI: "true" },
-      detached: true,
+      // On Windows a detached child gets its own console window; taskkill needs no group.
+      detached: !WINDOWS,
+      windowsHide: true,
+      shell,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -78,14 +113,14 @@ export function runCommand(command: string, args: string[], opts: RunOptions): P
     });
     const timer = setTimeout(() => {
       timedOut = true;
-      killGroup(child.pid);
+      killTree(child.pid);
     }, opts.timeoutMs);
     child.on("error", (e) => {
       spawnError = e;
     });
     child.on("close", (code, signal) => {
       clearTimeout(timer);
-      killGroup(child.pid); // leftover workers
+      killTree(child.pid); // leftover workers
       const err = spawnError;
       resolve({
         exitCode: code,

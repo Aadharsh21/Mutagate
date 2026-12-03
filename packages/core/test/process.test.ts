@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { runCommand, scrubEnv, setPassEnv } from "../src/execute/process.js";
+import { runCommand, runShell, scrubEnv, setPassEnv } from "../src/execute/process.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -25,13 +25,27 @@ function alive(pid: number): boolean {
   }
 }
 
+const NODE = process.execPath;
+/** A Node script that starts a 30-second grandchild, writes its pid, then runs `then`. */
+const spawner = (pidFile: string, then: string): string =>
+  `const c = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "ignore" });
+require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));
+${then}`;
+
 describe("runCommand", () => {
   it("returns exit code and output", async () => {
-    const r = await runCommand("sh", ["-c", "echo out; echo err >&2; exit 3"], {
-      cwd: tmpdir(),
-      timeoutMs: 5000,
-    });
+    const r = await runCommand(
+      NODE,
+      ["-e", 'process.stdout.write("out\\n"); process.stderr.write("err\\n"); process.exit(3)'],
+      { cwd: tmpdir(), timeoutMs: 5000 },
+    );
     expect(r).toMatchObject({ exitCode: 3, timedOut: false, stdout: "out\n", stderr: "err\n" });
+  });
+
+  it("runs a command line through the platform shell", async () => {
+    const r = await runShell('node -e "console.log(1 + 1)"', { cwd: tmpdir(), timeoutMs: 10_000 });
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.trim()).toBe("2");
   });
 
   it("never passes secrets to the child, unless listed in passEnv", async () => {
@@ -80,17 +94,20 @@ describe("runCommand", () => {
   });
 
   it("sets CI=true so runners never start watch mode", async () => {
-    const r = await runCommand("sh", ["-c", "echo $CI"], { cwd: tmpdir(), timeoutMs: 5000 });
-    expect(r.stdout).toBe("true\n");
+    const r = await runCommand(NODE, ["-e", "process.stdout.write(String(process.env.CI))"], {
+      cwd: tmpdir(),
+      timeoutMs: 5000,
+    });
+    expect(r.stdout).toBe("true");
   });
 
   it("kills the whole process tree on timeout, including grandchildren", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mutagate-proc-"));
     dirs.push(dir);
     const pidFile = join(dir, "pid");
-    const r = await runCommand("sh", ["-c", `sleep 30 & echo $! > ${pidFile}; wait`], {
+    const r = await runCommand(NODE, ["-e", spawner(pidFile, "setInterval(() => {}, 1000);")], {
       cwd: dir,
-      timeoutMs: 500,
+      timeoutMs: 1500,
     });
     expect(r.timedOut).toBe(true);
     const grandchild = Number(readFileSync(pidFile, "utf8"));
@@ -98,21 +115,25 @@ describe("runCommand", () => {
     expect(alive(grandchild)).toBe(false);
   });
 
-  it("kills workers left behind after a normal exit", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "mutagate-proc-"));
-    dirs.push(dir);
-    const pidFile = join(dir, "pid");
-    // The background sleep keeps stdout open, so close it explicitly to let "close" fire.
-    const r = await runCommand(
-      "sh",
-      ["-c", `sleep 30 >/dev/null 2>&1 & echo $! > ${pidFile}; exit 0`],
-      { cwd: dir, timeoutMs: 5000 },
-    );
-    expect(r.exitCode).toBe(0);
-    const grandchild = Number(readFileSync(pidFile, "utf8"));
-    await new Promise((res) => setTimeout(res, 100));
-    expect(alive(grandchild)).toBe(false);
-  });
+  // POSIX only: the child leads a process group that outlives it. Windows has no groups, and
+  // taskkill cannot walk the tree of a parent that has already exited (docs/research-log.md).
+  it.skipIf(process.platform === "win32")(
+    "kills workers left behind after a normal exit",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "mutagate-proc-"));
+      dirs.push(dir);
+      const pidFile = join(dir, "pid");
+      // The grandchild's stdio is ignored, so the parent's pipes close when it exits.
+      const r = await runCommand(NODE, ["-e", spawner(pidFile, "process.exit(0);")], {
+        cwd: dir,
+        timeoutMs: 5000,
+      });
+      expect(r.exitCode).toBe(0);
+      const grandchild = Number(readFileSync(pidFile, "utf8"));
+      await new Promise((res) => setTimeout(res, 100));
+      expect(alive(grandchild)).toBe(false);
+    },
+  );
 
   it("reports a missing command instead of throwing", async () => {
     const r = await runCommand("definitely-not-a-command-xyz", [], {
@@ -124,6 +145,8 @@ describe("runCommand", () => {
   });
 
   it("does not leave the test process's own group affected", () => {
-    expect(execFileSync("sh", ["-c", "echo ok"], { encoding: "utf8" })).toBe("ok\n");
+    expect(execFileSync(NODE, ["-e", "process.stdout.write('ok')"], { encoding: "utf8" })).toBe(
+      "ok",
+    );
   });
 });

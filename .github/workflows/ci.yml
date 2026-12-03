@@ -46,3 +46,25 @@ jobs:
           python -B -m unittest discover -s study/scripts -v 2>&1 | tee "$RUNNER_TEMP/unittest.log"
           # A skipped test proves nothing; fail CI if any study test is skipped.
           if grep -qE "\.\.\. skipped|skipped=[0-9]+" "$RUNNER_TEMP/unittest.log"; then echo "::error::study tests were skipped"; exit 1; fi
+
+  # The engine on the other two platforms users run it on (plan Phase 4): process trees,
+  # paths, junctions and runner start-up differ there. Site and study checks stay on Linux.
+  engine:
+    name: engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Keep line endings as committed (diff fixtures are byte-exact)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npx vitest run packages

@@ -26,7 +26,7 @@ function linkNodeModules(src: string, dst: string, dir = ""): void {
     if (entry.name === ".git") continue;
     const rel = join(dir, entry.name);
     if (entry.name === "node_modules" && (entry.isDirectory() || entry.isSymbolicLink()))
-      symlinkSync(join(src, rel), join(dst, rel), "dir");
+      symlinkSync(join(src, rel), join(dst, rel), "junction"); // "junction" needs no admin rights on Windows; ignored elsewhere
     else if (entry.isDirectory()) linkNodeModules(src, dst, rel);
   }
 }
