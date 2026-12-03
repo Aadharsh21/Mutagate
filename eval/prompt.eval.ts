@@ -160,6 +160,25 @@ it(
       rmSync(cacheDir, { recursive: true, force: true });
     }
     const rows: Row[] = reports.map((report, i) => row(repos[i]?.fixture ?? "?", report));
+    // Why kill tests were rejected, by reason (every attempt), and one sample per reason.
+    const killReasons = new Map<string, number>();
+    const killSamples = new Map<string, string>();
+    for (const report of reports)
+      for (const kt of report.killTests)
+        for (const reason of kt.attempts) {
+          killReasons.set(reason, (killReasons.get(reason) ?? 0) + 1);
+          if (!killSamples.has(reason))
+            killSamples.set(reason, `${kt.testFile || "(no file)"}: ${kt.code.slice(0, 600)}`);
+        }
+    // Witness verdicts (prompt v2) summed over fixtures.
+    const witness = reports.reduce(
+      (a, r) => ({
+        nothing: a.nothing + (r.ai.rejected?.["no-witness-difference"] ?? 0),
+        bad: a.bad + (r.ai.rejected?.["bad-witness"] ?? 0),
+        unwitnessed: a.unwitnessed + r.ai.unwitnessed,
+      }),
+      { nothing: 0, bad: 0, unwitnessed: 0 },
+    );
     const examples: string[] = [];
     for (const [i, report] of reports.entries())
       for (const r of report.results.filter((x) => x.mutant.source === "ai"))
@@ -203,7 +222,7 @@ it(
     const md = [
       `## Prompt ${PROMPT_VERSION} with ${model}, ${SET_NAME} set (${date})`,
       "",
-      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote}`,
+      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote} Witness check: ${String(witness.nothing)} changed nothing, ${String(witness.bad)} bad witness, ${String(witness.unwitnessed)} unwitnessed.`,
       "",
       "| Fixture | Functions | Proposed | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -214,6 +233,15 @@ it(
       ...(withKillTests
         ? [
             "",
+            `Rejection reasons over all attempts: ${[...killReasons].map(([r, n]) => `${r} ${String(n)}`).join(", ") || "none"}.`,
+            "",
+            ...[...killSamples].flatMap(([r, sample]) => [
+              `Sample for ${r}:`,
+              "```",
+              sample,
+              "```",
+              "",
+            ]),
             `Kill tests: ${String(t.killAttempted)} attempted, ${String(t.killAccepted)} accepted (${rates.killAccepted}), ${String(t.killConfirmed)} confirmed by re-running (${rates.killConfirmed}).`,
             "",
             "| Fixture | Attempted | Accepted | Confirmed |",
