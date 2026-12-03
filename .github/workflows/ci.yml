@@ -28,10 +28,14 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Generate site data (gitignored, needed by lint and typecheck)
+        run: npm run data -w site
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Build the site
+        run: npm run build -w site
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
