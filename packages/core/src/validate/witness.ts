@@ -145,6 +145,14 @@ test("mutagate witness", async () => {
 `;
 }
 
+function tail(text: string): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /error|fail|cannot|not /i.test(l));
+  return (lines.slice(0, 2).join(" | ") || "no output").slice(0, 200);
+}
+
 /** Names a witness may call: the file's named exports, and "subject" for its default export. */
 export function callableNames(target: Target): string[] {
   return exportsOf(target).map((e) => (e === "default" ? "subject" : e));
@@ -157,6 +165,8 @@ export type WitnessOptions = {
   base: Baseline;
   targets: Target[];
   sources: Map<string, string>;
+  /** Filled with a short reason for each bad witness, by mutant id, for the report. */
+  notes?: Map<string, string>;
 };
 
 /** Verdict for each AI mutant, by id. Mutants without a witness field are unwitnessed. */
@@ -184,7 +194,10 @@ export async function witnessCheck(
     const names = new Set(callableNames(target));
     const checked = list.filter((m) => {
       const good = lintWitness(m.witness ?? "", names);
-      if (!good) verdicts.set(m.id, "bad-witness");
+      if (!good) {
+        verdicts.set(m.id, "bad-witness");
+        opts.notes?.set(m.id, "refused by the witness rules");
+      }
       return good;
     });
     if (checked.length === 0) continue;
@@ -195,6 +208,7 @@ export async function witnessCheck(
     }
     const abs = join(opts.work.path, name);
     const marker = join(opts.work.tmp, `witness-${String(runId)}.json`);
+    let lastRun = "";
     const run = async (): Promise<string[] | null> => {
       rmSync(marker, { force: true });
       const { run: r } = await runTests(opts.work, opts.runner, runId++, {
@@ -202,6 +216,9 @@ export async function witnessCheck(
         bail: false,
         timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
       });
+      lastRun = r.timedOut
+        ? "timed out"
+        : `exit ${String(r.exitCode)}: ${tail(r.stdout + r.stderr)}`;
       if (r.timedOut) return null;
       try {
         return JSON.parse(readFileSync(marker, "utf8")) as string[];
@@ -224,6 +241,7 @@ export async function witnessCheck(
       for (const [i, m] of checked.entries()) {
         if (!original) {
           verdicts.set(m.id, "bad-witness");
+          opts.notes?.set(m.id, `did not run on the original code (${lastRun})`);
           continue;
         }
         const mutated = await opts.work.withFile(file, source, applyMutant(source, m), run);

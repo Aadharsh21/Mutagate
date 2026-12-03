@@ -92,6 +92,7 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
       },
       compileErrors: 1,
       unwitnessed: 0,
+      badWitnesses: [{ witness: "process.exit(1)", why: "refused by the witness rules" }],
       ran: 2,
     });
     expect(report.typecheck).toBe("on");

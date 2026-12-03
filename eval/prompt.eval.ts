@@ -179,6 +179,7 @@ it(
       }),
       { nothing: 0, bad: 0, unwitnessed: 0 },
     );
+    const badWitnesses = reports.flatMap((r) => r.ai.badWitnesses ?? []).slice(0, 8);
     const examples: string[] = [];
     for (const [i, report] of reports.entries())
       for (const r of report.results.filter((x) => x.mutant.source === "ai"))
@@ -224,6 +225,16 @@ it(
       "",
       `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote} Witness check: ${String(witness.nothing)} changed nothing, ${String(witness.bad)} bad witness, ${String(witness.unwitnessed)} unwitnessed.`,
       "",
+      ...(badWitnesses.length > 0
+        ? [
+            "Bad witnesses (samples):",
+            "",
+            ...badWitnesses.map(
+              (b) => `- \`${b.witness.replace(/`/g, "'")}\`: ${b.why.replace(/\s+/g, " ")}`,
+            ),
+            "",
+          ]
+        : []),
       "| Fixture | Functions | Proposed | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
       ...rows.map(

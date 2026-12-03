@@ -72,6 +72,8 @@ export type Report = {
     compileErrors: number;
     /** AI mutants that ran without a witness check (code no unit test can reach, or prompt v1). */
     unwitnessed: number;
+    /** Up to five rejected witnesses with the reason, so the prompt can be fixed from data. */
+    badWitnesses?: { witness: string; why: string }[];
     ran: number;
   };
   budget: {

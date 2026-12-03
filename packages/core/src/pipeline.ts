@@ -169,6 +169,7 @@ export async function runPipeline(
   let aiRejected: Record<RejectReason, number> | undefined;
   let aiCompileErrors = 0;
   let aiUnwitnessed = 0;
+  const badWitnesses: { witness: string; why: string }[] = [];
   let aiRan = 0;
 
   let kills: KillTest[] = [];
@@ -300,6 +301,7 @@ export async function runPipeline(
       if (toRun.length > 0 && runner) {
         // Step 6: run each witness on the original and the mutant (plan 7.3).
         const r = await ready();
+        const notes = new Map<string, string>();
         const verdicts = await witnessCheck(toRun, {
           root,
           work: r.work,
@@ -307,7 +309,13 @@ export async function runPipeline(
           base: r.base,
           targets,
           sources,
+          notes,
         });
+        for (const m of toRun) {
+          const why = notes.get(m.id);
+          if (why !== undefined && badWitnesses.length < 5)
+            badWitnesses.push({ witness: m.witness ?? "", why });
+        }
         toRun = toRun.filter((m) => {
           const v = verdicts.get(m.id) ?? "unwitnessed";
           if (v === "no-witness-difference" || v === "bad-witness") {
@@ -427,6 +435,7 @@ export async function runPipeline(
       ...(aiRejected ? { rejected: aiRejected } : {}),
       compileErrors: aiCompileErrors,
       unwitnessed: aiUnwitnessed,
+      ...(badWitnesses.length > 0 ? { badWitnesses } : {}),
       ran: aiRan,
     },
     budget: {

@@ -95,12 +95,21 @@ describe("parseKillTest", () => {
     ["not json", "malformed-reply"],
     [JSON.stringify({ fileName: "a.test.js", code: "x" }), "malformed-reply"],
     [reply("cart.test.js"), "edits-existing-file"],
+    [reply("src/cart.test.js"), "edits-existing-file"],
     [reply("src/cart.js"), "edits-existing-file"],
-    [reply("../../evil.test.js"), "bad-file-name"],
-    [reply("cart limit.test.js"), "bad-file-name"],
-    [reply("cart.limit.spec.ts"), "bad-file-name"],
   ])("rejects %s as %s", (text, reason) => {
     expect(parseKillTest(text, plan, root)).toBe(reason);
+  });
+
+  it.each([
+    ["src/cart.limit.test.js", "src/cart.limit.test.js"],
+    ["../../evil.test.js", "src/evil.test.js"],
+    ["cart limit.test.js", "src/cart-limit.test.js"],
+    ["cart.limit.spec.ts", "src/cart.limit.test.js"],
+    ["tests/cart-boundary.js", "src/cart-boundary.test.js"],
+    ["...", "src/mutagate.test.js"],
+  ])("keeps the test in Mutagate's folder: %s becomes %s", (name, file) => {
+    expect(parseKillTest(reply(name), plan, root)).toMatchObject({ file });
   });
 });
 
