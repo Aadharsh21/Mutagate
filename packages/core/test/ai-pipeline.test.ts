@@ -31,7 +31,13 @@ const edit = (
 /** One edit of every kind the acceptance check names, plus two malformed ones. */
 const REPLY = JSON.stringify({
   mutants: [
-    edit(7, "  return Math.round(total - total * rate);", "good-survives"),
+    // A trailing line comment, as models write them, must not break the other witnesses.
+    edit(
+      7,
+      "  return Math.round(total - total * rate);",
+      "good-survives",
+      "discount(15, true) // 13.5 on the original, 14 on the mutant",
+    ),
     edit(6, "  const rate = isMember ? 0 : 0.1;", "good-killed", "discount(20, false)"),
     // Non-members already pay full price, so this changes nothing: the witness proves it.
     edit(2, "  if (total < 10 || !isMember) {", "changes-nothing", "discount(20, false)"),
