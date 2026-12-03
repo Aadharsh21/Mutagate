@@ -15,6 +15,8 @@ export const ConfigSchema = z
     setup: z.string().min(1).optional(),
     maxMutants: z.number().int().positive().default(60),
     timeBudgetSeconds: z.number().positive().default(600),
+    /** Secret-looking environment variables to pass to setup and tests anyway (plan 6.8). */
+    passEnv: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).default([]),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */
     exclude: z.array(z.string()).default([]),
     /** AI-written mutants (plan Phase 2). Off without an API key, and it says so. */

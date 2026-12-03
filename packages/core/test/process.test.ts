@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { runCommand } from "../src/execute/process.js";
+import { runCommand, scrubEnv, setPassEnv } from "../src/execute/process.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -32,6 +32,51 @@ describe("runCommand", () => {
       timeoutMs: 5000,
     });
     expect(r).toMatchObject({ exitCode: 3, timedOut: false, stdout: "out\n", stderr: "err\n" });
+  });
+
+  it("never passes secrets to the child, unless listed in passEnv", async () => {
+    const fake = {
+      ANTHROPIC_API_KEY: "sk-ant-fake",
+      GITHUB_TOKEN: "ghs_fake",
+      ACTIONS_ID_TOKEN_REQUEST_URL: "https://oidc",
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: "x",
+      NPM_TOKEN: "npm_fake",
+      STRIPE_SECRET: "s",
+      MY_SERVICE_API_KEY: "k",
+      DB_PASSWORD: "p",
+    };
+    Object.assign(process.env, fake);
+    try {
+      const show = "process.stdout.write(JSON.stringify(Object.keys(process.env).sort()))";
+      const r = await runCommand(process.execPath, ["-e", show], {
+        cwd: tmpdir(),
+        timeoutMs: 10_000,
+      });
+      const seen = JSON.parse(r.stdout) as string[];
+      for (const k of Object.keys(fake)) expect(seen).not.toContain(k);
+      expect(seen).toContain("PATH");
+      setPassEnv(["NPM_TOKEN"]);
+      const r2 = await runCommand(process.execPath, ["-e", show], {
+        cwd: tmpdir(),
+        timeoutMs: 10_000,
+      });
+      expect(JSON.parse(r2.stdout)).toContain("NPM_TOKEN");
+    } finally {
+      setPassEnv([]);
+      for (const k of Object.keys(fake)) Reflect.deleteProperty(process.env, k);
+    }
+  });
+
+  it("keeps ordinary variables", () => {
+    expect(
+      scrubEnv({ PATH: "/bin", HOME: "/h", NODE_ENV: "test", KEYBOARD: "us", TOKENIZER: "x" }),
+    ).toEqual({
+      PATH: "/bin",
+      HOME: "/h",
+      NODE_ENV: "test",
+      KEYBOARD: "us",
+      TOKENIZER: "x",
+    });
   });
 
   it("sets CI=true so runners never start watch mode", async () => {

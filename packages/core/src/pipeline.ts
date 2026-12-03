@@ -19,7 +19,7 @@ import {
   type Baseline,
   type MutantResult,
 } from "./execute/executor.js";
-import { runCommand } from "./execute/process.js";
+import { runCommand, setPassEnv } from "./execute/process.js";
 import { detectRunner } from "./execute/runners.js";
 import { WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
@@ -85,6 +85,7 @@ export async function runPipeline(
   deps: PipelineDeps = {},
 ): Promise<RunResultBundle> {
   const t0 = performance.now();
+  setPassEnv(config.passEnv);
   const files = await readDiff(root, config.base);
   const exclude = config.exclude.map(globToRegExp);
 

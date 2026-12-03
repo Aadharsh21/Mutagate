@@ -3,8 +3,33 @@
  * spawn workers, so killing only the parent leaves them running (CLAUDE.md section 7).
  * The child gets its own process group; on timeout, and after every run, the group is
  * killed. Input is never interactive.
+ *
+ * Children never see secrets (plan 6.8): pull request code runs in them, so API keys,
+ * tokens and the GitHub OIDC request variables are removed from their environment. A team
+ * that needs one, such as a private registry token for its setup command, lists it in
+ * `passEnv`.
  */
 import { spawn } from "node:child_process";
+
+const SECRET_NAME =
+  /^(?:ANTHROPIC_|OPENAI_|AWS_|AZURE_|GOOGLE_|GCP_|ACTIONS_ID_TOKEN_REQUEST_)|^(?:GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|NODE_AUTH_TOKEN|ACTIONS_RUNTIME_TOKEN)$|(?:SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIALS?|_KEY|APIKEY|PRIVATE_KEY)$/i;
+
+let passEnv = new Set<string>();
+
+/** Names to keep despite looking secret (config `passEnv`). Set once per run. */
+export function setPassEnv(names: readonly string[]): void {
+  passEnv = new Set(names);
+}
+
+/** A copy of `env` without secret-looking variables, except those listed in `passEnv`. */
+export function scrubEnv(
+  env: NodeJS.ProcessEnv,
+  keep: ReadonlySet<string> = passEnv,
+): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(env)) if (keep.has(k) || !SECRET_NAME.test(k)) out[k] = v;
+  return out;
+}
 
 export type RunResult = {
   exitCode: number | null;
@@ -37,7 +62,7 @@ export function runCommand(command: string, args: string[], opts: RunOptions): P
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       cwd: opts.cwd,
-      env: { ...process.env, ...opts.env, CI: "true" },
+      env: { ...scrubEnv(process.env), ...opts.env, CI: "true" },
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
