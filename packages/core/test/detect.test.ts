@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { probeSource } from "../src/detect/unchecked.js";
+import { parseListing, reasonFrom, TEST_FILE_NAME } from "../src/detect/uncollected.js";
+import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
+
+function target(path: string, code: string): Target {
+  const t = targetFile(path, code, [{ start: 1, end: code.split("\n").length }]);
+  if (isFileSkip(t)) throw new Error(t.reason);
+  return t;
+}
+
+describe("probeSource", () => {
+  const CODE = [
+    "const limit = 10;", //                         1 module level: not probed
+    "export function f(a) {", //                    2 declaration: not probed
+    "  const b = a * 2;", //                        3
+    "  if (b > limit) {", //                        4
+    "    return 1;", //                             5
+    "  } else if (b < 0) {", //                     6 else-if: not a statement in a list
+    "    return -1;", //                            7
+    "  }", //                                       8
+    "  return 0;", //                               9
+    "}", //                                         10
+  ].join("\n");
+
+  it("probes changed statements inside functions only, and the result still parses", () => {
+    const p = probeSource(target("src/f.js", CODE), "/tmp/m.log");
+    expect(p?.lines).toEqual([3, 4, 5, 7, 9]);
+    expect(p?.code.split("\n")[0]).toBe("const limit = 10;");
+    expect(p?.code.split("\n")[5]).toBe("  } else if (b < 0) {");
+    expect(p?.code.split("\n")[2]).toBe(
+      '  process.getBuiltinModule("node:fs").appendFileSync("/tmp/m.log", "3\\n");const b = a * 2;',
+    );
+  });
+
+  it("works on TypeScript and returns null when nothing can be probed", () => {
+    const ts = "export function g(n: number): number {\n  return n + 1;\n}\n";
+    expect(probeSource(target("src/g.ts", ts), "/m")?.lines).toEqual([2]);
+    expect(probeSource(target("src/h.js", "export const x = 1 + 2;\n"), "/m")).toBeNull();
+  });
+});
+
+describe("uncollected helpers", () => {
+  it("recognizes test file names, not helpers in test folders", () => {
+    expect(TEST_FILE_NAME.test("src/a.test.js")).toBe(true);
+    expect(TEST_FILE_NAME.test("src/__tests__/a.ts")).toBe(true);
+    expect(TEST_FILE_NAME.test("test/fixtures/data.js")).toBe(false);
+  });
+
+  it("parses both runners' listings, and refuses anything else", () => {
+    expect(parseListing('[{"file":"/r/src/a.test.ts"}]', "/r")).toEqual(new Set(["src/a.test.ts"]));
+    expect(parseListing('["/r/src/a.test.ts"]\n', "/r")).toEqual(new Set(["src/a.test.ts"]));
+    expect(parseListing("No test files found", "/r")).toBeNull();
+    expect(parseListing('[{"name":1}]', "/r")).toBeNull();
+  });
+
+  it("quotes Jest's own pattern lines, as Jest 30 prints them", () => {
+    const out = [
+      "No tests found, exiting with code 1",
+      "  testMatch: **/*.test.ts - 1 match",
+      "  testPathIgnorePatterns: /node_modules/ - 4 matches",
+      "  testRegex:  - 0 matches",
+      "Pattern: src/b.test.js - 0 matches",
+    ].join("\n");
+    expect(reasonFrom(out, "jest")).toBe(
+      "Jest does not collect it. Its patterns are testMatch: **/*.test.ts; testPathIgnorePatterns: /node_modules/.",
+    );
+    expect(reasonFrom("crashed", "vitest")).toBe(
+      "Vitest does not collect it and printed no pattern that explains why.",
+    );
+  });
+});

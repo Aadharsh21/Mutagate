@@ -1,0 +1,285 @@
+/**
+ * Stage 3b, AI-written mutants (plan Phase 2, prompt in section 7.1).
+ *
+ * The model proposes whole-line edits. Each reply is parsed with a schema; anything that
+ * does not fit is discarded and counted, never repaired (CLAUDE.md section 7). The edits
+ * that survive become ordinary Mutants and go through the same Validator as rule mutants.
+ * Model output only ever becomes replacement text inside a file Mutagate chose: never a
+ * path, a command or a config value.
+ */
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { mutantId, type Mutant } from "../mutants/types.js";
+import { positionOf } from "../mutants/rule.js";
+import { AiCache } from "./cache.js";
+import { ProviderError, type Provider } from "./provider.js";
+import type { AiUnit } from "./units.js";
+
+export const PROMPT_VERSION = "mutants-v1";
+
+const PROMPT_FILE = new URL(`../../prompts/${PROMPT_VERSION}.md`, import.meta.url);
+
+/** Why a reply or one of its edits was discarded before validation. */
+export type AiInvalidReason = "not-json" | "wrong-shape" | "bad-lines" | "over-cap";
+
+export type AiStats = {
+  enabled: boolean;
+  /** Why AI did not run, or stopped early. */
+  offReason?: string;
+  provider?: string;
+  model?: string;
+  promptVersion: string;
+  /** Functions eligible for AI mutants, and how many the call cap left out. */
+  units: number;
+  unitsSkipped: number;
+  calls: number;
+  cachedCalls: number;
+  failedCalls: number;
+  /** Edits the model proposed, before any check. */
+  proposed: number;
+  /** `not-json` counts replies; the others count edits. */
+  invalid: Record<AiInvalidReason, number>;
+  inputTokens: number;
+  outputTokens: number;
+};
+
+export function emptyAiStats(offReason?: string): AiStats {
+  return {
+    enabled: offReason === undefined,
+    ...(offReason === undefined ? {} : { offReason }),
+    promptVersion: PROMPT_VERSION,
+    units: 0,
+    unitsSkipped: 0,
+    calls: 0,
+    cachedCalls: 0,
+    failedCalls: 0,
+    proposed: 0,
+    invalid: { "not-json": 0, "wrong-shape": 0, "bad-lines": 0, "over-cap": 0 },
+    inputTokens: 0,
+    outputTokens: 0,
+  };
+}
+
+/** JSON Schema sent to the provider. No min/max keywords: the API rejects them (Q7). */
+export const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    mutants: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          startLine: { type: "integer" },
+          endLine: { type: "integer" },
+          replacement: { type: "string" },
+          category: { type: "string" },
+          rationale: { type: "string" },
+        },
+        required: ["startLine", "endLine", "replacement", "category", "rationale"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["mutants"],
+  additionalProperties: false,
+} as const;
+
+const Reply = z.object({ mutants: z.array(z.unknown()) }).strict();
+const Edit = z
+  .object({
+    startLine: z.number().int().positive(),
+    endLine: z.number().int().positive(),
+    replacement: z.string().max(2000),
+    category: z.string().min(1).max(60),
+    rationale: z.string().max(400),
+  })
+  .strict();
+
+function template(): { system: string; user: string } {
+  const text = readFileSync(PROMPT_FILE, "utf8");
+  const m = /^=== system ===\n([\s\S]*?)\n=== user ===\n([\s\S]*)$/.exec(text);
+  if (!m?.[1] || !m[2]) throw new Error(`prompt file ${PROMPT_FILE.pathname} is malformed`);
+  return { system: m[1].trim(), user: m[2].trim() };
+}
+
+function ranges(lines: number[]): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const start = lines[i] ?? 0;
+    let end = start;
+    while (lines[i + 1] === end + 1) {
+      end++;
+      i++;
+    }
+    out.push(start === end ? String(start) : `${String(start)}-${String(end)}`);
+    i++;
+  }
+  return out.join(", ");
+}
+
+export function renderPrompt(
+  unit: AiUnit,
+  code: string,
+  n: number,
+): { system: string; user: string } {
+  const t = template();
+  const all = code.split("\n");
+  const width = String(unit.endLine).length;
+  const numbered = all
+    .slice(unit.startLine - 1, unit.endLine)
+    .map((l, i) => `${String(unit.startLine + i).padStart(width)} | ${l}`)
+    .join("\n");
+  const vars: Record<string, string> = {
+    language: /\.[cm]?tsx?$/.test(unit.file) ? "TypeScript" : "JavaScript",
+    file: unit.file,
+    numbered_source: numbered,
+    ranges: ranges(unit.lines),
+    n: String(n),
+  };
+  const fill = (s: string): string => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
+  return { system: t.system, user: fill(t.user) };
+}
+
+/** Offset of the start of each line, plus one past the end. */
+function lineStarts(code: string): number[] {
+  const out = [0];
+  for (let i = 0; i < code.length; i++) if (code.charCodeAt(i) === 10) out.push(i + 1);
+  out.push(code.length + 1);
+  return out;
+}
+
+export function parseReply(
+  text: string,
+  unit: AiUnit,
+  code: string,
+  n: number,
+): { mutants: Mutant[]; proposed: number; invalid: Record<AiInvalidReason, number> } {
+  const invalid: Record<AiInvalidReason, number> = {
+    "not-json": 0,
+    "wrong-shape": 0,
+    "bad-lines": 0,
+    "over-cap": 0,
+  };
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    invalid["not-json"]++;
+    return { mutants: [], proposed: 0, invalid };
+  }
+  const reply = Reply.safeParse(json);
+  if (!reply.success) {
+    invalid["wrong-shape"]++;
+    return { mutants: [], proposed: 0, invalid };
+  }
+  const starts = lineStarts(code);
+  const mutants: Mutant[] = [];
+  reply.data.mutants.forEach((raw, i) => {
+    if (i >= n) {
+      invalid["over-cap"]++;
+      return;
+    }
+    const e = Edit.safeParse(raw);
+    if (!e.success) {
+      invalid["wrong-shape"]++;
+      return;
+    }
+    const { startLine, endLine, replacement, category, rationale } = e.data;
+    if (endLine < startLine || startLine < unit.startLine || endLine > unit.endLine) {
+      invalid["bad-lines"]++;
+      return;
+    }
+    const start = starts[startLine - 1] ?? 0;
+    const end = (starts[endLine] ?? code.length + 1) - 1;
+    const kind =
+      category
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "edit";
+    mutants.push({
+      id: mutantId(unit.file, start, end, replacement),
+      file: unit.file,
+      start,
+      end,
+      location: { start: positionOf(code, start), end: positionOf(code, end) },
+      original: code.slice(start, end),
+      replacement: replacement.replace(/\r?\n$/, ""),
+      source: "ai",
+      mutatorName: `ai:${kind.slice(0, 40)}`,
+      rationale,
+    });
+  });
+  return { mutants, proposed: reply.data.mutants.length, invalid };
+}
+
+export type AiOptions = {
+  provider: Provider;
+  cache?: AiCache;
+  maxCalls: number;
+  perCall: number;
+  maxMutants: number;
+  maxTokens?: number;
+  log?: (line: string) => void;
+};
+
+/** Ask the provider for mutants, one call per unit, within the caps. */
+export async function aiMutants(
+  units: AiUnit[],
+  sources: Map<string, string>,
+  opts: AiOptions,
+): Promise<{ mutants: Mutant[]; stats: AiStats }> {
+  const stats = emptyAiStats();
+  stats.provider = opts.provider.name;
+  stats.model = opts.provider.model;
+  stats.units = units.length;
+  const mutants: Mutant[] = [];
+  for (const [i, unit] of units.entries()) {
+    if (stats.calls >= opts.maxCalls || mutants.length >= opts.maxMutants) {
+      stats.unitsSkipped = units.length - i;
+      break;
+    }
+    const code = sources.get(unit.file);
+    if (code === undefined) continue;
+    const prompt = renderPrompt(unit, code, opts.perCall);
+    const req = { ...prompt, schema: RESPONSE_SCHEMA, maxTokens: opts.maxTokens ?? 2048 };
+    const key = AiCache.key({
+      promptVersion: PROMPT_VERSION,
+      provider: opts.provider.name,
+      model: opts.provider.model,
+      ...req,
+    });
+    // Cached calls count toward the cap too, so a re-run makes the same choices.
+    stats.calls++;
+    let reply = opts.cache?.get(key) ?? null;
+    if (reply) stats.cachedCalls++;
+    else {
+      try {
+        reply = await opts.provider.complete(req);
+      } catch (e) {
+        stats.failedCalls++;
+        if (e instanceof ProviderError && e.fatal) {
+          stats.offReason = `${e.what} ${e.why}`;
+          opts.log?.(`AI mutants stopped: ${e.message}`);
+          stats.unitsSkipped = units.length - i - 1;
+          break;
+        }
+        opts.log?.(
+          `AI call for ${unit.file}:${String(unit.startLine)} failed: ${(e as Error).message}`,
+        );
+        continue;
+      }
+      stats.inputTokens += reply.inputTokens;
+      stats.outputTokens += reply.outputTokens;
+      opts.cache?.set(key, reply);
+    }
+    const parsed = parseReply(reply.text, unit, code, opts.perCall);
+    stats.proposed += parsed.proposed;
+    for (const k of Object.keys(parsed.invalid) as AiInvalidReason[])
+      stats.invalid[k] += parsed.invalid[k];
+    const room = opts.maxMutants - mutants.length;
+    stats.invalid["over-cap"] += Math.max(0, parsed.mutants.length - room);
+    mutants.push(...parsed.mutants.slice(0, room));
+  }
+  return { mutants, stats };
+}

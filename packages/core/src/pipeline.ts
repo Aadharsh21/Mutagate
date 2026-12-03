@@ -1,6 +1,10 @@
 /**
- * The Phase 1 pipeline: diff, target, rule mutants, validate, plan, baseline, execute,
- * report. AI mutants (stage 3b) and kill tests (stage 8) arrive in Phases 2 and 3.
+ * The pipeline: diff, target, rule mutants, validate, plan, baseline, execute, then a
+ * second round of AI-written mutants, then report. Kill tests (stage 8) arrive in Phase 3.
+ *
+ * AI round (plan Phase 2, "spend AI where it adds most"): only functions whose rule
+ * mutants were all caught, or that rule operators could not mutate, are sent to the model.
+ * A function that already has a surviving rule mutant has a known gap, so it is skipped.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -8,7 +12,13 @@ import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
 import { readBaseFile, readDiff } from "./diff/git.js";
-import { BaselineError, baseline, execute, type MutantResult } from "./execute/executor.js";
+import {
+  BaselineError,
+  baseline,
+  execute,
+  type Baseline,
+  type MutantResult,
+} from "./execute/executor.js";
 import { runCommand } from "./execute/process.js";
 import { detectRunner } from "./execute/runners.js";
 import { WorkDir } from "./execute/workdir.js";
@@ -25,14 +35,41 @@ import {
   type Target,
 } from "./target/targeter.js";
 import { unchangedLogicLines } from "./target/rename.js";
-import { validate } from "./validate/validator.js";
+import { TypeChecker } from "./validate/typecheck.js";
+import { validate, type RejectReason } from "./validate/validator.js";
+import { AiCache } from "./ai/cache.js";
+import { providerFor } from "./ai/factory.js";
+import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
+import type { Provider } from "./ai/provider.js";
+import { aiUnits, type AiUnit } from "./ai/units.js";
+import { findUnchecked, type UncheckedFile } from "./detect/unchecked.js";
+import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
+
+export type PipelineDeps = {
+  /** Replaces the provider chosen from config and environment (tests use FakeProvider). */
+  provider?: Provider | { off: string };
+  /** Send every changed function to the model, not only those with no surviving rule mutant. For prompt evaluation (plan 7.3). */
+  aiAllFunctions?: boolean;
+};
+
+const TS_FILE = /\.[cm]?tsx?$/;
+
+function compileErrorResults(list: { mutant: Mutant; message: string }[]): MutantResult[] {
+  return list.map(({ mutant, message }) => ({
+    mutant,
+    status: "CompileError" as const,
+    durationMs: 0,
+    detail: message,
+  }));
+}
 
 export async function runPipeline(
   root: string,
   config: Config,
   log: (line: string) => void = () => undefined,
+  deps: PipelineDeps = {},
 ): Promise<RunResultBundle> {
   const t0 = performance.now();
   const files = await readDiff(root, config.base);
@@ -49,6 +86,7 @@ export async function runPipeline(
   };
   const sources = new Map<string, string>();
   const changedLines = new Map<string, Set<number>>();
+  const skippedLines = new Map<string, Set<number>>();
   for (const f of files) {
     if (exclude.some((re) => re.test(f.path))) {
       skippedFiles.push({ path: f.path, reason: "not-source", detail: "excluded by config" });
@@ -73,13 +111,28 @@ export async function runPipeline(
         f.ranges.flatMap((r) => Array.from({ length: r.end - r.start + 1 }, (_, k) => r.start + k)),
       ),
     );
+    skippedLines.set(
+      f.path,
+      new Set(t.skippedLines.filter((s) => s.reason !== "no-code").map((s) => s.line)),
+    );
+  }
+
+  // Validator step 5 needs a tsconfig; it is built only when a TypeScript file changed.
+  let typecheck: TypeChecker | undefined;
+  let typecheckState = "not needed (no TypeScript files changed)";
+  if (targets.some((t) => TS_FILE.test(t.path))) {
+    const tc = TypeChecker.create(root);
+    if (tc instanceof TypeChecker) {
+      typecheck = tc;
+      typecheckState = "on";
+    } else typecheckState = `off: ${tc.off}`;
   }
 
   const candidates: Mutant[] = targets.flatMap(ruleMutants);
-  const validated = validate(candidates, { changedLines, sources });
+  const validated = validate(candidates, { changedLines, skippedLines, sources, typecheck });
   const planned = plan(validated.accepted, targets, config.maxMutants);
   log(
-    `${String(files.length)} changed files, ${String(targets.length)} targeted, ${String(candidates.length)} mutants proposed, ${String(validated.accepted.length)} valid, ${String(planned.run.length)} to run.`,
+    `${String(files.length)} changed files, ${String(targets.length)} targeted, ${String(candidates.length)} rule mutants proposed, ${String(validated.accepted.length)} valid, ${String(validated.compileErrors.length)} do not type-check, ${String(planned.run.length)} to run.`,
   );
 
   let pkg: { devDependencies?: Record<string, string>; dependencies?: Record<string, string> } = {};
@@ -90,63 +143,171 @@ export async function runPipeline(
   }
   const detected = detectRunner(pkg);
   const runner = config.runner ?? (detected === "command" ? null : detected);
+  const budgetMs = config.timeBudgetSeconds * 1000;
 
   let results: MutantResult[] = [];
   let flaky: string[] = [];
-  if (planned.run.length > 0) {
+  let aiStats: AiStats;
+  let aiRejected: Record<RejectReason, number> | undefined;
+  let aiCompileErrors = 0;
+  let aiRan = 0;
+
+  let uncollected: UncollectedTest[] = [];
+  let unchecked: UncheckedFile[] = [];
+  const detectors = {
+    uncollectedTests: "not needed (no test files changed)",
+    uncheckedFiles: "not needed (no file where every planted bug survived)",
+  };
+
+  let work: WorkDir | null = null;
+  let base: Baseline | null = null;
+  const ready = async (): Promise<{
+    work: WorkDir;
+    base: Baseline;
+    runner: NonNullable<typeof runner>;
+  }> => {
     if (!runner)
       throw new ConfigError(
         'No supported test runner found.\n  Why: this version runs Vitest or Jest, read from package.json.\n  Fix: set "runner": "vitest" or "jest" in mutagate.config.json.',
       );
-    const work = WorkDir.create(root);
-    try {
-      if (config.setup) {
-        log(`Setup: ${config.setup}`);
-        const r = await runCommand("sh", ["-c", config.setup], {
-          cwd: work.path,
-          timeoutMs: 15 * 60_000,
-          env: { TMPDIR: work.tmp },
-        });
-        if (r.exitCode !== 0)
-          throw new BaselineError(
-            "The setup command failed.",
-            (r.stderr || r.stdout).trim().split("\n").slice(-5).join("\n"),
-            "Run the setup command yourself and fix it.",
-          );
-      }
-      log(`Baseline: running ${runner} twice on unchanged code.`);
-      const base = await baseline(work, runner);
-      flaky = base.flaky;
-      log(
-        `Baseline: ${String(base.tests)} tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
-      );
-      results = await execute(work, planned.run, sources, base, {
-        runner,
-        timeBudgetMs: config.timeBudgetSeconds * 1000,
-        onProgress: (done, total, last) => {
-          log(
-            `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${last.mutant.original} -> ${last.mutant.replacement}`,
-          );
-        },
+    if (work && base) return { work, base, runner };
+    work = WorkDir.create(root);
+    if (config.setup) {
+      log(`Setup: ${config.setup}`);
+      const r = await runCommand("sh", ["-c", config.setup], {
+        cwd: work.path,
+        timeoutMs: 15 * 60_000,
+        env: { TMPDIR: work.tmp },
       });
-    } finally {
-      work.dispose();
+      if (r.exitCode !== 0)
+        throw new BaselineError(
+          "The setup command failed.",
+          (r.stderr || r.stdout).trim().split("\n").slice(-5).join("\n"),
+          "Run the setup command yourself and fix it.",
+        );
     }
+    log(`Baseline: running ${runner} twice on unchanged code.`);
+    base = await baseline(work, runner);
+    flaky = base.flaky;
+    log(
+      `Baseline: ${String(base.tests)} tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
+    );
+    return { work, base, runner };
+  };
+  const progress = (done: number, total: number, last: MutantResult): void => {
+    log(
+      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${last.mutant.original.trim()} -> ${last.mutant.replacement.trim()}`,
+    );
+  };
+
+  try {
+    // Round 1: rule mutants, the deterministic floor that always runs.
+    if (planned.run.length > 0) {
+      const r = await ready();
+      results = await execute(r.work, planned.run, sources, r.base, {
+        runner: r.runner,
+        timeBudgetMs: budgetMs,
+        onProgress: progress,
+      });
+    }
+    results.push(
+      ...planned.overCap.map((m) => ({
+        mutant: m,
+        status: "Ignored" as const,
+        durationMs: 0,
+        detail: "over the mutant cap",
+      })),
+      ...compileErrorResults(validated.compileErrors),
+    );
+
+    // Round 2: AI mutants where rule mutants found no gap.
+    const provider = deps.provider ?? providerFor(config.ai, process.env);
+    if ("off" in provider) {
+      aiStats = emptyAiStats(provider.off);
+    } else {
+      const withGap = new Set(
+        results
+          .filter((r) => r.status === "Survived" || r.status === "NoCoverage")
+          .map((r) => `${r.mutant.file}:${String(r.mutant.location.start.line)}`),
+      );
+      const all: AiUnit[] = targets.flatMap(aiUnits);
+      const units = deps.aiAllFunctions
+        ? all
+        : all.filter((u) => !u.lines.some((l) => withGap.has(`${u.file}:${String(l)}`)));
+      log(
+        `AI: ${String(units.length)} of ${String(all.length)} changed functions sent to ${provider.name}/${provider.model}; the rest already have a surviving rule mutant.`,
+      );
+      const gen = await aiMutants(units, sources, {
+        provider,
+        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        maxCalls: config.ai.maxCalls,
+        perCall: config.ai.mutantsPerCall,
+        maxMutants: config.ai.maxMutants,
+        log,
+      });
+      aiStats = gen.stats;
+      const aiValidated = validate(gen.mutants, {
+        changedLines,
+        skippedLines,
+        sources,
+        typecheck,
+        prior: validated.accepted,
+      });
+      aiRejected = aiValidated.counts;
+      aiCompileErrors = aiValidated.compileErrors.length;
+      results.push(...compileErrorResults(aiValidated.compileErrors));
+      if (aiValidated.accepted.length > 0) {
+        const r = await ready();
+        const left = Math.max(0, budgetMs - (performance.now() - t0));
+        const aiResults = await execute(r.work, aiValidated.accepted, sources, r.base, {
+          runner: r.runner,
+          timeBudgetMs: left,
+          onProgress: progress,
+        });
+        aiRan = aiResults.filter((x) => x.status !== "Ignored").length;
+        results.push(...aiResults);
+      }
+    }
+
+    // Detector: changed test files the runner never collects.
+    const changedTests = skippedFiles
+      .filter((f) => f.reason === "test-file" && TEST_FILE_NAME.test(f.path))
+      .map((f) => f.path);
+    if (changedTests.length > 0) {
+      if (!runner) detectors.uncollectedTests = "off: no supported test runner";
+      else {
+        const r = await ready();
+        const u = await findUncollected(r.work, r.runner, changedTests);
+        if ("off" in u) detectors.uncollectedTests = `off: ${u.off}`;
+        else {
+          uncollected = u;
+          detectors.uncollectedTests = "on";
+        }
+      }
+    }
+
+    // Detector: files whose related tests exist but catch none of the planted bugs.
+    const candidates = targets.flatMap((target) => {
+      const mine = results.filter((x) => x.mutant.file === target.path);
+      const killed = mine.filter((x) => x.status === "Killed" || x.status === "Timeout").length;
+      const survived = mine.filter((x) => x.status === "Survived").length;
+      return killed === 0 && survived > 0 ? [{ target, survived }] : [];
+    });
+    if (candidates.length > 0 && runner) {
+      const r = await ready();
+      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates);
+      detectors.uncheckedFiles = "on";
+    }
+  } finally {
+    (work as WorkDir | null)?.dispose();
   }
-  results = [
-    ...results,
-    ...planned.overCap.map((m) => ({
-      mutant: m,
-      status: "Ignored" as const,
-      durationMs: 0,
-      detail: "over the mutant cap",
-    })),
-  ];
   results.sort(
     (a, b) =>
       a.mutant.file.localeCompare(b.mutant.file) ||
       a.mutant.start - b.mutant.start ||
-      a.mutant.mutatorName.localeCompare(b.mutant.mutatorName),
+      a.mutant.source.localeCompare(b.mutant.source) ||
+      a.mutant.mutatorName.localeCompare(b.mutant.mutatorName) ||
+      a.mutant.id.localeCompare(b.mutant.id),
   );
 
   const totals = totalsOf(results);
@@ -168,14 +329,22 @@ export async function runPipeline(
     results,
     killTests: [],
     gaps: gapsOf(results),
-    uncollectedTests: [],
-    uncheckedFiles: [],
+    uncollectedTests: uncollected,
+    uncheckedFiles: unchecked,
+    detectors,
     flakyTests: flaky,
     skipped: { files: skippedFiles, lines, rejected: validated.counts },
+    typecheck: typecheckState,
+    ai: {
+      ...aiStats,
+      ...(aiRejected ? { rejected: aiRejected } : {}),
+      compileErrors: aiCompileErrors,
+      ran: aiRan,
+    },
     budget: {
-      timeMs: config.timeBudgetSeconds * 1000,
+      timeMs: budgetMs,
       usedMs: Math.round(performance.now() - t0),
-      aiCalls: 0,
+      aiCalls: aiStats.calls - aiStats.cachedCalls,
       skipped: totals.Ignored,
     },
     environment: {

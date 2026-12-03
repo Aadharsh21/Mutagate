@@ -14,13 +14,14 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "typecheck": "tsc -b && tsc -p packages/core/test && tsc -p packages/cli/test && tsc -p site",
+    "typecheck": "tsc -b && tsc -p packages/core/test && tsc -p packages/cli/test && tsc -p site && tsc -p eval",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:study": "python3 -B -m unittest discover -s study/scripts",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:study"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:study",
+    "eval:prompt": "vitest run --config vitest.eval.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

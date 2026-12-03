@@ -76,4 +76,24 @@ export {
   type GapKind,
   type SuspectedReason,
 } from "./report/report.js";
-export { runPipeline, type RunResultBundle } from "./pipeline.js";
+export { runPipeline, type RunResultBundle, type PipelineDeps } from "./pipeline.js";
+export {
+  FakeProvider,
+  ProviderError,
+  type Provider,
+  type Completion,
+  type CompletionRequest,
+} from "./ai/provider.js";
+export { AnthropicProvider, ANTHROPIC_VERSION } from "./ai/anthropic.js";
+export { providerFor } from "./ai/factory.js";
+export { AiCache } from "./ai/cache.js";
+export {
+  aiMutants,
+  parseReply,
+  renderPrompt,
+  PROMPT_VERSION,
+  RESPONSE_SCHEMA,
+  type AiStats,
+} from "./ai/mutants.js";
+export { aiUnits, type AiUnit } from "./ai/units.js";
+export { TypeChecker } from "./validate/typecheck.js";

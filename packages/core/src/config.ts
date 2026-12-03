@@ -17,6 +17,19 @@ export const ConfigSchema = z
     timeBudgetSeconds: z.number().positive().default(600),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */
     exclude: z.array(z.string()).default([]),
+    /** AI-written mutants (plan Phase 2). Off without an API key, and it says so. */
+    ai: z
+      .object({
+        enabled: z.boolean().default(true),
+        provider: z.enum(["anthropic"]).default("anthropic"),
+        /** The only place a model name is set (plan 7.3). Owner's choice, 2026-11-22. */
+        model: z.string().min(1).default("claude-sonnet-5-5"),
+        maxCalls: z.number().int().nonnegative().default(10),
+        mutantsPerCall: z.number().int().positive().max(10).default(4),
+        maxMutants: z.number().int().nonnegative().default(15),
+      })
+      .strict()
+      .prefault({}),
   })
   .strict();
 

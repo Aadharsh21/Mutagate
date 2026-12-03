@@ -23,3 +23,14 @@ versions follow semantic versioning.
   2 usage or config, 3 baseline, 4 internal.
 - Changed lines that only rename identifiers or reformat code are skipped and reported as
   `renamed-or-reformatted`.
+- AI-written mutants (Phase 2): when `ANTHROPIC_API_KEY` is set, functions whose rule mutants
+  were all caught are sent to the model (default `claude-sonnet-5-5`, set in `ai.model`). Replies
+  are schema-checked, cached in `.mutagate/cache/ai`, capped (`ai.maxCalls`, `ai.maxMutants`),
+  and pass the same checks as rule mutants. Every discarded edit is counted by reason. `--no-ai`
+  turns them off; without a key the run says AI was off and why.
+- TypeScript mutants that add a type error are reported as CompileError and never run.
+- Detector: test files the change added that the runner never collects, with the runner's own
+  patterns as the reason.
+- Detector: files whose tests run the changed code (measured with probes) but catch none of the
+  planted bugs.
+- Gap lines show `file:line:column`.

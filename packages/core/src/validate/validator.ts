@@ -1,14 +1,17 @@
 /**
- * Stage 4, Validator, steps 1 to 4 of plan section 6.4, cheapest first. Step 5 (type
- * check) arrives in Phase 2. Every rejection is counted by reason: a validator that
- * silently drops everything would look like a perfect score (CLAUDE.md section 7).
+ * Stage 4, Validator, plan section 6.4, cheapest first. Every rejection is counted by
+ * reason: a validator that silently drops everything would look like a perfect score
+ * (CLAUDE.md section 7). Step 5 (type check) does not reject: a mutant that does not
+ * type-check is returned in `compileErrors` and reported with status CompileError.
  */
 import { parse } from "@babel/parser";
 import { transformSync } from "esbuild";
 import { applyMutant, type Mutant } from "../mutants/types.js";
+import type { TypeChecker } from "./typecheck.js";
 
 export type RejectReason =
   | "outside-changed-lines"
+  | "touches-skipped-line"
   | "too-large"
   | "does-not-parse"
   | "equivalent-normalized"
@@ -19,11 +22,19 @@ export type ValidationResult = {
   accepted: Mutant[];
   rejected: { mutant: Mutant; reason: RejectReason }[];
   counts: Record<RejectReason, number>;
+  /** Passed steps 1 to 4 but adds a type error: never run, reported as CompileError. */
+  compileErrors: { mutant: Mutant; message: string }[];
 };
 
 export type ValidatorOptions = {
   /** Changed lines per file, 1-based. */
   changedLines: Map<string, Set<number>>;
+  /** Changed lines the Targeter skipped (logging, imports, type-only, renamed). */
+  skippedLines?: Map<string, Set<number>>;
+  /** Mutants accepted earlier (the rule round): an AI mutant equal to one is a duplicate. */
+  prior?: Mutant[];
+  /** Step 5; off when the repository has no usable tsconfig.json. */
+  typecheck?: TypeChecker | undefined;
   /** Pristine source per file. */
   sources: Map<string, string>;
   maxLines?: number;
@@ -71,6 +82,7 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
   const maxChars = opts.maxChars ?? 200;
   const counts: Record<RejectReason, number> = {
     "outside-changed-lines": 0,
+    "touches-skipped-line": 0,
     "too-large": 0,
     "does-not-parse": 0,
     "equivalent-normalized": 0,
@@ -78,6 +90,7 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
     duplicate: 0,
   };
   const accepted: Mutant[] = [];
+  const compileErrors: ValidationResult["compileErrors"] = [];
   const rejected: ValidationResult["rejected"] = [];
   const reject = (mutant: Mutant, reason: RejectReason): void => {
     counts[reason]++;
@@ -85,6 +98,11 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
   };
   const baseCache = new Map<string, { norm: string | null; min: string | null }>();
   const seen = new Set<string>();
+  for (const p of opts.prior ?? []) {
+    const src = opts.sources.get(p.file);
+    const norm = src === undefined ? null : normalized(applyMutant(src, p), p.file);
+    if (norm !== null) seen.add(`${p.file}\0${norm}`);
+  }
 
   for (const m of mutants) {
     const source = opts.sources.get(m.file);
@@ -99,6 +117,14 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
       if (!changed.has(l)) inside = false;
     if (!inside) {
       reject(m, "outside-changed-lines");
+      continue;
+    }
+    const skipped = opts.skippedLines?.get(m.file);
+    let touchesSkipped = false;
+    for (let l = m.location.start.line; l <= m.location.end.line; l++)
+      if (skipped?.has(l)) touchesSkipped = true;
+    if (touchesSkipped) {
+      reject(m, "touches-skipped-line");
       continue;
     }
     const lines = m.location.end.line - m.location.start.line + 1;
@@ -128,14 +154,23 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
       reject(m, "equivalent-minified");
       continue;
     }
-    // Step 4: dedupe by normalized replacement on the same range.
-    const key = `${m.file}\0${String(m.start)}\0${String(m.end)}\0${normalized(m.replacement, m.file) ?? m.replacement.replace(/\s+/g, "")}`;
+    // Step 4: dedupe on the normalized mutated file, so two edits that produce the same
+    // program are one mutant, whatever their ranges or sources.
+    const key = `${m.file}\0${mutNorm}`;
     if (seen.has(key)) {
       reject(m, "duplicate");
       continue;
     }
     seen.add(key);
+    // Step 5: type check, last because it is the slowest.
+    if (opts.typecheck?.covers(m.file)) {
+      const error = opts.typecheck.check(m.file, mutated);
+      if (error !== null) {
+        compileErrors.push({ mutant: m, message: error });
+        continue;
+      }
+    }
     accepted.push(m);
   }
-  return { accepted, rejected, counts };
+  return { accepted, rejected, counts, compileErrors };
 }

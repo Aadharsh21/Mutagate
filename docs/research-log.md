@@ -126,3 +126,56 @@ stress: AI-written mutants, proof done by the tool not the agent, OSI licence, J
 - **@babel/parser 8.1.3** is `latest` on npm (2026-11-21). Docs: `parse(code, { sourceType,
 plugins: ["typescript", "jsx"], errorRecovery })`; nodes carry `start`/`end` offsets and
   `loc.start.line`/`column` with columns starting at 0.
+
+## Q7. Phase 2: model API, structured output, TypeScript API (2026-11-22)
+
+- **Messages API** (platform.claude.com/docs/en/api/messages, /versioning, /errors): `POST
+https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-version`,
+  `content-type: application/json`. Newest version `2026-10-21`; it **removes `temperature`,
+  `top_p` and `top_k`** (sending any returns 400). Plan 7.3's "temperature low for tests,
+  moderate for mutants" is therefore dropped; the plan is updated. Errors are
+  `{type:"error", error:{type, message}, request_id}`; 429 `rate_limit_error` (a spend-cap 429
+  has no `retry-after` and does not recover), 500 `api_error`, 529 `overloaded_error`; the
+  official SDKs retry transient failures twice with backoff and honor `retry-after`.
+  Confidence: high for the shapes quoted; the API version page did not say whether
+  `2023-06-01` still works, so the provider sends `2026-10-21`.
+- **Structured output** (/build-with-claude/structured-outputs): `output_config: { format:
+{ type: "json_schema", schema } }`, no beta header, all models. `additionalProperties` must be
+  `false`; `minimum`, `maximum`, `minLength`, `maxLength` are unsupported in the sent schema.
+  The JSON is in the `text` content block (find it by type, not position). `stop_reason`
+  `refusal` or `max_tokens` can return output that does not match the schema, so Mutagate still
+  validates every response with zod. Confidence: high.
+- **Models** (/about-claude/models/overview, 2026-11-22): `claude-haiku-5-5` (from $0.10 / $0.50
+  per million tokens, fastest), `claude-sonnet-5-5` ($2 / $10), `claude-opus-5-5` ($4 / $20),
+  `claude-fable-5-2` ($8 / $40). Default mutant model first `claude-haiku-5-5`, then `claude-sonnet-5-5` at the owner's request (2026-11-22), set only in the config
+  schema, following plan section 17 ("a cheaper model for mutants than for tests").
+- **TypeScript**: `typescript@latest` is 7.0.2 (npm dist-tags, 2026-11-22). Installed in a
+  scratch folder, its package exports only `./lib/version.cjs` at `.` and `./unstable/*` APIs:
+  `require("typescript")` has just `version`. TypeScript 6.0.3 has `createProgram`,
+  `createCompilerHost`, `readConfigFile`, `parseJsonConfigFileContent`. Decision in ADR 0004.
+- **Authentication** (/api/overview, /api/messages/create): `Authorization: Bearer <key>` is the
+  documented form; `x-api-key` is a "legacy fallback, still supported". `anthropic-version` and
+  `content-type` are required; `anthropic-workspace-id` is required for a key not scoped to a
+  workspace. `system` is an optional top-level string; `max_tokens`, `messages`, `model` are
+  required. The provider sends Bearer, `2026-10-21`, and the workspace header only when
+  `ANTHROPIC_WORKSPACE_ID` is set. Confidence: high.
+
+## Q8. Phase 2 detectors: what runners and Node report (2026-11-22)
+
+- **Vitest 5.1** (experiment in a scratch repo with `include: ["src/**/*.test.ts"]`):
+  `vitest list --filesOnly --json` prints `[{"file": "<absolute path>"}]` for collected files
+  only. `vitest run src/b.test.js` on an uncollected file exits 1 and prints
+  `No test files found`, then `filter:`, `include: src/**/*.test.ts` and
+  `exclude:  **/node_modules/**, **/.git/**`. The JSON reporter hides that text, so the reason
+  run uses no reporter. Confidence: high (observed).
+- **Jest 30.5.2** (`latest` on npm, installed in a scratch folder): `jest --listTests --json`
+  prints a JSON array of absolute paths. `jest src/b.test.js` with `testMatch: ["**/*.test.ts"]`
+  prints `No tests found`, then `testMatch: **/*.test.ts - 1 match`,
+  `testPathIgnorePatterns: /node_modules/ - 4 matches`, `testRegex:  - 0 matches`. Mutagate's
+  runner integration for Jest is otherwise only unit-tested (no Jest fixture yet).
+- **Raw V8 coverage** (`NODE_V8_COVERAGE` on a Vitest run): coverage files were written, but
+  every script outside node_modules had an empty `url`, so executed code cannot be tied to a
+  source file. The "code runs but is never checked" detector instead runs related tests once
+  on a copy of the file with one-line probes using `process.getBuiltinModule("node:fs")`
+  (Node 22.3 and later, no import needed). Confidence: high for the observation; the probe
+  approach is tested on Vitest only.
