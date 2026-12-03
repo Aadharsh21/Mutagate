@@ -179,3 +179,20 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   on a copy of the file with one-line probes using `process.getBuiltinModule("node:fs")`
   (Node 22.3 and later, no import needed). Confidence: high for the observation; the probe
   approach is tested on Vitest only.
+
+## Q9. Re-plan checks (2026-12-02)
+
+- **Competitors:** Tautest (npm `tautest` 2.1.5, 2026-10-22) wraps StrykerJS on changed lines with an
+  Action, sticky comment and an "AI-ready fix prompt"; it runs as a step after the user's own install
+  and build. Reapr (1 star) is Linux only and its README says "Reapr reports; it does not write
+  tests." Neither proves tests. Thoughtworks Radar vol. 35 (2026-11) moved mutation testing to Adopt.
+- **npm name:** `npm view mutagate` shows a 0.0.0 package last modified 2026-10-06, so the name is
+  taken; `@mutagate/core` and `@mutagate/cli` return 404. Whether the npm organization is free is
+  unchecked (needs an npm login).
+- **Datasets:** SWE-rebench V2 (32,000+ tasks, 20 languages, pre-built images, about 18% JS/TS;
+  paper CC BY 4.0, dataset licence still to confirm) and SWE-PolyBench (1,017 JS and 729 TS tasks,
+  CC-BY-NC-4.0) replace BugsJS as the main real-bug sources.
+- **Costs:** the Message Batches API charges 50% of standard prices, prompt-cache reads cost 0.1x
+  input (Sonnet 5.5: $2 / $10 per MTok, cache read $0.10). GitHub Models, a free route, was
+  retired on 2026-07-30.
+- **Jest 30.5.2:** `jest --help` lists `--runTestsByPath`, used to run one proposed test file.

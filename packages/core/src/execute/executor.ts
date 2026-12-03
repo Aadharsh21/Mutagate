@@ -75,15 +75,14 @@ export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,
-  opts: { related?: string; bail: boolean; timeoutMs: number },
+  opts: { related?: string; only?: string; bail: boolean; timeoutMs: number },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
   const out = join(work.tmp, `report-${String(n)}.json`);
-  const inv = invocation(
-    runner,
-    work.path,
-    out,
-    opts.related === undefined ? { bail: opts.bail } : { related: opts.related, bail: opts.bail },
-  );
+  const inv = invocation(runner, work.path, out, {
+    bail: opts.bail,
+    ...(opts.related === undefined ? {} : { related: opts.related }),
+    ...(opts.only === undefined ? {} : { only: opts.only }),
+  });
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,

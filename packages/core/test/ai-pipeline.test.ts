@@ -1,11 +1,15 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { FakeProvider } from "../src/ai/provider.js";
+import { RESPONSE_SCHEMA } from "../src/ai/mutants.js";
+import { FakeProvider, type CompletionRequest } from "../src/ai/provider.js";
 import { loadConfig } from "../src/config.js";
 import { runPipeline } from "../src/pipeline.js";
 import { terminalSummary } from "../src/report/report.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
 
 const cleanups: (() => void)[] = [];
+/** Mutant-generation requests only; kill-test requests use another schema. */
+const mutantCalls = (p: FakeProvider): CompletionRequest[] =>
+  p.calls.filter((c) => c.schema === RESPONSE_SCHEMA);
 afterAll(() => {
   for (const c of cleanups) c();
 });
@@ -42,8 +46,10 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     const { report } = await runPipeline(repo.dir, config, () => undefined, { provider });
 
     // Every rule mutant that ran was killed, so the function was eligible: one call.
-    expect(provider.calls).toHaveLength(1);
-    expect(provider.calls[0]?.user).toContain("Lines changed by this pull request: 2-3, 6-7");
+    expect(mutantCalls(provider)).toHaveLength(1);
+    expect(mutantCalls(provider)[0]?.user).toContain(
+      "Lines changed by this pull request: 2-3, 6-7",
+    );
 
     const ai = report.results.filter((r) => r.mutant.source === "ai");
     const ran = ai.filter((r) => r.status !== "CompileError");
@@ -91,9 +97,9 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     const provider = new FakeProvider("fake-model", () => '{"mutants":[]}');
     const config = loadConfig(repo.dir, { base: "main" });
     const { report } = await runPipeline(repo.dir, config, () => undefined, { provider });
-    expect(provider.calls).toHaveLength(1);
-    expect(provider.calls[0]?.user).not.toContain("canCheckout");
-    expect(provider.calls[0]?.user).toContain("Lines changed by this pull request: 9");
+    expect(mutantCalls(provider)).toHaveLength(1);
+    expect(mutantCalls(provider)[0]?.user).not.toContain("canCheckout");
+    expect(mutantCalls(provider)[0]?.user).toContain("Lines changed by this pull request: 9");
     expect(report.ai).toMatchObject({ enabled: true, units: 1, calls: 1 });
   }, 120_000);
 

@@ -1,10 +1,18 @@
-# Mutagate: project plan and build spec (v3)
+# Mutagate: project plan and build spec (v4)
 
-Working name: **Mutagate** (rename freely). Version 3 of this plan, 2026-11-21. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 applies the Phase 0 result, summarized just below.
+Working name: **Mutagate** (the npm name is taken, see section 19). Version 4 of this plan, 2026-12-02. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 (2026-11-21) applied the Phase 0 result; version 4 re-plans the rest after Phases 1 to 3 were built and the first real-model evaluation ran. Both are summarized just below.
 
 This file is the single source of truth for the project. It is written so a person or an AI coding agent can pick it up cold and build phase by phase.
 
-**What Phase 0 changed (v3).** The hand study (`study/findings/phase0.md`) found the problem is real: in 10 of 16 agent pull requests the tests missed behavior the pull request added. It also found that only 38% of those gaps can be caught by a short test, because most sit in UI, agent-loop or database code, and the owner's blind check showed that people disagree about which survivors are real gaps. By the protocol's rule the outcome was "rethink"; the owner chose to keep the core and narrow one promise. Mutagate now (1) finds gaps everywhere, (2) explains each gap in plain words, and (3) writes a proven test where a short test can reach the code, reporting the rest as suspected with a reason. The changes: section 1 and the pitch; a reason and explanation on every gap (sections 5, 6.7, 18); Phase 0 lessons in Phase 1; two new detectors in Phase 2; reachability in Phase 3; React component proofs as stretch Phase 3b; and success measured by whether reviewers agree a reported gap is real (section 15.1).
+**What Phase 0 changed (v3).** The hand study (`study/findings/phase0.md`) found the problem is real: in 10 of 16 agent pull requests the tests missed behavior the pull request added. It also found that only 38% of those gaps can be caught by a short test, because most sit in UI, agent-loop or database code, and the owner's blind check showed that people disagree about which survivors are real gaps. By the protocol's rule the outcome was "rethink"; the owner chose to keep the core and narrow one promise. Mutagate now (1) finds gaps everywhere, (2) explains each gap in plain words, and (3) writes a proven test where a short test can reach the code, reporting the rest as suspected with a reason. The changes: section 1 and the pitch; a reason and explanation on every gap (sections 5, 6.7, 18); Phase 0 lessons in Phase 1; two new detectors in Phase 2; reachability in Phase 3; React component proofs as stretch Phase 3b (Phase 8 in v4); and success measured by whether reviewers agree a reported gap is real (section 15.1).
+
+**What v4 changed (2026-12-02).** Phases 0 to 3 are built and the first real-model evaluation ran (`eval/results/`). v4 re-plans the rest around the main goal, a trustworthy answer to "would the tests catch a bug in this pull request", using what the build and fresh research showed:
+1. A hardening phase comes before launch (new Phase 4): the prompt-quality targets and the witness check (section 7.3), speed (parallel runs, per-test coverage, a result cache across pushes), Windows, Jest, running Mutagate on its own pull requests, and runs on real repositories.
+2. The GitHub Action runs as a step inside the user's existing test job, after their own install and build (section 6.8). Phase 0 lost most attempts to the environment, not to the tool, and the user's CI already has a working one.
+3. The headline real-bug number moves before the launch post and uses containerized JavaScript and TypeScript bug-fix tasks (SWE-rebench V2), which removes the build problem (section 15.2).
+4. Agent integration moves up to right after the release: agents write the pull requests this tool is for.
+5. React component proofs come before a second language, because most Phase 0 gaps sat in UI code. The second language is picked from AIDev's measured language mix (Python is the likely pick); Java and the dashboard move to "later".
+6. The plan now matches the code (types, validator, reachability, config), says plainly that v0.1 runs tests without a container, defines what success means (section 1), and records the npm name problem and two new competitors.
 
 **How to read it**
 
@@ -56,33 +64,43 @@ A line can be executed by a test and still be unchecked. Google's example: a fun
 
 "Coverage tells you which lines ran. Mutagate tells you which lines your tests would actually defend, explains what each undefended line could break, and proves a test wherever one can be written."
 
+### What success means (measured, in this order)
+
+1. **Trust.** Reviewers agree a reported gap is worth a test (blind agreement target in section 15.1) and act on it: the share of reported gaps that get a test or a fix, read from comment reactions and follow-up commits. Set the target after the first 5 real repositories; Google's service was judged the same way.
+2. **Truth.** The share of real historical bugs a Mutagate-proven test would have caught (section 15.2). This is the headline number.
+3. **Speed.** Median under 5 minutes in CI for a typical pull request (20 to 200 changed lines), AI calls included.
+4. **Ease.** A stranger goes from the README to the first pull request comment in 5 minutes.
+
 ---
 
 ## 2. Prior art and where this project differs
 
-Mutation testing is decades old and AI-assisted mutation is active research. Say so in the README. Checked on 2026-11-16 and 2026-11-17 (re-checked in session 1, details in `docs/research-log.md`):
+Mutation testing is decades old and AI-assisted mutation is active research. Say so in the README. Checked on 2026-11-16 and 2026-11-17 (session 1, details in `docs/research-log.md`) and again on 2026-12-02:
 
 | Existing work | What it does | What it leaves open |
 |---|---|---|
 | [StrykerJS](https://stryker-mutator.io/docs/stryker-js/incremental/) | Rule-based mutation for JS/TS. Mutates exact line ranges (`--mutate "src/app.js:5-11"`), has incremental mode. | An engine. No AI mutants, no generated tests, no pull request product. |
 | [PIT](https://pitest.org/quickstart/maven) | Rule-based mutation on Java bytecode. | Git and pull request integration is in the commercial arcmutate add-on (free licences for open source). The open-source `scmMutationCoverage` goal [was removed](https://groups.google.com/g/pitusers/c/PJ8kqod_8Q8). |
 | [Mutahunter](https://github.com/codeintegrity-ai/mutahunter) | Open source Python CLI. AI-written mutants, diff-based runs, takes a test command, reports killed and survived. About 300 stars, no releases listed. | Had an LLM test generator (July 2024) and removed it in March 2025. Last commit 2025-04-17: unmaintained. |
-| [Reapr](https://github.com/reapr-corp/reapr) | New (first commit 2026-11-02). Rust CLI wrapping StrykerJS and cargo-mutants on changed lines, GitHub Action, Claude Code skills where the agent writes one test per survivor and re-runs. | Closest competitor now. No AI mutants, the tool does not prove tests itself, MCP and PIT only planned, FSL licence, telemetry on by default. |
+| [Reapr](https://github.com/reapr-corp/reapr) | New (first commit 2026-11-02; 1 star on 2026-12-02). Rust CLI wrapping StrykerJS and cargo-mutants on changed lines, GitHub Action, Linux only, a Claude Code plugin whose `mutation-audit` skill has the agent write one test per survivor and re-run. Its README: "Reapr reports; it does not write tests." | No AI mutants, the tool does not prove tests itself, MCP and PIT only planned, FSL licence, telemetry on by default. |
+| [Tautest](https://github.com/canblmz1/tautest) | Open-source CLI and GitHub Action (npm `tautest` 2.1.5, 2026-10-22). Runs StrykerJS on changed lines, Vitest and Jest, sticky pull request comment, and writes an "AI-ready fix prompt" for an agent or a human. | Stryker's mutants only, no AI mutants, nothing proves the tests an agent writes, no detectors or reachability. It runs as a step after the user's own install and build, a pattern worth copying (section 6.8). |
 | [LLMutantKiller](https://doi.org/10.1145/3832098) | Research tool (Tip group, 2026): feedback-directed LLM tests for StrykerJS survivors, valid kills for up to 95.3% of 815 non-equivalent survivors. | Research artifact, not a PR product. Read before Phase 3. |
 | [LLMorpheus](https://github.com/githubnext/llmorpheus/blob/main/README.md) | GitHub Next research tool. AI suggests JS mutants, a modified Stryker runs them. | Research prototype. Shows stock engines cannot run arbitrary AI edits. |
 | [Meta ACH](https://arxiv.org/abs/2501.12862) | Internal Meta system. AI writes mutants, an AI agent filters equivalent ones, AI writes tests that kill the rest. | Not available outside Meta. Proves the full loop works in industry. |
 | Google's mutation service ([paper](https://arxiv.org/pdf/2102.11378)) | Mutants shown during code review on changed lines only, used by 24,000+ developers. | Internal to Google, rule-based. The best published playbook for making this usable (see section 3). |
 | STING ([Li et al.](https://arxiv.org/html/2604.01518v1)) and [SWE-Mutation](https://arxiv.org/html/2605.22175v1) | Research that uses mutants to grade benchmark test suites. | Aimed at benchmarks, not at developer pull requests. |
 
+Context (2026-11): Thoughtworks moved mutation testing to "Adopt" in Technology Radar volume 35, citing AI-generated tests that pass without checking logic ([radar](https://www.thoughtworks.com/radar/techniques/mutation-testing)). Whether the category matters is no longer the open question; whether a tool's findings can be trusted is.
+
 **The engine is not the product.** Gaps this project targets:
 
-1. **Proof-carrying tests.** Each suggested test ships with evidence: passes on the original, fails on the mutant. The tool does the proving, not an agent following instructions (the difference from Reapr's skill-based loop).
+1. **Proof-carrying tests.** Each suggested test ships with evidence: passes on the original, fails on the mutant. The tool does the proving, not an agent following instructions (Tautest and Reapr both hand survivors to an agent and trust its test).
 2. **Built for agent workflows.** An MCP server so a coding agent runs the gate on its own diff before it says "done".
-3. **JS/TS and Java in one tool.**
+3. **Every gap explained, and two detectors no engine has:** test files that never run, and code that runs but is never checked.
 4. **A public study** with data, on real agent pull requests.
 5. **Grader audit mode** later: the same engine tests whether a benchmark grader can be fooled.
 
-**Gate before Phase 1:** spend one hour re-checking Mutahunter's commit history and whether Stryker, arcmutate or a code-review bot now ship kill-test generation. If gaps 1 and 2 are covered by a maintained tool, narrow to gaps 3 to 5 and say so in this file.
+**Re-check before the v0.1 launch post** (done before Phase 1 and again on 2026-12-02): one hour on Tautest, Reapr, Mutahunter, StrykerJS and arcmutate releases, and code-review bots. If a maintained tool ships kill tests that the tool itself proves, lead with the explanations, the detectors and the study, and say so in this file.
 
 ---
 
@@ -107,7 +125,11 @@ These are findings other teams paid for. Build them in from day one.
 **From studies of AI-written mutants** ([Kumo study](https://arxiv.org/html/2406.09843v2), [LLMorpheus](https://arxiv.org/html/2404.09952v2)):
 
 - AI mutants look more like real bugs than rule mutants do, and reach places rule operators cannot.
-- They also fail to compile more often and are more often useless or equivalent. So validation is not optional.
+- They also fail to compile more often and are more often useless or equivalent. So validation is not optional. In LLMorpheus's manual check, about 20% of surviving model-written mutants were equivalent; Mutagate's first run found 1 in 15 (`eval/results/`). The witness check in section 7.3 removes them mechanically.
+
+**From mutation-guided test generation** ([MutGen](https://arxiv.org/html/2506.02954v6), [LLMutantKiller](https://doi.org/10.1145/3832098)):
+
+- Feeding the live mutant and the failed attempt back to the model kills many more mutants than a single attempt. Mutagate allows one retry by default; the kill-test evaluation measures whether a second retry pays for itself.
 
 **From equivalence research** ([Trivial Compiler Equivalence](https://orbilu.uni.lu/bitstream/10993/20289/1/ICSE15.pdf)):
 
@@ -129,7 +151,7 @@ A kill test is written against the code as it is now. If the current code is its
 5. **Budgets are hard limits.** When time or cost runs out, report what was done and what was skipped.
 6. **Honest reporting.** Show counts for every status, including invalid and skipped. Never hide a survivor because a model called it equivalent.
 7. **Reproducible.** Same commit, config and seed gives the same rule-based result. AI calls are cached by content hash.
-8. **Untrusted code runs sandboxed.** No secrets, no network by default.
+8. **Untrusted code runs isolated.** In CI the isolation is the job's throwaway runner, and test processes get no secrets in their environment (section 16). On a developer's machine Mutagate runs code the developer already runs, and the README says so. A container mode comes later.
 9. **Advisory by default.** First experience is a helpful comment. Failing the build is opt-in.
 10. **Say what a test pins.** Generated tests are labelled as pinning current behavior (see the oracle problem).
 
@@ -147,7 +169,7 @@ git diff
 [1 DiffReader]   -> changed line ranges per file
 [2 Targeter]     -> mutable ranges (skip tests, config, generated, arid lines)
 [3 MutantSources]-> candidates:  a) rule operators   b) AI-written
-[4 Validator]    -> parse, compile, normalize-compare, dedupe, size limit
+[4 Validator]    -> size and skipped lines, parse, normalize-compare, dedupe, type check, witness
 [5 Planner]      -> order + budget: which mutants run, with which tests
 [6 Executor]     -> sandboxed test runs with timeouts
 [7 Classifier]   -> Killed / Survived / Timeout / NoCoverage / CompileError / RuntimeError / Ignored
@@ -171,6 +193,7 @@ type Mutant = {
   source: "rule" | "ai";
   mutatorName: string;              // "ConditionalBoundary", "ai:missing-await"
   rationale?: string;               // AI only. Shown to users. Never used for decisions.
+  witness?: string;                 // AI only (planned): a call whose result differs, checked by running it
 };
 
 type MutantStatus =
@@ -194,10 +217,12 @@ type KillTest = {
     originalRuns: number;           // e.g. 3
     originalPasses: number;         // must equal originalRuns
     failsOnMutant: boolean;
-    failureKind: "assertion" | "error" | "timeout";
+    failureKind: "assertion" | "error" | "timeout" | "none";
   };
   accepted: boolean;
-  rejectReason?: string;
+  rejectReason?: string;            // parse, lint or proof reason, e.g. "passes-on-mutant"
+  attempts: string[];               // the reason each attempt failed, in order
+  confirmedKilled?: boolean;        // accepted tests: the mutant died when the gate re-ran with them
 };
 
 type GapKind = "proven" | "suspected";   // proven = an accepted kill test exists
@@ -214,7 +239,9 @@ type Gap = {
   mutantId: string;
   kind: GapKind;
   reason?: SuspectedReason;        // set when kind is "suspected"
+  detail?: string;                 // why, in a few words: what blocked reachability or the last rejection
   changes: string;                 // one line: what the planted bug changes, in plain words
+  testFile?: string; pins?: string; // set when kind is "proven"
 };
 
 type Report = {
@@ -225,6 +252,7 @@ type Report = {
   score: number | null;             // see section 6.6
   results: MutantResult[];
   killTests: KillTest[];
+  killTestStats: KillStats;         // reachable, attempted, accepted, confirmed, calls
   gaps: Gap[];
   uncollectedTests: { file: string; reason: string }[];  // test files this PR added or changed that the runner never collects, with the runner's own patterns
   uncheckedFiles: { file: string; survived: number; linesRun: number[] }[];  // related tests exist, every mutant survived; linesRun from probes
@@ -232,14 +260,14 @@ type Report = {
   typecheck: string;                // validator step 5: "on", "off: <reason>", "not needed (...)"
   ai: AiStats;                      // proposed, invalid by reason, rejected by reason, compile errors, ran, calls, cached, tokens
   flakyTests: string[];
-  budget: { timeMs: number; usedMs: number; aiCalls: number; aiCostUsd?: number; skipped: number };
+  budget: { timeMs: number; usedMs: number; aiCalls: number; aiCostUsd?: number; skipped: number };  // aiCostUsd planned (section 17)
   environment: { node?: string; java?: string; os: string; ci: boolean };
 };
 ```
 
 ### Key choice: own executor, optional engines
 
-- **Own executor (default).** Keep a small pool of work directories. To test a mutant: apply the edit to one file in a work directory, run the test command, restore the file. Works for AI mutants and for any language whose tests run from a command.
+- **Own executor (default, built).** Keep a small pool of work directories. To test a mutant: apply the edit to one file in a work directory, run the test command, restore the file. Works for AI mutants and for any language whose tests run from a command.
 - **Engine adapters (optional speed).** Stryker and PIT are faster on rule mutants because they pick only covering tests. Stryker accepts line ranges. Open-source PIT has no git scoping, so run it on changed classes (`targetClasses`) and filter its XML report to changed lines.
 
 Reason: AI mutants are arbitrary source edits, which stock engines cannot run. Owning the executor keeps the product independent and the code easy to reason about.
@@ -250,13 +278,14 @@ Reason: AI mutants are arbitrary source edits, which stock engines cannot run. O
 
 ### 6.1 Diff reading
 
-- `git diff --unified=0 --no-color --find-renames <base>...<head>`. Three dots means "since the branches split", which is what a pull request shows.
+- `git -c core.quotePath=true diff --unified=0 --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ --find-renames --diff-algorithm=myers <base>...<head>` (built; every flag pins output that user config could change). Three dots means "since the branches split", which is what a pull request shows.
+- Keep both sides of each hunk: the old side lets the Targeter skip lines that were only renamed or reformatted (built in Phase 1).
 - Parse hunk headers `@@ -a,b +c,d @@`. Keep only the `+c,d` side. Skip deleted files, binary files, and files outside `include`.
 - In CI make sure the base commit is fetched (`fetch-depth: 0` or fetch the base ref), otherwise the diff fails.
 
 ### 6.2 Targeting and arid-line filtering
 
-Drop a range when it is: a test file, config, lockfile, generated code, a type-only declaration, an import, a comment, or an "arid" line.
+Drop a range when it is: a test file, config, lockfile, generated code, a type-only declaration, an import, a comment, an "arid" line, or a line whose tokens match the old side apart from whitespace, comments, trailing commas or a one-to-one rename (`renamed-or-reformatted`).
 
 Arid heuristics for v1 (config-extensible list): calls on common loggers (`console.*`, `logger.*`, `log.*`, SLF4J), metrics and tracing calls, `toString`/debug formatting, and plain string messages inside thrown errors. These are filtered from mutation, counted, and reported as "N lines skipped as arid".
 
@@ -279,13 +308,14 @@ Generate from the syntax tree only for nodes overlapping changed lines. Keep at 
 
 ### 6.4 Validation
 
-In order, cheapest first. A mutant failing any step is dropped and counted.
+In order, cheapest first. A mutant failing any step is dropped and counted by reason.
 
-1. Edit lies inside changed lines and is small (default at most 3 lines, 200 characters).
+1. Edit lies inside changed lines, touches no line the Targeter skipped (logging, imports, type-only, renamed), and is small (default at most 3 lines, 200 characters).
 2. File parses.
 3. **Normalized comparison** (cheap equivalence filter): strip comments and whitespace, then compare. For JS/TS also compare the output of a minifier run on original and mutant: identical output means equivalent. This is a heuristic in the spirit of Trivial Compiler Equivalence, so measure how many it removes and report it.
-4. Dedupe by normalized replacement text against all other mutants on the same range.
-5. Compile or type-check (TS: `tsc --noEmit` on the project, Java: compile the module). Result `CompileError` is recorded, not shown as a gap.
+4. Dedupe on the normalized mutated file, across rule and AI mutants, so two edits that produce the same program are one mutant.
+5. Type check: in-process with a pinned TypeScript 6 and the repository's `tsconfig.json` (ADR 0004); only diagnostics the unmutated file did not have count, and only in the mutated file. Result `CompileError` is recorded, not shown as a gap. Java later: compile the module.
+6. Witness check, AI mutants only (planned, section 7.3).
 
 ### 6.5 Planning and budget
 
@@ -300,8 +330,10 @@ score = 3 * (no other mutant yet scheduled on this line)
 
 Schedule greedily under: max one shown mutant per line in the pull request comment (more may run, the best one is shown), max mutants per pull request (default 60), and the time budget (default 10 minutes in CI).
 
+Built so far (v0.1): one mutant per line before any line gets a second, lines in branching functions first, rule mutants before AI mutants. Operator weights wait for usage data.
+
 Test selection per mutant, best available first:
-1. Per-test coverage map from a baseline run (later optimization).
+1. Per-test coverage of the changed lines (Phase 4): the probes built for the "never checked" detector also record the current test's name, so one instrumented baseline run maps each changed line to the tests that execute it. Vitest and Jest both expose the running test's name.
 2. Related tests from the import graph (Jest `--findRelatedTests`, Vitest `related`).
 3. Naming convention (`Foo.java` to `FooTest.java`).
 4. Whole suite.
@@ -314,7 +346,7 @@ baseline:
   any test failing both times  -> stop: "tests must pass before mutation"
   any test with mixed results  -> mark flaky, exclude from this run, list in report
 
-for each planned mutant (parallel, one work dir each):
+for each planned mutant (parallel from Phase 4, one work dir each; v0.1 runs them one at a time):
   apply edit
   run selected tests with --bail, timeout = max(3 * baselineTime + 5s, 15s)
   exit 0            -> Survived
@@ -325,6 +357,8 @@ for each planned mutant (parallel, one work dir each):
   restore file
 ```
 
+Result cache (Phase 4): a mutant's result is reused on the next push when the file, the mutant and every selected test file are byte-identical; in CI the cache lives in the Actions cache. Most pushes to an open pull request change little, so most results carry over.
+
 Score: `detected / (detected + undetected)` where detected = Killed + Timeout and undetected = Survived + NoCoverage. If the denominator is 0, score is `null` and the comment says "nothing mutable changed". CompileError, RuntimeError and Ignored are excluded from the score and shown separately.
 
 ### 6.7 Kill-test loop
@@ -332,8 +366,11 @@ Score: `detected / (detected + undetected)` where detected = Killed + Timeout an
 ```
 for each survivor (highest priority first, within AI budget):
   reachability, from the syntax tree and imports (no model):
-    the enclosing function is exported, or reachable from an exported function in the same module,
-    and the module imports no UI renderer, database client or network client
+    the enclosing declaration is exported, or reachable from an exported one in the same module
+      (ESM, export lists, default exports, CommonJS),
+    it renders no JSX and calls no hooks,
+    and nothing it uses (transitively) touches a database or network client or fetch.
+    A pure helper in a component file or a database module stays testable (built in Phase 3).
   if not reachable -> gap is "suspected" with reason needs-ui-render, needs-external or internal-only;
                       no AI call
   propose test                                   (section 7.2)
@@ -346,20 +383,30 @@ for each survivor (highest priority first, within AI budget):
     f. failure is an assertion failure (not import, syntax, or timeout)
   if failed: one retry with the failing output attached
   accepted  -> gap is "proven", attach test + one-sentence "pins" line
-  otherwise -> gap is "suspected", reason test-rejected
+  otherwise -> gap is "suspected", reason test-rejected, detail = the last reason
+after the loop: add every accepted test at once, re-run each proven mutant with its related tests,
+  and record confirmedKilled (catches bookkeeping bugs)
 ```
+
+Rejection reasons the report uses: `malformed-reply`, `bad-file-name`, `edits-existing-file`, `does-not-parse`, `uses-network`, `uses-clock`, `uses-randomness`, `uses-sleep`, `mocks-code-under-test`, `does-not-load`, `not-collected`, `fails-on-original`, `flaky-on-original`, `timeout-on-original`, `passes-on-mutant`, `not-a-test-failure`, `provider-failed`. The test's folder, suffix and import line come from an existing test that imports the file, so a correct test is never lost to a wrong path.
 
 Every gap, proven or suspected, also carries a one-line "changes" sentence: what the planted bug changes, in plain words. For rule operators it comes from a template per operator; for AI mutants it is the model's stated intent, shown as a description, never as evidence. Phase 0's owner check showed that people disagree about which survivors matter, so the report must give the reader enough to judge.
 
-Why reachability first: in Phase 0 most real gaps sat in code a short test cannot reach (`study/findings/phase0.md`). Proposing tests there mostly burns budget and produces rejected tests. Phase 3b extends reachability to React components.
+Why reachability first: in Phase 0 most real gaps sat in code a short test cannot reach (`study/findings/phase0.md`). Proposing tests there mostly burns budget and produces rejected tests. Phase 8 extends reachability to React components.
 
 A proven gap cannot be an equivalent mutant, because the test demonstrates a behavior difference. That is how this design sidesteps the undecidable part without trusting a model.
+
+### 6.8 Running inside the user's CI job
+
+- The GitHub Action is a step placed after the user's own checkout, install and build steps, in the job that already runs their tests. Their Node version, native modules, services and build output are then already right. Phase 0 lost most attempts to the environment, not to the tool (`study/findings/phase0.md`), and a team's own CI job is the one environment known to work.
+- It needs the base commit (`fetch-depth: 0` or a fetch of the base ref), `ANTHROPIC_API_KEY` only if the team adds it, and no write permission: the comment is posted by a separate workflow (section 16).
+- Test processes get a scrubbed environment: no `ANTHROPIC_*`, `GITHUB_TOKEN`, `NPM_TOKEN`, `*_SECRET`, `*_KEY` or `*_TOKEN` variables, and `CI=true`.
 
 ---
 
 ## 7. Prompts
 
-Keep prompts in versioned files under `packages/core/prompts/`, never inline in code. Record the prompt version in the report. All outputs are structured JSON validated against a schema, and anything invalid is discarded.
+Keep prompts in versioned files under `packages/core/prompts/`, never inline in code. Record the prompt version in the report. All outputs are structured JSON validated against a schema, and anything invalid is discarded. The files (`mutants-v1.md`, `killtest-v1.md`) are the source of truth; the outlines below show intent. Built differences: mutant edits replace whole lines and come back as `{ "mutants": [...] }`; the kill-test reply's `fileName` is a bare name placed in a folder Mutagate chose, and the prompt states the exact import line.
 
 ### 7.1 Mutant generation (outline)
 
@@ -414,7 +461,24 @@ OUTPUT (JSON only)
 
 ### 7.3 Prompt practice
 
-- Keep a small fixed evaluation set of functions and score each prompt version on: valid rate, compile rate, survive rate, accepted-test rate. Change prompts only when the numbers improve.
+- Keep a fixed evaluation set of functions and score each prompt version on: valid rate, compile rate, survive rate, accepted-test rate. Change prompts only when the numbers improve.
+- **Evaluation set.** About 20 functions in fixtures, at least 8 of them TypeScript with a `tsconfig.json` so the compile rate is really measured, plus 5 held-out functions that are never used while tuning. Every prompt version reports both sets; only held-out numbers go in the README. Run with `npm run eval:prompt` or the `prompt-eval` workflow (`eval/`), and keep each run's tables in `eval/results/`.
+- **Targets** (set 2026-12-02, after the first real run: `mutants-v1` with Sonnet gave 90% valid, 100% compile on only 10 checked mutants, 1 equivalent and 2 rule repeats among 15 survivors; `eval/results/2026-12-02-mutants-v1-claude-sonnet-5-5.md`):
+
+  | Measure | Definition | Target |
+  |---|---|---|
+  | Malformed replies | replies or edits failing the schema | 0% |
+  | Valid | proposed edits that pass every pre-run check, type check included | 95% or more |
+  | Compiles | of type-checked mutants, measured on at least 30 | 95% or more |
+  | Equivalent survivors | survivors no test could ever catch | 0, enforced by the witness check below |
+  | Rule repeats | AI mutants that restate a rule mutant (`x > k - 1` for `x >= k`) | 0 |
+  | Real gaps | survivors a reviewer agrees are worth a test, hand-labelled | 90% or more |
+  | Kill tests accepted | of reachable survivors attempted | 80% or more |
+  | Confirmed | accepted tests that kill their mutant when the gate re-runs | 100% |
+  | Cost | one evaluation run | $0.30 or less |
+
+  Iterate until the targets are met on the tuning set, then report the held-out numbers as they are. Stop the series at $3 of API spend and report where it ended.
+- **Witness check** (planned, Validator step 6 for AI mutants): the model also returns one call to an exported function with literal arguments where it claims the original and the mutant differ, for example `canCheckout(0, 0)`. Mutagate evaluates that call on both versions in the work directory, under the same sandbox and timeout as tests. Identical results reject the mutant as `no-witness-difference`; a witness that does not parse, calls anything but exported functions with literal arguments, or throws the same way on both is rejected as `bad-witness`. Where reachability (6.7) says no unit test can reach the code, the mutant runs without a witness and is labelled unwitnessed in the report. This turns "no equivalent survivors" from a hope into a mechanical result, in line with design rule 1.
 - Allow different models for mutants and for tests in config. Do not hardcode any model name outside config.
 - Sampling: the Messages API version `2026-10-21` removed `temperature`, `top_p` and `top_k` (research log Q7), so variety comes from the prompt and caching, not sampling settings. Cache every response so a re-run on the same code gives the same mutants.
 
@@ -423,9 +487,10 @@ OUTPUT (JSON only)
 ## 8. Tech stack and repo layout
 
 - **Language:** TypeScript 6.0 (strict) on Node.js 22.12+ (StrykerJS 10 and Vitest 5 require Node 22; typescript-eslint does not support TypeScript 7 yet; see ADR 0001). GitHub Actions run JS natively, Stryker is a Node tool, the MCP SDK is TypeScript.
-- **Parsing:** `ts-morph` or `@babel/parser` for JS/TS. `web-tree-sitter` (WASM) with the `tree-sitter-java` grammar's `.wasm` for Java (the native `tree-sitter` package conflicts with the grammar's peer dependency; WASM verified working on Node 22).
+- **Parsing:** `@babel/parser` for JS/TS (chosen in Phase 1). `web-tree-sitter` (WASM) with a grammar's `.wasm` for the next language (for Java the native `tree-sitter` package conflicts with the grammar's peer dependency; WASM verified working on Node 22).
+- **Type checks:** a pinned TypeScript 6 in-process (ADR 0004); TypeScript 7's npm package has no stable compiler API yet.
 - **Git:** shell out to `git`.
-- **Sandbox:** Docker with `--network none` by default.
+- **Isolation:** v0.1 relies on the CI runner and a scrubbed environment (sections 6.8 and 16). A Docker mode with `--network none` comes later, for local runs on untrusted code.
 - **AI:** one provider interface, real providers behind it, plus a fake provider for tests.
 - **Schema validation:** `zod` or `ajv` for config, model outputs and reports.
 - **Tests:** Vitest, `fast-check` for property tests.
@@ -437,15 +502,15 @@ Verify every package name and current version in its registry before installing.
 mutagate/
   packages/
     core/
-      src/diff/ target/ mutants/rule/ mutants/ai/ validate/ plan/ execute/ classify/ killtest/ report/
+      src/diff/ target/ mutants/ validate/ plan/ execute/ ai/ detect/ killtest/ report/
       prompts/
     cli/
-    action/
-    mcp/
-    adapters/stryker/  adapters/pit/
-    dashboard/
-  fixtures/
-    js-simple/ ts-jest/ ts-vitest/ java-maven/ java-gradle/ flaky-tests/ no-tests/ arid-lines/
+    action/        (Phase 5)
+    mcp/           (Phase 7)
+  fixtures/        one folder per known answer, listed in fixtures/README.md
+    js-simple/ flaky-tests/ no-tests/ arid-lines/ rename-only/ lint-in-test-script/ twenty-lines/
+    ai-mutants/ uncollected-test/ asserts-a-copy/ ui-only/   (next: ts-jest/, react-badge/)
+  eval/            prompt evaluation (section 7.3) and its results
   study/
     protocol.md  scripts/  data/  findings/
   docs/
@@ -499,6 +564,8 @@ Result (2026-11-21): the protocol's stop rule ended the batch at 120 attempts wi
 
 **Goal:** `mutagate run --base main` works end to end.
 
+Status: done 2026-11-22 (PR #3); every acceptance check below has a test.
+
 Tasks: DiffReader, Targeter with arid filter, the rule operators in 6.3, Validator steps 1 to 4, Planner, Executor with baseline and flaky detection, Classifier, native JSON report and a terminal table. Config loading with schema validation and clear errors.
 
 Lessons from Phase 0, built in from the start:
@@ -527,6 +594,8 @@ Acceptance:
 
 **Goal:** realistic mutants that rule operators cannot produce.
 
+Status: done 2026-11-22 (PR #4) with a fake provider; the first real run (2026-12-02, Sonnet) is in `eval/results/`. Prompt quality continues in Phase 4.
+
 Tasks: provider interface with real and fake providers, the prompt in 7.1, JSON schema validation of outputs, full Validator including compile step, on-disk cache keyed by hash of prompt version plus model plus code, caps per pull request.
 
 Best ways:
@@ -547,6 +616,8 @@ Acceptance for the detectors: `fixtures/uncollected-test` lists the never-run fi
 
 **Goal:** turn survivors into tests a reviewer can commit with confidence.
 
+Status: built 2026-11-22 on `phase-3/kill-tests`; every acceptance check below has a test; the pull request is still to open. Not yet run with a real model.
+
 Tasks: the reachability check and the loop in 6.7, the prompt in 7.2, detection of the test framework and test file conventions, the static lint, output of accepted tests as files and as diffs, the "pins" sentence, and the "changes" sentence and reason on every gap.
 
 Best ways:
@@ -559,7 +630,57 @@ Acceptance:
 - Fake-provider tests that (a) fail on original, (b) pass on mutant, (c) fail by import error, (d) edit an existing file, are each rejected with the right reason.
 - `fixtures/ui-only`: a survivor inside a React component is reported as suspected with reason `needs-ui-render`, and no AI call is made for it.
 
-### Phase 3b (stretch, after v0.1): React component proofs
+### Phase 4: hardening for real repositories (before launch)
+
+**Goal:** fast and trustworthy on real repositories, not only on fixtures.
+
+Tasks:
+1. **Prompt quality** to the targets in section 7.3: an evaluation set of about 20 functions plus 5 held out, the witness check, prompt v2 for mutants, and the first kill-test evaluation. Cap the series at $3 of API spend.
+2. **Speed:** parallel work directories (one per core, capped at 4 by default), per-test coverage from probes to pick tests per mutant (section 6.5), and the result cache across pushes (section 6.6).
+3. **Portability:** Windows (no `sh -c`, process-tree kill with `taskkill /T /F`, directory junctions instead of symlinks) and macOS, with both added to the CI matrix; a `ts-jest` fixture run end to end.
+4. **Safety:** scrub secrets from test-process environments (section 6.8); state the local-run trust model in the README and `docs/security.md`.
+5. **Self-use:** run Mutagate on this repository's own pull requests from now on and fix proven gaps (section 12).
+6. **Real repositories:** run on 10 public JS/TS agent pull requests whose environments already worked in Phase 0, and on the owner's own repositories. Record runtime, noise, crashes and confusing output; fix the top problems.
+7. **Commands:** `mutagate explain <mutantId>` and `mutagate ignore <mutantId> --reason`.
+
+Acceptance:
+- The section 7.3 targets are met on the tuning set; held-out numbers are reported as they are.
+- Median run under 5 minutes on the 10 real pull requests, and none crashes without an issue that names the cause.
+- CI green on Linux, macOS and Windows.
+- Mutagate has run on at least 3 of its own pull requests, and every proven gap it found was fixed or answered.
+
+### Phase 5: GitHub Action, pull request comment and v0.1 release
+
+**Goal:** one copy-paste step gives a team the gate.
+
+Tasks: the Action as a step inside the user's test job (section 6.8), one sticky comment updated on each push, job summary, optional failure policy (`gate.failUnder`, `gate.failOnProvenGaps`), `mutagate init`, standard-schema report uploaded as an artifact, npm publishing with trusted publishing (OIDC, no long-lived token), a Marketplace listing, and a README that leads with a 20-second demo, an honest comparison table (section 2) and the limits.
+
+Best ways:
+- Use the `pull_request` trigger, never `pull_request_target`, so fork pull requests cannot reach secrets. For forks use two workflows: an unprivileged one analyzes and uploads the report as an artifact, and a `workflow_run` workflow posts the comment. The PIT team documents the same pattern ([blog](https://blog.pitest.org/oss-pitest-pr)).
+- Without an AI key (forks), run rule mutants only and say so.
+- Keep the comment short: at most 5 findings, proven gaps first, each asking for a reaction (thumbs up if useful, thumbs down if not) so the trust measure in section 1 can be read later. Noise is why teams turn mutation testing off.
+
+Acceptance: a demo repo shows the comment appear, update on a new push, and fail the check when configured. A fork pull request gets a rule-only report with no secret exposure. `npx <package> run` works from a clean machine in under 5 minutes, README to first comment.
+
+### Phase 6: the real-bug number (before the launch post)
+
+**Goal:** a reproducible answer to "how often would a Mutagate-proven test have caught a real bug?" (section 15.2).
+
+Tasks: a pilot on 30 JavaScript and TypeScript bug-fix tasks from SWE-rebench V2, using its pre-built containers, then 100 tasks (a 95% interval of about plus or minus 10 points; go to 200 only if the result sits near a decision boundary); rule-only versus rule plus AI; the same run on SWE-PolyBench tasks as a second source. Prefer tasks created after the models' training cut-off.
+
+Acceptance: one command rebuilds every table from raw data, the write-up has a limits section, and the launch post quotes the number whatever it is.
+
+### Phase 7: agent integration
+
+**Goal:** agents check their own work before saying "done".
+
+Tasks: `mutagate run --json` with compact findings, a Claude Code plugin (a skill plus an optional hook that runs the gate before the agent reports completion), an MCP server exposing `mutagate_run` and `mutagate_explain`, a short instruction snippet for other agents' config files, and an experiment: the same tasks with and without the gate, comparing surviving mutants in the final change.
+
+Best way: return structured results an agent can act on without reading logs: file, line, the planted bug as a diff, whether a proven test exists, and the proven test itself. For a suspected gap, give the agent the mutant and the reason instead of a free-form "fix prompt".
+
+Acceptance: a recorded session where an agent runs the gate, adds a missing test, and the second run is clean. The experiment results are written up, whatever they show.
+
+### Phase 8: React component proofs
 
 **Goal:** turn the most common kind of hard gap from Phase 0, logic inside React components, into proven gaps.
 
@@ -569,80 +690,51 @@ Best way: render through the repository's own test setup files, never a new one.
 
 Acceptance: `fixtures/react-badge` (a status badge like the devteam case) gets a proven test that re-running with the test applied kills. Re-run on the Phase 0 pull requests with React gaps and report how many `needs-ui-render` gaps became proven, whatever the number is.
 
-### Phase 4: GitHub Action and pull request comment
+### Phase 9: the agent pull request study
 
-**Goal:** one copy-paste workflow gives a team the gate.
+**Goal:** a published, reproducible picture of agent pull requests (section 15.3).
 
-Tasks: action wrapper, one sticky comment updated on each push, job summary, optional failure policy (`failUnder`, `failOnProvenGaps`), `mutagate init`, standard-schema report uploaded as an artifact.
-
-Best ways:
-- Use the `pull_request` trigger, never `pull_request_target`, so fork pull requests cannot reach secrets. For forks use two workflows: an unprivileged one analyzes and uploads the report as an artifact, and a `workflow_run` workflow posts the comment. The PIT team documents the same pattern ([blog](https://blog.pitest.org/oss-pitest-pr)).
-- Without an AI key (forks), run rule mutants only and say so.
-- Keep the comment short. Noise is why teams turn mutation testing off.
-
-Acceptance: a demo repo shows the comment appear, update on a new push, and fail the check when configured. A fork pull request gets a rule-only report with no secret exposure.
-
-### Phase 5: Java
-
-**Goal:** the same experience on Maven and Gradle.
-
-Tasks: Java rule operators with tree-sitter, Maven and Gradle executors, module mapping for multi-module builds, compile check, JUnit 5 kill tests, optional PIT adapter.
-
-Best ways:
-- JVM startup dominates. Keep the build daemon warm and batch mutants by module.
-- A later speed-up worth knowing: "mutant schemata", where all mutants are compiled into one build behind a runtime switch so the code compiles once. Stryker uses this idea. Do not build it until profiling says compile time is the bottleneck.
-
-Acceptance: `fixtures/java-maven` and `fixtures/java-gradle` pass the same end-to-end checks as the JS fixtures.
-
-### Phase 6: the study and the headline number
-
-**Goal:** a published, reproducible result. See section 15 for the method.
+Sizing from Phase 0: 16 of the 59 eligible pull requests that still existed were analyzed (27%), under a deliberately locked-down, offline sandbox. Filter out ineligible pull requests from metadata first (no source change, too large, no tests), run in a CI-like environment (network during install, install scripts, a setup step), pilot 30 to measure the real rate, then size the sample from it.
 
 Acceptance: one command rebuilds every table and figure from raw data, and the write-up includes a limits section.
 
-### Phase 7: agent integration
+### Phase 10: second language
 
-**Goal:** agents check their own work before saying "done".
+**Goal:** the same experience in the next most common language of agent pull requests.
 
-Tasks: MCP server exposing `mutagate_run` and `mutagate_explain`, a short instruction snippet for agent config files, and an experiment: the same tasks with and without the gate, comparing surviving mutants in the final change.
+Pick it from data: count AIDev pull requests by repository language first. Studies of AIDev report TypeScript as the most common language across agents and focus on TypeScript, Python, Go and C#; Java does not appear in that list, so Python is the likely pick. Tasks: rule operators via tree-sitter, the runner's structured output (pytest JUnit XML), compile or import checks, kill tests in the repository's test style.
 
-Best way: return compact, structured results so an agent can act on them without reading long logs: file, line, the planted bug as a diff, and whether a proven test exists.
+Acceptance: a Python (or chosen-language) `fixtures/simple` and `fixtures/flaky-tests` pass the same end-to-end checks as the JS fixtures.
 
-Acceptance: a recorded session where an agent runs the gate, adds a missing test, and the second run is clean. The experiment results are written up, whatever they show.
+### Later (pick by demand)
 
-### Phase 8: dashboard
-
-**Goal:** history and trends per repo.
-
-Tasks: API storing reports, React app with score over time, files that repeatedly have gaps, open proven gaps. Use Emil Kowalski's design engineering skills and Apple-style design criteria, and avoid a generic look.
-
-Acceptance: reports from the Action show up within a minute.
-
-### Phase 9: expansion
-
-See section 20.
+- **Java** (the previous Phase 5): Maven and Gradle executors, module mapping, JUnit 5 kill tests, optional PIT adapter. JVM startup dominates, so keep the build daemon warm and batch by module; consider mutant schemata only when profiling says compile time is the bottleneck.
+- **Dashboard** (the previous Phase 8): history per repository, files that keep having gaps, open proven gaps. Use the owner's design skills and Apple-style criteria.
+- Section 20.
 
 ---
 
 ## 11. MVP cut line and rough timeline
 
-**MVP (v0.1) = Phases 0 to 4 for JS/TS.** That is a complete, demoable, useful product: run on a pull request, see every gap explained, get proven tests where a short test reaches the code, and see tests that never run or never check anything. Publish it before building Java. Phase 3b comes after v0.1.
+**MVP (v0.1) = Phases 0 to 5 for JS/TS.** A complete, demoable, useful product: run on a pull request inside the team's own CI job, see every gap explained, get proven tests where a short test reaches the code, and see tests that never run or never check anything. Release it quietly, then publish the launch post once Phase 6 has the real-bug number.
 
-Rough effort for one person working part-time, as planning guesses, not commitments:
+Effort, as planning guesses for one person part-time, with actuals so far:
 
-| Phase | Guess |
-|---|---|
-| 0 Hand study | 1 week |
-| 1 Core + rule mutants | 2 to 3 weeks |
-| 2 AI mutants | 1 to 2 weeks |
-| 3 Kill tests | 2 weeks |
-| 4 Action + comment | 1 week |
-| **v0.1 release** | about 2 months |
-| 3b React proofs (stretch) | 2 weeks |
-| 5 Java | 2 to 3 weeks |
-| 6 Study | 3 to 4 weeks |
-| 7 Agent integration | 1 to 2 weeks |
-| 8 Dashboard | 2 weeks |
+| Phase | Guess | Actual |
+|---|---|---|
+| 0 Hand study | 1 week | done 2026-11-21 |
+| 1 Core + rule mutants | 2 to 3 weeks | done 2026-11-22 |
+| 2 AI mutants + detectors | 1 to 2 weeks | done 2026-11-22 |
+| 3 Kill tests | 2 weeks | built 2026-11-22, PR to open |
+| 4 Hardening | 2 to 3 weeks | |
+| 5 Action + v0.1 release | 1 week | |
+| 6 Real-bug number, launch post | 1 to 2 weeks | |
+| 7 Agent integration | 1 week | |
+| 8 React proofs | 2 weeks | |
+| 9 Study | 3 weeks | |
+| 10 Second language | 2 to 3 weeks | |
+
+Phases 1 to 3 went much faster than guessed because an AI agent built them against fixtures. Expect real repositories (Phase 4) to be slower than fixtures: that is where most unknowns are.
 
 ---
 
@@ -661,13 +753,14 @@ Rough effort for one person working part-time, as planning guesses, not commitme
 - Golden files for report and comment output, updated only on purpose.
 - Property tests for the diff parser, range math and mutant application (apply then revert must restore the file byte for byte).
 - All automated tests use the fake AI provider: offline, free and deterministic.
-- From Phase 3 on, run Mutagate on its own pull requests.
+- From Phase 3 on, run Mutagate on its own pull requests (starts in Phase 4; needs the `ANTHROPIC_API_KEY` repository secret, which exists since 2026-12-02).
+- Prompt changes go through the evaluation in section 7.3 before and after; keep every run's tables in `eval/results/`.
 
 **Process**
 - Small pull requests, one stage or feature each. Description states what changed and pastes the real test output.
 - Conventional commit messages. Semantic versioning. A changelog entry per user-visible change.
 - Architecture Decision Records in `docs/adr/`: one short file per significant choice (why own executor, why TypeScript, why advisory default). Write the ADR in the same pull request as the change.
-- CI on every pull request: lint, type-check, unit tests, end-to-end tests on Linux, plus a Node version matrix.
+- CI on every pull request: lint, type-check, unit tests, end-to-end tests, on Linux, macOS and Windows (from Phase 4), plus a Node version matrix.
 - Keep this plan current. A decision that changes the plan updates this file in the same pull request.
 
 **Repo hygiene**
@@ -693,9 +786,11 @@ For whoever builds this, human or AI:
 | Resource | What it is | Use here |
 |---|---|---|
 | [AIDev](https://huggingface.co/datasets/hao-li/AIDev) ([paper](https://arxiv.org/html/2602.09185v1)) | v5 (cutoff 2026-03-31): 7,685,281 agent-authored pull requests across 961,168 repos, labelled by agent (Codex, Copilot, Claude Code, Cursor, Jules, Devin). CC-BY-4.0. Curated subset AIDev-pop for repos with more than 100 stars. | Sampling frame for Phase 0 and Phase 6. |
-| [GitBug-Java](https://github.com/gitbugactions/gitbug-java) | 199 reproducible Java bugs from 2023 commit history, with environments. | Real-bug validation for Java (section 15.2). |
+| [SWE-rebench V2](https://huggingface.co/datasets/nebius/SWE-rebench-V2) ([paper](https://arxiv.org/abs/2602.23866)) | 32,000+ executable tasks from 3,600+ repositories in 20 languages, each with a pre-built Docker image and fail-to-pass tests; about 18% JavaScript or TypeScript. | Main source for the real-bug number (15.2): the environments already work. Confirm the dataset licence before use and prefer tasks created after the models' training cut-off. |
+| [SWE-PolyBench](https://huggingface.co/datasets/AmazonScience/SWE-PolyBench) ([paper](https://arxiv.org/abs/2504.08703)) | 2,110 tasks from 21 repositories: 1,017 JavaScript, 729 TypeScript, 199 Python, 165 Java, with fail-to-pass tests and a containerized harness. CC-BY-NC-4.0. | Second real-bug source; the non-commercial licence fits a study, not the product. |
+| [GitBug-Java](https://github.com/gitbugactions/gitbug-java) | 199 reproducible Java bugs from 2023 commit history, with environments. | Real-bug validation for Java, later. |
 | [GHRB](https://arxiv.org/pdf/2310.13229.pdf) | 76 real Java bugs gathered after a model training cut-off. | Lower contamination risk check. |
-| [BugsJS](https://portal.fis.tum.de/en/publications/bugsjs-a-benchmark-of-javascript-bugs/) | 453 validated JavaScript bugs from 10 server-side projects. | Real-bug validation for JS. Older (2019), so check that projects still build. |
+| [BugsJS](https://portal.fis.tum.de/en/publications/bugsjs-a-benchmark-of-javascript-bugs/) | 453 validated JavaScript bugs from 10 server-side projects. | Fallback only: from 2019, likely in training data, and projects may no longer build. |
 | Defects4J | Classic Java bug set. | Comparison with older papers only. High contamination risk. |
 | [SWE-Mutation](https://arxiv.org/html/2605.22175v1) | 1,664 mutants over 500 benchmark instances. | Reference for mutant design, and a later grader-audit target. |
 | [Mutation testing report schema](https://npmjs.com/package/mutation-testing-report-schema) | Open JSON schema and viewer components. | Standard report output. |
@@ -712,12 +807,14 @@ Three separate questions. Keep them separate in the write-up.
 - Fixtures with known answers (Phase acceptance checks).
 - Seeded test: take a well-tested function, delete one assertion, confirm Mutagate reports the matching survivor.
 - Kill-test precision: hand-review a random 50 accepted tests. Target: at least 90% are sensible tests of real behavior.
+- Prompt quality: the targets and the held-out evaluation set in section 7.3.
+- Trust in use (section 1): from Phase 5, the share of reported gaps that get a test or fix and the comment reactions; set a target after the first 5 real repositories.
 - Gap agreement, the number to watch after Phase 0: two people label a random 30 reported gaps blind, using a review page like the Phase 0 one. Starting target: both call at least 60% of them worth a test. In Phase 0 the owner and the builder agreed on real gap or not for 5 of 8, so judgment varies and the report has to carry its reasoning.
 - Reason accuracy: hand-check a random 30 suspected reasons. Target: at least 90% correct.
 
 ### 15.2 Do its findings matter? (real-bug validation)
 
-The key experiment. For each real bug in GitBug-Java, GHRB and BugsJS:
+The key experiment (Phase 6). For each real JavaScript or TypeScript bug fix in SWE-rebench V2 and SWE-PolyBench (Java sets later), inside the task's own container:
 
 1. Take the fixed version and remove the test that was added with the fix. Now the suite cannot see that bug, as it could not before the bug was found.
 2. Run Mutagate on the lines the fix touched.
@@ -725,9 +822,9 @@ The key experiment. For each real bug in GitBug-Java, GHRB and BugsJS:
 
 Headline metric: **share of real historical bugs that a Mutagate-suggested test would have caught.** Compare rule-only against rule plus AI mutants. This connects planted bugs to real ones, which is the claim the product rests on.
 
-### 15.3 How do agent pull requests look? (the study)
+### 15.3 How do agent pull requests look? (the study, Phase 9)
 
-- Sample 150 to 300 pull requests from AIDev by the written rule, stratified by agent and language, fixed seed.
+- Sample from AIDev by the written rule, stratified by agent and language, fixed seed. Size the sample from the success rate of a 30-pull-request pilot (Phase 9), aiming for at least 100 analyzed.
 - Where possible add matched human pull requests from the same repos and period.
 - Metrics per pull request: score on changed lines, proven gaps, suspected gaps, share of changed lines with no covering test, runtime, cost.
 - Hand-label a random 10% of suspected gaps with two raters, report agreement (Cohen's kappa), and use it to estimate the real-gap rate.
@@ -745,7 +842,9 @@ Threats and answers:
 
 | Threat | Answer |
 |---|---|
-| Pull request code attacks the runner | Docker, no network, no secrets, CPU, memory and time limits, non-root user, work directory is the only writable mount |
+| Pull request code attacks the runner | v0.1: the CI job's throwaway runner, time limits, work directory copies. Later: a Docker mode with no network, CPU and memory limits, a non-root user, and the work directory as the only writable mount, for local runs on untrusted code |
+| Secrets readable by the code under test | Test processes get a scrubbed environment (section 6.8). On a same-repository pull request anyone who can push a branch can already change the workflow and read its secrets, so the scrub is defense in depth; fork pull requests get no secrets at all. A test process can still read its parent's environment on Linux, so the AI key is only present when the team chose to add it |
+| Model-written code runs (witness calls, kill tests) | Same isolation as tests, static lint, new-file-only rule, never auto-committed |
 | Fork pull request steals secrets | `pull_request` trigger only, two-workflow comment pattern, AI disabled on forks |
 | Text in the repo tries to instruct the model | Model output can only become a candidate edit or test, judged mechanically. Models never choose commands. Reviewers see every accepted test. |
 | Generated test does something harmful | Static lint, sandboxed run, new-file-only rule, never auto-committed |
@@ -758,9 +857,20 @@ Write this up in `docs/security.md` and link it from the README.
 
 Track and print per run: AI calls, tokens, estimated cost, wall time.
 
+First measurement (2026-12-02, `eval/results/`): prompt `mutants-v1` with Sonnet 5.5 made 7 calls with 6,592 input and 3,075 output tokens, about $0.044, so roughly $0.006 per mutant-generation call. Print the estimated cost in the report (needs a small price table in config, since prices change).
+
 Planning numbers to measure, not assume: one mutant-generation call per changed function, and up to two test-generation calls per survivor. With caps of 15 AI mutants and 10 kill-test attempts, a typical pull request stays within a few dozen calls. The disk cache makes re-runs on the same commit free. Publish measured medians in the study.
 
-Levers: rule mutants first, cache, caps, a cheaper model for mutants than for tests, skip AI when rule mutants already found several survivors.
+**Budget (owner, 2026-12-02): keep total research spend near $10, without lowering any standard in sections 7.3 and 15.** How:
+1. **Batch everything nobody waits on.** The prompt evaluation, the real-bug number and the study all go through the Message Batches API at half price. Mutagate already caches every reply by prompt, so a run collects its uncached requests, submits them as one batch, writes the answers into the cache and runs again on cache hits (about three rounds: mutants, kill tests, retries). Same model, same prompts, same results.
+2. **Let the evaluation choose the model.** Run the held-out evaluation on Claude Haiku 5.5 as well as Sonnet 5.5. Every finding is proven by running tests, so a cheaper model cannot make a result wrong, only find fewer gaps; the evaluation measures exactly that. Use Haiku wherever it meets the section 7.3 targets, and Sonnet only for retries or where Haiku falls short.
+3. **Size samples by precision, not round numbers:** about 100 tasks or pull requests give a 95% interval of about plus or minus 10 points (Phases 6 and 9).
+4. **Prompt caching** for the parts kill-test prompts share within one file (instructions, example test, source).
+5. **Monthly API credits:** Claude Max, Ultra and Team plans include monthly API credits for a linked Console organization; if the owner has one, research runs can use those first.
+
+Expected: about $5 to $10 for tuning, the real-bug number and the study together, against about $40 at full price with Sonnet only.
+
+Levers: rule mutants first, cache, caps, AI only on functions whose rule mutants were all caught (built), a cheaper model where the evaluation says quality holds (separate `ai.model` and `ai.testModel` settings), skip AI when rule mutants already found several survivors.
 
 ---
 
@@ -773,24 +883,34 @@ Config (`mutagate.config.json`):
 ```json
 {
   "base": "origin/main",
-  "testCommand": "npx vitest run {relatedFiles}",
-  "include": ["src/**/*.ts"],
-  "exclude": ["**/*.test.ts", "**/generated/**"],
-  "arid": ["console.*", "logger.*"],
-  "ai": { "enabled": true, "maxMutants": 15, "maxKillTests": 10 },
-  "budget": { "timeMinutes": 10, "maxMutants": 60 },
+  "runner": "vitest",
+  "setup": "npm run build",
+  "exclude": ["**/generated/**"],
+  "maxMutants": 60,
+  "timeBudgetSeconds": 600,
+  "ai": {
+    "enabled": true,
+    "model": "claude-sonnet-5-5",
+    "maxCalls": 10,
+    "mutantsPerCall": 4,
+    "maxMutants": 15,
+    "maxKillTests": 10
+  },
   "gate": { "failUnder": null, "failOnProvenGaps": false }
 }
 ```
 
+Everything above exists today except `gate` (Phase 5). Planned: `ai.testModel`, an `arid` list, and a price table for the cost estimate.
+
 CLI:
 
 ```
-mutagate init                  # write config and workflow
-mutagate run --base main       # full pipeline on the current diff
-mutagate run --no-ai           # rule mutants only, offline
-mutagate explain <mutantId>    # the planted bug, the tests that ran, the proof
-mutagate ignore <mutantId> --reason "..."   # record a suppression
+mutagate init                  # write config and workflow (Phase 5)
+mutagate run --base main       # full pipeline on the current diff (built)
+mutagate run --no-ai           # rule mutants only, offline (built)
+mutagate run --json            # compact findings for agents (Phase 7)
+mutagate explain <mutantId>    # the planted bug, the tests that ran, the proof (Phase 4)
+mutagate ignore <mutantId> --reason "..."   # record a suppression (Phase 4)
 ```
 
 Pull request comment (shape):
@@ -821,10 +941,11 @@ When everything is caught, post one line and nothing else.
 
 Lessons from how small tools got traction: start small, ship in public, open source it, and meet developers where they already work.
 
-1. **Before code:** publish the Phase 0 findings as a short post. It tests whether anyone cares.
-2. **v0.1:** public source-available repo (FSL-1.1-ALv2), npm package, GitHub Action in the Marketplace, a demo repo with a live pull request showing the comment.
+1. **Now:** publish the Phase 0 findings as a short post. It tests whether anyone cares, and it is already true.
+2. **v0.1:** public source-available repo (FSL-1.1-ALv2), npm package published with trusted publishing, GitHub Action in the Marketplace, a demo repo with a live pull request showing the comment.
+   - **The name.** npm `mutagate` is taken (a 0.0.0 placeholder published 2026-10-06). Options: a scoped package such as `@mutagate/cli` under an npm organization if that name is free, with the command still `mutagate`; or a new name. The owner decides before Phase 5.
 3. **Proof on real projects:** run the tool on public repos, and where it finds a real gap, send a small, polite pull request adding the proven test. Merged test contributions are the strongest possible evidence.
-4. **Launch post:** the study number, three concrete examples, honest limits.
+4. **Launch post** (after Phase 6): the real-bug number, three concrete examples, honest limits. Channels: Show HN, r/javascript and r/typescript, dev.to, Product Hunt.
 5. **Agent distribution:** MCP server and ready-made snippets for popular coding agents.
 6. **Feedback loop:** every survivor a user suppresses is a signal. Review suppressions regularly and turn patterns into arid rules or operator weights.
 7. **Optional research output:** the study and the real-bug validation could become a workshop paper or a mining-challenge style submission. Check current venues and deadlines before planning around one.
@@ -843,13 +964,15 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 
 ## 21. Risks and open questions
 
-- **Competition.** Mutahunter overlaps Phases 1, 2 and 4. An engine vendor or a review bot could add kill tests. Differentiation: every gap explained, proven tests where reachable, detectors for tests that never run or never check anything, agent integration, Java, the study.
-- **Demand.** Phase 0 found the gap in 10 of 16 agent pull requests, a small sample with a wide interval (39% to 82%), and the owner's blind check disagreed with 3 of 8 labels. An early demo on real pull requests is the next test. Be ready to stop.
+- **Competition.** Tautest (Stryker on changed lines, Action, agent fix prompt) and Reapr (Stryker and cargo-mutants, agent skill) launched in October and November 2026; Mutahunter is unmaintained. An engine vendor or a review bot could add kill tests. Differentiation: AI mutants, tests the tool itself proves, every gap explained with a reason, detectors for tests that never run or never check anything, the real-bug number and the study. Speed matters: ship v0.1 before the differences are copied.
+- **Demand and trust.** Phase 0 found the gap in 10 of 16 agent pull requests, a small sample with a wide interval (39% to 82%), and the owner's blind check disagreed with 3 of 8 labels. Thoughtworks' "Adopt" (2026-11) suggests the category is wanted; whether this tool's findings are trusted is the open question. Real repositories in Phase 4 and the reactions measure in Phase 5 are the next tests. Be ready to narrow.
+- **The name.** npm `mutagate` is taken (section 19).
+- **Model drift.** A provider can change or retire a model. The cache keeps old results reproducible; re-run the evaluation in section 7.3 whenever the model changes.
 - **The oracle problem.** Tests pin current behavior, which may be wrong. Mitigated by the "pins" line and clear wording, not solved.
 - **Shared blind spots.** A model may fail to imagine the same bugs the coding agent failed to avoid. Mitigated by the rule-based floor and by allowing a different model.
 - **Build diversity.** Many real repos have slow or unusual test setups. Document supported setups and fail helpfully elsewhere.
 - **Equivalence is undecidable.** Suspected gaps will always include some false alarms. Keep that list short and suppressible.
-- **To verify before relying:** checked in session 1 (2026-11-17), results in `docs/research-log.md`: AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments (65,536 characters, medium confidence), whether open-source PIT has regained git scoping (it has not). Still open: GitHub API limits for annotations (check in Phase 4).
+- **To verify before relying:** checked in session 1 (2026-11-17), results in `docs/research-log.md`: AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments (65,536 characters, medium confidence), whether open-source PIT has regained git scoping (it has not). Still open: GitHub API limits for annotations (check in Phase 5), the SWE-rebench V2 dataset licence (check before Phase 6), and whether the npm organization `mutagate` is free (check before Phase 5).
 
 ## 22. Instructions for the AI agent building this
 
@@ -864,8 +987,9 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 9. Do not add a dependency without a one-line reason. Confirm the package exists in the registry first.
 10. Small pull requests. Each updates the changelog, and updates this plan or an ADR if a decision changed.
 11. Never invent numbers, citations or dataset contents. If data is missing, say what is missing.
-12. From Phase 3 on, run Mutagate on each of your own pull requests and fix proven gaps before merging.
-13. When stuck for more than two attempts on the same failure, stop, write down what was tried, and ask.
+12. From Phase 4 on, run Mutagate on each of your own pull requests and fix proven gaps before merging.
+13. Run the prompt evaluation before and after any prompt change (section 7.3), and never tune on the held-out set.
+14. When stuck for more than two attempts on the same failure, stop, write down what was tried, and ask.
 
 ## 23. Glossary
 
@@ -881,6 +1005,10 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 - **Flaky test:** a test that passes and fails on the same code.
 - **Mutant schemata:** compiling all mutants into one build behind a runtime switch.
 - **MCP:** Model Context Protocol, a common way for AI agents to call tools.
+- **Reachability:** whether a short unit test can reach a survivor, decided from the syntax tree (section 6.7).
+- **Witness:** a call the model names where the original and the mutant return different results; Mutagate runs it to prove the mutant is not equivalent (section 7.3).
+- **Detector:** a model-free check for a test problem other than a survivor: test files that never run, code that runs but is never checked.
+- **Held-out set:** evaluation functions never used while tuning prompts, so the published numbers are not tuned to them.
 
 ## 24. Sources
 
@@ -900,3 +1028,8 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 - [PIT Maven quick start](https://pitest.org/quickstart/maven), [scmMutationCoverage removal](https://groups.google.com/g/pitusers/c/PJ8kqod_8Q8), [PIT on fork pull requests](https://blog.pitest.org/oss-pitest-pr)
 - [Mutahunter](https://github.com/codeintegrity-ai/mutahunter)
 - [Mutation testing report schema](https://npmjs.com/package/mutation-testing-report-schema)
+- [Thoughtworks Technology Radar: mutation testing (Adopt, 2026-11)](https://www.thoughtworks.com/radar/techniques/mutation-testing)
+- [Tautest](https://github.com/canblmz1/tautest) and [Reapr](https://github.com/reapr-corp/reapr)
+- [SWE-rebench V2](https://arxiv.org/abs/2602.23866) and [SWE-PolyBench](https://arxiv.org/abs/2504.08703)
+- [Wang et al., Mutation-Guided Unit Test Generation with an LLM (MutGen)](https://arxiv.org/html/2506.02954v6)
+- [npm trusted publishing](https://docs.npmjs.com/trusted-publishers)

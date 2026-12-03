@@ -4,30 +4,70 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 2 (AI-written mutants and two detectors): every acceptance check has a passing test; waiting for owner review before Phase 3.
-- **Last session:** 2026-11-22, session 2, branch `phase-2/ai-mutants` (based on `phase-1/core`)
-- **Tests:** `npm run check` green locally (format, lint, type-check, 163 Vitest tests, 30 study script tests).
-- **Blocked on:** nothing. A real model call has never been made (no API key in this environment, and spending money needs the owner's go-ahead).
+- **Phase:** 4 (hardening for real repositories), starting. Plan v4 accepted by the owner on 2026-12-02 (ADR 0005). Phase 3 is complete: every acceptance check has a test and the loop's confirm and retry steps were each broken on purpose and caught.
+- **Last session:** 2026-12-02, session 3, branch `phase-3/kill-tests`.
+- **Tests:** `npm run check` green (format, lint, type-check, 209 Vitest tests, 30 study script tests).
+- **Budget:** about $5 of API credit in total (owner, 2026-12-02). Spent so far: about $0.044. Every research run tracks its cost and stops at its cap.
+- **Blocked on:** nothing. Owner decisions still open: the npm package name (`mutagate` is taken), a v0.1 target date, merging PRs #1 to #5 into `main`.
 
 ## Phase checklist
 
 - [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
-- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
+- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 5)
 - [x] Repo skeleton and CI green (PR #1)
 - [x] Phase 0: hand study, written decision (rethink, accepted by the owner; plan v3, ADR 0003)
 - [x] Phase 1: core pipeline, rule mutants, JS/TS (all acceptance checks pass; awaiting review)
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
-- [ ] Phase 3: proof-carrying kill tests
-- [ ] Phase 4: GitHub Action and pull request comment
-- [ ] v0.1 released
-- [ ] Phase 5: Java
-- [ ] Phase 6: study
+- [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
+- [ ] Phase 4: hardening for real repositories
+- [ ] Phase 5: GitHub Action, pull request comment, v0.1 release
+- [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
-- [ ] Phase 8: dashboard
+- [ ] Phase 8: React component proofs
+- [ ] Phase 9: agent pull request study
+- [ ] Phase 10: second language
 
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-02 (session 3, first real prompt evaluation)
+
+- **Done:** the owner added the `ANTHROPIC_API_KEY` secret. The eval was limited to the mutant
+  prompt (`ai.maxKillTests = 0`, so no kill-test calls) and run by pushing `eval/mutants-v1-sonnet`.
+- **Verified (command and result):** GitHub Actions run 46952238545, "Prompt eval", success.
+  `mutants-v1` with `claude-sonnet-5-5` on 6 fixtures: 7 calls, 0 failed, 30 proposed, 0
+  malformed, 3 rejected, 27 ran, 12 killed, 15 survived, about $0.044. Full tables and a hand
+  review in `eval/results/2026-12-02-mutants-v1-claude-sonnet-5-5.md`: about 11 survivors are real
+  gaps, 1 is equivalent, 2 repeat the `>` to `>=` rule mutant in another form.
+- **Not verified:** kill tests with a real model; compile rate on JavaScript (not type-checked).
+- **Next:** finish Phase 3 (loop break-tests, records, commit 5, PR), then a kill-test eval
+  (estimate first, likely well under $1).
+
+### 2026-11-22 (session 2, Phase 3, paused)
+
+- **Done:** default model switched to `claude-sonnet-5-5` (owner's choice); prompt eval
+  (`npm run eval:prompt`, free dry run with `MUTAGATE_EVAL_DRY=1`) and its workflow, which runs only
+  on pushes to `eval/*` with the repository secret. Phase 3 commits 1 to 4: reachability without a
+  model, kill-test prompt `killtest-v1` with repository conventions and static lint, the proof
+  runner (3 of 3 on the original, a test failure on the mutant), and the loop in the pipeline with
+  one retry, a re-run that confirms each proven mutant dies, tests and a patch written under
+  `.mutagate/`, and proven or suspected gaps with reasons in the report and terminal.
+- **Verified (command and result):** `npm run check`: 209 Vitest tests and 30 study tests green.
+  `packages/core/test/killtest-pipeline.test.ts` (real Vitest runs, fake provider): js-simple gets
+  an accepted test, `confirmedKilled: true`, and the patch passes `git apply --check`; tests that fail
+  on the original, pass on the mutant, fail to load, or name an existing file are rejected after
+  one retry with those reasons; ui-only gaps are `needs-ui-render` with zero kill-test calls; with AI
+  off the gap is `not-attempted` and the summary says why. Deliberate breaks of reachability, the
+  new-file rule and the passes-on-mutant check each failed their tests. The dry-run eval made 7
+  calls across 6 fixtures.
+- **Not verified:** any real model call (no key yet); kill tests under Jest; the loop's own
+  break-tests beyond the ones listed.
+- **Next when resumed:** (1) break the loop once on purpose (confirm step, retry) and check the
+  tests catch it; (2) records: plan 6.7 wording (reachability looks at what the declaration uses,
+  not the whole module), research log entry for Jest `--runTestsByPath` (seen in `jest --help`,
+  Jest 30.5.2), changelog, Report type in plan section 5; (3) commit 5, push, open the Phase 3 PR;
+  (4) once the secret exists, run the prompt eval and record the numbers.
 
 ### 2026-11-22 (session 2, Phase 2)
 

@@ -68,6 +68,7 @@ export {
   score,
   totalsOf,
   gapsOf,
+  killTestPatch,
   toSchemaReport,
   terminalSummary,
   STATUSES,
@@ -97,3 +98,13 @@ export {
 } from "./ai/mutants.js";
 export { aiUnits, type AiUnit } from "./ai/units.js";
 export { TypeChecker } from "./validate/typecheck.js";
+export { killTests, type KillTest, type KillStats, type GapInfo } from "./killtest/loop.js";
+export { reachability, type Reachability } from "./killtest/reachability.js";
+export {
+  planTest,
+  parseKillTest,
+  renderKillTestPrompt,
+  KILLTEST_PROMPT_VERSION,
+} from "./killtest/generate.js";
+export { lintTest } from "./killtest/lint.js";
+export { prove } from "./killtest/proof.js";
