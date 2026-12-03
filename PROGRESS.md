@@ -8,7 +8,7 @@ The builder updates this file at the end of every session. It is the project's m
 - **Last session:** 2026-12-02, session 3, branch `phase-3/kill-tests`.
 - **Tests:** `npm run check` green (format, lint, type-check, 209 Vitest tests, 30 study script tests).
 - **Budget:** about $5 of API credit in total (owner, 2026-12-02). Spent so far: about $0.044. Every research run tracks its cost and stops at its cap.
-- **Blocked on:** nothing. Owner decisions still open: the npm package name (`mutagate` is taken), a v0.1 target date, merging PRs #1 to #5 into `main`.
+- **Blocked on:** nothing. Owner decisions on 2026-12-03: PRs #1 to #5 were reviewed and merged into `main` (PR #6 now targets `main`); the npm package is `mutagate-cli` (plan section 19); no v0.1 target date.
 
 ## Phase checklist
 

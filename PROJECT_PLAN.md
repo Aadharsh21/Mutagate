@@ -1,6 +1,6 @@
 # Mutagate: project plan and build spec (v4)
 
-Working name: **Mutagate** (the npm name is taken, see section 19). Version 4 of this plan, 2026-12-02. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 (2026-11-21) applied the Phase 0 result; version 4 re-plans the rest after Phases 1 to 3 were built and the first real-model evaluation ran. Both are summarized just below.
+Working name: **Mutagate**; the npm package is `mutagate-cli` and the command is `mutagate` (section 19). Version 4 of this plan, 2026-12-02. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 (2026-11-21) applied the Phase 0 result; version 4 re-plans the rest after Phases 1 to 3 were built and the first real-model evaluation ran. Both are summarized just below.
 
 This file is the single source of truth for the project. It is written so a person or an AI coding agent can pick it up cold and build phase by phase.
 
@@ -943,7 +943,7 @@ Lessons from how small tools got traction: start small, ship in public, open sou
 
 1. **Now:** publish the Phase 0 findings as a short post. It tests whether anyone cares, and it is already true.
 2. **v0.1:** public source-available repo (FSL-1.1-ALv2), npm package published with trusted publishing, GitHub Action in the Marketplace, a demo repo with a live pull request showing the comment.
-   - **The name.** npm `mutagate` is taken (a 0.0.0 placeholder published 2026-10-06). Options: a scoped package such as `@mutagate/cli` under an npm organization if that name is free, with the command still `mutagate`; or a new name. The owner decides before Phase 5.
+   - **The name** (owner's decision, 2026-12-03). npm `mutagate` is taken (a 0.0.0 placeholder published 2026-10-06), so the package is **`mutagate-cli`**, free on npm on 2026-12-03, and the command it installs is still `mutagate`. Install and run with `npx mutagate-cli run`. `@mutagate/core` stays an internal workspace package: Phase 5 bundles it into `mutagate-cli` so only one package is published and no npm organization is needed. The README warns that `npx mutagate` runs someone else's package.
 3. **Proof on real projects:** run the tool on public repos, and where it finds a real gap, send a small, polite pull request adding the proven test. Merged test contributions are the strongest possible evidence.
 4. **Launch post** (after Phase 6): the real-bug number, three concrete examples, honest limits. Channels: Show HN, r/javascript and r/typescript, dev.to, Product Hunt.
 5. **Agent distribution:** MCP server and ready-made snippets for popular coding agents.
@@ -966,13 +966,13 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 
 - **Competition.** Tautest (Stryker on changed lines, Action, agent fix prompt) and Reapr (Stryker and cargo-mutants, agent skill) launched in October and November 2026; Mutahunter is unmaintained. An engine vendor or a review bot could add kill tests. Differentiation: AI mutants, tests the tool itself proves, every gap explained with a reason, detectors for tests that never run or never check anything, the real-bug number and the study. Speed matters: ship v0.1 before the differences are copied.
 - **Demand and trust.** Phase 0 found the gap in 10 of 16 agent pull requests, a small sample with a wide interval (39% to 82%), and the owner's blind check disagreed with 3 of 8 labels. Thoughtworks' "Adopt" (2026-11) suggests the category is wanted; whether this tool's findings are trusted is the open question. Real repositories in Phase 4 and the reactions measure in Phase 5 are the next tests. Be ready to narrow.
-- **The name.** npm `mutagate` is taken (section 19).
+- **The name.** npm `mutagate` is taken by someone else, so the package is `mutagate-cli` (section 19). People who type `npx mutagate` get the other package; the README and the Action use the full name.
 - **Model drift.** A provider can change or retire a model. The cache keeps old results reproducible; re-run the evaluation in section 7.3 whenever the model changes.
 - **The oracle problem.** Tests pin current behavior, which may be wrong. Mitigated by the "pins" line and clear wording, not solved.
 - **Shared blind spots.** A model may fail to imagine the same bugs the coding agent failed to avoid. Mitigated by the rule-based floor and by allowing a different model.
 - **Build diversity.** Many real repos have slow or unusual test setups. Document supported setups and fail helpfully elsewhere.
 - **Equivalence is undecidable.** Suspected gaps will always include some false alarms. Keep that list short and suppressible.
-- **To verify before relying:** checked in session 1 (2026-11-17), results in `docs/research-log.md`: AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments (65,536 characters, medium confidence), whether open-source PIT has regained git scoping (it has not). Still open: GitHub API limits for annotations (check in Phase 5), the SWE-rebench V2 dataset licence (check before Phase 6), and whether the npm organization `mutagate` is free (check before Phase 5).
+- **To verify before relying:** checked in session 1 (2026-11-17), results in `docs/research-log.md`: AIDev licence and fields, current package names and versions, tree-sitter Java bindings on the chosen Node version, GitHub API limits for comments (65,536 characters, medium confidence), whether open-source PIT has regained git scoping (it has not). Still open: GitHub API limits for annotations (check in Phase 5), the SWE-rebench V2 dataset licence (check before Phase 6) (no npm organization is needed after the name decision in section 19).
 
 ## 22. Instructions for the AI agent building this
 

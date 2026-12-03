@@ -5,6 +5,11 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The npm package is named `mutagate-cli` (the name `mutagate` is taken on npm). The command
+  it installs is still `mutagate`.
+
 ### Added
 
 - Repository skeleton: npm workspaces, strict TypeScript 6.0, ESLint (typescript-eslint strict),

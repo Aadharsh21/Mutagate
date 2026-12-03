@@ -209,3 +209,13 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   batches end within an hour, all within 24 hours; results stay downloadable for 29 days. All
   usage is billed at 50%. The retrieve path `GET /v1/messages/batches/{id}` is inferred from the
   documented DELETE path and `results_url`, not shown verbatim. Confidence: high, except that path.
+
+## Q11. npm package name (2026-12-03)
+
+- `npm view mutagate`: version 0.0.0, created 2026-10-06T13:26:58Z, not ours. `npm view` returns
+  E404 for `mutagate-cli`, `@mutagate/cli`, `@mutagate/core`, `mutagate-js` and `mutantgate`.
+  Whether the npm organization `mutagate` exists is still unknown (www.npmjs.com/org/mutagate is
+  not reachable from the workspace).
+- Decision (owner delegated the choice): publish as `mutagate-cli`, unscoped, so no npm
+  organization is needed; the `bin` stays `mutagate`. Risk: `npx mutagate` runs the other
+  package, so docs always use the full name. Confidence: high that the name was free on this date.
