@@ -4,26 +4,28 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 3 (proof-carrying kill tests), **paused at the owner's request** after commit 4 of 5. Every Phase 3 acceptance check already has a passing test; what is left is records and review.
-- **Last session:** 2026-11-22, session 2, branch `phase-3/kill-tests` (based on `phase-2/ai-mutants`)
-- **Tests:** `npm run check` green locally (format, lint, type-check, 209 Vitest tests, 30 study script tests).
-- **Blocked on:** nothing. The `ANTHROPIC_API_KEY` repository secret exists (owner, 2026-12-02; key expires after 30 days). First real prompt eval done: see below.
+- **Phase:** 4 (hardening for real repositories), starting. Plan v4 accepted by the owner on 2026-12-02 (ADR 0005). Phase 3 is complete: every acceptance check has a test and the loop's confirm and retry steps were each broken on purpose and caught.
+- **Last session:** 2026-12-02, session 3, branch `phase-3/kill-tests`.
+- **Tests:** `npm run check` green (format, lint, type-check, 209 Vitest tests, 30 study script tests).
+- **Budget:** about $5 of API credit in total (owner, 2026-12-02). Spent so far: about $0.044. Every research run tracks its cost and stops at its cap.
+- **Blocked on:** nothing. Owner decisions still open: the npm package name (`mutagate` is taken), a v0.1 target date, merging PRs #1 to #5 into `main`.
 
 ## Phase checklist
 
 - [x] Prior-art gate re-checked (plan section 2), findings in `docs/research-log.md`
-- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 4)
+- [x] "To verify before relying" items confirmed (plan section 21), except GitHub annotation limits (Phase 5)
 - [x] Repo skeleton and CI green (PR #1)
 - [x] Phase 0: hand study, written decision (rethink, accepted by the owner; plan v3, ADR 0003)
 - [x] Phase 1: core pipeline, rule mutants, JS/TS (all acceptance checks pass; awaiting review)
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
-- [ ] Phase 3: proof-carrying kill tests
-- [ ] Phase 4: GitHub Action and pull request comment
-- [ ] v0.1 released
-- [ ] Phase 5: Java
-- [ ] Phase 6: study
+- [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
+- [ ] Phase 4: hardening for real repositories
+- [ ] Phase 5: GitHub Action, pull request comment, v0.1 release
+- [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
-- [ ] Phase 8: dashboard
+- [ ] Phase 8: React component proofs
+- [ ] Phase 9: agent pull request study
+- [ ] Phase 10: second language
 
 ## Session log
 

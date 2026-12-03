@@ -34,3 +34,11 @@ versions follow semantic versioning.
 - Detector: files whose tests run the changed code (measured with probes) but catch none of the
   planted bugs.
 - Gap lines show `file:line:column`.
+- Kill tests (Phase 3): for each surviving mutant that a short unit test can reach (decided from the
+  syntax tree, no model), the model proposes a test; Mutagate rejects it before running for network,
+  real clock, randomness, sleeping or mocking the code under test, then proves it: 3 of 3 passes on
+  the original, a test failure on the mutant, a new file only. One retry gets the real failure.
+  Accepted tests are re-run together to confirm each mutant dies, written to `.mutagate/tests/`
+  with `.mutagate/kill-tests.patch`, and never committed. Every gap is "proven" (test and the
+  behavior it pins) or "suspected" with a reason such as `needs-ui-render` or `test-rejected`.
+- `npm run eval:prompt` and the `prompt-eval` workflow score prompts against fixed fixtures.
