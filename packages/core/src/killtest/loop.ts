@@ -93,6 +93,16 @@ const NO_PROOF: Proof = {
   failureKind: "none",
 };
 
+/** `file`, or `file` with -2, -3 ... before the test suffix when that name is already taken. */
+export function uniqueName(file: string, suffix: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(file)) return file;
+  const stem = file.endsWith(suffix) ? file.slice(0, -suffix.length) : file;
+  for (let n = 2; ; n++) {
+    const next = `${stem}-${String(n)}${suffix}`;
+    if (!taken.has(next)) return next;
+  }
+}
+
 export async function killTests(
   survivors: MutantResult[],
   opts: KillOptions,
@@ -114,6 +124,7 @@ export async function killTests(
   };
   const gaps = new Map<string, GapInfo>();
   const tests: KillTest[] = [];
+  const taken = new Set<string>();
   const byPath = new Map(opts.targets.map((t) => [t.path, t]));
   let providerDown = "off" in opts.provider;
 
@@ -188,6 +199,8 @@ export async function killTests(
         retry = { reason: parsed, output: "" };
         continue;
       }
+      // Two kill tests in one run may ask for the same name; each must stay its own file.
+      parsed.file = uniqueName(parsed.file, plan.suffix, taken);
       last = { ...parsed, proof: NO_PROOF };
       const lint = lintTest(parsed.code, {
         path: parsed.file,
@@ -227,6 +240,7 @@ export async function killTests(
     };
     tests.push(kt);
     if (accepted) {
+      taken.add(kt.testFile);
       stats.accepted++;
       gaps.set(m.id, { proven: kt });
     } else gaps.set(m.id, { reason: "test-rejected", detail: kt.rejectReason ?? "" });

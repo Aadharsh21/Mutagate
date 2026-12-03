@@ -1,3 +1,4 @@
+import { uniqueName } from "../src/killtest/loop.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -132,5 +133,13 @@ describe("prompt", () => {
       output: "1 passed",
     });
     expect(retry.user).toContain("YOUR PREVIOUS TEST WAS REJECTED: it passes on the variant.");
+  });
+});
+
+describe("uniqueName", () => {
+  it("keeps a free name and numbers a taken one before the suffix", () => {
+    const taken = new Set(["src/a.test.ts", "src/a-2.test.ts"]);
+    expect(uniqueName("src/b.test.ts", ".test.ts", taken)).toBe("src/b.test.ts");
+    expect(uniqueName("src/a.test.ts", ".test.ts", taken)).toBe("src/a-3.test.ts");
   });
 });

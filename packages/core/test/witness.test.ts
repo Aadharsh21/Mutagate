@@ -14,6 +14,14 @@ describe("lintWitness", () => {
     "await canCheckout(1, 2)",
     "new Cart([1])",
     "canCheckout(1n, undefined, NaN, `plain`)",
+    // Shapes Haiku wrote in the 2026-12-02 eval, all refused by the first version:
+    "uniqueBy([1, 2, 3], (x) => x).length",
+    "groupBy([1], (x) => x)[0]",
+    "canCheckout(100, 100) === true",
+    "JSON.stringify(groupBy(['a,'], (s) => s))",
+    "Object.keys(groupBy(['ab'], (s) => s[0]))",
+    "uniqueBy([1], (x) => x).join(',')",
+    "typeof canCheckout(1, 2)",
   ])("allows %s", (w) => {
     expect(lintWitness(w.replace("new Cart([1])", "new Cart([1])"), NAMES)).toBe(true);
   });
@@ -32,6 +40,14 @@ describe("lintWitness", () => {
     ["a template with expressions", "canCheckout(`${1}`, 1)"],
     ["a block-bodied callback", "uniqueBy([1], (x) => { return x; })"],
     ["a callback reaching a global", "uniqueBy([1], (x) => process.env)"],
+    ["the Function constructor", 'canCheckout(1, 2).constructor.constructor("return 1").call()'],
+    ["the Function constructor by key", 'canCheckout(1, 2)["constructor"]'],
+    ["a prototype", "uniqueBy([1], (x) => x.__proto__)"],
+    ["a computed key from a value", "uniqueBy(['constructor'], (k) => canCheckout(1, 2)[k])"],
+    ["a helper not on the list", "Object.assign(canCheckout(1, 2), {})"],
+    ["a global method", "JSON.parse(canCheckout(1, 2))"],
+    ["a forbidden object key", "subject({ __proto__: 1 })"],
+    ["a method named constructor on an export", "Cart.constructor(1)"],
     ["an empty string", ""],
     ["something that does not parse", "canCheckout(1,"],
   ])("refuses %s", (_why, w) => {

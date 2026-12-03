@@ -36,12 +36,19 @@ export class TypeChecker {
 
   /** A checker for `root`, or the reason none is possible. */
   static create(root: string): TypeChecker | { off: string } {
-    const configPath = resolve(root, "tsconfig.json");
+    // TypeScript works on "/" paths; a Windows "\\" path trips its internal path checks.
+    const configPath = slash(resolve(root, "tsconfig.json"));
     if (!ts.sys.fileExists(configPath)) return { off: "no tsconfig.json at the repository root" };
     const read = ts.readConfigFile(configPath, (p) => ts.sys.readFile(p));
     if (read.error)
       return { off: `tsconfig.json could not be read: ${flatten(read.error.messageText)}` };
-    const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, root, undefined, configPath);
+    const parsed = ts.parseJsonConfigFileContent(
+      read.config,
+      ts.sys,
+      slash(root),
+      undefined,
+      configPath,
+    );
     if (parsed.fileNames.length === 0)
       return {
         off: "tsconfig.json includes no files (a solution-style config is not supported yet)",

@@ -101,7 +101,7 @@ type JsonReport = {
 
 export function realRootOf(root: string): string {
   try {
-    return realpathSync(root);
+    return realpathSync.native(root);
   } catch {
     return root;
   }
@@ -115,7 +115,7 @@ export function realRootOf(root: string): string {
 export function repoPath(realRoot: string, file: string): string {
   let real = file;
   try {
-    real = realpathSync(file);
+    real = realpathSync.native(file);
   } catch {
     // a suite that failed to load may name a file that no longer exists
   }

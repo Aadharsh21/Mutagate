@@ -4,8 +4,8 @@
  * both versions and drops the mutant when the results match. "No equivalent survivors"
  * then rests on a test run, not on the model's word (design rule 1).
  *
- * A witness may only call the file's exported functions with literal arguments (plus small
- * inline callbacks), checked on its syntax tree before anything runs. It runs through the
+ * A witness may only call the file's exported functions with literal arguments, then read
+ * or compare the result (see lintWitness), checked on its syntax tree before anything runs. It runs through the
  * repository's own test runner, in a generated test file, so TypeScript, module style and
  * path aliases behave exactly as in the repository's tests. Each witness's outcome is
  * printed with `util.inspect` (sorted keys) or as the error it throws.
@@ -25,6 +25,26 @@ import type { Target } from "../target/targeter.js";
 export type WitnessVerdict = "differs" | "no-witness-difference" | "bad-witness" | "unwitnessed";
 
 const GLOBALS = new Set(["undefined", "NaN", "Infinity"]);
+/** Pure helpers a witness may call to make a result comparable: `JSON.stringify(f(x))`. */
+const HELPERS = new Map([
+  ["JSON", new Set(["stringify"])],
+  ["Object", new Set(["keys", "values", "entries"])],
+  ["Array", new Set(["isArray"])],
+  ["Number", new Set(["isNaN", "isFinite"])],
+]);
+/**
+ * Property names that reach the Function constructor or rewrite prototypes:
+ * `f(1).constructor.constructor("code").call()` would run any code at all.
+ */
+const FORBIDDEN_KEYS = new Set([
+  "constructor",
+  "prototype",
+  "__proto__",
+  "__defineGetter__",
+  "__defineSetter__",
+  "__lookupGetter__",
+  "__lookupSetter__",
+]);
 const LITERALS = new Set([
   "StringLiteral",
   "NumericLiteral",
@@ -35,8 +55,11 @@ const LITERALS = new Set([
 
 /**
  * True when `expr` is a safe witness: it calls at least one of `names`, and otherwise uses
- * only literals, arrays, objects, unary minus or not, `await`, and inline arrow functions
- * whose bodies use only their own parameters, literals and simple operators.
+ * only literals, arrays, objects, operators, `await`, property reads and method calls on
+ * values it made, a few pure helpers (`JSON.stringify`), and inline arrow functions with
+ * expression bodies. It can name no global, module or variable of its own, so it cannot
+ * reach the environment, the clock, the file system or the network, and it can never read
+ * a property that leads to the Function constructor.
  */
 export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
   if (expr.length === 0 || expr.length > 400) return false;
@@ -47,6 +70,10 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
     return false;
   }
   let callsExport = false;
+  const safeKey = (n: Node, computed: boolean): boolean =>
+    computed
+      ? n.type === "NumericLiteral" || (n.type === "StringLiteral" && !FORBIDDEN_KEYS.has(n.value))
+      : n.type === "Identifier" && !FORBIDDEN_KEYS.has(n.name);
   const ok = (n: Node, params: ReadonlySet<string>): boolean => {
     if (LITERALS.has(n.type)) return true;
     switch (n.type) {
@@ -55,7 +82,7 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
       case "Identifier":
         return GLOBALS.has(n.name) || params.has(n.name);
       case "UnaryExpression":
-        return ["-", "+", "!"].includes(n.operator) && ok(n.argument, params);
+        return ["-", "+", "!", "typeof"].includes(n.operator) && ok(n.argument, params);
       case "ArrayExpression":
         return n.elements.every((e) => e !== null && e.type !== "SpreadElement" && ok(e, params));
       case "ObjectExpression":
@@ -64,6 +91,7 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
             p.type === "ObjectProperty" &&
             !p.computed &&
             (p.key.type === "Identifier" || p.key.type === "StringLiteral") &&
+            !FORBIDDEN_KEYS.has(p.key.type === "Identifier" ? p.key.name : p.key.value) &&
             ok(p.value as Node, params),
         );
       case "AwaitExpression":
@@ -77,17 +105,24 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
             c.type === "MemberExpression" &&
             !c.computed &&
             c.object.type === "Identifier" &&
-            names.has(c.object.name));
-        // Inside a callback, calling a parameter's method (s.startsWith("a")) is fine too.
-        const onParam =
+            names.has(c.object.name) &&
+            safeKey(c.property, false));
+        const helper =
           n.type === "CallExpression" &&
           c.type === "MemberExpression" &&
           !c.computed &&
-          ok(c.object, params) &&
-          params.size > 0;
+          c.object.type === "Identifier" &&
+          c.property.type === "Identifier" &&
+          (HELPERS.get(c.object.name)?.has(c.property.name) ?? false);
+        // A method of a value the witness made: f(1).join(","), xs.map((x) => x.id).
+        const onValue =
+          n.type === "CallExpression" &&
+          c.type === "MemberExpression" &&
+          safeKey(c.property, c.computed) &&
+          ok(c.object, params);
         if (exported) callsExport = true;
         return (
-          (exported || onParam) &&
+          (exported || helper || onValue) &&
           n.arguments.every((a) => a.type !== "SpreadElement" && ok(a as Node, params))
         );
       }
@@ -97,17 +132,13 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
         return n.body.type !== "BlockStatement" && ok(n.body, inner);
       }
       case "MemberExpression":
-        return params.size > 0 && ok(n.object, params) && (!n.computed || ok(n.property, params));
+        return safeKey(n.property, n.computed) && ok(n.object, params);
       case "BinaryExpression":
+        return n.left.type !== "PrivateName" && ok(n.left, params) && ok(n.right, params);
       case "LogicalExpression":
-        return params.size > 0 && ok(n.left, params) && ok(n.right, params);
+        return ok(n.left, params) && ok(n.right, params);
       case "ConditionalExpression":
-        return (
-          params.size > 0 &&
-          ok(n.test, params) &&
-          ok(n.consequent, params) &&
-          ok(n.alternate, params)
-        );
+        return ok(n.test, params) && ok(n.consequent, params) && ok(n.alternate, params);
       default:
         return false;
     }
