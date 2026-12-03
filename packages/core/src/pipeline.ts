@@ -47,7 +47,13 @@ import { Spend } from "./ai/spend.js";
 import { aiUnits, type AiUnit } from "./ai/units.js";
 import { killTests, type GapInfo, type KillStats, type KillTest } from "./killtest/loop.js";
 import { KILLTEST_PROMPT_VERSION } from "./killtest/generate.js";
-import { findUnchecked, type UncheckedFile } from "./detect/unchecked.js";
+import {
+  findUnchecked,
+  lineCoverage,
+  splitByCoverage,
+  type LineCoverage,
+  type UncheckedFile,
+} from "./detect/unchecked.js";
 import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
@@ -182,7 +188,8 @@ export async function runPipeline(
   const runner = config.runner ?? (detected === "command" ? null : detected);
   const budgetMs = config.timeBudgetSeconds * 1000;
 
-  let results: MutantResult[] = [];
+  const results: MutantResult[] = [];
+  let coverage = new Map<string, LineCoverage>();
   let flaky: string[] = [];
   let aiStats: AiStats;
   let aiRejected: Record<RejectReason, number> | undefined;
@@ -285,13 +292,28 @@ export async function runPipeline(
     // Round 1: rule mutants, the deterministic floor that always runs.
     if (planned.run.length > 0) {
       const r = await ready();
-      const works = pool(r.work, planned.run.length);
+      // One instrumented run per file shows which changed lines the tests never reach; a
+      // mutant there cannot be caught, so it is NoCoverage without a run (Phase 4:
+      // agent-era/devteam ran 16 mutants on lines no test reaches).
+      const files = new Set(planned.run.map((m) => m.file));
+      coverage = await lineCoverage(
+        r.work,
+        r.runner,
+        r.base,
+        targets.filter((t) => files.has(t.path)),
+      );
+      const { run, notRun } = splitByCoverage(planned.run, coverage);
+      if (notRun.length > 0)
+        log(`${String(notRun.length)} mutants are on changed lines no test runs; not run.`);
+      results.push(...notRun);
+      const works = pool(r.work, run.length);
       if (works.length > 1) log(`Running ${String(works.length)} mutants at a time.`);
-      results = await execute(works, planned.run, sources, r.base, {
+      const ran = await execute(works, run, sources, r.base, {
         runner: r.runner,
         timeBudgetMs: budgetMs,
         onProgress: progress,
       });
+      results.push(...ran);
     }
     results.push(
       ...planned.overCap.map((m) => ({
@@ -379,6 +401,9 @@ export async function runPipeline(
       if (toRun.length > 0) {
         const r = await ready();
         const left = Math.max(0, budgetMs - (performance.now() - t0));
+        const split = splitByCoverage(toRun, coverage);
+        results.push(...split.notRun);
+        toRun = split.run;
         const aiResults = await execute(pool(r.work, toRun.length), toRun, sources, r.base, {
           runner: r.runner,
           timeBudgetMs: left,
@@ -443,7 +468,7 @@ export async function runPipeline(
     });
     if (candidates.length > 0 && runner) {
       const r = await ready();
-      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates);
+      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates, coverage);
       detectors.uncheckedFiles = "on";
     }
   } finally {

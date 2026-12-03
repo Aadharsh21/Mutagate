@@ -7,7 +7,7 @@ import type { AiStats } from "../ai/mutants.js";
 import type { UncheckedFile } from "../detect/unchecked.js";
 import type { GapInfo, KillStats, KillTest } from "../killtest/loop.js";
 import type { UncollectedTest } from "../detect/uncollected.js";
-import type { MutantResult, MutantStatus } from "../execute/executor.js";
+import { NOT_RUN, type MutantResult, type MutantStatus } from "../execute/executor.js";
 import type { FileSkip, LineSkipReason } from "../target/targeter.js";
 import type { RejectReason } from "../validate/validator.js";
 import { changes } from "./explain.js";
@@ -224,7 +224,10 @@ export function terminalSummary(report: Report): string {
   }
   for (const [file, gs] of byFile)
     if (gs.every((g) => byId.get(g.mutantId)?.status === "NoCoverage"))
-      neverRun.set(file, "no-test");
+      neverRun.set(
+        file,
+        gs.some((g) => byId.get(g.mutantId)?.detail === NOT_RUN) ? "not-run" : "no-test",
+      );
   if (suspected.length > 0) {
     lines.push(
       "",
@@ -238,8 +241,15 @@ export function terminalSummary(report: Report): string {
         const at = [
           ...new Set(gs.map((g) => byId.get(g.mutantId)?.mutant.location.start.line ?? 0)),
         ].sort((a, b) => a - b);
+        const reasons = new Set(
+          gs.map((g) =>
+            g.reason === "not-attempted" ? "" : `${g.reason ?? ""}: ${g.detail ?? ""}`,
+          ),
+        );
+        const [only] = reasons;
+        const shared = reasons.size === 1 && only ? `  [${only}]` : "";
         lines.push(
-          `  ${file}: ${String(gs.length)} planted bug${gs.length === 1 ? "" : "s"} on line${at.length === 1 ? "" : "s"} ${at.join(", ")}; ${kind === "no-test" ? "no test file imports this file" : "tests import this file but never run these lines"}`,
+          `  ${file}: ${String(gs.length)} planted bug${gs.length === 1 ? "" : "s"} on line${at.length === 1 ? "" : "s"} ${at.join(", ")}; ${kind === "no-test" ? "no test file imports this file" : "no test runs these lines"}${shared}`,
         );
         continue;
       }

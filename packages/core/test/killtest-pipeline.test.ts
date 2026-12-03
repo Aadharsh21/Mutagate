@@ -140,6 +140,14 @@ describe("kill tests, end to end (real Vitest runs, fake provider)", () => {
     expect(killCalls(p)).toHaveLength(0);
     expect(report.killTestStats).toMatchObject({ notReachable: report.gaps.length, attempted: 0 });
     expect(terminalSummary(report)).toContain("[needs-ui-render: Badge renders UI or calls hooks]");
+    // The tests import Badge but never render it: its changed lines are known unrun from one
+    // instrumented run, so those mutants are NoCoverage without a run of their own.
+    const unrun = report.results.filter((r) => r.detail === "no test runs this line");
+    expect(unrun.length).toBe(report.gaps.length);
+    expect(unrun.every((r) => r.status === "NoCoverage" && r.durationMs === 0)).toBe(true);
+    expect(terminalSummary(report)).toMatch(
+      /src\/Badge\.jsx: \d+ planted bugs? on lines? [\d, ]+; no test runs these lines/,
+    );
   }, 180_000);
 
   it("with AI off, a reachable survivor is suspected and not attempted, and the summary says why", async () => {

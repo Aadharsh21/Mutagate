@@ -60,6 +60,10 @@ export type ExecOptions = {
   onProgress?: (done: number, total: number, last: MutantResult) => void;
 };
 
+/** NoCoverage details: no test was selected for the file, or the tests never reach the line. */
+export const NO_TESTS = "no test file imports this file";
+export const NOT_RUN = "no test runs this line";
+
 /** Pure: turn one run into a status. Exported for tests. */
 export function classify(
   run: Pick<RunResult, "timedOut" | "exitCode">,
@@ -225,7 +229,7 @@ export async function execute(
                 mutant: m,
                 status: "NoCoverage",
                 durationMs: 0,
-                detail: "no test file imports this file",
+                detail: NO_TESTS,
               }
             : await runOne(w, m);
       if (result.status === "NoCoverage") noTests.add(m.file);
