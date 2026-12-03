@@ -28,12 +28,8 @@ const SET = [
   "lint-in-test-script",
 ];
 
-/** USD per million tokens, from platform.claude.com models overview on 2026-11-22. */
-const PRICES: Record<string, { input: number; output: number }> = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-  "claude-opus-5-5": { input: 4, output: 20 },
-};
+/** Total estimated spend for one evaluation run, across all fixtures (owner's budget: about $5 in all). */
+const MAX_USD = Number(process.env.MUTAGATE_EVAL_MAX_USD ?? "1");
 
 type Row = {
   fixture: string;
@@ -49,6 +45,7 @@ type Row = {
   survived: number;
   inputTokens: number;
   outputTokens: number;
+  costUsd: number;
   offReason?: string;
 };
 
@@ -73,6 +70,7 @@ function row(fixture: string, report: Report): Row {
     survived: ai.filter((r) => r.status === "Survived" || r.status === "NoCoverage").length,
     inputTokens: report.ai.inputTokens,
     outputTokens: report.ai.outputTokens,
+    costUsd: report.budget.aiCostUsd,
     ...(report.ai.offReason ? { offReason: report.ai.offReason } : {}),
   };
 }
@@ -88,6 +86,8 @@ it(
       try {
         const config = loadConfig(repo.dir, { base: "main" });
         config.ai.model = model;
+        const spent = rows.reduce((a, r) => a + r.costUsd, 0);
+        config.ai.maxCostUsd = Math.max(0, MAX_USD - spent);
         // This eval scores the mutant prompt only; kill tests get their own eval.
         config.ai.maxKillTests = 0;
         const provider =
@@ -127,10 +127,10 @@ it(
         survived: 0,
         inputTokens: 0,
         outputTokens: 0,
+        costUsd: 0,
       },
     );
-    const price = PRICES[model];
-    const cost = price ? (t.inputTokens * price.input + t.outputTokens * price.output) / 1e6 : null;
+    const cost = t.costUsd;
     const rates = {
       // Valid: proposed edits that passed every pre-run check, type check included.
       valid: pct(t.proposed - t.malformed - t.rejected - t.compileErrors, t.proposed),
@@ -141,7 +141,7 @@ it(
     const md = [
       `## Prompt ${PROMPT_VERSION} with ${model} (${date})`,
       "",
-      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(t.inputTokens)} input and ${String(t.outputTokens)} output tokens${cost === null ? "" : `, about $${cost.toFixed(4)}`}.`,
+      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(t.inputTokens)} input and ${String(t.outputTokens)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.`,
       "",
       "| Fixture | Functions | Proposed | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",

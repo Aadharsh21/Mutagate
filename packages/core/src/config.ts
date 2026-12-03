@@ -31,6 +31,24 @@ export const ConfigSchema = z
         maxMutants: z.number().int().nonnegative().default(15),
         /** Survivors that may get a kill test (plan section 17). Up to two calls each. */
         maxKillTests: z.number().int().nonnegative().default(10),
+        /** Hard cap on estimated AI cost per run, in USD. No uncached call is made past it. */
+        maxCostUsd: z.number().nonnegative().default(0.5),
+        /**
+         * USD per million tokens, used for the estimate and the cap. Defaults are the
+         * standard prices on platform.claude.com, checked 2026-12-02; update when they change.
+         */
+        prices: z
+          .record(
+            z.string(),
+            z
+              .object({ input: z.number().nonnegative(), output: z.number().nonnegative() })
+              .strict(),
+          )
+          .default({
+            "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+            "claude-sonnet-5-5": { input: 2, output: 10 },
+            "claude-opus-5-5": { input: 4, output: 20 },
+          }),
       })
       .strict()
       .prefault({}),

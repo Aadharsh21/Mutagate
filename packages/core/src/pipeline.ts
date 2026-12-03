@@ -41,6 +41,7 @@ import { AiCache } from "./ai/cache.js";
 import { providerFor } from "./ai/factory.js";
 import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
 import type { Provider } from "./ai/provider.js";
+import { Spend } from "./ai/spend.js";
 import { aiUnits, type AiUnit } from "./ai/units.js";
 import { killTests, type GapInfo, type KillStats, type KillTest } from "./killtest/loop.js";
 import { KILLTEST_PROMPT_VERSION } from "./killtest/generate.js";
@@ -190,6 +191,7 @@ export async function runPipeline(
     uncheckedFiles: "not needed (no file where every planted bug survived)",
   };
 
+  const spend = new Spend(config.ai.prices, config.ai.maxCostUsd);
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
   const ready = async (): Promise<{
@@ -269,6 +271,7 @@ export async function runPipeline(
         `AI: ${String(units.length)} of ${String(all.length)} changed functions sent to ${provider.name}/${provider.model}; the rest already have a surviving rule mutant.`,
       );
       const gen = await aiMutants(units, sources, {
+        ...(provider.billable ? { spend } : {}),
         provider,
         cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
         maxCalls: config.ai.maxCalls,
@@ -306,6 +309,7 @@ export async function runPipeline(
     if (survivors.length > 0 && runner) {
       const r = await ready();
       const k = await killTests(survivors, {
+        ...("off" in provider || !provider.billable ? {} : { spend }),
         root,
         work: r.work,
         runner: r.runner,
@@ -396,7 +400,9 @@ export async function runPipeline(
     budget: {
       timeMs: budgetMs,
       usedMs: Math.round(performance.now() - t0),
-      aiCalls: aiStats.calls - aiStats.cachedCalls,
+      aiCalls: aiStats.calls - aiStats.cachedCalls + killStats.calls - killStats.cachedCalls,
+      aiCostUsd: Math.round(spend.usd * 10_000) / 10_000,
+      aiCostCapUsd: config.ai.maxCostUsd,
       skipped: totals.Ignored,
     },
     environment: {

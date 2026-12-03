@@ -12,6 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { AiCache } from "../ai/cache.js";
 import { ProviderError, type Provider } from "../ai/provider.js";
+import type { Spend } from "../ai/spend.js";
 import { classify, runTests, type Baseline, type MutantResult } from "../execute/executor.js";
 import type { RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
@@ -30,7 +31,8 @@ import { lintTest, type LintReason } from "./lint.js";
 import { prove, type Proof, type ProofFailure } from "./proof.js";
 import { reachability } from "./reachability.js";
 
-export type KillTestReject = ParseFailure | LintReason | ProofFailure | "provider-failed";
+export type KillTestReject =
+  ParseFailure | LintReason | ProofFailure | "provider-failed" | "cost-cap";
 
 export type KillTest = {
   mutantId: string;
@@ -79,6 +81,8 @@ export type KillOptions = {
   targets: Target[];
   /** All results so far, to find tests that already kill other mutants of a file. */
   results: MutantResult[];
+  /** Shared cost meter; no uncached call is made once it reaches its cap. */
+  spend?: Spend;
   log?: (line: string) => void;
 };
 
@@ -152,6 +156,13 @@ export async function killTests(
       let reply = opts.cache?.get(key) ?? null;
       if (reply) stats.cachedCalls++;
       else {
+        if (opts.spend?.exhausted(provider.model)) {
+          stats.calls--;
+          providerDown = true;
+          stats.offReason = opts.spend.reason(provider.model);
+          attempts.push("cost-cap");
+          break;
+        }
         try {
           reply = await provider.complete(req);
         } catch (e) {
@@ -168,6 +179,7 @@ export async function killTests(
         }
         stats.inputTokens += reply.inputTokens;
         stats.outputTokens += reply.outputTokens;
+        opts.spend?.add(provider.model, reply);
         opts.cache?.set(key, reply);
       }
       const parsed = parseKillTest(reply.text, plan, opts.work.path);

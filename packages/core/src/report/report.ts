@@ -72,7 +72,16 @@ export type Report = {
     compileErrors: number;
     ran: number;
   };
-  budget: { timeMs: number; usedMs: number; aiCalls: number; skipped: number };
+  budget: {
+    timeMs: number;
+    usedMs: number;
+    /** Calls that reached the provider (cached replies excluded). */
+    aiCalls: number;
+    /** Estimated from token counts and config prices; 0 when every reply came from the cache. */
+    aiCostUsd: number;
+    aiCostCapUsd: number;
+    skipped: number;
+  };
   environment: { node: string; os: string; ci: boolean };
 };
 
@@ -245,6 +254,10 @@ export function terminalSummary(report: Report): string {
     lines.push(`Type check ${report.typecheck.replace(/^off: /, "off: ")}.`);
   lines.push(aiLine(report.ai));
   lines.push(killLine(report.killTestStats));
+  if (report.budget.aiCalls > 0)
+    lines.push(
+      `AI cost: about $${report.budget.aiCostUsd.toFixed(4)} of a $${report.budget.aiCostCapUsd.toFixed(2)} cap (estimated from token counts and the prices in config).`,
+    );
   return lines.join("\n");
 }
 

@@ -45,6 +45,7 @@ const FATAL_FIX: Record<number, string> = {
 
 export class AnthropicProvider implements Provider {
   readonly name = "anthropic";
+  readonly billable = true;
   readonly model: string;
   private readonly url: string;
 

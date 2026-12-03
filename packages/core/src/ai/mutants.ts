@@ -13,6 +13,7 @@ import { mutantId, type Mutant } from "../mutants/types.js";
 import { positionOf } from "../mutants/rule.js";
 import { AiCache } from "./cache.js";
 import { ProviderError, type Provider } from "./provider.js";
+import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
 
 export const PROMPT_VERSION = "mutants-v1";
@@ -220,6 +221,8 @@ export type AiOptions = {
   perCall: number;
   maxMutants: number;
   maxTokens?: number;
+  /** Shared cost meter; no uncached call is made once it reaches its cap. */
+  spend?: Spend;
   log?: (line: string) => void;
 };
 
@@ -254,6 +257,12 @@ export async function aiMutants(
     let reply = opts.cache?.get(key) ?? null;
     if (reply) stats.cachedCalls++;
     else {
+      if (opts.spend?.exhausted(opts.provider.model)) {
+        stats.calls--;
+        stats.offReason = opts.spend.reason(opts.provider.model);
+        stats.unitsSkipped = units.length - i;
+        break;
+      }
       try {
         reply = await opts.provider.complete(req);
       } catch (e) {
@@ -271,6 +280,7 @@ export async function aiMutants(
       }
       stats.inputTokens += reply.inputTokens;
       stats.outputTokens += reply.outputTokens;
+      opts.spend?.add(opts.provider.model, reply);
       opts.cache?.set(key, reply);
     }
     const parsed = parseReply(reply.text, unit, code, opts.perCall);
