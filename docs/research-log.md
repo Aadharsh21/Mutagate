@@ -196,3 +196,16 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   input (Sonnet 5.5: $2 / $10 per MTok, cache read $0.10). GitHub Models, a free route, was
   retired on 2026-07-30.
 - **Jest 30.5.2:** `jest --help` lists `--runTestsByPath`, used to run one proposed test file.
+
+## Q10. Message Batches API (2026-12-03)
+
+- platform.claude.com/docs `batch-processing` and `api/messages/batches/create`: `POST
+/v1/messages/batches` with `{ requests: [{ custom_id, params }] }`; `custom_id` matches
+  `^[a-zA-Z0-9_-]{1,64}$` (Mutagate's 64-character hex cache keys fit); `params` are the normal
+  Messages parameters and accept `output_config.format`. A batch reports `processing_status`
+  (`in_progress`, `canceling`, `ended`) and, once ended, a `results_url`
+  (`/v1/messages/batches/{id}/results`), a JSONL file with `custom_id` and `result.type`
+  (`succeeded` with `result.message`, or `errored`, `canceled`, `expired`, none billed). Most
+  batches end within an hour, all within 24 hours; results stay downloadable for 29 days. All
+  usage is billed at 50%. The retrieve path `GET /v1/messages/batches/{id}` is inferred from the
+  documented DELETE path and `results_url`, not shown verbatim. Confidence: high, except that path.

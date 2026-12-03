@@ -43,6 +43,27 @@ const FATAL_FIX: Record<number, string> = {
   404: "Check the model name in mutagate.config.json (ai.model).",
 };
 
+/** The Messages API body for one request; shared by direct calls and batches. */
+export function messageParams(model: string, req: CompletionRequest): Record<string, unknown> {
+  return {
+    model,
+    max_tokens: req.maxTokens,
+    system: req.system,
+    messages: [{ role: "user", content: req.user }],
+    output_config: { format: { type: "json_schema", schema: req.schema } },
+  };
+}
+
+/** The text block of a Messages API reply, found by type, and its token counts. */
+export function completionOf(data: unknown): Completion {
+  const d = data as ApiReply;
+  return {
+    text: (d.content ?? []).find((b) => b.type === "text")?.text ?? "",
+    inputTokens: d.usage?.input_tokens ?? 0,
+    outputTokens: d.usage?.output_tokens ?? 0,
+  };
+}
+
 export class AnthropicProvider implements Provider {
   readonly name = "anthropic";
   readonly billable = true;
@@ -54,23 +75,33 @@ export class AnthropicProvider implements Provider {
     this.url = `${(opts.baseUrl ?? "https://api.anthropic.com").replace(/\/+$/, "")}/v1/messages`;
   }
 
-  async complete(req: CompletionRequest): Promise<Completion> {
-    const doFetch = this.opts.fetch ?? fetch;
-    const sleep = this.opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
-    const maxRetries = this.opts.maxRetries ?? 2;
-    const headers: Record<string, string> = {
+  /** Request headers; the key is only ever sent here, never logged. */
+  headers(): Record<string, string> {
+    const h: Record<string, string> = {
       authorization: `Bearer ${this.opts.apiKey}`,
       "anthropic-version": ANTHROPIC_VERSION,
       "content-type": "application/json",
     };
-    if (this.opts.workspaceId) headers["anthropic-workspace-id"] = this.opts.workspaceId;
-    const body = JSON.stringify({
-      model: this.model,
-      max_tokens: req.maxTokens,
-      system: req.system,
-      messages: [{ role: "user", content: req.user }],
-      output_config: { format: { type: "json_schema", schema: req.schema } },
-    });
+    if (this.opts.workspaceId) h["anthropic-workspace-id"] = this.opts.workspaceId;
+    return h;
+  }
+
+  /** The API origin, e.g. https://api.anthropic.com. */
+  get baseUrl(): string {
+    return this.url.slice(0, -"/v1/messages".length);
+  }
+
+  /** The fetch function in use (injected in tests). */
+  get fetchFn(): typeof fetch {
+    return this.opts.fetch ?? fetch;
+  }
+
+  async complete(req: CompletionRequest): Promise<Completion> {
+    const doFetch = this.opts.fetch ?? fetch;
+    const sleep = this.opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+    const maxRetries = this.opts.maxRetries ?? 2;
+    const headers = this.headers();
+    const body = JSON.stringify(messageParams(this.model, req));
 
     let last = "";
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -88,13 +119,7 @@ export class AnthropicProvider implements Provider {
         continue;
       }
       if (res.ok) {
-        const data = (await res.json()) as ApiReply;
-        const text = (data.content ?? []).find((b) => b.type === "text")?.text ?? "";
-        return {
-          text,
-          inputTokens: data.usage?.input_tokens ?? 0,
-          outputTokens: data.usage?.output_tokens ?? 0,
-        };
+        return completionOf(await res.json());
       }
       const err = (await res.json().catch(() => ({}))) as ApiError;
       const why = `HTTP ${String(res.status)} ${err.error?.type ?? ""}: ${err.error?.message ?? "no message"}${err.request_id ? ` (request ${err.request_id})` : ""}`;

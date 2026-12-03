@@ -264,7 +264,7 @@ export async function aiMutants(
         break;
       }
       try {
-        reply = await opts.provider.complete(req);
+        reply = await opts.provider.complete({ ...req, cacheKey: key });
       } catch (e) {
         stats.failedCalls++;
         if (e instanceof ProviderError && e.fatal) {

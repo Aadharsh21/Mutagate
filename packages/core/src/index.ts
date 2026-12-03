@@ -88,6 +88,14 @@ export {
 export { AnthropicProvider, ANTHROPIC_VERSION } from "./ai/anthropic.js";
 export { providerFor } from "./ai/factory.js";
 export { AiCache } from "./ai/cache.js";
+export { Spend, type Prices } from "./ai/spend.js";
+export {
+  RecordingProvider,
+  runBatched,
+  submitBatch,
+  worstCaseUsd,
+  type BatchedRun,
+} from "./ai/batch.js";
 export {
   aiMutants,
   parseReply,

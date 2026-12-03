@@ -9,6 +9,8 @@ export type CompletionRequest = {
   /** JSON Schema for the reply. Providers that support structured output send it. */
   schema: Record<string, unknown>;
   maxTokens: number;
+  /** The caller's cache key for this request, so a batch can file the reply under it. */
+  cacheKey?: string;
 };
 
 export type Completion = { text: string; inputTokens: number; outputTokens: number };

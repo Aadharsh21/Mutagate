@@ -5,11 +5,17 @@
  * `npm run eval:prompt` and ANTHROPIC_API_KEY set, or through the prompt-eval workflow.
  * MUTAGATE_EVAL_DRY=1 uses a fake model that proposes nothing, to check this script for free.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
+  AiCache,
+  AnthropicProvider,
   FakeProvider,
+  runBatched,
+  Spend,
+  type Provider,
   loadConfig,
   PROMPT_VERSION,
   providerFor,
@@ -46,6 +52,9 @@ type Row = {
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
+  killAttempted: number;
+  killAccepted: number;
+  killConfirmed: number;
   offReason?: string;
 };
 
@@ -71,6 +80,9 @@ function row(fixture: string, report: Report): Row {
     inputTokens: report.ai.inputTokens,
     outputTokens: report.ai.outputTokens,
     costUsd: report.budget.aiCostUsd,
+    killAttempted: report.killTestStats.attempted,
+    killAccepted: report.killTestStats.accepted,
+    killConfirmed: report.killTestStats.confirmed,
     ...(report.ai.offReason ? { offReason: report.ai.offReason } : {}),
   };
 }
@@ -79,36 +91,75 @@ it(
   `prompt ${PROMPT_VERSION} on the evaluation set`,
   async () => {
     const model = process.env.MUTAGATE_EVAL_MODEL ?? loadConfig(process.cwd()).ai.model;
-    const rows: Row[] = [];
-    const examples: string[] = [];
-    for (const fixture of SET) {
-      const repo = fixtureRepo(fixture);
-      try {
-        const config = loadConfig(repo.dir, { base: "main" });
-        config.ai.model = model;
-        const spent = rows.reduce((a, r) => a + r.costUsd, 0);
-        config.ai.maxCostUsd = Math.max(0, MAX_USD - spent);
-        // This eval scores the mutant prompt only; kill tests get their own eval.
-        config.ai.maxKillTests = 0;
-        const provider =
-          process.env.MUTAGATE_EVAL_DRY === "1"
-            ? new FakeProvider(model, () => '{"mutants":[]}')
-            : providerFor(config.ai, process.env);
-        if ("off" in provider)
-          throw new Error(`AI is off: ${provider.off}. Set ANTHROPIC_API_KEY.`);
-        const { report } = await runPipeline(repo.dir, config, () => undefined, {
-          provider,
-          aiAllFunctions: true,
+    const dry = process.env.MUTAGATE_EVAL_DRY === "1";
+    const batch = !dry && process.env.MUTAGATE_EVAL_BATCH !== "0";
+    const withKillTests = process.env.MUTAGATE_EVAL_KILLTESTS === "1";
+    const cacheDir = mkdtempSync(join(tmpdir(), "mutagate-eval-cache-"));
+    const repos = SET.map((fixture) => ({ fixture, repo: fixtureRepo(fixture) }));
+    const configFor = (dir: string) => {
+      const config = loadConfig(dir, { base: "main" });
+      config.ai.model = model;
+      config.ai.maxCostUsd = MAX_USD;
+      // Mutant prompt only unless asked; kill tests double the calls.
+      config.ai.maxKillTests = withKillTests ? 10 : 0;
+      return config;
+    };
+    const jobs = repos.map(
+      ({ repo }) =>
+        (provider: Provider) =>
+          runPipeline(repo.dir, configFor(repo.dir), () => undefined, {
+            provider,
+            aiAllFunctions: true,
+            cacheDir,
+          }),
+    );
+    let reports: Report[];
+    let spentUsd = 0;
+    let tokensIn = 0;
+    let tokensOut = 0;
+    let batchNote = "";
+    try {
+      const real = dry
+        ? new FakeProvider(model, () => '{"mutants":[]}')
+        : providerFor(configFor(repos[0]?.repo.dir ?? process.cwd()).ai, process.env);
+      if ("off" in real) throw new Error(`AI is off: ${real.off}. Set ANTHROPIC_API_KEY.`);
+      if (batch) {
+        if (!(real instanceof AnthropicProvider))
+          throw new Error("batch mode needs the Anthropic provider");
+        const prices = configFor(repos[0]?.repo.dir ?? process.cwd()).ai.prices;
+        const spend = new Spend(prices, MAX_USD, 0.5);
+        const run = await runBatched(jobs, real, new AiCache(cacheDir), spend, prices, {
+          log: (l) => {
+            console.log(l);
+          },
         });
-        rows.push(row(fixture, report));
-        for (const r of report.results.filter((x) => x.mutant.source === "ai"))
-          examples.push(
-            `| ${fixture} | ${r.mutant.file}:${String(r.mutant.location.start.line)} | ${r.mutant.mutatorName} | \`${r.mutant.replacement.trim().replace(/\|/g, "\\|")}\` | ${r.status} |`,
-          );
-      } finally {
-        repo.dispose();
+        reports = run.results.map((r) => r.report);
+        spentUsd = spend.usd;
+        tokensIn = spend.inputTokens;
+        tokensOut = spend.outputTokens;
+        batchNote = ` Batch mode: ${String(run.batches)} batches over ${String(run.rounds)} rounds, half price${run.capReached ? ", stopped at the cap" : ""}.`;
+      } else {
+        // Real-time calls: one shared cap across fixtures, enforced by each run's meter.
+        reports = [];
+        for (const job of jobs) {
+          const { report } = await job(real);
+          reports.push(report);
+          spentUsd += report.budget.aiCostUsd;
+          tokensIn += report.ai.inputTokens;
+          tokensOut += report.ai.outputTokens;
+        }
       }
+    } finally {
+      for (const { repo } of repos) repo.dispose();
+      rmSync(cacheDir, { recursive: true, force: true });
     }
+    const rows: Row[] = reports.map((report, i) => row(repos[i]?.fixture ?? "?", report));
+    const examples: string[] = [];
+    for (const [i, report] of reports.entries())
+      for (const r of report.results.filter((x) => x.mutant.source === "ai"))
+        examples.push(
+          `| ${repos[i]?.fixture ?? "?"} | ${r.mutant.file}:${String(r.mutant.location.start.line)} | ${r.mutant.mutatorName} | \`${r.mutant.replacement.trim().replace(/\|/g, "\\|")}\` | ${r.status} |`,
+        );
     const t = rows.reduce(
       (a, r) => {
         for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] += r[k];
@@ -128,20 +179,25 @@ it(
         inputTokens: 0,
         outputTokens: 0,
         costUsd: 0,
+        killAttempted: 0,
+        killAccepted: 0,
+        killConfirmed: 0,
       },
     );
-    const cost = t.costUsd;
+    const cost = spentUsd;
     const rates = {
       // Valid: proposed edits that passed every pre-run check, type check included.
       valid: pct(t.proposed - t.malformed - t.rejected - t.compileErrors, t.proposed),
       compile: pct(t.ran, t.ran + t.compileErrors),
+      killAccepted: pct(t.killAccepted, t.killAttempted),
+      killConfirmed: pct(t.killConfirmed, t.killAccepted),
       survive: pct(t.survived, t.ran),
     };
     const date = new Date().toISOString().slice(0, 10);
     const md = [
       `## Prompt ${PROMPT_VERSION} with ${model} (${date})`,
       "",
-      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(t.inputTokens)} input and ${String(t.outputTokens)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.`,
+      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote}`,
       "",
       "| Fixture | Functions | Proposed | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -149,13 +205,29 @@ it(
         (r) =>
           `| ${r.fixture} | ${String(r.units)} | ${String(r.proposed)} | ${String(r.malformed)} | ${String(r.rejected)} | ${String(r.compileErrors)} | ${String(r.ran)} | ${String(r.killed)} | ${String(r.survived)} |`,
       ),
+      ...(withKillTests
+        ? [
+            "",
+            `Kill tests: ${String(t.killAttempted)} attempted, ${String(t.killAccepted)} accepted (${rates.killAccepted}), ${String(t.killConfirmed)} confirmed by re-running (${rates.killConfirmed}).`,
+            "",
+            "| Fixture | Attempted | Accepted | Confirmed |",
+            "| --- | --- | --- | --- |",
+            ...rows.map(
+              (r) =>
+                `| ${r.fixture} | ${String(r.killAttempted)} | ${String(r.killAccepted)} | ${String(r.killConfirmed)} |`,
+            ),
+          ]
+        : []),
       "",
       "| Fixture | Where | Mutator | Replacement | Status |",
       "| --- | --- | --- | --- | --- |",
       ...examples,
       "",
     ].join("\n");
-    const dir = join(process.cwd(), "eval", "results");
+    // A dry run checks this script for free; its numbers are not results, so keep them out of the repo.
+    const dir = dry
+      ? mkdtempSync(join(tmpdir(), "mutagate-eval-dry-"))
+      : join(process.cwd(), "eval", "results");
     mkdirSync(dir, { recursive: true });
     const base = join(dir, `${date}-${PROMPT_VERSION}-${model}`);
     writeFileSync(

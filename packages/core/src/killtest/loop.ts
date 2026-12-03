@@ -164,7 +164,7 @@ export async function killTests(
           break;
         }
         try {
-          reply = await provider.complete(req);
+          reply = await provider.complete({ ...req, cacheKey: key });
         } catch (e) {
           stats.failedCalls++;
           attempts.push("provider-failed");

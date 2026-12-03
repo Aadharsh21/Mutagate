@@ -55,6 +55,8 @@ export type PipelineDeps = {
   provider?: Provider | { off: string };
   /** Send every changed function to the model, not only those with no surviving rule mutant. For prompt evaluation (plan 7.3). */
   aiAllFunctions?: boolean;
+  /** Where AI replies are cached; default `<root>/.mutagate/cache/ai`. Batch runs share one. */
+  cacheDir?: string;
 };
 
 const TS_FILE = /\.[cm]?tsx?$/;
@@ -273,7 +275,7 @@ export async function runPipeline(
       const gen = await aiMutants(units, sources, {
         ...(provider.billable ? { spend } : {}),
         provider,
-        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        cache: new AiCache(deps.cacheDir ?? join(root, ".mutagate", "cache", "ai")),
         maxCalls: config.ai.maxCalls,
         perCall: config.ai.mutantsPerCall,
         maxMutants: config.ai.maxMutants,
@@ -316,7 +318,7 @@ export async function runPipeline(
         base: r.base,
         provider:
           config.ai.maxKillTests === 0 ? { off: "turned off (ai.maxKillTests is 0)" } : provider,
-        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        cache: new AiCache(deps.cacheDir ?? join(root, ".mutagate", "cache", "ai")),
         maxSurvivors: config.ai.maxKillTests,
         sources,
         targets,
