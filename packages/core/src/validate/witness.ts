@@ -1,0 +1,241 @@
+/**
+ * Validator step 6, AI mutants only (plan 7.3): the witness check. The model names one call
+ * where the original and its mutant return different results; Mutagate runs that call on
+ * both versions and drops the mutant when the results match. "No equivalent survivors"
+ * then rests on a test run, not on the model's word (design rule 1).
+ *
+ * A witness may only call the file's exported functions with literal arguments (plus small
+ * inline callbacks), checked on its syntax tree before anything runs. It runs through the
+ * repository's own test runner, in a generated test file, so TypeScript, module style and
+ * path aliases behave exactly as in the repository's tests. Each witness's outcome is
+ * printed with `util.inspect` (sorted keys) or as the error it throws.
+ */
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { parseExpression } from "@babel/parser";
+import type { Node } from "@babel/types";
+import { runTests, type Baseline } from "../execute/executor.js";
+import type { RunnerKind } from "../execute/runners.js";
+import type { WorkDir } from "../execute/workdir.js";
+import { planTest } from "../killtest/generate.js";
+import { exportsOf, reachability } from "../killtest/reachability.js";
+import { applyMutant, type Mutant } from "../mutants/types.js";
+import type { Target } from "../target/targeter.js";
+
+export type WitnessVerdict = "differs" | "no-witness-difference" | "bad-witness" | "unwitnessed";
+
+const GLOBALS = new Set(["undefined", "NaN", "Infinity"]);
+const LITERALS = new Set([
+  "StringLiteral",
+  "NumericLiteral",
+  "BooleanLiteral",
+  "NullLiteral",
+  "BigIntLiteral",
+]);
+
+/**
+ * True when `expr` is a safe witness: it calls at least one of `names`, and otherwise uses
+ * only literals, arrays, objects, unary minus or not, `await`, and inline arrow functions
+ * whose bodies use only their own parameters, literals and simple operators.
+ */
+export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
+  if (expr.length === 0 || expr.length > 400) return false;
+  let ast: Node;
+  try {
+    ast = parseExpression(expr, { sourceType: "module", plugins: [] });
+  } catch {
+    return false;
+  }
+  let callsExport = false;
+  const ok = (n: Node, params: ReadonlySet<string>): boolean => {
+    if (LITERALS.has(n.type)) return true;
+    switch (n.type) {
+      case "TemplateLiteral":
+        return n.expressions.length === 0;
+      case "Identifier":
+        return GLOBALS.has(n.name) || params.has(n.name);
+      case "UnaryExpression":
+        return ["-", "+", "!"].includes(n.operator) && ok(n.argument, params);
+      case "ArrayExpression":
+        return n.elements.every((e) => e !== null && e.type !== "SpreadElement" && ok(e, params));
+      case "ObjectExpression":
+        return n.properties.every(
+          (p) =>
+            p.type === "ObjectProperty" &&
+            !p.computed &&
+            (p.key.type === "Identifier" || p.key.type === "StringLiteral") &&
+            ok(p.value as Node, params),
+        );
+      case "AwaitExpression":
+        return ok(n.argument, params);
+      case "CallExpression":
+      case "NewExpression": {
+        const c = n.callee;
+        const exported =
+          (c.type === "Identifier" && names.has(c.name)) ||
+          (n.type === "CallExpression" &&
+            c.type === "MemberExpression" &&
+            !c.computed &&
+            c.object.type === "Identifier" &&
+            names.has(c.object.name));
+        // Inside a callback, calling a parameter's method (s.startsWith("a")) is fine too.
+        const onParam =
+          n.type === "CallExpression" &&
+          c.type === "MemberExpression" &&
+          !c.computed &&
+          ok(c.object, params) &&
+          params.size > 0;
+        if (exported) callsExport = true;
+        return (
+          (exported || onParam) &&
+          n.arguments.every((a) => a.type !== "SpreadElement" && ok(a as Node, params))
+        );
+      }
+      case "ArrowFunctionExpression": {
+        if (!n.params.every((p) => p.type === "Identifier")) return false;
+        const inner = new Set([...params, ...n.params.map((p) => (p as { name: string }).name)]);
+        return n.body.type !== "BlockStatement" && ok(n.body, inner);
+      }
+      case "MemberExpression":
+        return params.size > 0 && ok(n.object, params) && (!n.computed || ok(n.property, params));
+      case "BinaryExpression":
+      case "LogicalExpression":
+        return params.size > 0 && ok(n.left, params) && ok(n.right, params);
+      case "ConditionalExpression":
+        return (
+          params.size > 0 &&
+          ok(n.test, params) &&
+          ok(n.consequent, params) &&
+          ok(n.alternate, params)
+        );
+      default:
+        return false;
+    }
+  };
+  // Anything not listed in ok() (this, globalThis.x, process.env, import.meta) is refused.
+  return ok(ast, new Set()) && callsExport;
+}
+
+function witnessFile(
+  runner: Exclude<RunnerKind, "command">,
+  importLine: string,
+  marker: string,
+  witnesses: string[],
+): string {
+  const head = runner === "vitest" ? 'import { test } from "vitest";\n' : "";
+  const fns = witnesses.map((w) => `  async () => (${w}),`).join("\n");
+  return `${head}${importLine}
+// Generated by Mutagate's witness check. Never committed.
+const fs = process.getBuiltinModule("node:fs");
+const util = process.getBuiltinModule("node:util");
+const witnesses = [
+${fns}
+];
+test("mutagate witness", async () => {
+  const out = [];
+  for (const w of witnesses) {
+    try {
+      out.push(util.inspect(await w(), { depth: 8, sorted: true, breakLength: Infinity }));
+    } catch (e) {
+      out.push("throws " + String(e && e.name) + ": " + String(e && e.message));
+    }
+  }
+  fs.writeFileSync(${JSON.stringify(marker)}, JSON.stringify(out));
+});
+`;
+}
+
+/** Names a witness may call: the file's named exports, and "subject" for its default export. */
+export function callableNames(target: Target): string[] {
+  return exportsOf(target).map((e) => (e === "default" ? "subject" : e));
+}
+
+export type WitnessOptions = {
+  root: string;
+  work: WorkDir;
+  runner: Exclude<RunnerKind, "command">;
+  base: Baseline;
+  targets: Target[];
+  sources: Map<string, string>;
+};
+
+/** Verdict for each AI mutant, by id. Mutants without a witness field are unwitnessed. */
+export async function witnessCheck(
+  mutants: Mutant[],
+  opts: WitnessOptions,
+): Promise<Map<string, WitnessVerdict>> {
+  const verdicts = new Map<string, WitnessVerdict>();
+  const byFile = new Map<string, Mutant[]>();
+  for (const m of mutants) {
+    const target = opts.targets.find((t) => t.path === m.file);
+    if (m.witness === undefined || !target || !reachability(target, m.start).reachable) {
+      verdicts.set(m.id, "unwitnessed");
+      continue;
+    }
+    byFile.set(m.file, [...(byFile.get(m.file) ?? []), m]);
+  }
+  let runId = 9000;
+  for (const [file, list] of byFile) {
+    const target = opts.targets.find((t) => t.path === file);
+    const source = opts.sources.get(file);
+    if (!target || source === undefined) continue;
+    const exported = exportsOf(target);
+    const plan = planTest(opts.root, target, opts.runner, exported);
+    const names = new Set(callableNames(target));
+    const checked = list.filter((m) => {
+      const good = lintWitness(m.witness ?? "", names);
+      if (!good) verdicts.set(m.id, "bad-witness");
+      return good;
+    });
+    if (checked.length === 0) continue;
+    let name = "";
+    for (let n = 0; ; n++) {
+      name = `${plan.dir}/mutagate-witness-${String(n)}${plan.suffix}`;
+      if (!existsSync(join(opts.work.path, name))) break;
+    }
+    const abs = join(opts.work.path, name);
+    const marker = join(opts.work.tmp, `witness-${String(runId)}.json`);
+    const run = async (): Promise<string[] | null> => {
+      rmSync(marker, { force: true });
+      const { run: r } = await runTests(opts.work, opts.runner, runId++, {
+        only: name,
+        bail: false,
+        timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
+      });
+      if (r.timedOut) return null;
+      try {
+        return JSON.parse(readFileSync(marker, "utf8")) as string[];
+      } catch {
+        return null;
+      }
+    };
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(
+      abs,
+      witnessFile(
+        opts.runner,
+        plan.importLine,
+        marker,
+        checked.map((m) => m.witness ?? ""),
+      ),
+    );
+    try {
+      const original = await run();
+      for (const [i, m] of checked.entries()) {
+        if (!original) {
+          verdicts.set(m.id, "bad-witness");
+          continue;
+        }
+        const mutated = await opts.work.withFile(file, source, applyMutant(source, m), run);
+        // A mutant that crashes the witness run (null) changes behavior, so it is kept.
+        verdicts.set(
+          m.id,
+          mutated === null || mutated[i] !== original[i] ? "differs" : "no-witness-difference",
+        );
+      }
+    } finally {
+      rmSync(abs, { force: true });
+    }
+  }
+  return verdicts;
+}

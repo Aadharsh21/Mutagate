@@ -33,6 +33,7 @@ const REPLY = JSON.stringify({
       replacement: "  return a > 0;",
       category: "wrong-threshold",
       rationale: "r",
+      witness: "f(1)",
     },
   ],
 });

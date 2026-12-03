@@ -23,6 +23,8 @@ export type Mutant = {
   mutatorName: string;
   /** AI only. Shown to users, never used for decisions. */
   rationale?: string;
+  /** AI only: a call whose result the model says differs on this mutant (prompt v2). */
+  witness?: string;
 };
 
 export function mutantId(file: string, start: number, end: number, replacement: string): string {

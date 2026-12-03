@@ -50,7 +50,15 @@ const edit = (
   replacement,
   category,
   rationale: "Changes which value is compared.",
+  witness: "canCheckout(1, 2)",
 });
+
+/** A prompt v1 edit: no witness field. */
+const noWitness = (line: number, replacement: string): Record<string, unknown> => {
+  const e: Record<string, unknown> = { ...edit(line, line, replacement) };
+  Reflect.deleteProperty(e, "witness");
+  return e;
+};
 
 describe("aiUnits", () => {
   it("sends the whole enclosing function, once, with its mutable changed lines", () => {
@@ -117,6 +125,20 @@ describe("parseReply", () => {
     expect(r.mutants.map((m) => m.replacement)).toEqual(["    return true;"]);
     expect(r.proposed).toBe(6);
     expect(r.invalid).toEqual({ "not-json": 0, "wrong-shape": 2, "bad-lines": 2, "over-cap": 1 });
+  });
+
+  it("keeps the witness, and under prompt v2 rejects an edit without one", () => {
+    const r = parseReply(reply([edit(5, 5, "    return true;")]), UNIT, CODE, 4);
+    expect(r.mutants[0]?.witness).toBe("canCheckout(1, 2)");
+    expect(
+      parseReply(reply([noWitness(5, "    return true;")]), UNIT, CODE, 4).invalid["wrong-shape"],
+    ).toBe(1);
+  });
+
+  it("accepts prompt v1 replies, which have no witness", () => {
+    const r = parseReply(reply([noWitness(5, "    return true;")]), UNIT, CODE, 4, "mutants-v1");
+    expect(r.mutants).toHaveLength(1);
+    expect(r.mutants[0]?.witness).toBeUndefined();
   });
 
   it("sanitizes the category used as the mutator name", () => {

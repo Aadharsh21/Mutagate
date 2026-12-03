@@ -70,6 +70,8 @@ describe("validate", () => {
       "equivalent-normalized": 1,
       "equivalent-minified": 1,
       duplicate: 1,
+      "no-witness-difference": 0,
+      "bad-witness": 0,
     });
   });
 

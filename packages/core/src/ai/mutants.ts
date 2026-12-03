@@ -16,9 +16,12 @@ import { ProviderError, type Provider } from "./provider.js";
 import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
 
-export const PROMPT_VERSION = "mutants-v1";
+/** Prompt versions on disk. v2 adds the witness (plan 7.3) and is the default. */
+export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2"] as const;
+export type MutantPrompt = (typeof PROMPT_VERSIONS)[number];
+export const PROMPT_VERSION: MutantPrompt = "mutants-v2";
 
-const PROMPT_FILE = new URL(`../../prompts/${PROMPT_VERSION}.md`, import.meta.url);
+const promptFile = (v: MutantPrompt): URL => new URL(`../../prompts/${v}.md`, import.meta.url);
 
 /** Why a reply or one of its edits was discarded before validation. */
 export type AiInvalidReason = "not-json" | "wrong-shape" | "bad-lines" | "over-cap";
@@ -61,8 +64,8 @@ export function emptyAiStats(offReason?: string): AiStats {
   };
 }
 
-/** JSON Schema sent to the provider. No min/max keywords: the API rejects them (Q7). */
-export const RESPONSE_SCHEMA = {
+/** JSON Schema for prompt v1. No min/max keywords: the API rejects them (Q7). */
+export const RESPONSE_SCHEMA_V1 = {
   type: "object",
   properties: {
     mutants: {
@@ -85,6 +88,34 @@ export const RESPONSE_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+/** JSON Schema for prompt v2: every edit also carries a witness call. */
+export const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    mutants: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          startLine: { type: "integer" },
+          endLine: { type: "integer" },
+          replacement: { type: "string" },
+          category: { type: "string" },
+          rationale: { type: "string" },
+          witness: { type: "string" },
+        },
+        required: ["startLine", "endLine", "replacement", "category", "rationale", "witness"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["mutants"],
+  additionalProperties: false,
+} as const;
+
+export const schemaFor = (v: MutantPrompt): Record<string, unknown> =>
+  v === "mutants-v1" ? RESPONSE_SCHEMA_V1 : RESPONSE_SCHEMA;
+
 const Reply = z.object({ mutants: z.array(z.unknown()) }).strict();
 const Edit = z
   .object({
@@ -95,11 +126,13 @@ const Edit = z
     rationale: z.string().max(400),
   })
   .strict();
+const EditV2 = Edit.extend({ witness: z.string().min(1).max(400) }).strict();
 
-function template(): { system: string; user: string } {
-  const text = readFileSync(PROMPT_FILE, "utf8");
+function template(v: MutantPrompt): { system: string; user: string } {
+  const file = promptFile(v);
+  const text = readFileSync(file, "utf8");
   const m = /^=== system ===\n([\s\S]*?)\n=== user ===\n([\s\S]*)$/.exec(text);
-  if (!m?.[1] || !m[2]) throw new Error(`prompt file ${PROMPT_FILE.pathname} is malformed`);
+  if (!m?.[1] || !m[2]) throw new Error(`prompt file ${file.pathname} is malformed`);
   return { system: m[1].trim(), user: m[2].trim() };
 }
 
@@ -123,8 +156,10 @@ export function renderPrompt(
   unit: AiUnit,
   code: string,
   n: number,
+  version: MutantPrompt = PROMPT_VERSION,
+  exports: string[] = [],
 ): { system: string; user: string } {
-  const t = template();
+  const t = template(version);
   const all = code.split("\n");
   const width = String(unit.endLine).length;
   const numbered = all
@@ -137,6 +172,7 @@ export function renderPrompt(
     numbered_source: numbered,
     ranges: ranges(unit.lines),
     n: String(n),
+    exports: exports.length > 0 ? exports.join(", ") : "(none)",
   };
   const fill = (s: string): string => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
   return { system: t.system, user: fill(t.user) };
@@ -155,6 +191,7 @@ export function parseReply(
   unit: AiUnit,
   code: string,
   n: number,
+  version: MutantPrompt = PROMPT_VERSION,
 ): { mutants: Mutant[]; proposed: number; invalid: Record<AiInvalidReason, number> } {
   const invalid: Record<AiInvalidReason, number> = {
     "not-json": 0,
@@ -181,12 +218,13 @@ export function parseReply(
       invalid["over-cap"]++;
       return;
     }
-    const e = Edit.safeParse(raw);
+    const e = (version === "mutants-v1" ? Edit : EditV2).safeParse(raw);
     if (!e.success) {
       invalid["wrong-shape"]++;
       return;
     }
     const { startLine, endLine, replacement, category, rationale } = e.data;
+    const witness = "witness" in e.data ? (e.data.witness as string) : undefined;
     if (endLine < startLine || startLine < unit.startLine || endLine > unit.endLine) {
       invalid["bad-lines"]++;
       return;
@@ -207,6 +245,7 @@ export function parseReply(
       original: code.slice(start, end),
       replacement: replacement.replace(/\r?\n$/, ""),
       source: "ai",
+      ...(witness === undefined ? {} : { witness: witness.trim() }),
       mutatorName: `ai:${kind.slice(0, 40)}`,
       rationale,
     });
@@ -223,6 +262,10 @@ export type AiOptions = {
   maxTokens?: number;
   /** Shared cost meter; no uncached call is made once it reaches its cap. */
   spend?: Spend;
+  /** Prompt version; default PROMPT_VERSION. */
+  promptVersion?: MutantPrompt;
+  /** Names a witness may call, per file (prompt v2). */
+  exportsByFile?: Map<string, string[]>;
   log?: (line: string) => void;
 };
 
@@ -232,7 +275,9 @@ export async function aiMutants(
   sources: Map<string, string>,
   opts: AiOptions,
 ): Promise<{ mutants: Mutant[]; stats: AiStats }> {
+  const version = opts.promptVersion ?? PROMPT_VERSION;
   const stats = emptyAiStats();
+  stats.promptVersion = version;
   stats.provider = opts.provider.name;
   stats.model = opts.provider.model;
   stats.units = units.length;
@@ -244,10 +289,16 @@ export async function aiMutants(
     }
     const code = sources.get(unit.file);
     if (code === undefined) continue;
-    const prompt = renderPrompt(unit, code, opts.perCall);
-    const req = { ...prompt, schema: RESPONSE_SCHEMA, maxTokens: opts.maxTokens ?? 2048 };
+    const prompt = renderPrompt(
+      unit,
+      code,
+      opts.perCall,
+      version,
+      opts.exportsByFile?.get(unit.file) ?? [],
+    );
+    const req = { ...prompt, schema: schemaFor(version), maxTokens: opts.maxTokens ?? 2048 };
     const key = AiCache.key({
-      promptVersion: PROMPT_VERSION,
+      promptVersion: version,
       provider: opts.provider.name,
       model: opts.provider.model,
       ...req,
@@ -283,7 +334,7 @@ export async function aiMutants(
       opts.spend?.add(opts.provider.model, reply);
       opts.cache?.set(key, reply);
     }
-    const parsed = parseReply(reply.text, unit, code, opts.perCall);
+    const parsed = parseReply(reply.text, unit, code, opts.perCall, version);
     stats.proposed += parsed.proposed;
     for (const k of Object.keys(parsed.invalid) as AiInvalidReason[])
       stats.invalid[k] += parsed.invalid[k];

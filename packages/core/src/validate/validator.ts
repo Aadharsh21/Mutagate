@@ -16,7 +16,11 @@ export type RejectReason =
   | "does-not-parse"
   | "equivalent-normalized"
   | "equivalent-minified"
-  | "duplicate";
+  | "duplicate"
+  /** Step 6, AI mutants: the witness call returned the same result on both versions. */
+  | "no-witness-difference"
+  /** Step 6: the witness was missing, unsafe, or could not run on the original. */
+  | "bad-witness";
 
 export type ValidationResult = {
   accepted: Mutant[];
@@ -88,6 +92,8 @@ export function validate(mutants: Mutant[], opts: ValidatorOptions): ValidationR
     "equivalent-normalized": 0,
     "equivalent-minified": 0,
     duplicate: 0,
+    "no-witness-difference": 0,
+    "bad-witness": 0,
   };
   const accepted: Mutant[] = [];
   const compileErrors: ValidationResult["compileErrors"] = [];

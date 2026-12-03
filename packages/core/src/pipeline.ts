@@ -36,6 +36,7 @@ import {
 } from "./target/targeter.js";
 import { unchangedLogicLines } from "./target/rename.js";
 import { TypeChecker } from "./validate/typecheck.js";
+import { callableNames, witnessCheck } from "./validate/witness.js";
 import { validate, type RejectReason } from "./validate/validator.js";
 import { AiCache } from "./ai/cache.js";
 import { providerFor } from "./ai/factory.js";
@@ -167,6 +168,7 @@ export async function runPipeline(
   let aiStats: AiStats;
   let aiRejected: Record<RejectReason, number> | undefined;
   let aiCompileErrors = 0;
+  let aiUnwitnessed = 0;
   let aiRan = 0;
 
   let kills: KillTest[] = [];
@@ -279,6 +281,8 @@ export async function runPipeline(
         maxCalls: config.ai.maxCalls,
         perCall: config.ai.mutantsPerCall,
         maxMutants: config.ai.maxMutants,
+        promptVersion: config.ai.mutantPrompt,
+        exportsByFile: new Map(targets.map((t) => [t.path, callableNames(t)])),
         log,
       });
       aiStats = gen.stats;
@@ -292,10 +296,35 @@ export async function runPipeline(
       aiRejected = aiValidated.counts;
       aiCompileErrors = aiValidated.compileErrors.length;
       results.push(...compileErrorResults(aiValidated.compileErrors));
-      if (aiValidated.accepted.length > 0) {
+      let toRun = aiValidated.accepted;
+      if (toRun.length > 0 && runner) {
+        // Step 6: run each witness on the original and the mutant (plan 7.3).
+        const r = await ready();
+        const verdicts = await witnessCheck(toRun, {
+          root,
+          work: r.work,
+          runner: r.runner,
+          base: r.base,
+          targets,
+          sources,
+        });
+        toRun = toRun.filter((m) => {
+          const v = verdicts.get(m.id) ?? "unwitnessed";
+          if (v === "no-witness-difference" || v === "bad-witness") {
+            aiValidated.counts[v]++;
+            return false;
+          }
+          if (v === "unwitnessed") aiUnwitnessed++;
+          return true;
+        });
+        log(
+          `Witness check: ${String(aiValidated.counts["no-witness-difference"])} changed nothing, ${String(aiValidated.counts["bad-witness"])} had a bad witness, ${String(aiUnwitnessed)} unwitnessed.`,
+        );
+      }
+      if (toRun.length > 0) {
         const r = await ready();
         const left = Math.max(0, budgetMs - (performance.now() - t0));
-        const aiResults = await execute(r.work, aiValidated.accepted, sources, r.base, {
+        const aiResults = await execute(r.work, toRun, sources, r.base, {
           runner: r.runner,
           timeBudgetMs: left,
           onProgress: progress,
@@ -397,6 +426,7 @@ export async function runPipeline(
       ...aiStats,
       ...(aiRejected ? { rejected: aiRejected } : {}),
       compileErrors: aiCompileErrors,
+      unwitnessed: aiUnwitnessed,
       ran: aiRan,
     },
     budget: {

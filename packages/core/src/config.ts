@@ -26,6 +26,8 @@ export const ConfigSchema = z
         provider: z.enum(["anthropic"]).default("anthropic"),
         /** The only place a model name is set (plan 7.3). Owner's choice, 2026-11-22. */
         model: z.string().min(1).default("claude-sonnet-5-5"),
+        /** Mutant prompt version; v2 asks for a witness (plan 7.3). */
+        mutantPrompt: z.enum(["mutants-v1", "mutants-v2"]).default("mutants-v2"),
         maxCalls: z.number().int().nonnegative().default(10),
         mutantsPerCall: z.number().int().positive().max(10).default(4),
         maxMutants: z.number().int().nonnegative().default(15),

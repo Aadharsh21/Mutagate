@@ -70,6 +70,8 @@ export type Report = {
   ai: AiStats & {
     rejected?: Record<RejectReason, number>;
     compileErrors: number;
+    /** AI mutants that ran without a witness check (code no unit test can reach, or prompt v1). */
+    unwitnessed: number;
     ran: number;
   };
   budget: {

@@ -62,7 +62,15 @@ function scan(node: Node): Pick<Decl, "refs" | "jsxOrHooks" | "fetches"> {
   return { refs, jsxOrHooks, fetches };
 }
 
-export function reachability(target: Target, offset: number): Reachability {
+type Analysis = {
+  decls: Decl[];
+  exportedAs: Map<string, Set<string>>;
+  uiBindings: Set<string>;
+  externalBindings: Set<string>;
+};
+
+/** Top-level declarations, what each is exported as, and imported UI or external bindings. */
+function analyze(target: Target): Analysis {
   const body = target.ast.program.body as Node[];
   const decls: Decl[] = [];
   const exportedAs = new Map<string, Set<string>>();
@@ -157,6 +165,18 @@ export function reachability(target: Target, offset: number): Reachability {
     } else declare(s, false);
   }
 
+  return { decls, exportedAs, uiBindings, externalBindings };
+}
+
+/** Names a test can import from the file: named exports, plus "default" if there is one. */
+export function exportsOf(target: Target): string[] {
+  const names = new Set<string>();
+  for (const as of analyze(target).exportedAs.values()) for (const n of as) names.add(n);
+  return [...names].sort();
+}
+
+export function reachability(target: Target, offset: number): Reachability {
+  const { decls, exportedAs, uiBindings, externalBindings } = analyze(target);
   const decl = decls
     .filter((d) => d.start <= offset && offset < d.end)
     .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
