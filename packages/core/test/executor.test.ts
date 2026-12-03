@@ -2,7 +2,13 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDiff } from "../src/diff/git.js";
-import { baseline, classify, execute, type MutantResult } from "../src/execute/executor.js";
+import {
+  baseline,
+  classify,
+  execute,
+  withoutReport,
+  type MutantResult,
+} from "../src/execute/executor.js";
 import { copiesThatFit, WorkDir } from "../src/execute/workdir.js";
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
@@ -214,4 +220,28 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
       repo.dispose();
     }
   }, 300_000);
+});
+
+describe("withoutReport", () => {
+  const none = {
+    reported: false,
+    total: 0,
+    failed: [],
+    passed: [],
+    suiteErrors: 0,
+    brokenSuites: [],
+    messages: [],
+  };
+  it("reads 'No test files found' without a report as zero tests, and anything else as no report", () => {
+    const run = (stdout: string, timedOut = false) => ({ stdout, stderr: "", timedOut });
+    expect(withoutReport(none, run("\nNo test files found, exiting with code 1\n"))).toMatchObject({
+      reported: true,
+      total: 0,
+    });
+    expect(withoutReport(none, run("No tests found, exiting with code 1"))).toMatchObject({
+      reported: true,
+    });
+    expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
+    expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
 });

@@ -60,6 +60,22 @@ export type ExecOptions = {
   onProgress?: (done: number, total: number, last: MutantResult) => void;
 };
 
+const NO_TEST_FILES = /\bNo test files found\b|\bNo tests found\b/;
+
+/**
+ * Older Vitest versions print "No test files found" and write no report when a related run
+ * selects nothing, even with --passWithNoTests (Phase 4: pensarai/apex#388). That is a run
+ * with zero tests, not a crash. Exported for tests.
+ */
+export function withoutReport(
+  outcome: TestOutcome,
+  run: Pick<RunResult, "timedOut" | "stdout" | "stderr">,
+): TestOutcome {
+  if (!outcome.reported && !run.timedOut && NO_TEST_FILES.test(run.stdout + run.stderr))
+    return { ...outcome, reported: true, total: 0 };
+  return outcome;
+}
+
 /** NoCoverage details: no test was selected for the file, or the tests never reach the line. */
 export const NO_TESTS = "no test file imports this file";
 export const NOT_RUN = "no test runs this line";
@@ -100,7 +116,7 @@ export async function runTests(
     timeoutMs: opts.timeoutMs,
     env: { ...repoScriptHints(work.path, runner).env, ...tempEnv(work.tmp), FORCE_COLOR: "0" },
   });
-  return { run, outcome: readJsonReport(out, work.path) };
+  return { run, outcome: withoutReport(readJsonReport(out, work.path), run) };
 }
 
 /**
