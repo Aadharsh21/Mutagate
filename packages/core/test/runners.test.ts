@@ -118,6 +118,7 @@ describe("detectRunner and noRunnerHelp", () => {
     ["pnpm --filter vue-lynx-testing-library run test", true],
     ["npm test -w packages/a", true],
     ["pnpm -r test", true],
+    ["cd testing-library && pnpm test", true],
     ["mocha", false],
   ])("%s: points at a package folder = %s", (test, delegates) => {
     const help = noRunnerHelp({ scripts: { test } });

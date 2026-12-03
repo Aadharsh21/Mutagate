@@ -50,15 +50,15 @@ export function detectRunner(
 
 /**
  * Why no runner was found and what to do, from the package's test script. A script that
- * hands the tests to other packages (turbo, nx, lerna, pnpm --filter, npm -w, yarn
- * workspace) means the tests live in a package folder: Phase 4, ajnart/dcm and
+ * hands the tests to other packages (cd into another folder, turbo, nx, lerna, pnpm
+ * --filter, npm -w, yarn workspace) means the tests live in a package folder: Phase 4, ajnart/dcm and
  * Huxpro/vue-lynx.
  */
 export function noRunnerHelp(pkgJson: PackageJson): { why: string; fix: string } {
   const script = pkgJson.scripts?.test;
   const delegates =
     script !== undefined &&
-    /\b(?:turbo|nx|lerna)\b|\bpnpm\b.*(?:\s-r\b|--recursive|--filter|\s-F\b)|\bnpm\b.*(?:\s-w\b|--workspace)|\byarn\s+workspaces?\b/.test(
+    /^\s*cd\s+\S+\s*&&|\b(?:turbo|nx|lerna)\b|\bpnpm\b.*(?:\s-r\b|--recursive|--filter|\s-F\b)|\bnpm\b.*(?:\s-w\b|--workspace)|\byarn\s+workspaces?\b/.test(
       script,
     );
   if (delegates)
