@@ -33,6 +33,7 @@
     "jest": "^30.5.2",
     "mutation-testing-report-schema": "^3.9.0",
     "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.0"
