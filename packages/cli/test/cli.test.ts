@@ -212,6 +212,61 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
   }, 60_000);
 });
 
+describe("mutagate explain and ignore (real vitest runs)", () => {
+  it("explains the survivor, ignores it by prefix, and the next run reports it as Ignored with the reason", async () => {
+    const r = await cli("js-simple", "--quiet");
+    const results = r.report().results as (R & { mutant: { id: string } })[];
+    const survivor = results.find((x) => x.status === "Survived");
+    if (!survivor) throw new Error("no survivor");
+    const id = survivor.mutant.id;
+    const run = async (...args: string[]) => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main([...args, "--cwd", r.dir], {
+        out: (s) => out.push(s),
+        err: (s) => err.push(s),
+      });
+      return { code, out: out.join("\n"), err: err.join("\n") };
+    };
+
+    const ex = await run("explain", id.slice(0, 6));
+    expect(ex.code).toBe(0);
+    expect(ex.out).toContain(`Mutant ${id} at src/cart.js:2:13`);
+    expect(ex.out).toContain("Change:     >  ->  >=");
+    expect(ex.out).toContain("Result:     Survived");
+    expect(ex.out).toContain("Gap:        suspected");
+
+    expect((await run("explain", "ffffffff")).code).toBe(2);
+    expect((await run("explain", "nothex")).err).toContain("is not a mutant id");
+    const noReason = await run("ignore", id);
+    expect(noReason.code).toBe(2);
+    expect(noReason.err).toContain("ignore needs a reason");
+
+    const ig = await run("ignore", id.slice(0, 6), "--reason", "limit is inclusive by design");
+    expect(ig.code).toBe(0);
+    const config = JSON.parse(readFileSync(join(r.dir, "mutagate.config.json"), "utf8")) as {
+      ignore: { id: string; reason: string }[];
+    };
+    expect(config.ignore).toEqual([{ id, reason: "limit is inclusive by design" }]);
+
+    const out: string[] = [];
+    const code = await main(["run", "--cwd", r.dir, "--base", "main", "--quiet"], {
+      out: (s) => out.push(s),
+      err: () => undefined,
+    });
+    expect(code).toBe(0);
+    const again = JSON.parse(
+      readFileSync(join(r.dir, ".mutagate", "mutagate-report.json"), "utf8"),
+    ) as { results: (R & { mutant: { id: string }; detail?: string })[]; gaps: unknown[] };
+    expect(again.results.find((x) => x.mutant.id === id)).toMatchObject({
+      status: "Ignored",
+      detail: "ignored in config: limit is inclusive by design",
+    });
+    expect(again.results.filter((x) => x.status === "Killed")).toHaveLength(2);
+    expect(again.gaps).toEqual([]);
+  }, 240_000);
+});
+
 describe("mutagate argument handling", () => {
   const io = () => {
     const out: string[] = [];

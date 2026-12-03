@@ -3,9 +3,11 @@
  * Phase 0 lesson: the user says how to set up and which runner to use; Mutagate only
  * guesses when they did not, and says what it guessed.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+
+export const CONFIG_FILE = "mutagate.config.json";
 
 export const ConfigSchema = z
   .object({
@@ -19,6 +21,14 @@ export const ConfigSchema = z
     concurrency: z.number().int().min(1).max(32).optional(),
     /** Secret-looking environment variables to pass to setup and tests anyway (plan 6.8). */
     passEnv: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).default([]),
+    /** Mutants a person chose not to run (`mutagate ignore`), each with the reason given. */
+    ignore: z
+      .array(
+        z
+          .object({ id: z.string().regex(/^[0-9a-f]{12}$/), reason: z.string().trim().min(1) })
+          .strict(),
+      )
+      .default([]),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */
     exclude: z.array(z.string()).default([]),
     /** AI-written mutants (plan Phase 2). Off without an API key, and it says so. */
@@ -68,7 +78,7 @@ export class ConfigError extends Error {
 export function loadConfig(
   root: string,
   overrides: Partial<Config> = {},
-  file = join(root, "mutagate.config.json"),
+  file = join(root, CONFIG_FILE),
 ): Config {
   let raw: unknown = {};
   if (existsSync(file)) {
@@ -106,4 +116,31 @@ export function globToRegExp(glob: string): RegExp {
     else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }
   return new RegExp(`^${re}$`);
+}
+
+/**
+ * Add `{ id, reason }` to the ignore list in mutagate.config.json, creating the file when
+ * there is none. Other settings are kept as they are. Returns the config file path.
+ */
+export function addIgnore(root: string, id: string, reason: string): string {
+  const file = join(root, CONFIG_FILE);
+  let raw: Record<string, unknown> = {};
+  if (existsSync(file)) {
+    try {
+      raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    } catch (e) {
+      throw new ConfigError(
+        `${CONFIG_FILE} is not valid JSON.\n  Why: ${(e as Error).message}\n  Fix: correct the file, then run the command again.`,
+      );
+    }
+  }
+  const list = Array.isArray(raw.ignore) ? (raw.ignore as { id?: unknown }[]) : [];
+  raw.ignore = [...list.filter((i) => i.id !== id), { id, reason: reason.trim() }];
+  const parsed = ConfigSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ConfigError(
+      `The ignore entry would make ${CONFIG_FILE} invalid.\n  Why: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}\n  Fix: give a 12-character mutant id and a non-empty --reason.`,
+    );
+  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  return file;
 }

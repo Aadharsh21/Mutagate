@@ -149,7 +149,23 @@ export async function runPipeline(
 
   const candidates: Mutant[] = targets.flatMap(ruleMutants);
   const validated = validate(candidates, { changedLines, skippedLines, sources, typecheck });
-  const planned = plan(validated.accepted, targets, config.maxMutants);
+  // Mutants a person ignored never run and never take a slot under the cap, but each one is
+  // still reported as Ignored with its reason, so the score never hides them.
+  const ignoreReasons = new Map(config.ignore.map((i) => [i.id, i.reason]));
+  const ignoredByPerson = (ms: Mutant[]): MutantResult[] =>
+    ms
+      .filter((m) => ignoreReasons.has(m.id))
+      .map((m) => ({
+        mutant: m,
+        status: "Ignored" as const,
+        durationMs: 0,
+        detail: `ignored in config: ${ignoreReasons.get(m.id) ?? ""}`,
+      }));
+  const planned = plan(
+    validated.accepted.filter((m) => !ignoreReasons.has(m.id)),
+    targets,
+    config.maxMutants,
+  );
   log(
     `${String(files.length)} changed files, ${String(targets.length)} targeted, ${String(candidates.length)} rule mutants proposed, ${String(validated.accepted.length)} valid, ${String(validated.compileErrors.length)} do not type-check, ${String(planned.run.length)} to run.`,
   );
@@ -267,6 +283,7 @@ export async function runPipeline(
         detail: "over the mutant cap",
       })),
       ...compileErrorResults(validated.compileErrors),
+      ...ignoredByPerson(validated.accepted),
     );
 
     // Round 2: AI mutants where rule mutants found no gap.
@@ -308,7 +325,8 @@ export async function runPipeline(
       aiRejected = aiValidated.counts;
       aiCompileErrors = aiValidated.compileErrors.length;
       results.push(...compileErrorResults(aiValidated.compileErrors));
-      let toRun = aiValidated.accepted;
+      results.push(...ignoredByPerson(aiValidated.accepted));
+      let toRun = aiValidated.accepted.filter((m) => !ignoreReasons.has(m.id));
       if (toRun.length > 0 && runner) {
         // Step 6: run each witness on the original and the mutant (plan 7.3).
         const r = await ready();

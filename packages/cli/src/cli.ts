@@ -3,12 +3,15 @@
  * Exit codes (plan section 9): 0 ran, 1 gate failed by policy (Phase 4), 2 usage or
  * config error, 3 baseline tests failing or missing, 4 internal error.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  addIgnore,
   BaselineError,
   ConfigError,
+  explainMutant,
+  findMutant,
   GitDiffError,
   loadConfig,
   runPipeline,
@@ -16,12 +19,15 @@ import {
   terminalSummary,
   toSchemaReport,
   TOOL_VERSION,
+  type Report,
 } from "@mutagate/core";
 
 const HELP = `mutagate ${TOOL_VERSION}
 
 Usage:
   mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--quiet]
+  mutagate explain <mutantId> [--cwd <dir>] [--out <dir>]
+  mutagate ignore <mutantId> --reason "<why>" [--cwd <dir>]
 
 Plants small bugs in the lines your branch changed since <ref> (default: main, or
 "base" in mutagate.config.json), runs your tests against each, and reports the ones
@@ -31,6 +37,10 @@ they miss. Reports are written to <out> (default: .mutagate):
 
 AI-written mutants run when ANTHROPIC_API_KEY is set, only on functions where rule
 mutants found no gap. --no-ai turns them off.
+
+explain shows what the last report knows about one mutant: the change, the result,
+and the proof behind its kill test. ignore records the mutant and your reason in
+mutagate.config.json; later runs report it as Ignored with that reason.
 `;
 
 export type Io = { out: (s: string) => void; err: (s: string) => void };
@@ -48,6 +58,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         "max-mutants": { type: "string" },
         "no-ai": { type: "boolean", default: false },
         quiet: { type: "boolean", default: false },
+        reason: { type: "string" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", default: false },
       },
@@ -65,11 +76,16 @@ export async function main(argv: string[], io: Io): Promise<number> {
     io.out(HELP);
     return values.help ? 0 : 2;
   }
-  if (positionals[0] !== "run" || positionals.length > 1) {
+  const root = resolve(values.cwd ?? process.cwd());
+  const [command, arg, ...rest] = positionals;
+  if ((command === "explain" || command === "ignore") && arg !== undefined && rest.length === 0)
+    return command === "explain"
+      ? explain(resolve(root, values.out ?? ".mutagate"), arg, io)
+      : ignore(root, resolve(root, values.out ?? ".mutagate"), arg, values.reason, io);
+  if (command !== "run" || positionals.length > 1) {
     io.err(`Unknown command: ${positionals.join(" ")}\n\n${HELP}`);
     return 2;
   }
-  const root = resolve(values.cwd ?? process.cwd());
   const maxMutants =
     values["max-mutants"] === undefined ? undefined : Number(values["max-mutants"]);
   if (maxMutants !== undefined && (!Number.isInteger(maxMutants) || maxMutants < 1)) {
@@ -129,5 +145,70 @@ export async function main(argv: string[], io: Io): Promise<number> {
       `Internal error: ${(e as Error).stack ?? String(e)}\nPlease report this with the command you ran.`,
     );
     return 4;
+  }
+}
+
+function readReport(outDir: string, io: Io): Report | null {
+  const file = join(outDir, "mutagate-report.json");
+  if (!existsSync(file)) {
+    io.err(
+      `No report at ${file}.\n  Why: explain reads the last run's report.\n  Fix: run "mutagate run" first, or pass --out with the folder it wrote to.`,
+    );
+    return null;
+  }
+  return JSON.parse(readFileSync(file, "utf8")) as Report;
+}
+
+function explain(outDir: string, id: string, io: Io): number {
+  const report = readReport(outDir, io);
+  if (!report) return 2;
+  const hit = findMutant(report, id);
+  if (!hit.ok) {
+    io.err(hit.why);
+    return 2;
+  }
+  io.out(explainMutant(report, hit.index));
+  return 0;
+}
+
+function ignore(
+  root: string,
+  outDir: string,
+  id: string,
+  reason: string | undefined,
+  io: Io,
+): number {
+  if (!reason?.trim()) {
+    io.err(
+      'ignore needs a reason.\n  Why: every ignored mutant is reported with the reason, so a reader can judge it.\n  Fix: mutagate ignore <mutantId> --reason "<why it does not matter>"',
+    );
+    return 2;
+  }
+  // A prefix is resolved against the last report, so the full id is what gets stored.
+  let full = id.trim().toLowerCase();
+  const reportFile = join(outDir, "mutagate-report.json");
+  const report = existsSync(reportFile)
+    ? (JSON.parse(readFileSync(reportFile, "utf8")) as Report)
+    : null;
+  if (report) {
+    const hit = findMutant(report, full);
+    if (hit.ok) full = report.results[hit.index]?.mutant.id ?? full;
+    else if (full.length < 12) {
+      io.err(hit.why);
+      return 2;
+    }
+  }
+  try {
+    const file = addIgnore(root, full, reason);
+    io.out(
+      `Ignored ${full}: ${reason.trim()}\nRecorded in ${relative(root, file)}. Commit it so CI ignores it too.`,
+    );
+    return 0;
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      io.err(e.message);
+      return 2;
+    }
+    throw e;
   }
 }
