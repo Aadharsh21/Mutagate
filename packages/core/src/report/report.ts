@@ -260,7 +260,7 @@ export function terminalSummary(report: Report): string {
         const noCov =
           byId.get(g.mutantId)?.status === "NoCoverage" ? " (no test ran this code)" : "";
         const why =
-          g.reason === "not-attempted"
+          g.reason === "not-attempted" && !g.detail
             ? ""
             : `  [${g.reason ?? ""}${g.detail ? `: ${g.detail}` : ""}]`;
         lines.push(`  ${where(g.mutantId)}  ${g.changes}${noCov}${tag(g.mutantId)}${why}`);

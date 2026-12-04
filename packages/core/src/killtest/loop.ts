@@ -83,6 +83,8 @@ export type KillOptions = {
   results: MutantResult[];
   /** Shared cost meter; no uncached call is made once it reaches its cap. */
   spend?: Spend;
+  /** performance.now() after which no new survivor is started (the run's time budget). */
+  deadline?: number;
   log?: (line: string) => void;
 };
 
@@ -139,8 +141,19 @@ export async function killTests(
       gaps.set(m.id, { reason: reach.reason, detail: reach.detail });
       continue;
     }
-    if (providerDown || "off" in opts.provider || stats.attempted >= opts.maxSurvivors) {
-      gaps.set(m.id, { reason: "not-attempted" });
+    const outOfTime = opts.deadline !== undefined && performance.now() > opts.deadline;
+    if (
+      providerDown ||
+      "off" in opts.provider ||
+      stats.attempted >= opts.maxSurvivors ||
+      outOfTime
+    ) {
+      gaps.set(
+        m.id,
+        outOfTime
+          ? { reason: "not-attempted", detail: "time budget reached" }
+          : { reason: "not-attempted" },
+      );
       continue;
     }
     const provider = opts.provider;

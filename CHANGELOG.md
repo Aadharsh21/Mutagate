@@ -71,6 +71,10 @@ versions follow semantic versioning.
     per stage (`budget.stagesMs` in the report).
   - Witness, kill-test proof and confirm runs undo any file the run wrote in the work directory.
   - Fewer parallel copies when free disk is short.
+  - The time budget covers the whole run: rule mutants start until 70% of it is used, AI mutants
+    until 90%, and kill tests stop starting at 100% (reported as "time budget reached").
+  - Line coverage comes from probes in the second baseline run, with no extra test run; if only
+    the probed run fails, the baseline runs once more without probes and skips coverage.
 
 ### Fixed
 

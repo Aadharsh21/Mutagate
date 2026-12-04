@@ -16,7 +16,7 @@ import {
   type TestOutcome,
 } from "./runners.js";
 import { WorkDir } from "./workdir.js";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 export type MutantStatus =
@@ -38,7 +38,25 @@ export type MutantResult = {
   detail?: string;
 };
 
-export type Baseline = { durationMs: number; tests: number; flaky: string[] };
+/** Which probed changed lines of a file the related tests ran (tests: -1 when unknown). */
+export type LineCoverage = { probed: number[]; hit: number[]; tests: number };
+
+export type Baseline = {
+  durationMs: number;
+  tests: number;
+  flaky: string[];
+  /** Per changed file, from probes placed during the second baseline run. */
+  coverage?: Map<string, LineCoverage>;
+};
+
+/** A changed file with probes in it: see detect/unchecked.ts probeSource. */
+export type Probe = {
+  file: string;
+  original: string;
+  probed: string;
+  marker: string;
+  lines: number[];
+};
 
 /** A stop condition the user must fix before mutation means anything. */
 export class BaselineError extends Error {
@@ -131,12 +149,47 @@ export async function baseline(
   runner: ExecOptions["runner"],
   timeoutMs = 10 * 60_000,
   related?: string[],
+  probes: Probe[] = [],
 ): Promise<Baseline> {
   const scope = related && related.length > 0 ? { related } : {};
-  const runs = [
-    await runTests(work, runner, 0, { bail: false, timeoutMs, ...scope }),
-    await runTests(work, runner, 1, { bail: false, timeoutMs, ...scope }),
-  ];
+  const plain = (n: number) => runTests(work, runner, n, { bail: false, timeoutMs, ...scope });
+  const first = await plain(0);
+  // The second run carries the probes, so line coverage costs no extra run (Phase 4: a
+  // separate probe run per file took 209 s on Mutagate's own repository). Probes only append
+  // to a file through process.getBuiltinModule, which module mocks cannot reach.
+  for (const p of probes) rmSync(p.marker, { force: true });
+  let second = await withFiles(work, probes, () => plain(1));
+  let coverage: Map<string, LineCoverage> | undefined;
+  if (probes.length > 0) {
+    const firstFailed = new Set(first.outcome.failed);
+    const extra =
+      second.run.timedOut ||
+      !second.outcome.reported ||
+      second.outcome.suiteErrors > first.outcome.suiteErrors ||
+      second.outcome.failed.some((t) => !firstFailed.has(t));
+    if (extra) {
+      // Something only the probed run did: never blame the code for it. Run once more
+      // without probes for the flakiness check, and do without line coverage.
+      second = await plain(2);
+    } else {
+      coverage = new Map();
+      for (const p of probes) {
+        let hits: number[];
+        try {
+          hits = readFileSync(p.marker, "utf8").split("\n").filter(Boolean).map(Number);
+        } catch {
+          hits = [];
+        }
+        coverage.set(p.file, {
+          probed: p.lines,
+          hit: [...new Set(hits)].sort((a, b) => a - b),
+          // Zero related tests means none for any changed file; otherwise unknown per file.
+          tests: second.outcome.total === 0 ? 0 : -1,
+        });
+      }
+    }
+  }
+  const runs = [first, second];
   if (
     "related" in scope &&
     runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
@@ -191,7 +244,15 @@ export async function baseline(
     durationMs: Math.max(runs[0]?.run.durationMs ?? 0, runs[1]?.run.durationMs ?? 0),
     tests: Math.max(a.total, b.total),
     flaky,
+    ...(coverage ? { coverage } : {}),
   };
+}
+
+/** Write every probed file, run `fn`, and restore them all, each verified by withFile. */
+function withFiles<T>(work: WorkDir, probes: Probe[], fn: () => Promise<T>): Promise<T> {
+  const [p, ...rest] = probes;
+  if (!p) return fn();
+  return work.withFile(p.file, p.original, p.probed, () => withFiles(work, rest, fn));
 }
 
 /**

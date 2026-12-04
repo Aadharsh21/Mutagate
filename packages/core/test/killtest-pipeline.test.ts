@@ -5,7 +5,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { RESPONSE_SCHEMA } from "../src/ai/mutants.js";
 import { FakeProvider, type CompletionRequest } from "../src/ai/provider.js";
 import { loadConfig } from "../src/config.js";
+import { WorkDir } from "../src/execute/workdir.js";
+import { killTests } from "../src/killtest/loop.js";
 import { runPipeline } from "../src/pipeline.js";
+import { isFileSkip, targetFile } from "../src/target/targeter.js";
 import { killTestPatch, terminalSummary } from "../src/report/report.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
 
@@ -159,5 +162,55 @@ describe("kill tests, end to end (real Vitest runs, fake provider)", () => {
     expect(terminalSummary(report)).toContain(
       "Kill tests: off, no ANTHROPIC_API_KEY set (fork pull requests get no secrets). 1 of 1 survivors reachable by a unit test.",
     );
+  }, 180_000);
+});
+
+describe("kill tests and the time budget", () => {
+  it("counts the budget from the start of the run: a slow baseline leaves the rule round less", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    const config = loadConfig(repo.dir, { base: "main" });
+    config.timeBudgetSeconds = 0.2; // gone before the baseline ends
+    const { report } = await runPipeline(repo.dir, config, () => undefined, {
+      provider: { off: "test" },
+    });
+    expect(report.results).toHaveLength(3);
+    for (const r of report.results)
+      expect(r).toMatchObject({ status: "Ignored", detail: "time budget reached" });
+    expect(terminalSummary(report)).toContain("Not scored: 3 Ignored.");
+  }, 120_000);
+
+  it("starts no survivor after the deadline, and says why in the gap", async () => {
+    const { report, dir } = await run("js-simple", { off: "test" });
+    const survivors = report.results.filter((r) => r.status === "Survived");
+    expect(survivors.length).toBeGreaterThan(0);
+    const code = readFileSync(join(dir, "src/cart.js"), "utf8");
+    const t = targetFile("src/cart.js", code, [{ start: 1, end: code.split("\n").length }]);
+    if (isFileSkip(t)) throw new Error(t.reason);
+    const work = WorkDir.create(dir);
+    try {
+      const p = fake(() => GOOD);
+      const k = await killTests(survivors, {
+        root: dir,
+        work,
+        runner: "vitest",
+        base: { durationMs: 1000, tests: 2, flaky: [] },
+        provider: p,
+        maxSurvivors: 10,
+        sources: new Map([["src/cart.js", code]]),
+        targets: [t],
+        results: report.results,
+        deadline: 0,
+      });
+      expect(killCalls(p)).toHaveLength(0);
+      expect(k.stats.attempted).toBe(0);
+      for (const s of survivors)
+        expect(k.gaps.get(s.mutant.id)).toEqual({
+          reason: "not-attempted",
+          detail: "time budget reached",
+        });
+    } finally {
+      work.dispose();
+    }
   }, 180_000);
 });

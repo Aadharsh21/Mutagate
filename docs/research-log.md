@@ -267,3 +267,13 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   all five TypeScript repositories and cut that time 5 to 8 times (study/findings/phase4-real-repos.md).
 - Results and timings: `study/findings/phase4-real-repos.md`, data in
   `study/data/phase4-real-repos.csv`.
+
+## Q14. GitHub Actions minutes (2026-12-04)
+
+- docs.github.com, About billing for GitHub Actions: on private repositories, Windows and macOS
+  jobs use minutes at 2 and 10 times the Linux rate; GitHub Free includes 2,000 minutes a month,
+  Pro 3,000. This repository is private. Job durations since 2026-12-01 add up to about 914
+  Linux-equivalent minutes (352 Linux, 81 Windows, 40 macOS), read from the jobs API; the runs
+  timing API reported 0 billable, so the account's real usage was not visible from here.
+- Decision: the macOS and Windows jobs run on main, by hand, or with the `cross-platform` label;
+  Mutagate's own run is skipped on draft pull requests and can be started by hand.

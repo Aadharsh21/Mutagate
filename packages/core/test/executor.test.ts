@@ -11,6 +11,7 @@ import {
   type MutantResult,
 } from "../src/execute/executor.js";
 import { copiesThatFit, WorkDir } from "../src/execute/workdir.js";
+import { probesFor } from "../src/detect/unchecked.js";
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
@@ -274,4 +275,48 @@ describe("WorkDir.guarded", () => {
       rmSync(src, { recursive: true, force: true });
     }
   });
+});
+
+describe("baseline probes (real vitest runs)", () => {
+  it("records which changed lines the tests ran, from the second run", async () => {
+    const repo = fixtureRepo("js-simple");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const code = readFileSync(join(repo.dir, "src/cart.js"), "utf8");
+      const t = targetFile("src/cart.js", code, [{ start: 1, end: code.split("\n").length }]);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const probes = probesFor([t], work.tmp);
+      expect(probes).toHaveLength(1);
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"], probes);
+      const c = b.coverage?.get("src/cart.js");
+      expect(c?.probed.length).toBeGreaterThan(0);
+      expect(c?.hit).toEqual(c?.probed);
+      expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(code);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+
+  it("drops coverage and runs again without probes when only the probed run fails", async () => {
+    const repo = fixtureRepo("js-simple");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const code = readFileSync(join(repo.dir, "src/cart.js"), "utf8");
+      const broken = {
+        file: "src/cart.js",
+        original: code,
+        probed: code.replace("return true;", "throw new Error('probe broke it');"),
+        marker: join(work.tmp, "m.log"),
+        lines: [2],
+      };
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"], [broken]);
+      expect(b.coverage).toBeUndefined();
+      expect(b.flaky).toEqual([]);
+      expect(b.tests).toBe(2);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
 });

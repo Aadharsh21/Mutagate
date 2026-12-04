@@ -14,7 +14,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "@babel/parser";
 import type { Node } from "@babel/types";
-import { NO_TESTS, NOT_RUN, runTests, type Baseline } from "../execute/executor.js";
+import {
+  NO_TESTS,
+  NOT_RUN,
+  runTests,
+  type Baseline,
+  type LineCoverage,
+  type Probe,
+} from "../execute/executor.js";
+
+export type { LineCoverage } from "../execute/executor.js";
 import type { RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
 import type { MutantResult } from "../execute/executor.js";
@@ -82,8 +91,6 @@ export function probeSource(
   }
   return { code, lines: [...at.keys()].sort((a, b) => a - b) };
 }
-
-export type LineCoverage = { probed: number[]; hit: number[]; tests: number };
 
 /**
  * Which probed changed lines the related tests run, per file: one instrumented run of the
@@ -167,4 +174,13 @@ export function splitByCoverage(
     else run.push(m);
   }
   return { run, notRun };
+}
+
+/** Probes for every changed file that has probeable lines, each with its own marker file. */
+export function probesFor(targets: Target[], markerDir: string): Probe[] {
+  return targets.flatMap((t, i) => {
+    const marker = join(markerDir, `probe-base-${String(i)}.log`);
+    const p = probeSource(t, marker);
+    return p ? [{ file: t.path, original: t.code, probed: p.code, marker, lines: p.lines }] : [];
+  });
 }

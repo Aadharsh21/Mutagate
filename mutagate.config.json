@@ -3,5 +3,6 @@
   "exclude": ["fixtures/**", "eval/**", "study/**"],
   "ai": {
     "maxCostUsd": 0.1
-  }
+  },
+  "timeBudgetSeconds": 1500
 }

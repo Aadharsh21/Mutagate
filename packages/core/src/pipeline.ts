@@ -49,7 +49,7 @@ import { killTests, type GapInfo, type KillStats, type KillTest } from "./killte
 import { KILLTEST_PROMPT_VERSION } from "./killtest/generate.js";
 import {
   findUnchecked,
-  lineCoverage,
+  probesFor,
   splitByCoverage,
   type LineCoverage,
   type UncheckedFile,
@@ -195,7 +195,12 @@ export async function runPipeline(
     existsSync(join(root, "node_modules", kind, "package.json")),
   );
   const runner = config.runner ?? (detected === "command" ? null : detected);
+  // The time budget covers the whole run from here (plan rule 5). Rule mutants may start
+  // until 70% of it is gone and AI mutants until 90%, so the later rounds and the kill tests
+  // always get a share (Phase 4: on Mutagate's own repository the rule round used all of it).
   const budgetMs = config.timeBudgetSeconds * 1000;
+  const leftUntil = (share: number): number =>
+    Math.max(0, share * budgetMs - (performance.now() - t0));
 
   const results: MutantResult[] = [];
   let coverage = new Map<string, LineCoverage>();
@@ -285,6 +290,7 @@ export async function runPipeline(
       runner,
       undefined,
       targets.map((t) => t.path),
+      probesFor(targets, work.tmp),
     );
     flaky = base.flaky;
     log(
@@ -303,17 +309,10 @@ export async function runPipeline(
     // Round 1: rule mutants, the deterministic floor that always runs.
     if (planned.run.length > 0) {
       const r = await ready();
-      // One instrumented run per file shows which changed lines the tests never reach; a
-      // mutant there cannot be caught, so it is NoCoverage without a run (Phase 4:
+      // Probes in the second baseline run show which changed lines the tests never reach;
+      // a mutant there cannot be caught, so it is NoCoverage without a run (Phase 4:
       // agent-era/devteam ran 16 mutants on lines no test reaches).
-      const files = new Set(planned.run.map((m) => m.file));
-      coverage = await lineCoverage(
-        r.work,
-        r.runner,
-        r.base,
-        targets.filter((t) => files.has(t.path)),
-      );
-      lap("coverage");
+      coverage = r.base.coverage ?? new Map<string, LineCoverage>();
       const { run, notRun } = splitByCoverage(planned.run, coverage);
       if (notRun.length > 0)
         log(`${String(notRun.length)} mutants are on changed lines no test runs; not run.`);
@@ -322,7 +321,7 @@ export async function runPipeline(
       if (works.length > 1) log(`Running ${String(works.length)} mutants at a time.`);
       const ran = await execute(works, run, sources, r.base, {
         runner: r.runner,
-        timeBudgetMs: budgetMs,
+        timeBudgetMs: leftUntil(0.7),
         onProgress: progress,
       });
       results.push(...ran);
@@ -413,7 +412,7 @@ export async function runPipeline(
       }
       if (toRun.length > 0) {
         const r = await ready();
-        const left = Math.max(0, budgetMs - (performance.now() - t0));
+        const left = leftUntil(0.9);
         const split = splitByCoverage(toRun, coverage);
         results.push(...split.notRun);
         toRun = split.run;
@@ -443,6 +442,7 @@ export async function runPipeline(
           config.ai.maxKillTests === 0 ? { off: "turned off (ai.maxKillTests is 0)" } : provider,
         cache: new AiCache(deps.cacheDir ?? join(root, ".mutagate", "cache", "ai")),
         maxSurvivors: config.ai.maxKillTests,
+        deadline: t0 + budgetMs,
         sources,
         targets,
         results,
