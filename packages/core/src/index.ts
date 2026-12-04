@@ -86,6 +86,24 @@ export {
   type GapKind,
   type SuspectedReason,
 } from "./report/report.js";
+export {
+  COMMENT_LIMIT,
+  DigestSchema,
+  digestOf,
+  evaluateGate,
+  fenced,
+  inlineCode,
+  plainText,
+  previousGapIds,
+  renderComment,
+  renderSummary,
+  STICKY_MARKER,
+  type CommentOptions,
+  type Digest,
+  type Finding,
+  type GatePolicy,
+  type GateResult,
+} from "./report/markdown.js";
 export { runPipeline, type RunResultBundle, type PipelineDeps } from "./pipeline.js";
 export {
   FakeProvider,
