@@ -56,6 +56,12 @@ import {
 } from "./detect/unchecked.js";
 import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
+function groupByFile(ms: Mutant[]): Map<string, Mutant[]> {
+  const out = new Map<string, Mutant[]>();
+  for (const m of ms) out.set(m.file, [...(out.get(m.file) ?? []), m]);
+  return out;
+}
+
 /** A code fragment on one short line, for progress output. */
 function oneLine(code: string): string {
   const flat = code.replace(/\s+/g, " ").trim();
@@ -370,6 +376,7 @@ export async function runPipeline(
         maxMutants: config.ai.maxMutants,
         promptVersion: config.ai.mutantPrompt,
         exportsByFile: new Map(targets.map((t) => [t.path, callableNames(t)])),
+        plantedByFile: groupByFile(validated.accepted),
         log,
       });
       aiStats = gen.stats;

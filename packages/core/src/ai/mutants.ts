@@ -16,10 +16,10 @@ import { ProviderError, type Provider } from "./provider.js";
 import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
 
-/** Prompt versions on disk. v2 adds the witness (plan 7.3) and is the default. */
-export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2"] as const;
+/** Prompt versions on disk. v2 adds the witness (plan 7.3); v3, the default, lists the rule mutants already planted and tightens the witness wording. */
+export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2", "mutants-v3"] as const;
 export type MutantPrompt = (typeof PROMPT_VERSIONS)[number];
-export const PROMPT_VERSION: MutantPrompt = "mutants-v2";
+export const PROMPT_VERSION: MutantPrompt = "mutants-v3";
 
 const promptFile = (v: MutantPrompt): URL => new URL(`../../prompts/${v}.md`, import.meta.url);
 
@@ -117,6 +117,9 @@ export const RESPONSE_SCHEMA = {
 
 export const schemaFor = (v: MutantPrompt): Record<string, unknown> =>
   v === "mutants-v1" ? RESPONSE_SCHEMA_V1 : RESPONSE_SCHEMA;
+// v3 keeps v2's schema: the API does not enforce length or count limits in a schema
+// (structured-outputs docs: minLength and maxLength are not supported), so the prompt states
+// the count and the parser discards extras.
 
 const Reply = z.object({ mutants: z.array(z.unknown()) }).strict();
 const Edit = z
@@ -160,6 +163,7 @@ export function renderPrompt(
   n: number,
   version: MutantPrompt = PROMPT_VERSION,
   exports: string[] = [],
+  planted: Mutant[] = [],
 ): { system: string; user: string } {
   const t = template(version);
   const all = code.split("\n");
@@ -175,9 +179,23 @@ export function renderPrompt(
     ranges: ranges(unit.lines),
     n: String(n),
     exports: exports.length > 0 ? exports.join(", ") : "(none)",
+    planted: plantedList(unit, planted),
   };
   const fill = (s: string): string => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
   return { system: t.system, user: fill(t.user) };
+}
+
+/** Rule mutants inside the unit, one per line, at most 30 (prompt v3). */
+function plantedList(unit: AiUnit, planted: Mutant[]): string {
+  const flat = (t: string): string => t.replace(/\s+/g, " ").trim().slice(0, 60);
+  const inside = planted
+    .filter((m) => m.location.start.line >= unit.startLine && m.location.end.line <= unit.endLine)
+    .slice(0, 30)
+    .map(
+      (m) =>
+        `- line ${String(m.location.start.line)}: \`${flat(m.original)}\` -> \`${flat(m.replacement)}\``,
+    );
+  return inside.length > 0 ? inside.join("\n") : "(none)";
 }
 
 /** Offset of the start of each line, plus one past the end. */
@@ -290,6 +308,8 @@ export type AiOptions = {
   promptVersion?: MutantPrompt;
   /** Names a witness may call, per file (prompt v2). */
   exportsByFile?: Map<string, string[]>;
+  /** Rule mutants already planted, per file, so the model does not repeat them (prompt v3). */
+  plantedByFile?: Map<string, Mutant[]>;
   log?: (line: string) => void;
 };
 
@@ -319,6 +339,7 @@ export async function aiMutants(
       opts.perCall,
       version,
       opts.exportsByFile?.get(unit.file) ?? [],
+      opts.plantedByFile?.get(unit.file) ?? [],
     );
     const req = { ...prompt, schema: schemaFor(version), maxTokens: opts.maxTokens ?? 2048 };
     const key = AiCache.key({

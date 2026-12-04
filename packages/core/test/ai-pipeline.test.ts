@@ -66,6 +66,15 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     expect(mutantCalls(provider)[0]?.user).toContain(
       "Lines changed by this pull request: 2-3, 6-7",
     );
+    // The rule mutants already planted in the function are listed, so they are not repeated.
+    const rules = report.results.filter(
+      (r) => r.mutant.source === "rule" && r.status !== "CompileError",
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules)
+      expect(mutantCalls(provider)[0]?.user).toContain(
+        `- line ${String(r.mutant.location.start.line)}: \``,
+      );
 
     const ai = report.results.filter((r) => r.mutant.source === "ai");
     const ran = ai.filter((r) => r.status !== "CompileError");
@@ -80,7 +89,7 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
       enabled: true,
       provider: "fake",
       model: "fake-model",
-      promptVersion: "mutants-v2",
+      promptVersion: "mutants-v3",
       units: 1,
       calls: 1,
       proposed: 11,

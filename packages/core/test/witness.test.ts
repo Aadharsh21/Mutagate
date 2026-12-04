@@ -24,6 +24,8 @@ describe("lintWitness", () => {
     "typeof canCheckout(1, 2)",
     // An exported value read beside a call (Mutagate's own pull request, 2026-12-04).
     "canCheckout(1, 2) === uniqueBy",
+    // Pure Math helpers (prompt v3 names them; Haiku used Math.floor in run 47287014936).
+    "uniqueBy([1, 2, 3, 4], (x) => Math.floor(x / 2))",
   ])("allows %s", (w) => {
     expect(lintWitness(w.replace("new Cart([1])", "new Cart([1])"), NAMES)).toBe(true);
   });
@@ -47,6 +49,7 @@ describe("lintWitness", () => {
     ["a prototype", "uniqueBy([1], (x) => x.__proto__)"],
     ["a computed key from a value", "uniqueBy(['constructor'], (k) => canCheckout(1, 2)[k])"],
     ["a helper not on the list", "Object.assign(canCheckout(1, 2), {})"],
+    ["randomness", "canCheckout(Math.random(), 2)"],
     ["a global method", "JSON.parse(canCheckout(1, 2))"],
     ["a forbidden object key", "subject({ __proto__: 1 })"],
     ["a method named constructor on an export", "Cart.constructor(1)"],

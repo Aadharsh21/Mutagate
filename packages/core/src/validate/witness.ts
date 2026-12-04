@@ -31,6 +31,10 @@ const HELPERS = new Map([
   ["Object", new Set(["keys", "values", "entries"])],
   ["Array", new Set(["isArray"])],
   ["Number", new Set(["isNaN", "isFinite"])],
+  [
+    "Math",
+    new Set(["abs", "ceil", "floor", "max", "min", "pow", "round", "sign", "sqrt", "trunc"]),
+  ],
 ]);
 /**
  * Property names that reach the Function constructor or rewrite prototypes:
