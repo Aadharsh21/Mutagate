@@ -61,7 +61,16 @@ export {
   type RunnerKind,
   type TestOutcome,
 } from "./execute/runners.js";
-export { loadConfig, ConfigSchema, ConfigError, globToRegExp, type Config } from "./config.js";
+export {
+  addIgnore,
+  CONFIG_FILE,
+  loadConfig,
+  ConfigSchema,
+  ConfigError,
+  globToRegExp,
+  type Config,
+} from "./config.js";
+export { explainMutant, findMutant } from "./report/explain-mutant.js";
 export { plan, branchingFunctions, type Plan } from "./plan/planner.js";
 export { changes } from "./report/explain.js";
 export {
@@ -88,6 +97,14 @@ export {
 export { AnthropicProvider, ANTHROPIC_VERSION } from "./ai/anthropic.js";
 export { providerFor } from "./ai/factory.js";
 export { AiCache } from "./ai/cache.js";
+export { Spend, type Prices } from "./ai/spend.js";
+export {
+  RecordingProvider,
+  runBatched,
+  submitBatch,
+  worstCaseUsd,
+  type BatchedRun,
+} from "./ai/batch.js";
 export {
   aiMutants,
   parseReply,

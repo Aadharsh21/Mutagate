@@ -14,19 +14,34 @@ afterAll(() => {
   for (const c of cleanups) c();
 });
 
-const edit = (startLine: number, replacement: string, category: string) => ({
+const edit = (
+  startLine: number,
+  replacement: string,
+  category: string,
+  witness = "discount(15, true)",
+) => ({
   startLine,
   endLine: startLine,
   replacement,
   category,
   rationale: `rationale for ${category}`,
+  witness,
 });
 
 /** One edit of every kind the acceptance check names, plus two malformed ones. */
 const REPLY = JSON.stringify({
   mutants: [
-    edit(7, "  return Math.round(total - total * rate);", "good-survives"),
-    edit(6, "  const rate = isMember ? 0 : 0.1;", "good-killed"),
+    // A trailing line comment, as models write them, must not break the other witnesses.
+    edit(
+      7,
+      "  return Math.round(total - total * rate);",
+      "good-survives",
+      "discount(15, true) // 13.5 on the original, 14 on the mutant",
+    ),
+    edit(6, "  const rate = isMember ? 0 : 0.1;", "good-killed", "discount(20, false)"),
+    // Non-members already pay full price, so this changes nothing: the witness proves it.
+    edit(2, "  if (total < 10 || !isMember) {", "changes-nothing", "discount(20, false)"),
+    edit(6, "  const rate = isMember ? 0.2 : 0;", "unsafe-witness", "process.exit(1)"),
     edit(6, '  const rate = isMember ? "0.1" : 0;', "does-not-compile"),
     edit(2, "  if (total <= 10) {", "same-as-a-rule-mutant"),
     edit(1, "export function discount(total: number, isMember = false): number {", "outside"),
@@ -43,6 +58,7 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     cleanups.push(repo.dispose);
     const provider = new FakeProvider("fake-model", () => REPLY);
     const config = loadConfig(repo.dir, { base: "main" });
+    config.ai.mutantsPerCall = 12; // above the config maximum, so all 11 cases are read
     const { report } = await runPipeline(repo.dir, config, () => undefined, { provider });
 
     // Every rule mutant that ran was killed, so the function was eligible: one call.
@@ -50,6 +66,15 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     expect(mutantCalls(provider)[0]?.user).toContain(
       "Lines changed by this pull request: 2-3, 6-7",
     );
+    // The rule mutants already planted in the function are listed, so they are not repeated.
+    const rules = report.results.filter(
+      (r) => r.mutant.source === "rule" && r.status !== "CompileError",
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules)
+      expect(mutantCalls(provider)[0]?.user).toContain(
+        `- line ${String(r.mutant.location.start.line)}: \``,
+      );
 
     const ai = report.results.filter((r) => r.mutant.source === "ai");
     const ran = ai.filter((r) => r.status !== "CompileError");
@@ -64,10 +89,10 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
       enabled: true,
       provider: "fake",
       model: "fake-model",
-      promptVersion: "mutants-v1",
+      promptVersion: "mutants-v5",
       units: 1,
       calls: 1,
-      proposed: 9,
+      proposed: 11,
       invalid: { "not-json": 0, "wrong-shape": 1, "bad-lines": 1, "over-cap": 0 },
       rejected: {
         "outside-changed-lines": 1,
@@ -77,15 +102,19 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
         "equivalent-normalized": 1,
         "equivalent-minified": 0,
         duplicate: 1,
+        "no-witness-difference": 1,
+        "bad-witness": 1,
       },
       compileErrors: 1,
+      unwitnessed: 0,
+      badWitnesses: [{ witness: "process.exit(1)", why: "refused by the witness rules" }],
       ran: 2,
     });
     expect(report.typecheck).toBe("on");
     const gap = report.gaps.find((g) => g.changes.includes("Math.round"));
     expect(gap).toBeDefined();
     expect(terminalSummary(report)).toContain(
-      "AI mutants (fake/fake-model): 1 function sent, 1 call, 9 proposed, 2 discarded as malformed, 4 rejected by checks, 1 do not type-check, 2 ran.",
+      "AI mutants (fake/fake-model): 1 function sent, 1 call, 11 proposed, 2 discarded as malformed, 6 rejected by checks, 1 do not type-check, 2 ran.",
     );
   }, 180_000);
 
@@ -98,7 +127,7 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
     const config = loadConfig(repo.dir, { base: "main" });
     const { report } = await runPipeline(repo.dir, config, () => undefined, { provider });
     expect(mutantCalls(provider)).toHaveLength(1);
-    expect(mutantCalls(provider)[0]?.user).not.toContain("canCheckout");
+    expect(mutantCalls(provider)[0]?.user).not.toContain("if (total > limit)");
     expect(mutantCalls(provider)[0]?.user).toContain("Lines changed by this pull request: 9");
     expect(report.ai).toMatchObject({ enabled: true, units: 1, calls: 1 });
   }, 120_000);

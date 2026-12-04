@@ -7,9 +7,16 @@
  * directory, the related tests run with a timeout, and the file is restored.
  */
 import { applyMutant, type Mutant } from "../mutants/types.js";
-import { runCommand, type RunResult } from "./process.js";
-import { invocation, readJsonReport, type RunnerKind, type TestOutcome } from "./runners.js";
+import { runCommand, tempEnv, type RunResult } from "./process.js";
+import {
+  invocation,
+  readJsonReport,
+  repoScriptHints,
+  type RunnerKind,
+  type TestOutcome,
+} from "./runners.js";
 import { WorkDir } from "./workdir.js";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 export type MutantStatus =
@@ -31,7 +38,25 @@ export type MutantResult = {
   detail?: string;
 };
 
-export type Baseline = { durationMs: number; tests: number; flaky: string[] };
+/** Which probed changed lines of a file the related tests ran (tests: -1 when unknown). */
+export type LineCoverage = { probed: number[]; hit: number[]; tests: number };
+
+export type Baseline = {
+  durationMs: number;
+  tests: number;
+  flaky: string[];
+  /** Per changed file, from probes placed during the second baseline run. */
+  coverage?: Map<string, LineCoverage>;
+};
+
+/** A changed file with probes in it: see detect/unchecked.ts probeSource. */
+export type Probe = {
+  file: string;
+  original: string;
+  probed: string;
+  marker: string;
+  lines: number[];
+};
 
 /** A stop condition the user must fix before mutation means anything. */
 export class BaselineError extends Error {
@@ -52,6 +77,26 @@ export type ExecOptions = {
   timeBudgetMs: number;
   onProgress?: (done: number, total: number, last: MutantResult) => void;
 };
+
+const NO_TEST_FILES = /\bNo test files found\b|\bNo tests found\b/;
+
+/**
+ * Older Vitest versions print "No test files found" and write no report when a related run
+ * selects nothing, even with --passWithNoTests (Phase 4: pensarai/apex#388). That is a run
+ * with zero tests, not a crash. Exported for tests.
+ */
+export function withoutReport(
+  outcome: TestOutcome,
+  run: Pick<RunResult, "timedOut" | "stdout" | "stderr">,
+): TestOutcome {
+  if (!outcome.reported && !run.timedOut && NO_TEST_FILES.test(run.stdout + run.stderr))
+    return { ...outcome, reported: true, total: 0 };
+  return outcome;
+}
+
+/** NoCoverage details: no test was selected for the file, or the tests never reach the line. */
+export const NO_TESTS = "no test file imports this file";
+export const NOT_RUN = "no test runs this line";
 
 /** Pure: turn one run into a status. Exported for tests. */
 export function classify(
@@ -75,9 +120,10 @@ export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,
-  opts: { related?: string; only?: string; bail: boolean; timeoutMs: number },
+  opts: { related?: string | string[]; only?: string; bail: boolean; timeoutMs: number },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
   const out = join(work.tmp, `report-${String(n)}.json`);
+  rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
   const inv = invocation(runner, work.path, out, {
     bail: opts.bail,
     ...(opts.related === undefined ? {} : { related: opts.related }),
@@ -86,20 +132,72 @@ export async function runTests(
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
-    env: { TMPDIR: work.tmp, FORCE_COLOR: "0" },
+    env: { ...repoScriptHints(work.path, runner).env, ...tempEnv(work.tmp), FORCE_COLOR: "0" },
   });
-  return { run, outcome: readJsonReport(out, work.path) };
+  return { run, outcome: withoutReport(readJsonReport(out, work.path), run) };
 }
 
+/**
+ * Run the tests twice on unchanged code. With `related` (the changed source files), only
+ * the tests related to them run: the only ones a mutant will ever run, so the only ones
+ * whose flakiness matters (Phase 4: openclaw/clawhub spent 130 s of a 6-minute run on two
+ * runs of all 802 tests). When no test is related, the whole suite runs once to tell "no
+ * test touches this change" from "this repository has no tests".
+ */
 export async function baseline(
   work: WorkDir,
   runner: ExecOptions["runner"],
   timeoutMs = 10 * 60_000,
+  related?: string[],
+  probes: Probe[] = [],
 ): Promise<Baseline> {
-  const runs = [
-    await runTests(work, runner, 0, { bail: false, timeoutMs }),
-    await runTests(work, runner, 1, { bail: false, timeoutMs }),
-  ];
+  const scope = related && related.length > 0 ? { related } : {};
+  const plain = (n: number) => runTests(work, runner, n, { bail: false, timeoutMs, ...scope });
+  const first = await plain(0);
+  // The second run carries the probes, so line coverage costs no extra run (Phase 4: a
+  // separate probe run per file took 209 s on Mutagate's own repository). Probes only append
+  // to a file through process.getBuiltinModule, which module mocks cannot reach.
+  for (const p of probes) rmSync(p.marker, { force: true });
+  let second = await withFiles(work, probes, () => plain(1));
+  let coverage: Map<string, LineCoverage> | undefined;
+  if (probes.length > 0) {
+    const firstFailed = new Set(first.outcome.failed);
+    const extra =
+      second.run.timedOut ||
+      !second.outcome.reported ||
+      second.outcome.suiteErrors > first.outcome.suiteErrors ||
+      second.outcome.failed.some((t) => !firstFailed.has(t));
+    if (extra) {
+      // Something only the probed run did: never blame the code for it. Run once more
+      // without probes for the flakiness check, and do without line coverage.
+      second = await plain(2);
+    } else {
+      coverage = new Map();
+      for (const p of probes) {
+        let hits: number[];
+        try {
+          hits = readFileSync(p.marker, "utf8").split("\n").filter(Boolean).map(Number);
+        } catch {
+          hits = [];
+        }
+        coverage.set(p.file, {
+          probed: p.lines,
+          hit: [...new Set(hits)].sort((a, b) => a - b),
+          // Zero related tests means none for any changed file; otherwise unknown per file.
+          tests: second.outcome.total === 0 ? 0 : -1,
+        });
+      }
+    }
+  }
+  const runs = [first, second];
+  if (
+    "related" in scope &&
+    runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
+  ) {
+    const all = await runTests(work, runner, 999_999, { bail: false, timeoutMs });
+    if (all.outcome.reported && all.outcome.total > 0)
+      return { durationMs: Math.max(...runs.map((r) => r.run.durationMs)), tests: 0, flaky: [] };
+  }
   for (const { run, outcome } of runs) {
     if (run.timedOut)
       throw new BaselineError(
@@ -136,7 +234,8 @@ export async function baseline(
     throw new BaselineError(
       "A test file fails to load on unchanged code.",
       "Mutation results mean nothing while part of the suite cannot run.",
-      `Run ${runner} yourself and fix the failing file.`,
+      `Run ${runner} yourself on the files below and fix them. If your test script sets options Mutagate does not copy, set them in the runner's config file.`,
+      [...new Set([...a.brokenSuites, ...b.brokenSuites])].sort(),
     );
   const flaky = [...new Set([...failedA, ...failedB])]
     .filter((t) => !(failedA.has(t) && failedB.has(t)))
@@ -145,37 +244,79 @@ export async function baseline(
     durationMs: Math.max(runs[0]?.run.durationMs ?? 0, runs[1]?.run.durationMs ?? 0),
     tests: Math.max(a.total, b.total),
     flaky,
+    ...(coverage ? { coverage } : {}),
   };
 }
 
+/** Write every probed file, run `fn`, and restore them all, each verified by withFile. */
+function withFiles<T>(work: WorkDir, probes: Probe[], fn: () => Promise<T>): Promise<T> {
+  const [p, ...rest] = probes;
+  if (!p) return fn();
+  return work.withFile(p.file, p.original, p.probed, () => withFiles(work, rest, fn));
+}
+
+/**
+ * Run each mutant in a work directory and classify it. With several work directories the
+ * mutants run in parallel, one per directory (plan 6.6); results keep the input order. A
+ * parallel run is slower per mutant than the baseline, so every Timeout from a parallel run
+ * is run again alone before it counts: a busy machine must never pass as a caught bug.
+ */
 export async function execute(
-  work: WorkDir,
+  work: WorkDir | WorkDir[],
   mutants: Mutant[],
   sources: Map<string, string>,
   base: Baseline,
   opts: ExecOptions,
 ): Promise<MutantResult[]> {
+  const works = Array.isArray(work) ? work : [work];
+  const first = works[0];
+  if (!first) throw new Error("execute needs at least one work directory");
   const flaky = new Set(base.flaky);
   const timeoutMs = Math.max(3 * base.durationMs + 5000, 15000);
-  const results: MutantResult[] = [];
+  const results: (MutantResult | undefined)[] = new Array<MutantResult | undefined>(mutants.length);
   const started = performance.now();
   let n = 2;
-  for (const m of mutants) {
-    if (performance.now() - started > opts.timeBudgetMs) {
-      results.push({ mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" });
-      continue;
-    }
+  let next = 0;
+  let done = 0;
+  const runOne = async (w: WorkDir, m: Mutant): Promise<MutantResult> => {
     const original = sources.get(m.file);
     if (original === undefined) throw new Error(`no source for ${m.file}`);
-    const { run, outcome } = await work.withFile(m.file, original, applyMutant(original, m), () =>
-      runTests(work, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
+    const { run, outcome } = await w.withFile(m.file, original, applyMutant(original, m), () =>
+      runTests(w, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
     );
     const c = classify(run, outcome, flaky);
     const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
     if (c.killedBy) result.killedBy = c.killedBy;
     if (c.detail) result.detail = c.detail;
-    results.push(result);
-    opts.onProgress?.(results.length, mutants.length, result);
-  }
-  return results;
+    return result;
+  };
+  // Files for which the runner selected no test at all. Related-test selection follows the
+  // file's imports, which mutants never change, so every later mutant in the file would also
+  // select none: it is NoCoverage without another runner start (Phase 4: team-mirai/marumie
+  // spent 100 s starting Jest 40 times to learn this).
+  const noTests = new Set<string>();
+  const worker = async (w: WorkDir): Promise<void> => {
+    for (let i = next++; i < mutants.length; i = next++) {
+      const m = mutants[i] as Mutant;
+      const result: MutantResult =
+        performance.now() - started > opts.timeBudgetMs
+          ? { mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" }
+          : noTests.has(m.file)
+            ? {
+                mutant: m,
+                status: "NoCoverage",
+                durationMs: 0,
+                detail: NO_TESTS,
+              }
+            : await runOne(w, m);
+      if (result.status === "NoCoverage") noTests.add(m.file);
+      results[i] = result;
+      opts.onProgress?.(++done, mutants.length, result);
+    }
+  };
+  await Promise.all(works.map(worker));
+  if (works.length > 1)
+    for (const [i, r] of results.entries())
+      if (r?.status === "Timeout") results[i] = await runOne(first, r.mutant);
+  return results as MutantResult[];
 }

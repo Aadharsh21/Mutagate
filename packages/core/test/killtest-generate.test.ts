@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { uniqueName } from "../src/killtest/loop.js";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
@@ -74,6 +76,31 @@ describe("planTest", () => {
   });
 });
 
+describe("planTest in a monorepo package", () => {
+  it("finds the package's own test folder (packages/a/test for packages/a/src)", () => {
+    const root = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
+    cleanups.push(() => {
+      rmSync(root, { recursive: true, force: true });
+    });
+    mkdirSync(join(root, "packages", "a", "src"), { recursive: true });
+    mkdirSync(join(root, "packages", "a", "test"), { recursive: true });
+    writeFileSync(
+      join(root, "packages", "a", "src", "x.ts"),
+      "export const x = (n: number) => n + 1;\n",
+    );
+    writeFileSync(
+      join(root, "packages", "a", "test", "x.test.ts"),
+      'import { x } from "../src/x.js";\ntest("x", () => expect(x(1)).toBe(2));\n',
+    );
+    const plan = planTest(root, target(root, "packages/a/src/x.ts"), "vitest", ["x"]);
+    expect(plan).toMatchObject({
+      dir: "packages/a/test",
+      specifier: "../src/x.js",
+      example: { path: "packages/a/test/x.test.ts" },
+    });
+  });
+});
+
 describe("parseKillTest", () => {
   const root = repo("js-simple");
   const plan = planTest(root, target(root, "src/cart.js"), "vitest", ["canCheckout"]);
@@ -95,12 +122,21 @@ describe("parseKillTest", () => {
     ["not json", "malformed-reply"],
     [JSON.stringify({ fileName: "a.test.js", code: "x" }), "malformed-reply"],
     [reply("cart.test.js"), "edits-existing-file"],
+    [reply("src/cart.test.js"), "edits-existing-file"],
     [reply("src/cart.js"), "edits-existing-file"],
-    [reply("../../evil.test.js"), "bad-file-name"],
-    [reply("cart limit.test.js"), "bad-file-name"],
-    [reply("cart.limit.spec.ts"), "bad-file-name"],
   ])("rejects %s as %s", (text, reason) => {
     expect(parseKillTest(text, plan, root)).toBe(reason);
+  });
+
+  it.each([
+    ["src/cart.limit.test.js", "src/cart.limit.test.js"],
+    ["../../evil.test.js", "src/evil.test.js"],
+    ["cart limit.test.js", "src/cart-limit.test.js"],
+    ["cart.limit.spec.ts", "src/cart.limit.test.js"],
+    ["tests/cart-boundary.js", "src/cart-boundary.test.js"],
+    ["...", "src/mutagate.test.js"],
+  ])("keeps the test in Mutagate's folder: %s becomes %s", (name, file) => {
+    expect(parseKillTest(reply(name), plan, root)).toMatchObject({ file });
   });
 });
 
@@ -123,5 +159,13 @@ describe("prompt", () => {
       output: "1 passed",
     });
     expect(retry.user).toContain("YOUR PREVIOUS TEST WAS REJECTED: it passes on the variant.");
+  });
+});
+
+describe("uniqueName", () => {
+  it("keeps a free name and numbers a taken one before the suffix", () => {
+    const taken = new Set(["src/a.test.ts", "src/a-2.test.ts"]);
+    expect(uniqueName("src/b.test.ts", ".test.ts", taken)).toBe("src/b.test.ts");
+    expect(uniqueName("src/a.test.ts", ".test.ts", taken)).toBe("src/a-3.test.ts");
   });
 });

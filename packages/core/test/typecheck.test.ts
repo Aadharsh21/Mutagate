@@ -86,3 +86,51 @@ describe("TypeChecker", () => {
     expect("off" in off && off.off).toMatch(/^tsconfig.json could not be read: /);
   });
 });
+
+describe("TypeChecker with a solution-style tsconfig (Vite template layout)", () => {
+  const root = project({
+    "tsconfig.json": JSON.stringify({
+      files: [],
+      references: [{ path: "./tsconfig.app.json" }, { path: "./tsconfig.node.json" }],
+    }),
+    "tsconfig.app.json": JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        target: "es2022",
+        module: "esnext",
+        moduleResolution: "bundler",
+        noEmit: true,
+      },
+      include: ["src"],
+    }),
+    "tsconfig.node.json": JSON.stringify({
+      compilerOptions: { strict: true, target: "es2023", module: "nodenext", noEmit: true },
+      include: ["vite.config.ts"],
+    }),
+    "src/score.ts": "export const keep = (n: number): boolean => n >= 6;\n",
+    "vite.config.ts": "export default { root: 'src' };\n",
+  });
+  const tc = TypeChecker.create(root);
+
+  it("follows the references to the project that includes each file", () => {
+    if (!(tc instanceof TypeChecker)) throw new Error(tc.off);
+    expect(tc.covers("src/score.ts")).toBe(true);
+    expect(tc.covers("vite.config.ts")).toBe(true);
+    expect(tc.covers("src/missing.ts")).toBe(false);
+    expect(
+      tc.check("src/score.ts", "export const keep = (n: number): boolean => n > 6;\n"),
+    ).toBeNull();
+    expect(
+      tc.check("src/score.ts", "export const keep = (n: number): boolean => n >= 'six';\n"),
+    ).toMatch(/TS2365/);
+  });
+
+  it("is off with a reason when no referenced project includes a file", () => {
+    const empty = project({
+      "tsconfig.json": JSON.stringify({ files: [], references: [{ path: "./nope" }] }),
+    });
+    expect(TypeChecker.create(empty)).toEqual({
+      off: "tsconfig.json and the projects it references include no files",
+    });
+  });
+});

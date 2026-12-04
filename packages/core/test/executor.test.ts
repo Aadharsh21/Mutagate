@@ -1,9 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDiff } from "../src/diff/git.js";
-import { baseline, classify, execute, type MutantResult } from "../src/execute/executor.js";
-import { WorkDir } from "../src/execute/workdir.js";
+import {
+  baseline,
+  classify,
+  execute,
+  withoutReport,
+  type MutantResult,
+} from "../src/execute/executor.js";
+import { copiesThatFit, WorkDir } from "../src/execute/workdir.js";
+import { probesFor } from "../src/detect/unchecked.js";
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
@@ -30,7 +38,13 @@ describe("classify", () => {
     expect(
       classify(
         run,
-        { ...outcome, failed: [...outcome.failed], passed: [...outcome.passed], messages: [] },
+        {
+          ...outcome,
+          failed: [...outcome.failed],
+          passed: [...outcome.passed],
+          messages: [],
+          brokenSuites: [],
+        },
         new Set(),
       ).status,
     ).toBe(want);
@@ -42,6 +56,7 @@ describe("classify", () => {
         { timedOut: false, exitCode: 1 },
         {
           reported: true,
+          brokenSuites: [],
           total: 2,
           failed: ["f > flaky"],
           passed: [],
@@ -96,4 +111,212 @@ describe("executor on fixtures/js-simple (real vitest runs)", () => {
       readFileSync(join(repo.dir, "src/cart.js"), "utf8"),
     );
   });
+});
+
+describe("parallel execution on fixtures/twenty-lines (real vitest runs)", () => {
+  it("gives the same results, in the same order, with three work directories as with one", async () => {
+    const repo = fixtureRepo("twenty-lines");
+    const works = [WorkDir.create(repo.dir), WorkDir.create(repo.dir), WorkDir.create(repo.dir)];
+    try {
+      const [file] = await readDiff(repo.dir, "main");
+      if (!file) throw new Error("no diff");
+      const code = readFileSync(join(repo.dir, file.path), "utf8");
+      const t = targetFile(file.path, code, file.ranges);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const mutants = ruleMutants(t);
+      const first = works[0] as WorkDir;
+      const base = await baseline(first, "vitest");
+      const sources = new Map([[file.path, code]]);
+      const opts = { runner: "vitest" as const, timeBudgetMs: 300_000 };
+      const shape = (rs: MutantResult[]) =>
+        rs.map((r) => [r.mutant.id, r.status, r.killedBy ?? []]);
+      const one = await execute(first, mutants, sources, base, opts);
+      let seen = 0;
+      const three = await execute(works, mutants, sources, base, {
+        ...opts,
+        onProgress: (done) => {
+          seen = done;
+        },
+      });
+      expect(mutants.length).toBeGreaterThan(5);
+      expect(one.map((r) => r.mutant.id)).toEqual(mutants.map((m) => m.id));
+      expect(shape(three)).toEqual(shape(one));
+      expect(seen).toBe(mutants.length);
+      for (const w of works) expect(readFileSync(join(w.path, file.path), "utf8")).toBe(code);
+    } finally {
+      for (const w of works) w.dispose();
+      repo.dispose();
+    }
+  }, 600_000);
+});
+
+describe("a file no test imports (real vitest runs)", () => {
+  it("starts the runner once, then marks the file's other mutants NoCoverage", async () => {
+    const repo = fixtureRepo("js-simple");
+    rmSync(join(repo.dir, "src", "cart.test.js"));
+    writeFileSync(
+      join(repo.dir, "src", "other.test.js"),
+      'import { test } from "vitest";\ntest("x", () => {});\n',
+    );
+    const work = WorkDir.create(repo.dir);
+    try {
+      const [file] = await readDiff(repo.dir, "main");
+      if (!file) throw new Error("no diff");
+      const code = readFileSync(join(repo.dir, file.path), "utf8");
+      const t = targetFile(file.path, code, file.ranges);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const mutants = ruleMutants(t);
+      const base = await baseline(work, "vitest");
+      const results = await execute(work, mutants, new Map([[file.path, code]]), base, {
+        runner: "vitest",
+        timeBudgetMs: 300_000,
+      });
+      expect(results.every((r) => r.status === "NoCoverage")).toBe(true);
+      expect(results.filter((r) => r.durationMs > 0)).toHaveLength(1);
+      expect(results.slice(1).every((r) => r.detail === "no test file imports this file")).toBe(
+        true,
+      );
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+});
+
+describe("copiesThatFit", () => {
+  it("lets copies use at most half the free disk", () => {
+    expect(copiesThatFit(1e9, 10e9, 3)).toBe(3);
+    expect(copiesThatFit(1e9, 4e9, 3)).toBe(2);
+    expect(copiesThatFit(1e9, 1e9, 3)).toBe(0);
+    expect(copiesThatFit(0, 0, 3)).toBe(3);
+  });
+});
+
+describe("baseline scoped to the changed files (real vitest runs)", () => {
+  it("ignores a failing test that no changed file affects, and counts only related tests", async () => {
+    const repo = fixtureRepo("js-simple");
+    writeFileSync(
+      join(repo.dir, "src", "unrelated.test.js"),
+      'import { expect, test } from "vitest";\ntest("broken elsewhere", () => expect(1).toBe(2));\n',
+    );
+    const work = WorkDir.create(repo.dir);
+    try {
+      await expect(baseline(work, "vitest")).rejects.toThrow("Tests fail on unchanged code.");
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"]);
+      expect(b.tests).toBe(2);
+      expect(b.flaky).toEqual([]);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+
+  it("returns zero related tests, not an error, when only other files have tests", async () => {
+    const repo = fixtureRepo("untested-file");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const b = await baseline(work, "vitest", undefined, ["src/discount.js"]);
+      expect(b.tests).toBe(0);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+});
+
+describe("withoutReport", () => {
+  const none = {
+    reported: false,
+    total: 0,
+    failed: [],
+    passed: [],
+    suiteErrors: 0,
+    brokenSuites: [],
+    messages: [],
+  };
+  it("reads 'No test files found' without a report as zero tests, and anything else as no report", () => {
+    const run = (stdout: string, timedOut = false) => ({ stdout, stderr: "", timedOut });
+    expect(withoutReport(none, run("\nNo test files found, exiting with code 1\n"))).toMatchObject({
+      reported: true,
+      total: 0,
+    });
+    expect(withoutReport(none, run("No tests found, exiting with code 1"))).toMatchObject({
+      reported: true,
+    });
+    expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
+    expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
+});
+
+describe("WorkDir.guarded", () => {
+  it("undoes files added, changed or removed during the run, except the ones kept", async () => {
+    const src = mkdtempSync(join(tmpdir(), "mutagate-guard-"));
+    writeFileSync(join(src, "a.txt"), "a");
+    writeFileSync(join(src, "b.txt"), "b");
+    writeFileSync(join(src, "keep.txt"), "k");
+    const work = WorkDir.create(src);
+    try {
+      const { value, undone } = await work.guarded(["keep.txt"], async () => {
+        await Promise.resolve();
+        writeFileSync(join(work.path, "a.txt"), "changed!");
+        rmSync(join(work.path, "b.txt"));
+        writeFileSync(join(work.path, "new.json"), "{}");
+        writeFileSync(join(work.path, "keep.txt"), "kept change");
+        return 7;
+      });
+      expect(value).toBe(7);
+      expect(undone).toEqual(["a.txt", "b.txt", "new.json"]);
+      expect(readFileSync(join(work.path, "a.txt"), "utf8")).toBe("a");
+      expect(readFileSync(join(work.path, "b.txt"), "utf8")).toBe("b");
+      expect(existsSync(join(work.path, "new.json"))).toBe(false);
+      expect(readFileSync(join(work.path, "keep.txt"), "utf8")).toBe("kept change");
+    } finally {
+      work.dispose();
+      rmSync(src, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("baseline probes (real vitest runs)", () => {
+  it("records which changed lines the tests ran, from the second run", async () => {
+    const repo = fixtureRepo("js-simple");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const code = readFileSync(join(repo.dir, "src/cart.js"), "utf8");
+      const t = targetFile("src/cart.js", code, [{ start: 1, end: code.split("\n").length }]);
+      if (isFileSkip(t)) throw new Error(t.reason);
+      const probes = probesFor([t], work.tmp);
+      expect(probes).toHaveLength(1);
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"], probes);
+      const c = b.coverage?.get("src/cart.js");
+      expect(c?.probed.length).toBeGreaterThan(0);
+      expect(c?.hit).toEqual(c?.probed);
+      expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(code);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+
+  it("drops coverage and runs again without probes when only the probed run fails", async () => {
+    const repo = fixtureRepo("js-simple");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const code = readFileSync(join(repo.dir, "src/cart.js"), "utf8");
+      const broken = {
+        file: "src/cart.js",
+        original: code,
+        probed: code.replace("return true;", "throw new Error('probe broke it');"),
+        marker: join(work.tmp, "m.log"),
+        lines: [2],
+      };
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"], [broken]);
+      expect(b.coverage).toBeUndefined();
+      expect(b.flaky).toEqual([]);
+      expect(b.tests).toBe(2);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
 });

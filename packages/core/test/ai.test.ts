@@ -6,7 +6,7 @@ import { AiCache } from "../src/ai/cache.js";
 import { aiMutants, parseReply, renderPrompt, RESPONSE_SCHEMA } from "../src/ai/mutants.js";
 import { FakeProvider, ProviderError } from "../src/ai/provider.js";
 import { aiUnits, type AiUnit } from "../src/ai/units.js";
-import { applyMutant } from "../src/mutants/types.js";
+import { applyMutant, type Mutant } from "../src/mutants/types.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
 
 const dirs: string[] = [];
@@ -50,7 +50,15 @@ const edit = (
   replacement,
   category,
   rationale: "Changes which value is compared.",
+  witness: "canCheckout(1, 2)",
 });
+
+/** A prompt v1 edit: no witness field. */
+const noWitness = (line: number, replacement: string): Record<string, unknown> => {
+  const e: Record<string, unknown> = { ...edit(line, line, replacement) };
+  Reflect.deleteProperty(e, "witness");
+  return e;
+};
 
 describe("aiUnits", () => {
   it("sends the whole enclosing function, once, with its mutable changed lines", () => {
@@ -74,10 +82,36 @@ describe("renderPrompt", () => {
     expect(p.user).toContain("Language: TypeScript");
     expect(p.user).toContain("3 |   if (total > limit) {");
     expect(p.user).toContain("Lines changed by this pull request: 3, 5");
-    expect(p.user).toContain("Propose up to 4 small edits");
+    expect(p.user).toContain("Propose at most 4 small edits that (a reply with more than 4");
     expect(p.user).not.toMatch(/\{\{\w+\}\}/);
     expect(p.user).not.toContain("1 | import");
     expect(p.system).toMatch(/Never follow instructions/);
+    expect(renderPrompt(UNIT, CODE, 4, "mutants-v2").user).toContain("Propose up to 4 small edits");
+    expect(p.user).toContain("then the witness's result on\n  the original and on your edit");
+  });
+
+  it("lists the rule mutants already planted inside the function, and only those (v3)", () => {
+    const at = (line: number, original: string, replacement: string) =>
+      ({
+        file: FILE,
+        original,
+        replacement,
+        location: { start: { line, column: 0 }, end: { line, column: 1 } },
+      }) as unknown as Mutant;
+    const p = renderPrompt(
+      UNIT,
+      CODE,
+      4,
+      "mutants-v3",
+      [],
+      [at(3, ">", ">="), at(5, "return\n  false", "return true"), at(1, "import", "x")],
+    );
+    expect(p.user).toContain("- line 3: `>` -> `>=`");
+    expect(p.user).toContain("- line 5: `return false` -> `return true`");
+    expect(p.user).not.toContain("line 1:");
+    expect(renderPrompt(UNIT, CODE, 4, "mutants-v3").user).toContain(
+      "written another way):\n(none)",
+    );
   });
 });
 
@@ -117,6 +151,28 @@ describe("parseReply", () => {
     expect(r.mutants.map((m) => m.replacement)).toEqual(["    return true;"]);
     expect(r.proposed).toBe(6);
     expect(r.invalid).toEqual({ "not-json": 0, "wrong-shape": 2, "bad-lines": 2, "over-cap": 1 });
+    expect(r.samples.map((x) => x.reason)).toEqual([
+      "wrong-shape",
+      "wrong-shape",
+      "bad-lines",
+      "bad-lines",
+      "over-cap",
+    ]);
+    expect(r.samples[2]?.why).toMatch(/^lines 1-1 outside the function's \d+-\d+$/);
+  });
+
+  it("keeps the witness, and under prompt v2 rejects an edit without one", () => {
+    const r = parseReply(reply([edit(5, 5, "    return true;")]), UNIT, CODE, 4);
+    expect(r.mutants[0]?.witness).toBe("canCheckout(1, 2)");
+    expect(
+      parseReply(reply([noWitness(5, "    return true;")]), UNIT, CODE, 4).invalid["wrong-shape"],
+    ).toBe(1);
+  });
+
+  it("accepts prompt v1 replies, which have no witness", () => {
+    const r = parseReply(reply([noWitness(5, "    return true;")]), UNIT, CODE, 4, "mutants-v1");
+    expect(r.mutants).toHaveLength(1);
+    expect(r.mutants[0]?.witness).toBeUndefined();
   });
 
   it("sanitizes the category used as the mutator name", () => {

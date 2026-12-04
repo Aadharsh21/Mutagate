@@ -8,9 +8,14 @@
  * `jest --listTests --json`), and when asked to run a file it does not collect it prints
  * the patterns that left it out. Both were checked by experiment (research log Q8).
  */
-import { join, relative } from "node:path";
-import { runCommand } from "../execute/process.js";
-import type { RunnerKind } from "../execute/runners.js";
+import { runCommand, tempEnv } from "../execute/process.js";
+import {
+  realRootOf,
+  repoPath,
+  repoScriptHints,
+  runnerCommand,
+  type RunnerKind,
+} from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
 
 export type UncollectedTest = { file: string; reason: string };
@@ -41,7 +46,8 @@ export function parseListing(stdout: string, root: string): Set<string> | null {
           : undefined,
     );
     if (files.some((f) => typeof f !== "string")) return null;
-    return new Set((files as string[]).map((f) => relative(root, f).split("\\").join("/")));
+    const realRoot = realRootOf(root);
+    return new Set((files as string[]).map((f) => repoPath(realRoot, f)));
   } catch {
     return null;
   }
@@ -79,9 +85,10 @@ export async function findUncollected(
 ): Promise<UncollectedTest[] | { off: string }> {
   const tests = files.filter((f) => TEST_FILE_NAME.test(f));
   if (tests.length === 0) return [];
-  const bin = join(work.path, "node_modules", ".bin", runner);
-  const env = { TMPDIR: work.tmp, FORCE_COLOR: "0", NO_COLOR: "1" };
-  const listed = await runCommand(bin, listArgs(runner), {
+  const bin = runnerCommand(work.path, runner);
+  const hints = repoScriptHints(work.path, runner);
+  const env = { ...hints.env, ...tempEnv(work.tmp), FORCE_COLOR: "0", NO_COLOR: "1" };
+  const listed = await runCommand(bin.command, [...bin.args, ...listArgs(runner), ...hints.args], {
     cwd: work.path,
     timeoutMs: 120_000,
     env,
@@ -93,7 +100,11 @@ export async function findUncollected(
   for (const file of tests.sort()) {
     if (collected.has(file)) continue;
     const args = runner === "vitest" ? ["run", file] : [file, "--ci"];
-    const r = await runCommand(bin, args, { cwd: work.path, timeoutMs: 120_000, env });
+    const r = await runCommand(bin.command, [...bin.args, ...args, ...hints.args], {
+      cwd: work.path,
+      timeoutMs: 120_000,
+      env,
+    });
     out.push({ file, reason: reasonFrom(`${r.stdout}\n${r.stderr}`, runner) });
   }
   return out;

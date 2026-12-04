@@ -196,3 +196,84 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   input (Sonnet 5.5: $2 / $10 per MTok, cache read $0.10). GitHub Models, a free route, was
   retired on 2026-07-30.
 - **Jest 30.5.2:** `jest --help` lists `--runTestsByPath`, used to run one proposed test file.
+
+## Q10. Message Batches API (2026-12-03)
+
+- platform.claude.com/docs `batch-processing` and `api/messages/batches/create`: `POST
+/v1/messages/batches` with `{ requests: [{ custom_id, params }] }`; `custom_id` matches
+  `^[a-zA-Z0-9_-]{1,64}$` (Mutagate's 64-character hex cache keys fit); `params` are the normal
+  Messages parameters and accept `output_config.format`. A batch reports `processing_status`
+  (`in_progress`, `canceling`, `ended`) and, once ended, a `results_url`
+  (`/v1/messages/batches/{id}/results`), a JSONL file with `custom_id` and `result.type`
+  (`succeeded` with `result.message`, or `errored`, `canceled`, `expired`, none billed). Most
+  batches end within an hour, all within 24 hours; results stay downloadable for 29 days. All
+  usage is billed at 50%. The retrieve path `GET /v1/messages/batches/{id}` is inferred from the
+  documented DELETE path and `results_url`, not shown verbatim. Confidence: high, except that path.
+
+## Q11. npm package name (2026-12-03)
+
+- `npm view mutagate`: version 0.0.0, created 2026-10-06T13:26:58Z, not ours. `npm view` returns
+  E404 for `mutagate-cli`, `@mutagate/cli`, `@mutagate/core`, `mutagate-js` and `mutantgate`.
+  Whether the npm organization `mutagate` exists is still unknown (www.npmjs.com/org/mutagate is
+  not reachable from the workspace).
+- Decision (owner delegated the choice): publish as `mutagate-cli`, unscoped, so no npm
+  organization is needed; the `bin` stays `mutagate`. Risk: `npx mutagate` runs the other
+  package, so docs always use the full name. Confidence: high that the name was free on this date.
+
+## Q12. Phase 4 portability, Jest and eval findings (2026-12-03)
+
+- nodejs.org/api/child_process: `.bat` and `.cmd` files are not executable on their own on
+  Windows; they need a shell or `cmd.exe /c`. On Windows `detached: true` gives the child its own
+  console window; `windowsHide` hides it. Mutagate now starts Vitest and Jest as
+  `node <package bin script>` (the `bin` field of `node_modules/<runner>/package.json`), never the
+  `.bin` link, and kills process trees with `taskkill /pid N /T /F` on Windows. Confidence: high.
+- Observed, Jest 30.5.2: with `--bail`, a run whose tests failed exited without writing
+  `--outputFile` in our runs (CommonJS fixture, Linux), so every killed mutant read as
+  RuntimeError. Without `--bail` the report is always written. Not found in Jest's docs; Jest runs
+  now omit `--bail`. Confidence: high that it happens, unknown why.
+- Observed, macOS runner: the temp folder `/var/folders/...` is a symlink to `/private/var/...`
+  and runners report real paths, so `path.relative` produced `../../private/...` test ids. Observed,
+  Windows runner: temp paths can be 8.3 short names (`RUNNER~1`); `fs.realpathSync.native`
+  expands them, `fs.realpathSync` does not. Test ids now compare native real paths with `/`.
+- Observed, Windows runner: Git for Windows cannot open the null device (`\\.\nul`) as
+  `GIT_CONFIG_GLOBAL`; tests point it at an empty file.
+- TypeScript 6 compiler API on Windows threw "Debug Failure" for a tsconfig path with `\`;
+  paths given to it now use `/`.
+- github.com/actions/upload-artifact releases: v7 is the current major (v7.0.2). actions/cache
+  v5 runs on Node 24 and needs runner 2.327.1 or later (its README and RELEASES.md, read through a
+  mirror because github.com/actions/cache/releases refused the fetch). Confidence: medium-high.
+- ts-jest 29.4.15 peer dependencies: jest `^29 || ^30`, typescript `>=4.3 <7`, so it works with
+  Jest 30 and TypeScript 6 (`npm view ts-jest peerDependencies`). TypeScript 6 needs
+  `"types": ["node"]` for Jest's own type files to resolve.
+- Eval runs (GitHub Actions, Haiku 5.5, batch): run 47047180349 showed kill-test file names
+  rejected 78 of 78; run 47050198858 after the fix: 37 attempted, 35 accepted, 32 confirmed,
+  witnesses refused for safe shapes like `splitBill(1, 3)[1]`; run 47053657246: 40 attempted, 38
+  accepted, 38 confirmed, and one witness ending in a `//` comment broke every witness in its
+  file. Each of these became a fix with a regression test.
+
+## Q13. Real-repository runs (2026-12-03)
+
+- git-scm.com/docs/git-diff, `--relative`: "When run from a subdirectory of the project, it can be
+  told to exclude changes outside the directory and show pathnames relative to it". Mutagate's
+  diff now passes it, so a run from a monorepo package reads that package's changes.
+  Confidence: high.
+- Observed: pensarai/apex#388 (older Vitest) printed "No test files found" and wrote no JSON report
+  for a related run that selected nothing, despite `--passWithNoTests`. Mutagate 5's pinned Vitest
+  writes a report with zero tests in the same case (fixture untested-file). Both now read as zero
+  tests.
+- Observed: TypeScript 6 type checking with one full-project program plus a new program per
+  mutant took 30 to 180 s on real repositories. One program per changed file (the file, its
+  imports and the project's `.d.ts` files) with a shared parse cache gave identical verdicts on
+  all five TypeScript repositories and cut that time 5 to 8 times (study/findings/phase4-real-repos.md).
+- Results and timings: `study/findings/phase4-real-repos.md`, data in
+  `study/data/phase4-real-repos.csv`.
+
+## Q14. GitHub Actions minutes (2026-12-04)
+
+- docs.github.com, About billing for GitHub Actions: on private repositories, Windows and macOS
+  jobs use minutes at 2 and 10 times the Linux rate; GitHub Free includes 2,000 minutes a month,
+  Pro 3,000. This repository is private. Job durations since 2026-12-01 add up to about 914
+  Linux-equivalent minutes (352 Linux, 81 Windows, 40 macOS), read from the jobs API; the runs
+  timing API reported 0 billable, so the account's real usage was not visible from here.
+- Decision: the macOS and Windows jobs run on main, by hand, or with the `cross-platform` label;
+  Mutagate's own run is skipped on draft pull requests and can be started by hand.

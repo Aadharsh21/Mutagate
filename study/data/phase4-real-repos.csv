@@ -1,0 +1,14 @@
+repo,pr,package,outcome,exit,seconds,caught,planted,proven,suspected,ignored,detail
+agent-era/devteam,12,.,ran,0,29.6,0,16,0,16,0,"Time: prepare 5 s, baseline 16 s, coverage 8 s."
+michaellatman/mcp-get,131,.,ran,0,5.4,0,9,0,9,0,"Kill tests: off, turned off (ai.enabled is false or --no-ai was given). 6 of 9 survivors reachable by a unit test."
+dyoshikawa/rulesync,877,.,ran,0,1.8,0,0,0,0,0,Kill tests: none needed.
+mantoni/beads-ui,28,.,ran,0,239.3,4,47,0,43,0,"Time: baseline 15 s, coverage 14 s, rule mutants 209 s."
+team-mirai/marumie,328,webapp,ran,0,15.2,0,40,0,40,0,"Time: prepare 8 s, baseline 3 s."
+bfirsh/jsnes,545,web,ran,0,11.0,0,6,0,6,0,"Kill tests: off, turned off (ai.enabled is false or --no-ai was given). 5 of 6 survivors reachable by a unit test."
+openclaw/clawhub,872,.,ran,0,155.2,5,13,0,8,0,"Time: prepare 76 s, baseline 29 s, coverage 14 s, rule mutants 34 s."
+pensarai/apex,297,.,ran,0,94.6,10,27,0,17,0,"Time: prepare 28 s, baseline 9 s, coverage 15 s, rule mutants 42 s."
+pensarai/apex,388,.,ran,0,26.2,0,51,0,51,0,"Time: prepare 8 s, baseline 13 s, coverage 3 s, rule mutants 2 s."
+phantompane/phantom,47,.,no-report,2,7.5,,,,,,"changed files, 7 targeted, 15 rule mutants proposed, 8 valid, 7 do not type-check, 8 to run. No supported test runner found. Why: this version runs Vitest or Jest, found in package.json (the test script is ""node --test --experimental-strip-types --experimental-test-module-mocks src/**/*.test.ts""). F"
+ajnart/dcm,53,.,no-report,2,4.4,,,,,,"1 changed files, 1 targeted, 1 rule mutants proposed, 1 valid, 0 do not type-check, 1 to run. No supported test runner found. Why: this version runs Vitest or Jest, found in package.json (the test script is ""bun test""). Fix: if the tests use Vitest or Jest, set ""runner"": ""vitest"" or ""jest"" in mutaga"
+Huxpro/vue-lynx,1,.,no-report,2,0.9,,,,,,"6 changed files, 3 targeted, 81 rule mutants proposed, 75 valid, 0 do not type-check, 60 to run. No supported test runner found. Why: this version runs Vitest or Jest, found in package.json (the test script is ""cd testing-library && pnpm test""). Fix: if the tests use Vitest or Jest, set ""runner"": ""v"
+adcontextprotocol/adcp,546,,clone-failed,,,,,,,,checkout larger than the 7.6 GB free on the workspace disk

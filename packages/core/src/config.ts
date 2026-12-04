@@ -3,9 +3,11 @@
  * Phase 0 lesson: the user says how to set up and which runner to use; Mutagate only
  * guesses when they did not, and says what it guessed.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+
+export const CONFIG_FILE = "mutagate.config.json";
 
 export const ConfigSchema = z
   .object({
@@ -15,6 +17,18 @@ export const ConfigSchema = z
     setup: z.string().min(1).optional(),
     maxMutants: z.number().int().positive().default(60),
     timeBudgetSeconds: z.number().positive().default(600),
+    /** Mutants run at once, one work directory each. Default: one per core, at most 4. */
+    concurrency: z.number().int().min(1).max(32).optional(),
+    /** Secret-looking environment variables to pass to setup and tests anyway (plan 6.8). */
+    passEnv: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).default([]),
+    /** Mutants a person chose not to run (`mutagate ignore`), each with the reason given. */
+    ignore: z
+      .array(
+        z
+          .object({ id: z.string().regex(/^[0-9a-f]{12}$/), reason: z.string().trim().min(1) })
+          .strict(),
+      )
+      .default([]),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */
     exclude: z.array(z.string()).default([]),
     /** AI-written mutants (plan Phase 2). Off without an API key, and it says so. */
@@ -23,12 +37,34 @@ export const ConfigSchema = z
         enabled: z.boolean().default(true),
         provider: z.enum(["anthropic"]).default("anthropic"),
         /** The only place a model name is set (plan 7.3). Owner's choice, 2026-11-22. */
-        model: z.string().min(1).default("claude-sonnet-5-5"),
+        model: z.string().min(1).default("claude-haiku-5-5"),
+        /** Mutant prompt version; v2 asks for a witness (plan 7.3). */
+        mutantPrompt: z
+          .enum(["mutants-v1", "mutants-v2", "mutants-v3", "mutants-v4", "mutants-v5"])
+          .default("mutants-v5"),
         maxCalls: z.number().int().nonnegative().default(10),
         mutantsPerCall: z.number().int().positive().max(10).default(4),
         maxMutants: z.number().int().nonnegative().default(15),
         /** Survivors that may get a kill test (plan section 17). Up to two calls each. */
         maxKillTests: z.number().int().nonnegative().default(10),
+        /** Hard cap on estimated AI cost per run, in USD. No uncached call is made past it. */
+        maxCostUsd: z.number().nonnegative().default(0.5),
+        /**
+         * USD per million tokens, used for the estimate and the cap. Defaults are the
+         * standard prices on platform.claude.com, checked 2026-12-02; update when they change.
+         */
+        prices: z
+          .record(
+            z.string(),
+            z
+              .object({ input: z.number().nonnegative(), output: z.number().nonnegative() })
+              .strict(),
+          )
+          .default({
+            "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+            "claude-sonnet-5-5": { input: 2, output: 10 },
+            "claude-opus-5-5": { input: 4, output: 20 },
+          }),
       })
       .strict()
       .prefault({}),
@@ -44,7 +80,7 @@ export class ConfigError extends Error {
 export function loadConfig(
   root: string,
   overrides: Partial<Config> = {},
-  file = join(root, "mutagate.config.json"),
+  file = join(root, CONFIG_FILE),
 ): Config {
   let raw: unknown = {};
   if (existsSync(file)) {
@@ -82,4 +118,31 @@ export function globToRegExp(glob: string): RegExp {
     else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }
   return new RegExp(`^${re}$`);
+}
+
+/**
+ * Add `{ id, reason }` to the ignore list in mutagate.config.json, creating the file when
+ * there is none. Other settings are kept as they are. Returns the config file path.
+ */
+export function addIgnore(root: string, id: string, reason: string): string {
+  const file = join(root, CONFIG_FILE);
+  let raw: Record<string, unknown> = {};
+  if (existsSync(file)) {
+    try {
+      raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    } catch (e) {
+      throw new ConfigError(
+        `${CONFIG_FILE} is not valid JSON.\n  Why: ${(e as Error).message}\n  Fix: correct the file, then run the command again.`,
+      );
+    }
+  }
+  const list = Array.isArray(raw.ignore) ? (raw.ignore as { id?: unknown }[]) : [];
+  raw.ignore = [...list.filter((i) => i.id !== id), { id, reason: reason.trim() }];
+  const parsed = ConfigSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ConfigError(
+      `The ignore entry would make ${CONFIG_FILE} invalid.\n  Why: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}\n  Fix: give a 12-character mutant id and a non-empty --reason.`,
+    );
+  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  return file;
 }

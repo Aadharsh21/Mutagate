@@ -12,6 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { AiCache } from "../ai/cache.js";
 import { ProviderError, type Provider } from "../ai/provider.js";
+import type { Spend } from "../ai/spend.js";
 import { classify, runTests, type Baseline, type MutantResult } from "../execute/executor.js";
 import type { RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
@@ -30,7 +31,8 @@ import { lintTest, type LintReason } from "./lint.js";
 import { prove, type Proof, type ProofFailure } from "./proof.js";
 import { reachability } from "./reachability.js";
 
-export type KillTestReject = ParseFailure | LintReason | ProofFailure | "provider-failed";
+export type KillTestReject =
+  ParseFailure | LintReason | ProofFailure | "provider-failed" | "cost-cap";
 
 export type KillTest = {
   mutantId: string;
@@ -79,6 +81,10 @@ export type KillOptions = {
   targets: Target[];
   /** All results so far, to find tests that already kill other mutants of a file. */
   results: MutantResult[];
+  /** Shared cost meter; no uncached call is made once it reaches its cap. */
+  spend?: Spend;
+  /** performance.now() after which no new survivor is started (the run's time budget). */
+  deadline?: number;
   log?: (line: string) => void;
 };
 
@@ -88,6 +94,16 @@ const NO_PROOF: Proof = {
   failsOnMutant: false,
   failureKind: "none",
 };
+
+/** `file`, or `file` with -2, -3 ... before the test suffix when that name is already taken. */
+export function uniqueName(file: string, suffix: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(file)) return file;
+  const stem = file.endsWith(suffix) ? file.slice(0, -suffix.length) : file;
+  for (let n = 2; ; n++) {
+    const next = `${stem}-${String(n)}${suffix}`;
+    if (!taken.has(next)) return next;
+  }
+}
 
 export async function killTests(
   survivors: MutantResult[],
@@ -110,6 +126,7 @@ export async function killTests(
   };
   const gaps = new Map<string, GapInfo>();
   const tests: KillTest[] = [];
+  const taken = new Set<string>();
   const byPath = new Map(opts.targets.map((t) => [t.path, t]));
   let providerDown = "off" in opts.provider;
 
@@ -124,8 +141,19 @@ export async function killTests(
       gaps.set(m.id, { reason: reach.reason, detail: reach.detail });
       continue;
     }
-    if (providerDown || "off" in opts.provider || stats.attempted >= opts.maxSurvivors) {
-      gaps.set(m.id, { reason: "not-attempted" });
+    const outOfTime = opts.deadline !== undefined && performance.now() > opts.deadline;
+    if (
+      providerDown ||
+      "off" in opts.provider ||
+      stats.attempted >= opts.maxSurvivors ||
+      outOfTime
+    ) {
+      gaps.set(
+        m.id,
+        outOfTime
+          ? { reason: "not-attempted", detail: "time budget reached" }
+          : { reason: "not-attempted" },
+      );
       continue;
     }
     const provider = opts.provider;
@@ -152,8 +180,15 @@ export async function killTests(
       let reply = opts.cache?.get(key) ?? null;
       if (reply) stats.cachedCalls++;
       else {
+        if (opts.spend?.exhausted(provider.model)) {
+          stats.calls--;
+          providerDown = true;
+          stats.offReason = opts.spend.reason(provider.model);
+          attempts.push("cost-cap");
+          break;
+        }
         try {
-          reply = await provider.complete(req);
+          reply = await provider.complete({ ...req, cacheKey: key });
         } catch (e) {
           stats.failedCalls++;
           attempts.push("provider-failed");
@@ -168,6 +203,7 @@ export async function killTests(
         }
         stats.inputTokens += reply.inputTokens;
         stats.outputTokens += reply.outputTokens;
+        opts.spend?.add(provider.model, reply);
         opts.cache?.set(key, reply);
       }
       const parsed = parseKillTest(reply.text, plan, opts.work.path);
@@ -176,6 +212,8 @@ export async function killTests(
         retry = { reason: parsed, output: "" };
         continue;
       }
+      // Two kill tests in one run may ask for the same name; each must stay its own file.
+      parsed.file = uniqueName(parsed.file, plan.suffix, taken);
       last = { ...parsed, proof: NO_PROOF };
       const lint = lintTest(parsed.code, {
         path: parsed.file,
@@ -215,6 +253,7 @@ export async function killTests(
     };
     tests.push(kt);
     if (accepted) {
+      taken.add(kt.testFile);
       stats.accepted++;
       gaps.set(m.id, { proven: kt });
     } else gaps.set(m.id, { reason: "test-rejected", detail: kt.rejectReason ?? "" });
@@ -252,12 +291,16 @@ async function confirm(
         m.file,
         source,
         applyMutant(source, m),
-        () =>
-          runTests(opts.work, opts.runner, 5000 + i, {
-            related: m.file,
-            bail: false,
-            timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
-          }),
+        async () =>
+          (
+            await opts.work.guarded([m.file, ...accepted.map((a) => a.testFile)], () =>
+              runTests(opts.work, opts.runner, 5000 + i, {
+                related: m.file,
+                bail: false,
+                timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
+              }),
+            )
+          ).value,
       );
       const c = classify(run, outcome, new Set(opts.base.flaky));
       t.confirmedKilled =

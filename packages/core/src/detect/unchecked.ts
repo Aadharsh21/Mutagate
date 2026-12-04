@@ -14,9 +14,20 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "@babel/parser";
 import type { Node } from "@babel/types";
-import { runTests, type Baseline } from "../execute/executor.js";
+import {
+  NO_TESTS,
+  NOT_RUN,
+  runTests,
+  type Baseline,
+  type LineCoverage,
+  type Probe,
+} from "../execute/executor.js";
+
+export type { LineCoverage } from "../execute/executor.js";
 import type { RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
+import type { MutantResult } from "../execute/executor.js";
+import type { Mutant } from "../mutants/types.js";
 import { plugins, type Target } from "../target/targeter.js";
 import { walk } from "../target/walk.js";
 
@@ -81,32 +92,107 @@ export function probeSource(
   return { code, lines: [...at.keys()].sort((a, b) => a - b) };
 }
 
-/** Run each candidate's related tests once on its instrumented copy. */
-export async function findUnchecked(
+/**
+ * Which probed changed lines the related tests run, per file: one instrumented run of the
+ * file's related tests. A file is left out (coverage unknown) when nothing can be probed,
+ * or when the instrumented run does not pass the way the baseline did: then nothing about
+ * its lines may be concluded.
+ */
+export async function lineCoverage(
   work: WorkDir,
   runner: Exclude<RunnerKind, "command">,
   base: Baseline,
-  candidates: { target: Target; survived: number }[],
-): Promise<UncheckedFile[]> {
-  const out: UncheckedFile[] = [];
-  for (const [i, { target, survived }] of candidates.entries()) {
+  targets: Target[],
+): Promise<Map<string, LineCoverage>> {
+  const out = new Map<string, LineCoverage>();
+  const flaky = new Set(base.flaky);
+  for (const [i, target] of targets.entries()) {
     const marker = join(work.tmp, `probe-${String(i)}.log`);
     const probed = probeSource(target, marker);
     if (!probed) continue;
-    await work.withFile(target.path, target.code, probed.code, () =>
+    const { run, outcome } = await work.withFile(target.path, target.code, probed.code, () =>
       runTests(work, runner, 1000 + i, {
         related: target.path,
         bail: false,
         timeoutMs: Math.max(3 * base.durationMs + 5000, 15000),
       }),
     );
+    const clean =
+      !run.timedOut &&
+      outcome.reported &&
+      outcome.suiteErrors === 0 &&
+      outcome.failed.every((t) => flaky.has(t));
+    if (!clean) continue;
     let hits: number[];
     try {
       hits = readFileSync(marker, "utf8").split("\n").filter(Boolean).map(Number);
     } catch {
       hits = [];
     }
-    out.push({ file: target.path, survived, linesRun: [...new Set(hits)].sort((a, b) => a - b) });
+    out.set(target.path, {
+      probed: probed.lines,
+      hit: [...new Set(hits)].sort((a, b) => a - b),
+      tests: outcome.total,
+    });
   }
   return out;
+}
+
+/** Files where related tests exist but every planted bug survived, with the lines that ran. */
+export async function findUnchecked(
+  work: WorkDir,
+  runner: Exclude<RunnerKind, "command">,
+  base: Baseline,
+  candidates: { target: Target; survived: number }[],
+  known: Map<string, LineCoverage> = new Map(),
+): Promise<UncheckedFile[]> {
+  const missing = candidates.filter((c) => !known.has(c.target.path)).map((c) => c.target);
+  const measured = new Map([...known, ...(await lineCoverage(work, runner, base, missing))]);
+  return candidates.flatMap(({ target, survived }) => {
+    const c = measured.get(target.path);
+    return c ? [{ file: target.path, survived, linesRun: c.hit }] : [];
+  });
+}
+
+/** Mutants on a probed line the tests never ran become NoCoverage results; the rest run. */
+export function splitByCoverage(
+  mutants: Mutant[],
+  coverage: Map<string, LineCoverage>,
+  relatedTests = -1,
+): { run: Mutant[]; notRun: MutantResult[] } {
+  const run: Mutant[] = [];
+  const notRun: MutantResult[] = [];
+  // No test is related to any changed file (the baseline counted zero): nothing can run.
+  if (relatedTests === 0)
+    return {
+      run,
+      notRun: mutants.map((m) => ({
+        mutant: m,
+        status: "NoCoverage",
+        durationMs: 0,
+        detail: NO_TESTS,
+      })),
+    };
+  for (const m of mutants) {
+    const c = coverage.get(m.file);
+    const line = m.location.start.line;
+    if (c && c.probed.includes(line) && !c.hit.includes(line))
+      notRun.push({
+        mutant: m,
+        status: "NoCoverage",
+        durationMs: 0,
+        detail: c.tests === 0 ? NO_TESTS : NOT_RUN,
+      });
+    else run.push(m);
+  }
+  return { run, notRun };
+}
+
+/** Probes for every changed file that has probeable lines, each with its own marker file. */
+export function probesFor(targets: Target[], markerDir: string): Probe[] {
+  return targets.flatMap((t, i) => {
+    const marker = join(markerDir, `probe-base-${String(i)}.log`);
+    const p = probeSource(t, marker);
+    return p ? [{ file: t.path, original: t.code, probed: p.code, marker, lines: p.lines }] : [];
+  });
 }

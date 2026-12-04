@@ -5,6 +5,13 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The default AI model is now `claude-haiku-5-5` (ADR 0006): on the eval it gave more valid
+  mutants and accepted kill tests than Sonnet 5.5 at about a tenth of the cost.
+- The npm package is named `mutagate-cli` (the name `mutagate` is taken on npm). The command
+  it installs is still `mutagate`.
+
 ### Added
 
 - Repository skeleton: npm workspaces, strict TypeScript 6.0, ESLint (typescript-eslint strict),
@@ -24,7 +31,7 @@ versions follow semantic versioning.
 - Changed lines that only rename identifiers or reformat code are skipped and reported as
   `renamed-or-reformatted`.
 - AI-written mutants (Phase 2): when `ANTHROPIC_API_KEY` is set, functions whose rule mutants
-  were all caught are sent to the model (default `claude-sonnet-5-5`, set in `ai.model`). Replies
+  were all caught are sent to the model (default `claude-haiku-5-5`, set in `ai.model`). Replies
   are schema-checked, cached in `.mutagate/cache/ai`, capped (`ai.maxCalls`, `ai.maxMutants`),
   and pass the same checks as rule mutants. Every discarded edit is counted by reason. `--no-ai`
   turns them off; without a key the run says AI was off and why.
@@ -42,3 +49,48 @@ versions follow semantic versioning.
   with `.mutagate/kill-tests.patch`, and never committed. Every gap is "proven" (test and the
   behavior it pins) or "suspected" with a reason such as `needs-ui-render` or `test-rejected`.
 - `npm run eval:prompt` and the `prompt-eval` workflow score prompts against fixed fixtures.
+- Phase 4 hardening:
+  - Child processes (setup, tests, kill tests, witnesses) get an environment with secret-looking
+    variables removed; `passEnv` keeps chosen ones. See `docs/security.md`.
+  - `ai.maxCostUsd` (default $0.50) is a hard cap on estimated AI spend per run, with
+    `ai.prices` per model.
+  - Witness check for AI mutants (prompt `mutants-v2`): each AI mutant must name one call whose
+    result differs; Mutagate runs it on both versions and drops mutants that change nothing.
+  - Mutants run in parallel, one work directory each (`concurrency`, default one per core, at
+    most 4). A Timeout from a parallel run is re-run alone before it counts.
+  - Windows and macOS support; Jest 30 (CommonJS and ts-jest) runs end to end.
+  - `mutagate explain <mutantId>` and `mutagate ignore <mutantId> --reason "..."`.
+  - Mutagate runs on its own pull requests (`.github/workflows/mutagate.yml`).
+  - Faster on real repositories: the baseline runs only the tests related to the changed files;
+    a file no test imports starts the runner once; mutants on changed lines no test reaches are
+    NoCoverage without a run; type checking uses one small program per changed file (5 to 8
+    times faster, same verdicts).
+  - Runs inside a monorepo package folder; uses the test script's `NAME=value` settings and
+    `--config` (ES-module Jest); finds a runner installed once at the workspace top.
+  - The summary gives an untested file one line, lists at most 20 other gaps, and shows the time
+    per stage (`budget.stagesMs` in the report).
+  - Witness, kill-test proof and confirm runs undo any file the run wrote in the work directory.
+  - Fewer parallel copies when free disk is short.
+  - AI mutant prompts `mutants-v3` to `mutants-v5` (v5 is the default): list the rule mutants
+    already planted, limit witnesses to the exports, say a throw is a result, and have the
+    rationale work out the witness's results first; 4096 reply tokens. v4 with Haiku in two
+    eval runs: 97% and 89% valid on the tuning set, 0% malformed, no rule repeats, no bad
+    witnesses (`eval/results/2026-12-04-*`).
+  - The time budget covers the whole run: rule mutants start until 70% of it is used, AI mutants
+    until 90%, and kill tests stop starting at 100% (reported as "time budget reached").
+  - Line coverage comes from probes in the second baseline run, with no extra test run; if only
+    the probed run fails, the baseline runs once more without probes and skips coverage.
+
+### Fixed
+
+- Jest runs no longer pass `--bail`, which made Jest 30 skip its JSON report so killed mutants
+  read as RuntimeError.
+- Test names are now repository paths on macOS (symlinked temp folder) and Windows (short paths).
+- A kill test whose proposed file name had a folder, spaces or another suffix was rejected; the
+  name is now cleaned instead. Two kill tests asking for the same name get separate files.
+- One witness ending in a `//` comment no longer breaks the other witnesses in its file.
+- Witnesses and kill tests for code in a monorepo package now go in the package's own `test/`
+  folder, where the runner collects them.
+- A baseline load failure names the test files that failed to load. A missing runner message
+  names the test script and points at `--cwd` when the script hands tests to other packages.
+- "No test files found" with no report (older Vitest) is a run with zero tests, not a crash.

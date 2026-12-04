@@ -60,7 +60,14 @@ function importSpecifiers(code: string, path: string): string[] {
 /** Test files near the source, nearest first: the killers, the source folder, test folders. */
 function candidateTests(root: string, source: string, killers: string[]): string[] {
   const out = new Set<string>(killers);
-  const dirs = [dirname(source), join(dirname(source), "__tests__"), "test", "tests", "__tests__"];
+  // Beside the source, then test folders at every level up to the root: a package's own
+  // test/ folder in a monorepo (packages/cli/test for packages/cli/src/cli.ts) included.
+  const dirs = [dirname(source), join(dirname(source), "__tests__")];
+  for (let d = dirname(source); ; d = dirname(d)) {
+    const at = d === "." ? "" : d;
+    for (const name of ["test", "tests", "__tests__"]) dirs.push(at ? join(at, name) : name);
+    if (d === "." || d === "/" || dirname(d) === d) break;
+  }
   const visit = (dir: string, depth: number): void => {
     const abs = join(root, dir);
     if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
@@ -227,9 +234,20 @@ export type ParsedTest = { file: string; code: string; pins: string };
 export type ParseFailure = "malformed-reply" | "bad-file-name" | "edits-existing-file";
 
 /**
- * The reply as a new test file in `plan.dir`. The name must be a bare file name with the
- * repository's test suffix, and must not exist yet: a kill test only ever adds a file.
+ * The reply as a new test file in `plan.dir`. The folder is Mutagate's choice, so the model's
+ * file name is only a hint: any folder in it is dropped, other characters are replaced, and
+ * the repository's test suffix is enforced. A kill test only ever adds a file: a name that
+ * already exists (as given, or in the chosen folder) is rejected.
  */
+export function safeTestName(requested: string, suffix: string): string {
+  const base = basename(requested.trim().replace(/\\/g, "/")).replace(/[^A-Za-z0-9_.-]+/g, "-");
+  const stem = base
+    .replace(/\.(?:test|spec)\.[cm]?[jt]sx?$/, "")
+    .replace(/\.[cm]?[jt]sx?$/, "")
+    .replace(/^[-.]+|[-.]+$/g, "");
+  return `${stem || "mutagate"}${suffix}`;
+}
+
 export function parseKillTest(
   text: string,
   plan: TestPlan,
@@ -243,11 +261,15 @@ export function parseKillTest(
   }
   const r = Reply.safeParse(json);
   if (!r.success) return "malformed-reply";
-  const name = r.data.fileName.trim();
-  const file = toPosix(posix.join(plan.dir, basename(name)));
-  if (existsSync(join(root, file)) || existsSync(join(root, name))) return "edits-existing-file";
-  if (name !== basename(name) || !/^[A-Za-z0-9_.-]+$/.test(name) || !name.endsWith(plan.suffix))
-    return "bad-file-name";
+  const requested = r.data.fileName.trim();
+  const file = toPosix(posix.join(plan.dir, safeTestName(requested, plan.suffix)));
+  const asGiven = toPosix(posix.normalize(requested.replace(/\\/g, "/")));
+  if (
+    existsSync(join(root, file)) ||
+    (!asGiven.startsWith("../") && asGiven !== ".." && existsSync(join(root, asGiven))) ||
+    existsSync(join(root, plan.dir, basename(asGiven)))
+  )
+    return "edits-existing-file";
   if (relative(root, join(root, file)).startsWith("..")) return "bad-file-name";
   return { file, code: r.data.code, pins: r.data.pins.trim() };
 }

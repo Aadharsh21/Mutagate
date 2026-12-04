@@ -1,0 +1,70 @@
+name: Mutagate
+
+# Mutagate on its own pull requests (plan Phase 4, task 5). Runs the CLI built from the
+# pull request itself. `pull_request`, never `pull_request_target`: fork pull requests get
+# no secrets, so they run rule mutants only.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # By hand on a draft (gh workflow run mutagate.yml --ref <branch>): a run takes about 20
+  # minutes of the repository's Actions allowance, so drafts do not run on every push.
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch to compare against
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutagate-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutagate:
+    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Restore model replies from earlier pushes (keeps repeat runs free)
+        uses: actions/cache@v5
+        with:
+          path: .mutagate/cache
+          key: mutagate-ai-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            mutagate-ai-${{ github.head_ref || github.ref_name }}-
+            mutagate-ai-
+      - name: Run Mutagate on the changed lines
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Through the environment, never pasted into the script: an input is untrusted text.
+          BASE: ${{ github.base_ref || inputs.base }}
+        run: |
+          set -o pipefail
+          node packages/cli/dist/main.js run --base "origin/$BASE" | tee "$RUNNER_TEMP/mutagate.txt"
+          { echo '```text'; cat "$RUNNER_TEMP/mutagate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Show rejected witnesses (artifacts cannot be read from every environment)
+        if: always()
+        run: node -e 'try { const r = require("./.mutagate/mutagate-report.json"); console.log(JSON.stringify(r.ai.badWitnesses ?? [], null, 1)); } catch (e) { console.log(String(e)); }'
+      - name: Keep the reports and proven tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutagate-report
+          path: |
+            .mutagate/*.json
+            .mutagate/tests/
+            .mutagate/kill-tests.patch
+          if-no-files-found: ignore
+          # .mutagate starts with a dot; upload-artifact skips hidden paths unless told.
+          include-hidden-files: true

@@ -7,7 +7,8 @@
  * A function that already has a surviving rule mutant has a known gap, so it is skipped.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { existsSync, readFileSync, statfsSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
@@ -19,9 +20,9 @@ import {
   type Baseline,
   type MutantResult,
 } from "./execute/executor.js";
-import { runCommand } from "./execute/process.js";
-import { detectRunner } from "./execute/runners.js";
-import { WorkDir } from "./execute/workdir.js";
+import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
+import { detectRunner, noRunnerHelp, type PackageJson } from "./execute/runners.js";
+import { copiesThatFit, dirBytes, WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
 import type { Mutant } from "./mutants/types.js";
@@ -36,16 +37,36 @@ import {
 } from "./target/targeter.js";
 import { unchangedLogicLines } from "./target/rename.js";
 import { TypeChecker } from "./validate/typecheck.js";
+import { callableNames, witnessCheck } from "./validate/witness.js";
 import { validate, type RejectReason } from "./validate/validator.js";
 import { AiCache } from "./ai/cache.js";
 import { providerFor } from "./ai/factory.js";
 import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
 import type { Provider } from "./ai/provider.js";
+import { Spend } from "./ai/spend.js";
 import { aiUnits, type AiUnit } from "./ai/units.js";
 import { killTests, type GapInfo, type KillStats, type KillTest } from "./killtest/loop.js";
 import { KILLTEST_PROMPT_VERSION } from "./killtest/generate.js";
-import { findUnchecked, type UncheckedFile } from "./detect/unchecked.js";
+import {
+  findUnchecked,
+  probesFor,
+  splitByCoverage,
+  type LineCoverage,
+  type UncheckedFile,
+} from "./detect/unchecked.js";
 import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
+
+function groupByFile(ms: Mutant[]): Map<string, Mutant[]> {
+  const out = new Map<string, Mutant[]>();
+  for (const m of ms) out.set(m.file, [...(out.get(m.file) ?? []), m]);
+  return out;
+}
+
+/** A code fragment on one short line, for progress output. */
+function oneLine(code: string): string {
+  const flat = code.replace(/\s+/g, " ").trim();
+  return flat.length > 80 ? `${flat.slice(0, 77)}...` : flat;
+}
 
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
 
@@ -54,6 +75,8 @@ export type PipelineDeps = {
   provider?: Provider | { off: string };
   /** Send every changed function to the model, not only those with no surviving rule mutant. For prompt evaluation (plan 7.3). */
   aiAllFunctions?: boolean;
+  /** Where AI replies are cached; default `<root>/.mutagate/cache/ai`. Batch runs share one. */
+  cacheDir?: string;
 };
 
 const TS_FILE = /\.[cm]?tsx?$/;
@@ -85,6 +108,15 @@ export async function runPipeline(
   deps: PipelineDeps = {},
 ): Promise<RunResultBundle> {
   const t0 = performance.now();
+  // Wall time per stage, so a slow run says where the time went (Phase 4 real repositories).
+  const stages: Record<string, number> = {};
+  let mark = t0;
+  const lap = (name: string): void => {
+    const now = performance.now();
+    stages[name] = (stages[name] ?? 0) + Math.round(now - mark);
+    mark = now;
+  };
+  setPassEnv(config.passEnv);
   const files = await readDiff(root, config.base);
   const exclude = config.exclude.map(globToRegExp);
 
@@ -143,26 +175,53 @@ export async function runPipeline(
 
   const candidates: Mutant[] = targets.flatMap(ruleMutants);
   const validated = validate(candidates, { changedLines, skippedLines, sources, typecheck });
-  const planned = plan(validated.accepted, targets, config.maxMutants);
+  lap("prepare");
+  // Mutants a person ignored never run and never take a slot under the cap, but each one is
+  // still reported as Ignored with its reason, so the score never hides them.
+  const ignoreReasons = new Map(config.ignore.map((i) => [i.id, i.reason]));
+  const ignoredByPerson = (ms: Mutant[]): MutantResult[] =>
+    ms
+      .filter((m) => ignoreReasons.has(m.id))
+      .map((m) => ({
+        mutant: m,
+        status: "Ignored" as const,
+        durationMs: 0,
+        detail: `ignored in config: ${ignoreReasons.get(m.id) ?? ""}`,
+      }));
+  const planned = plan(
+    validated.accepted.filter((m) => !ignoreReasons.has(m.id)),
+    targets,
+    config.maxMutants,
+  );
   log(
     `${String(files.length)} changed files, ${String(targets.length)} targeted, ${String(candidates.length)} rule mutants proposed, ${String(validated.accepted.length)} valid, ${String(validated.compileErrors.length)} do not type-check, ${String(planned.run.length)} to run.`,
   );
 
-  let pkg: { devDependencies?: Record<string, string>; dependencies?: Record<string, string> } = {};
+  let pkg: PackageJson = {};
   try {
     pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as typeof pkg;
   } catch {
     pkg = {};
   }
-  const detected = detectRunner(pkg);
+  const detected = detectRunner(pkg, (kind) =>
+    existsSync(join(root, "node_modules", kind, "package.json")),
+  );
   const runner = config.runner ?? (detected === "command" ? null : detected);
+  // The time budget covers the whole run from here (plan rule 5). Rule mutants may start
+  // until 70% of it is gone and AI mutants until 90%, so the later rounds and the kill tests
+  // always get a share (Phase 4: on Mutagate's own repository the rule round used all of it).
   const budgetMs = config.timeBudgetSeconds * 1000;
+  const leftUntil = (share: number): number =>
+    Math.max(0, share * budgetMs - (performance.now() - t0));
 
-  let results: MutantResult[] = [];
+  const results: MutantResult[] = [];
+  let coverage = new Map<string, LineCoverage>();
   let flaky: string[] = [];
   let aiStats: AiStats;
   let aiRejected: Record<RejectReason, number> | undefined;
   let aiCompileErrors = 0;
+  let aiUnwitnessed = 0;
+  const badWitnesses: { witness: string; why: string }[] = [];
   let aiRan = 0;
 
   let kills: KillTest[] = [];
@@ -189,8 +248,28 @@ export async function runPipeline(
     uncheckedFiles: "not needed (no file where every planted bug survived)",
   };
 
+  const spend = new Spend(config.ai.prices, config.ai.maxCostUsd);
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
+  const extra: WorkDir[] = [];
+  const workers = config.concurrency ?? Math.min(4, availableParallelism());
+  /** The first work directory plus copies of it (made after setup), up to `workers`. */
+  let fit: number | null = null;
+  const pool = (first: WorkDir, mutants: number): WorkDir[] => {
+    let want = Math.min(workers, mutants);
+    if (want > 1 && fit === null) {
+      const size = dirBytes(first.path);
+      const free = statfsSync(first.path);
+      fit = 1 + copiesThatFit(size, free.bavail * free.bsize, workers - 1);
+      if (fit < workers)
+        log(
+          `Running ${String(fit)} mutant${fit === 1 ? "" : "s"} at a time, not ${String(workers)}: each copy of the repository takes ${(size / 1e6).toFixed(0)} MB and the disk has ${((free.bavail * free.bsize) / 1e9).toFixed(1)} GB free.`,
+        );
+    }
+    want = Math.min(want, fit ?? want);
+    while (extra.length + 1 < want) extra.push(WorkDir.create(first.path));
+    return [first, ...extra.slice(0, Math.max(0, want - 1))];
+  };
   const ready = async (): Promise<{
     work: WorkDir;
     base: Baseline;
@@ -198,16 +277,16 @@ export async function runPipeline(
   }> => {
     if (!runner)
       throw new ConfigError(
-        'No supported test runner found.\n  Why: this version runs Vitest or Jest, read from package.json.\n  Fix: set "runner": "vitest" or "jest" in mutagate.config.json.',
+        `No supported test runner found.\n  Why: ${noRunnerHelp(pkg).why}\n  Fix: ${noRunnerHelp(pkg).fix}`,
       );
     if (work && base) return { work, base, runner };
     work = WorkDir.create(root);
     if (config.setup) {
       log(`Setup: ${config.setup}`);
-      const r = await runCommand("sh", ["-c", config.setup], {
+      const r = await runShell(config.setup, {
         cwd: work.path,
         timeoutMs: 15 * 60_000,
-        env: { TMPDIR: work.tmp },
+        env: tempEnv(work.tmp),
       });
       if (r.exitCode !== 0)
         throw new BaselineError(
@@ -216,17 +295,25 @@ export async function runPipeline(
           "Run the setup command yourself and fix it.",
         );
     }
-    log(`Baseline: running ${runner} twice on unchanged code.`);
-    base = await baseline(work, runner);
+    log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
+    lap("other");
+    base = await baseline(
+      work,
+      runner,
+      undefined,
+      targets.map((t) => t.path),
+      probesFor(targets, work.tmp),
+    );
     flaky = base.flaky;
     log(
-      `Baseline: ${String(base.tests)} tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
+      `Baseline: ${String(base.tests)} related tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
     );
+    lap("baseline");
     return { work, base, runner };
   };
   const progress = (done: number, total: number, last: MutantResult): void => {
     log(
-      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${last.mutant.original.trim()} -> ${last.mutant.replacement.trim()}`,
+      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${oneLine(last.mutant.original)} -> ${oneLine(last.mutant.replacement)}`,
     );
   };
 
@@ -234,11 +321,23 @@ export async function runPipeline(
     // Round 1: rule mutants, the deterministic floor that always runs.
     if (planned.run.length > 0) {
       const r = await ready();
-      results = await execute(r.work, planned.run, sources, r.base, {
+      // Probes in the second baseline run show which changed lines the tests never reach;
+      // a mutant there cannot be caught, so it is NoCoverage without a run (Phase 4:
+      // agent-era/devteam ran 16 mutants on lines no test reaches).
+      coverage = r.base.coverage ?? new Map<string, LineCoverage>();
+      const { run, notRun } = splitByCoverage(planned.run, coverage, r.base.tests);
+      if (notRun.length > 0)
+        log(`${String(notRun.length)} mutants are on lines no test runs, so they were not run.`);
+      results.push(...notRun);
+      const works = pool(r.work, run.length);
+      if (works.length > 1) log(`Running ${String(works.length)} mutants at a time.`);
+      const ran = await execute(works, run, sources, r.base, {
         runner: r.runner,
-        timeBudgetMs: budgetMs,
+        timeBudgetMs: leftUntil(0.7),
         onProgress: progress,
       });
+      results.push(...ran);
+      lap("rule mutants");
     }
     results.push(
       ...planned.overCap.map((m) => ({
@@ -248,6 +347,7 @@ export async function runPipeline(
         detail: "over the mutant cap",
       })),
       ...compileErrorResults(validated.compileErrors),
+      ...ignoredByPerson(validated.accepted),
     );
 
     // Round 2: AI mutants where rule mutants found no gap.
@@ -268,11 +368,15 @@ export async function runPipeline(
         `AI: ${String(units.length)} of ${String(all.length)} changed functions sent to ${provider.name}/${provider.model}; the rest already have a surviving rule mutant.`,
       );
       const gen = await aiMutants(units, sources, {
+        ...(provider.billable ? { spend } : {}),
         provider,
-        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        cache: new AiCache(deps.cacheDir ?? join(root, ".mutagate", "cache", "ai")),
         maxCalls: config.ai.maxCalls,
         perCall: config.ai.mutantsPerCall,
         maxMutants: config.ai.maxMutants,
+        promptVersion: config.ai.mutantPrompt,
+        exportsByFile: new Map(targets.map((t) => [t.path, callableNames(t)])),
+        plantedByFile: groupByFile(validated.accepted),
         log,
       });
       aiStats = gen.stats;
@@ -286,10 +390,46 @@ export async function runPipeline(
       aiRejected = aiValidated.counts;
       aiCompileErrors = aiValidated.compileErrors.length;
       results.push(...compileErrorResults(aiValidated.compileErrors));
-      if (aiValidated.accepted.length > 0) {
+      results.push(...ignoredByPerson(aiValidated.accepted));
+      let toRun = aiValidated.accepted.filter((m) => !ignoreReasons.has(m.id));
+      if (toRun.length > 0 && runner) {
+        // Step 6: run each witness on the original and the mutant (plan 7.3).
         const r = await ready();
-        const left = Math.max(0, budgetMs - (performance.now() - t0));
-        const aiResults = await execute(r.work, aiValidated.accepted, sources, r.base, {
+        const notes = new Map<string, string>();
+        const verdicts = await witnessCheck(toRun, {
+          root,
+          work: r.work,
+          runner: r.runner,
+          base: r.base,
+          targets,
+          sources,
+          notes,
+        });
+        for (const m of toRun) {
+          const why = notes.get(m.id);
+          if (why !== undefined && badWitnesses.length < 5)
+            badWitnesses.push({ witness: m.witness ?? "", why });
+        }
+        toRun = toRun.filter((m) => {
+          const v = verdicts.get(m.id) ?? "unwitnessed";
+          if (v === "no-witness-difference" || v === "bad-witness") {
+            aiValidated.counts[v]++;
+            return false;
+          }
+          if (v === "unwitnessed") aiUnwitnessed++;
+          return true;
+        });
+        log(
+          `Witness check: ${String(aiValidated.counts["no-witness-difference"])} changed nothing, ${String(aiValidated.counts["bad-witness"])} had a bad witness, ${String(aiUnwitnessed)} unwitnessed.${badWitnesses[0] ? ` First bad one: \`${badWitnesses[0].witness.slice(0, 120)}\` (${badWitnesses[0].why.slice(0, 200)}).` : ""}`,
+        );
+      }
+      if (toRun.length > 0) {
+        const r = await ready();
+        const left = leftUntil(0.9);
+        const split = splitByCoverage(toRun, coverage, r.base.tests);
+        results.push(...split.notRun);
+        toRun = split.run;
+        const aiResults = await execute(pool(r.work, toRun.length), toRun, sources, r.base, {
           runner: r.runner,
           timeBudgetMs: left,
           onProgress: progress,
@@ -299,20 +439,23 @@ export async function runPipeline(
       }
     }
 
+    lap("AI mutants");
     // Stage 8: kill tests for survivors, in report order.
     results.sort(byPosition);
     const survivors = results.filter((x) => x.status === "Survived" || x.status === "NoCoverage");
     if (survivors.length > 0 && runner) {
       const r = await ready();
       const k = await killTests(survivors, {
+        ...("off" in provider || !provider.billable ? {} : { spend }),
         root,
         work: r.work,
         runner: r.runner,
         base: r.base,
         provider:
           config.ai.maxKillTests === 0 ? { off: "turned off (ai.maxKillTests is 0)" } : provider,
-        cache: new AiCache(join(root, ".mutagate", "cache", "ai")),
+        cache: new AiCache(deps.cacheDir ?? join(root, ".mutagate", "cache", "ai")),
         maxSurvivors: config.ai.maxKillTests,
+        deadline: t0 + budgetMs,
         sources,
         targets,
         results,
@@ -326,6 +469,7 @@ export async function runPipeline(
       );
     }
 
+    lap("kill tests");
     // Detector: changed test files the runner never collects.
     const changedTests = skippedFiles
       .filter((f) => f.reason === "test-file" && TEST_FILE_NAME.test(f.path))
@@ -352,11 +496,13 @@ export async function runPipeline(
     });
     if (candidates.length > 0 && runner) {
       const r = await ready();
-      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates);
+      unchecked = await findUnchecked(r.work, r.runner, r.base, candidates, coverage);
       detectors.uncheckedFiles = "on";
     }
+    lap("detectors");
   } finally {
     (work as WorkDir | null)?.dispose();
+    for (const w of extra) w.dispose();
   }
   results.sort(byPosition);
 
@@ -390,12 +536,17 @@ export async function runPipeline(
       ...aiStats,
       ...(aiRejected ? { rejected: aiRejected } : {}),
       compileErrors: aiCompileErrors,
+      unwitnessed: aiUnwitnessed,
+      ...(badWitnesses.length > 0 ? { badWitnesses } : {}),
       ran: aiRan,
     },
     budget: {
       timeMs: budgetMs,
       usedMs: Math.round(performance.now() - t0),
-      aiCalls: aiStats.calls - aiStats.cachedCalls,
+      stagesMs: stages,
+      aiCalls: aiStats.calls - aiStats.cachedCalls + killStats.calls - killStats.cachedCalls,
+      aiCostUsd: Math.round(spend.usd * 10_000) / 10_000,
+      aiCostCapUsd: config.ai.maxCostUsd,
       skipped: totals.Ignored,
     },
     environment: {

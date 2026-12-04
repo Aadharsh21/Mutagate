@@ -65,13 +65,18 @@ export async function prove(
   });
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, test.code);
+  // A model-written test may write files; undo anything but the test and the mutated file.
+  const guard = async <T>(fn: () => Promise<T>): Promise<T> =>
+    (await work.guarded([test.file, mutant.file], fn)).value;
   try {
     for (let i = 0; i < RUNS; i++) {
-      const { run, outcome } = await runTests(work, runner, runId * 10 + i, {
-        only: test.file,
-        bail: false,
-        timeoutMs,
-      });
+      const { run, outcome } = await guard(() =>
+        runTests(work, runner, runId * 10 + i, {
+          only: test.file,
+          bail: false,
+          timeoutMs,
+        }),
+      );
       proof.originalRuns++;
       if (run.timedOut)
         return fail("timeout-on-original", "the test did not finish on the original code");
@@ -89,7 +94,10 @@ export async function prove(
       mutant.file,
       source,
       applyMutant(source, mutant),
-      () => runTests(work, runner, runId * 10 + RUNS, { only: test.file, bail: false, timeoutMs }),
+      () =>
+        guard(() =>
+          runTests(work, runner, runId * 10 + RUNS, { only: test.file, bail: false, timeoutMs }),
+        ),
     );
     if (run.timedOut) {
       proof.failureKind = "timeout";

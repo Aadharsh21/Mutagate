@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/node_modules/**",
       "study/data/**",
       "fixtures/**",
+      "eval/set/**",
     ],
   },
   js.configs.recommended,

@@ -9,6 +9,8 @@ export type CompletionRequest = {
   /** JSON Schema for the reply. Providers that support structured output send it. */
   schema: Record<string, unknown>;
   maxTokens: number;
+  /** The caller's cache key for this request, so a batch can file the reply under it. */
+  cacheKey?: string;
 };
 
 export type Completion = { text: string; inputTokens: number; outputTokens: number };
@@ -16,6 +18,8 @@ export type Completion = { text: string; inputTokens: number; outputTokens: numb
 export interface Provider {
   readonly name: string;
   readonly model: string;
+  /** Whether calls cost money, so the run's cost meter and cap apply. */
+  readonly billable: boolean;
   complete(req: CompletionRequest): Promise<Completion>;
 }
 
@@ -40,6 +44,7 @@ type Reply = string | Completion | Error;
 /** A provider for tests: answers from a function and records every request. */
 export class FakeProvider implements Provider {
   readonly name = "fake";
+  readonly billable = false;
   readonly calls: CompletionRequest[] = [];
   constructor(
     readonly model: string,

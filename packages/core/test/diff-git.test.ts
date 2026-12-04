@@ -1,19 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { GitDiffError, readDiff } from "../src/diff/git.js";
+import { GIT_ENV } from "./helpers/fixture-repo.js";
 
-const ENV = {
-  ...process.env,
-  GIT_AUTHOR_NAME: "t",
-  GIT_AUTHOR_EMAIL: "t@t",
-  GIT_COMMITTER_NAME: "t",
-  GIT_COMMITTER_EMAIL: "t@t",
-  GIT_CONFIG_GLOBAL: "/dev/null",
-};
+const ENV = GIT_ENV;
 const dirs: string[] = [];
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync("git", args, { cwd, env: ENV, encoding: "utf8" }).trim();
@@ -94,6 +88,25 @@ describe("readDiff against real git", () => {
     git(dir, "checkout", "-q", "feat");
     expect(await readDiff(dir, "main")).toMatchObject([
       { path: "a.ts", status: "modified", ranges: [{ start: 2, end: 2 }] },
+    ]);
+  });
+
+  it("run from a package folder, reads only that folder's changes, with paths relative to it", async () => {
+    const dir = repo();
+    mkdirSync(join(dir, "packages", "a", "src"), { recursive: true });
+    writeFileSync(join(dir, "packages", "a", "src", "x.js"), "1\n");
+    writeFileSync(join(dir, "root.js"), "1\n");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "base");
+    git(dir, "checkout", "-q", "-b", "feat");
+    writeFileSync(join(dir, "packages", "a", "src", "x.js"), "1\n2\n");
+    writeFileSync(join(dir, "root.js"), "1\n2\n");
+    git(dir, "commit", "-qam", "feat");
+    const files = await readDiff(join(dir, "packages", "a"), "main");
+    expect(files.map((f) => f.path)).toEqual(["src/x.js"]);
+    expect((await readDiff(dir, "main")).map((f) => f.path).sort()).toEqual([
+      "packages/a/src/x.js",
+      "root.js",
     ]);
   });
 

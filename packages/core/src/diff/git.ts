@@ -57,6 +57,9 @@ export const DIFF_ARGS = [
   "--dst-prefix=b/",
   "--find-renames",
   "--diff-algorithm=myers",
+  // Run from a package folder inside a monorepo: only that folder's changes, with paths
+  // relative to it (git-diff docs, --relative). A no-op at the repository root.
+  "--relative",
 ] as const;
 
 /**

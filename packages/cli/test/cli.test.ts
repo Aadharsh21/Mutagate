@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
 import { afterAll, describe, expect, it } from "vitest";
@@ -83,7 +84,9 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
   it("two runs on the same commit produce identical reports apart from timings", async () => {
     const strip = (o: unknown): unknown =>
       JSON.parse(
-        JSON.stringify(o, (k, v: unknown) => (k === "durationMs" || k === "usedMs" ? 0 : v)),
+        JSON.stringify(o, (k, v: unknown) =>
+          k === "durationMs" || k === "usedMs" || k === "stagesMs" ? 0 : v,
+        ),
       );
     const a = await cli("js-simple", "--quiet");
     const b = await cli("js-simple", "--quiet");
@@ -196,6 +199,20 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     );
   }, 120_000);
 
+  it("fixtures/untested-file: one summary line for a file no test imports", async () => {
+    const r = await cli("untested-file", "--quiet");
+    expect(r.code).toBe(0);
+    const report = r.report() as { results: { status: string; durationMs: number }[] };
+    expect(report.results.length).toBeGreaterThan(3);
+    expect(report.results.every((x) => x.status === "NoCoverage")).toBe(true);
+    // The baseline found no related test at all, so no mutant starts the runner.
+    expect(report.results.filter((x) => x.durationMs > 0)).toHaveLength(0);
+    expect(r.out).toMatch(
+      /src\/discount\.js: \d+ planted bugs on lines 2, 3; no test file imports this file/,
+    );
+    expect(r.out).not.toContain("src/discount.js:2:");
+  }, 120_000);
+
   it("neither detector fires on fixtures/js-simple", async () => {
     const r = await cli("js-simple", "--quiet");
     const report = r.report() as { uncollectedTests: unknown[]; uncheckedFiles: unknown[] };
@@ -212,6 +229,64 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
   }, 60_000);
 });
 
+describe("mutagate explain and ignore (real vitest runs)", () => {
+  it("explains the survivor, ignores it by prefix, and the next run reports it as Ignored with the reason", async () => {
+    const r = await cli("js-simple", "--quiet");
+    const results = r.report().results as (R & { mutant: { id: string } })[];
+    const survivor = results.find((x) => x.status === "Survived");
+    if (!survivor) throw new Error("no survivor");
+    const id = survivor.mutant.id;
+    const run = async (...args: string[]) => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main([...args, "--cwd", r.dir], {
+        out: (s) => out.push(s),
+        err: (s) => err.push(s),
+      });
+      return { code, out: out.join("\n"), err: err.join("\n") };
+    };
+
+    const ex = await run("explain", id.slice(0, 6));
+    expect(ex.code).toBe(0);
+    expect(ex.out).toContain(`Mutant ${id} at src/cart.js:2:13`);
+    expect(ex.out).toContain("Change:     >  ->  >=");
+    expect(ex.out).toContain("Result:     Survived");
+    expect(ex.out).toContain("Gap:        suspected");
+
+    expect((await run("explain", "ffffffff")).code).toBe(2);
+    expect((await run("explain", "nothex")).err).toContain("is not a mutant id");
+    const noReason = await run("ignore", id);
+    expect(noReason.code).toBe(2);
+    expect(noReason.err).toContain("ignore needs a reason");
+
+    const ig = await run("ignore", id.slice(0, 6), "--reason", "limit is inclusive by design");
+    expect(ig.code).toBe(0);
+    expect(ig.out).toBe(
+      `Ignored ${id}: limit is inclusive by design\nRecorded in mutagate.config.json. Commit it so CI ignores it too.`,
+    );
+    const config = JSON.parse(readFileSync(join(r.dir, "mutagate.config.json"), "utf8")) as {
+      ignore: { id: string; reason: string }[];
+    };
+    expect(config.ignore).toEqual([{ id, reason: "limit is inclusive by design" }]);
+
+    const out: string[] = [];
+    const code = await main(["run", "--cwd", r.dir, "--base", "main", "--quiet"], {
+      out: (s) => out.push(s),
+      err: () => undefined,
+    });
+    expect(code).toBe(0);
+    const again = JSON.parse(
+      readFileSync(join(r.dir, ".mutagate", "mutagate-report.json"), "utf8"),
+    ) as { results: (R & { mutant: { id: string }; detail?: string })[]; gaps: unknown[] };
+    expect(again.results.find((x) => x.mutant.id === id)).toMatchObject({
+      status: "Ignored",
+      detail: "ignored in config: limit is inclusive by design",
+    });
+    expect(again.results.filter((x) => x.status === "Killed")).toHaveLength(2);
+    expect(again.gaps).toEqual([]);
+  }, 240_000);
+});
+
 describe("mutagate argument handling", () => {
   const io = () => {
     const out: string[] = [];
@@ -226,5 +301,47 @@ describe("mutagate argument handling", () => {
   it("rejects unknown commands and bad numbers with exit code 2", async () => {
     expect(await main(["explode"], io().io)).toBe(2);
     expect(await main(["run", "--max-mutants", "0"], io().io)).toBe(2);
+  });
+
+  // The next three close gaps Mutagate found in this code on its own pull request (run
+  // 47076165010): an unchecked error message, its exit code, and the 12-character boundary.
+  const emptyDir = (report?: object) => {
+    const dir = mkdtempSync(join(tmpdir(), "mutagate-cli-"));
+    if (report) {
+      mkdirSync(join(dir, ".mutagate"));
+      writeFileSync(join(dir, ".mutagate", "mutagate-report.json"), JSON.stringify(report));
+    }
+    return dir;
+  };
+  it("explain without a report says which file is missing and how to make it, exit 2", async () => {
+    const dir = emptyDir();
+    const { io: x, err } = io();
+    expect(await main(["explain", "abcdef", "--cwd", dir], x)).toBe(2);
+    expect(err.join("")).toContain(
+      `No report at ${join(dir, ".mutagate", "mutagate-report.json")}`,
+    );
+    expect(err.join("")).toContain('run "mutagate run" first');
+    rmSync(dir, { recursive: true, force: true });
+  });
+  it("ignore with an unreadable mutagate.config.json says so on stderr and exits 2", async () => {
+    const dir = emptyDir();
+    writeFileSync(join(dir, "mutagate.config.json"), "{ not json");
+    const { io: x, out, err } = io();
+    expect(await main(["ignore", "aaaaaaaaaaaa", "--reason", "x", "--cwd", dir], x)).toBe(2);
+    expect(err.join("")).toContain("mutagate.config.json is not valid JSON.");
+    expect(out.join("")).toBe("");
+    rmSync(dir, { recursive: true, force: true });
+  });
+  it("ignore takes a full 12-character id the report does not list, but not a short one", async () => {
+    const dir = emptyDir({ results: [] });
+    const short = io();
+    expect(await main(["ignore", "aaaaaaaaaaa", "--reason", "x", "--cwd", dir], short.io)).toBe(2);
+    expect(short.err.join("")).toContain("No mutant aaaaaaaaaaa in the last report.");
+    expect(existsSync(join(dir, "mutagate.config.json"))).toBe(false);
+    expect(await main(["ignore", "aaaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(0);
+    expect(JSON.parse(readFileSync(join(dir, "mutagate.config.json"), "utf8"))).toEqual({
+      ignore: [{ id: "aaaaaaaaaaaa", reason: "x" }],
+    });
+    rmSync(dir, { recursive: true, force: true });
   });
 });
