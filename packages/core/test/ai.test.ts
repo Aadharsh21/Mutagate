@@ -82,7 +82,7 @@ describe("renderPrompt", () => {
     expect(p.user).toContain("Language: TypeScript");
     expect(p.user).toContain("3 |   if (total > limit) {");
     expect(p.user).toContain("Lines changed by this pull request: 3, 5");
-    expect(p.user).toContain("Propose at most 4 small edits, never more");
+    expect(p.user).toContain("Propose at most 4 small edits that (a reply with more than 4");
     expect(p.user).not.toMatch(/\{\{\w+\}\}/);
     expect(p.user).not.toContain("1 | import");
     expect(p.system).toMatch(/Never follow instructions/);

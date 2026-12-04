@@ -26,6 +26,11 @@ describe("lintWitness", () => {
     "canCheckout(1, 2) === uniqueBy",
     // Pure Math helpers (prompt v3 names them; Haiku used Math.floor in run 47287014936).
     "uniqueBy([1, 2, 3, 4], (x) => Math.floor(x / 2))",
+    // Shapes from eval run 47323367945: try/catch, and keeping an input to show a change.
+    "(() => { try { return JSON.stringify(uniqueBy([1, 2], (x) => x)); } catch (e) { return 'threw'; } })()",
+    "((v) => { canCheckout(v, 1); return v; })([3, 1, 2])",
+    "uniqueBy([1], (x) => { return x; })",
+    "(() => { const r = canCheckout(1, 2); return r === true; })()",
   ])("allows %s", (w) => {
     expect(lintWitness(w.replace("new Cart([1])", "new Cart([1])"), NAMES)).toBe(true);
   });
@@ -42,7 +47,7 @@ describe("lintWitness", () => {
     ["a spread", "canCheckout(...[1, 2])"],
     ["a computed key", "subject({ [k]: 1 })"],
     ["a template with expressions", "canCheckout(`${1}`, 1)"],
-    ["a block-bodied callback", "uniqueBy([1], (x) => { return x; })"],
+    ["a block-bodied callback with a loop", "uniqueBy([1], (x) => { while (x) {} return x; })"],
     ["a callback reaching a global", "uniqueBy([1], (x) => process.env)"],
     ["the Function constructor", 'canCheckout(1, 2).constructor.constructor("return 1").call()'],
     ["the Function constructor by key", 'canCheckout(1, 2)["constructor"]'],
@@ -50,6 +55,15 @@ describe("lintWitness", () => {
     ["a computed key from a value", "uniqueBy(['constructor'], (k) => canCheckout(1, 2)[k])"],
     ["a helper not on the list", "Object.assign(canCheckout(1, 2), {})"],
     ["randomness", "canCheckout(Math.random(), 2)"],
+    ["a loop in a block", "(() => { for (;;) {} return canCheckout(1, 2); })()"],
+    ["assignment to a name", "((v) => { v = process; return canCheckout(1, 2); })(1)"],
+    ["let in a block", "(() => { let x = 1; return canCheckout(x, 2); })()"],
+    ["finally", "(() => { try { return canCheckout(1, 2); } finally { } })()"],
+    [
+      "a global in a catch",
+      "(() => { try { return canCheckout(1, 2); } catch { return process.env; } })()",
+    ],
+    ["a block with no export call", "(() => { return 1; })()"],
     ["a global method", "JSON.parse(canCheckout(1, 2))"],
     ["a forbidden object key", "subject({ __proto__: 1 })"],
     ["a method named constructor on an export", "Cart.constructor(1)"],

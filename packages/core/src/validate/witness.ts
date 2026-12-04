@@ -125,16 +125,19 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
           c.type === "MemberExpression" &&
           safeKey(c.property, c.computed) &&
           ok(c.object, params);
+        // An arrow called on the spot: ((v) => { f(v); return v; })([3, 1, 2]).
+        const immediate =
+          n.type === "CallExpression" && c.type === "ArrowFunctionExpression" && ok(c, params);
         if (exported) callsExport = true;
         return (
-          (exported || helper || onValue) &&
+          (exported || helper || onValue || immediate) &&
           n.arguments.every((a) => a.type !== "SpreadElement" && ok(a as Node, params))
         );
       }
       case "ArrowFunctionExpression": {
         if (!n.params.every((p) => p.type === "Identifier")) return false;
         const inner = new Set([...params, ...n.params.map((p) => (p as { name: string }).name)]);
-        return n.body.type !== "BlockStatement" && ok(n.body, inner);
+        return n.body.type === "BlockStatement" ? block(n.body.body, inner) : ok(n.body, inner);
       }
       case "MemberExpression":
         return safeKey(n.property, n.computed) && ok(n.object, params);
@@ -148,6 +151,44 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
         return false;
     }
   };
+  /**
+   * A block body: only `const` names given safe values, expression statements, `return`,
+   * and try/catch around the same. No loops, no assignment to outer names. Models wrap a
+   * call in try/catch or keep an input to show it was changed (eval run 47323367945).
+   */
+  function block(body: Node[], outer: ReadonlySet<string>): boolean {
+    const names = new Set(outer);
+    return body.every((st) => {
+      switch (st.type) {
+        case "ExpressionStatement":
+          return ok(st.expression, names);
+        case "ReturnStatement":
+          return st.argument === null || st.argument === undefined || ok(st.argument, names);
+        case "VariableDeclaration":
+          return (
+            st.kind === "const" &&
+            st.declarations.every((d) => {
+              if (d.id.type !== "Identifier" || !d.init || !ok(d.init, names)) return false;
+              names.add(d.id.name);
+              return true;
+            })
+          );
+        case "TryStatement": {
+          if (st.finalizer) return false;
+          const inCatch = new Set(names);
+          if (st.handler?.param) {
+            if (st.handler.param.type !== "Identifier") return false;
+            inCatch.add(st.handler.param.name);
+          }
+          return (
+            block(st.block.body, names) && (!st.handler || block(st.handler.body.body, inCatch))
+          );
+        }
+        default:
+          return false;
+      }
+    });
+  }
   // Anything not listed in ok() (this, globalThis.x, process.env, import.meta) is refused.
   return ok(ast, new Set()) && callsExport;
 }

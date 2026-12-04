@@ -16,10 +16,10 @@ import { ProviderError, type Provider } from "./provider.js";
 import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
 
-/** Prompt versions on disk. v2 adds the witness (plan 7.3); v3, the default, lists the rule mutants already planted and tightens the witness wording. */
-export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2", "mutants-v3"] as const;
+/** Prompt versions on disk. v2 adds the witness (plan 7.3); v3 lists the rule mutants already planted and tightens the witness wording; v4, the default, also limits witnesses to the exports, says a throw is a result and allows 4096 reply tokens. */
+export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2", "mutants-v3", "mutants-v4"] as const;
 export type MutantPrompt = (typeof PROMPT_VERSIONS)[number];
-export const PROMPT_VERSION: MutantPrompt = "mutants-v3";
+export const PROMPT_VERSION: MutantPrompt = "mutants-v4";
 
 const promptFile = (v: MutantPrompt): URL => new URL(`../../prompts/${v}.md`, import.meta.url);
 
@@ -341,7 +341,8 @@ export async function aiMutants(
       opts.exportsByFile?.get(unit.file) ?? [],
       opts.plantedByFile?.get(unit.file) ?? [],
     );
-    const req = { ...prompt, schema: schemaFor(version), maxTokens: opts.maxTokens ?? 2048 };
+    // 4096: eval run 47323367945 had Haiku replies cut off at 2048 tokens (not-json 2).
+    const req = { ...prompt, schema: schemaFor(version), maxTokens: opts.maxTokens ?? 4096 };
     const key = AiCache.key({
       promptVersion: version,
       provider: opts.provider.name,
