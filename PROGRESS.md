@@ -7,9 +7,9 @@ The builder updates this file at the end of every session. It is the project's m
 - **Phase:** 4 (hardening for real repositories), most acceptance checks met; see the checklist.
   Draft PR #6 (`phase-4/hardening` into `main`).
 - **Last session:** 2026-12-04, session 5, branch `phase-4/hardening`.
-- **Tests:** `npm run check` green (format, lint, type-check, 311 Vitest tests, 30 study script tests).
-  CI green on Linux, macOS and Windows at the last push that passed lint.
-- **Budget:** about $5 of API credit in total. Spent so far: about $0.40 (evals about $0.38,
+- **Tests:** `npm run check` green (format, lint, type-check, 324 Vitest tests, 30 study script tests).
+  CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
+- **Budget:** about $5 of API credit in total. Spent so far: about $0.47 (evals about $0.45,
   self-use runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006, owner approved 2026-12-03).
 - **Blocked on:** GitHub Actions. Since 2026-12-04 12:07 UTC no job starts: "recent account
