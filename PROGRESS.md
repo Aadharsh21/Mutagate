@@ -4,11 +4,16 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 4 (hardening for real repositories), starting. Plan v4 accepted by the owner on 2026-12-02 (ADR 0005). Phase 3 is complete: every acceptance check has a test and the loop's confirm and retry steps were each broken on purpose and caught.
-- **Last session:** 2026-12-02, session 3, branch `phase-3/kill-tests`.
-- **Tests:** `npm run check` green (format, lint, type-check, 209 Vitest tests, 30 study script tests).
-- **Budget:** about $5 of API credit in total (owner, 2026-12-02). Spent so far: about $0.044. Every research run tracks its cost and stops at its cap.
-- **Blocked on:** nothing. Owner decisions on 2026-12-03: PRs #1 to #5 were reviewed and merged into `main` (PR #6 now targets `main`); the npm package is `mutagate-cli` (plan section 19); no v0.1 target date.
+- **Phase:** 4 (hardening for real repositories), most acceptance checks met; see the checklist.
+  Draft PR #6 (`phase-4/hardening` into `main`).
+- **Last session:** 2026-12-03, session 4, branch `phase-4/hardening`.
+- **Tests:** `npm run check` green (format, lint, type-check, 305 Vitest tests, 30 study script tests).
+  CI green on Linux, macOS and Windows at the last push that passed lint.
+- **Budget:** about $5 of API credit in total. Spent so far: about $0.40 (evals about $0.38,
+  self-use runs a few cents each, capped at $0.10).
+- **Default model:** `claude-haiku-5-5` (ADR 0006, owner approved 2026-12-03).
+- **Blocked on:** nothing. Owner decisions on 2026-12-03: PRs #1 to #5 merged into `main`; npm
+  package `mutagate-cli`; no v0.1 target date; Haiku as the default model.
 
 ## Phase checklist
 
@@ -20,6 +25,17 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
 - [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
 - [ ] Phase 4: hardening for real repositories
+  - [x] Prompt quality on the tuning set: compile 100%, kill tests accepted 96% and confirmed 100%, cost
+        $0.026 per eval run (Haiku). Not met: valid 88% (target 95%), malformed 5% (target 0%).
+        Held-out set reported in the same runs.
+  - [x] Speed: parallel work directories, related-only baseline, line coverage from probes before
+        mutants, per-file type checking. Not done: per-test selection, result cache across pushes.
+  - [x] Portability: Windows and macOS in CI; Jest CommonJS, ESM and ts-jest fixtures end to end.
+  - [x] Safety: secrets scrubbed, `docs/security.md`, model-written runs undo their file writes.
+  - [x] Self-use: Mutagate ran on PR #6 at least 4 times; every proven gap got a test.
+  - [x] Real repositories: 10 agent pull requests, median 21 s, slowest 239 s, no crash
+        (`study/findings/phase4-real-repos.md`). Not done: the owner's own repositories.
+  - [x] Commands: `mutagate explain` and `mutagate ignore`.
 - [ ] Phase 5: GitHub Action, pull request comment, v0.1 release
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
@@ -30,6 +46,37 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-03 (session 4, Phase 4)
+
+- **Done:** Phase 4 tasks 1 to 7 as listed in the checklist above. Highlights:
+  - kill-test names cleaned instead of refused (0% to 96% accepted with Haiku);
+  - witness fixes: shapes models write, a trailing comment, monorepo test folders, file writes undone;
+  - Windows, macOS and Jest (CJS, ESM, ts-jest);
+  - parallel runs; related-only baseline; probes skip unreached lines; per-file type checking
+    (5 to 8 times faster);
+  - `explain` and `ignore`; Haiku as default (ADR 0006); self-use workflow; 10 real pull requests.
+- **Verified (command and result):**
+  - `npm run check`: 305 Vitest and 30 study tests pass.
+  - Every new behavior was broken once on purpose and its test failed (tree kill, Jest bail,
+    witness comment, parallel order, ignore, no-tests shortcut, coverage skip, grouping,
+    monorepo test folder, related baseline, batch refusal, config error).
+  - Eval runs 47057284808 (Haiku) and 47057289834 (Sonnet), numbers in ADR 0006.
+  - Self-use runs 47076165010, 47201038068, 47205943532 and 47276080832: proven gaps all got tests.
+  - Real repositories: `python3 -I study/scripts/real_repo_run.py` per pull request; table in
+    `study/findings/phase4-real-repos.md`.
+- **Not verified:**
+  - the parallel Timeout re-run has no test;
+  - Sonnet's kill-test rate (eval cap reached);
+  - the owner's repositories;
+  - on this repository a run still exceeds the 10-minute budget, so AI mutants did not run on
+    the last self-use run.
+- **Next:**
+  - raise valid AI mutants toward 95% (look at malformed and rejected reasons);
+  - keep Mutagate's own run inside its budget (its baseline and rule mutants took 18 minutes;
+    the full CLI suite is related to most files);
+  - run on the owner's repositories;
+  - then mark Phase 4 done and start Phase 5 (GitHub Action).
 
 ### 2026-12-02 (session 3, first real prompt evaluation)
 

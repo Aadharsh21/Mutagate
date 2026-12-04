@@ -322,6 +322,15 @@ describe("mutagate argument handling", () => {
     expect(err.join("")).toContain('run "mutagate run" first');
     rmSync(dir, { recursive: true, force: true });
   });
+  it("ignore with an unreadable mutagate.config.json says so on stderr and exits 2", async () => {
+    const dir = emptyDir();
+    writeFileSync(join(dir, "mutagate.config.json"), "{ not json");
+    const { io: x, out, err } = io();
+    expect(await main(["ignore", "aaaaaaaaaaaa", "--reason", "x", "--cwd", dir], x)).toBe(2);
+    expect(err.join("")).toContain("mutagate.config.json is not valid JSON.");
+    expect(out.join("")).toBe("");
+    rmSync(dir, { recursive: true, force: true });
+  });
   it("ignore takes a full 12-character id the report does not list, but not a short one", async () => {
     const dir = emptyDir({ results: [] });
     expect(await main(["ignore", "aaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(2);

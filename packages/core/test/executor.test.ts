@@ -256,6 +256,7 @@ describe("WorkDir.guarded", () => {
     const work = WorkDir.create(src);
     try {
       const { value, undone } = await work.guarded(["keep.txt"], async () => {
+        await Promise.resolve();
         writeFileSync(join(work.path, "a.txt"), "changed!");
         rmSync(join(work.path, "b.txt"));
         writeFileSync(join(work.path, "new.json"), "{}");

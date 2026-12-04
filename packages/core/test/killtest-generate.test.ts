@@ -79,7 +79,9 @@ describe("planTest", () => {
 describe("planTest in a monorepo package", () => {
   it("finds the package's own test folder (packages/a/test for packages/a/src)", () => {
     const root = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
-    cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+    cleanups.push(() => {
+      rmSync(root, { recursive: true, force: true });
+    });
     mkdirSync(join(root, "packages", "a", "src"), { recursive: true });
     mkdirSync(join(root, "packages", "a", "test"), { recursive: true });
     writeFileSync(

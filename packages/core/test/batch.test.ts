@@ -12,7 +12,7 @@ import {
 } from "../src/ai/batch.js";
 import { AiCache } from "../src/ai/cache.js";
 import { aiMutants } from "../src/ai/mutants.js";
-import type { CompletionRequest, Provider } from "../src/ai/provider.js";
+import { ProviderError, type CompletionRequest, type Provider } from "../src/ai/provider.js";
 import { Spend } from "../src/ai/spend.js";
 import type { AiUnit } from "../src/ai/units.js";
 
@@ -177,6 +177,23 @@ describe("runBatched", () => {
     expect(run.results[0]?.map((m) => m.replacement)).toEqual(["  return a > 0;"]);
     // 1,000 input and 200 output tokens of Haiku at half price.
     expect(spend.usd).toBeCloseTo(((1000 * 0.1 + 200 * 0.5) / 1e6) * 0.5, 12);
+  });
+
+  // Mutagate found this gap on its own pull request: without the await, a refused batch
+  // threw an unrelated error instead of saying which step was refused.
+  it("says which step the batch API refused, with the status and body", async () => {
+    const refuse = (() =>
+      Promise.resolve(new Response("bad model", { status: 400 }))) as unknown as typeof fetch;
+    const req: CompletionRequest = { system: "s", user: "u", schema: {}, maxTokens: 8 };
+    const err = await submitBatch(provider(refuse), [["k".repeat(64), req]], noWait).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ProviderError);
+    expect(err).toMatchObject({
+      message: expect.stringContaining("refused to create the batch") as unknown,
+      fatal: true,
+    });
+    expect((err as ProviderError).why).toContain("HTTP 400: bad model");
   });
 
   it("submits nothing when even one request's worst case would pass the cap", async () => {

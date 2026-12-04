@@ -22,6 +22,8 @@ describe("lintWitness", () => {
     "Object.keys(groupBy(['ab'], (s) => s[0]))",
     "uniqueBy([1], (x) => x).join(',')",
     "typeof canCheckout(1, 2)",
+    // An exported value read beside a call (Mutagate's own pull request, 2026-12-04).
+    "canCheckout(1, 2) === uniqueBy",
   ])("allows %s", (w) => {
     expect(lintWitness(w.replace("new Cart([1])", "new Cart([1])"), NAMES)).toBe(true);
   });

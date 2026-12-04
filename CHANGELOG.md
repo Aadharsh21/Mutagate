@@ -61,6 +61,16 @@ versions follow semantic versioning.
   - Windows and macOS support; Jest 30 (CommonJS and ts-jest) runs end to end.
   - `mutagate explain <mutantId>` and `mutagate ignore <mutantId> --reason "..."`.
   - Mutagate runs on its own pull requests (`.github/workflows/mutagate.yml`).
+  - Faster on real repositories: the baseline runs only the tests related to the changed files;
+    a file no test imports starts the runner once; mutants on changed lines no test reaches are
+    NoCoverage without a run; type checking uses one small program per changed file (5 to 8
+    times faster, same verdicts).
+  - Runs inside a monorepo package folder; uses the test script's `NAME=value` settings and
+    `--config` (ES-module Jest); finds a runner installed once at the workspace top.
+  - The summary gives an untested file one line, lists at most 20 other gaps, and shows the time
+    per stage (`budget.stagesMs` in the report).
+  - Witness, kill-test proof and confirm runs undo any file the run wrote in the work directory.
+  - Fewer parallel copies when free disk is short.
 
 ### Fixed
 
@@ -70,3 +80,8 @@ versions follow semantic versioning.
 - A kill test whose proposed file name had a folder, spaces or another suffix was rejected; the
   name is now cleaned instead. Two kill tests asking for the same name get separate files.
 - One witness ending in a `//` comment no longer breaks the other witnesses in its file.
+- Witnesses and kill tests for code in a monorepo package now go in the package's own `test/`
+  folder, where the runner collects them.
+- A baseline load failure names the test files that failed to load. A missing runner message
+  names the test script and points at `--cwd` when the script hands tests to other packages.
+- "No test files found" with no report (older Vitest) is a run with zero tests, not a crash.

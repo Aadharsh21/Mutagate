@@ -80,7 +80,8 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
       case "TemplateLiteral":
         return n.expressions.length === 0;
       case "Identifier":
-        return GLOBALS.has(n.name) || params.has(n.name);
+        // An export may be read as a value too: `f(x) === LIMIT`.
+        return GLOBALS.has(n.name) || params.has(n.name) || names.has(n.name);
       case "UnaryExpression":
         return ["-", "+", "!", "typeof"].includes(n.operator) && ok(n.argument, params);
       case "ArrayExpression":

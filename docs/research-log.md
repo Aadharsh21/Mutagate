@@ -250,3 +250,20 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   witnesses refused for safe shapes like `splitBill(1, 3)[1]`; run 47053657246: 40 attempted, 38
   accepted, 38 confirmed, and one witness ending in a `//` comment broke every witness in its
   file. Each of these became a fix with a regression test.
+
+## Q13. Real-repository runs (2026-12-03)
+
+- git-scm.com/docs/git-diff, `--relative`: "When run from a subdirectory of the project, it can be
+  told to exclude changes outside the directory and show pathnames relative to it". Mutagate's
+  diff now passes it, so a run from a monorepo package reads that package's changes.
+  Confidence: high.
+- Observed: pensarai/apex#388 (older Vitest) printed "No test files found" and wrote no JSON report
+  for a related run that selected nothing, despite `--passWithNoTests`. Mutagate 5's pinned Vitest
+  writes a report with zero tests in the same case (fixture untested-file). Both now read as zero
+  tests.
+- Observed: TypeScript 6 type checking with one full-project program plus a new program per
+  mutant took 30 to 180 s on real repositories. One program per changed file (the file, its
+  imports and the project's `.d.ts` files) with a shared parse cache gave identical verdicts on
+  all five TypeScript repositories and cut that time 5 to 8 times (study/findings/phase4-real-repos.md).
+- Results and timings: `study/findings/phase4-real-repos.md`, data in
+  `study/data/phase4-real-repos.csv`.
