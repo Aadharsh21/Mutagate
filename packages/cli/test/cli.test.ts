@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
 import { afterAll, describe, expect, it } from "vitest";
@@ -205,10 +205,8 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     const report = r.report() as { results: { status: string; durationMs: number }[] };
     expect(report.results.length).toBeGreaterThan(3);
     expect(report.results.every((x) => x.status === "NoCoverage")).toBe(true);
-    // Each parallel worker may start the runner once before the first answer is known.
-    const started = report.results.filter((x) => x.durationMs > 0).length;
-    expect(started).toBeLessThanOrEqual(Math.min(4, availableParallelism()));
-    expect(started).toBeLessThan(report.results.length);
+    // The baseline found no related test at all, so no mutant starts the runner.
+    expect(report.results.filter((x) => x.durationMs > 0)).toHaveLength(0);
     expect(r.out).toMatch(
       /src\/discount\.js: \d+ planted bugs on lines 2, 3; no test file imports this file/,
     );

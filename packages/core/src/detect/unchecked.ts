@@ -158,9 +158,21 @@ export async function findUnchecked(
 export function splitByCoverage(
   mutants: Mutant[],
   coverage: Map<string, LineCoverage>,
+  relatedTests = -1,
 ): { run: Mutant[]; notRun: MutantResult[] } {
   const run: Mutant[] = [];
   const notRun: MutantResult[] = [];
+  // No test is related to any changed file (the baseline counted zero): nothing can run.
+  if (relatedTests === 0)
+    return {
+      run,
+      notRun: mutants.map((m) => ({
+        mutant: m,
+        status: "NoCoverage",
+        durationMs: 0,
+        detail: NO_TESTS,
+      })),
+    };
   for (const m of mutants) {
     const c = coverage.get(m.file);
     const line = m.location.start.line;

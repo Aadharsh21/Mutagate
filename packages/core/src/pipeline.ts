@@ -56,6 +56,12 @@ import {
 } from "./detect/unchecked.js";
 import { findUncollected, TEST_FILE_NAME, type UncollectedTest } from "./detect/uncollected.js";
 
+/** A code fragment on one short line, for progress output. */
+function oneLine(code: string): string {
+  const flat = code.replace(/\s+/g, " ").trim();
+  return flat.length > 80 ? `${flat.slice(0, 77)}...` : flat;
+}
+
 export type RunResultBundle = { report: Report; sources: Map<string, string> };
 
 export type PipelineDeps = {
@@ -301,7 +307,7 @@ export async function runPipeline(
   };
   const progress = (done: number, total: number, last: MutantResult): void => {
     log(
-      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${last.mutant.original.trim()} -> ${last.mutant.replacement.trim()}`,
+      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${oneLine(last.mutant.original)} -> ${oneLine(last.mutant.replacement)}`,
     );
   };
 
@@ -313,9 +319,9 @@ export async function runPipeline(
       // a mutant there cannot be caught, so it is NoCoverage without a run (Phase 4:
       // agent-era/devteam ran 16 mutants on lines no test reaches).
       coverage = r.base.coverage ?? new Map<string, LineCoverage>();
-      const { run, notRun } = splitByCoverage(planned.run, coverage);
+      const { run, notRun } = splitByCoverage(planned.run, coverage, r.base.tests);
       if (notRun.length > 0)
-        log(`${String(notRun.length)} mutants are on changed lines no test runs; not run.`);
+        log(`${String(notRun.length)} mutants are on lines no test runs, so they were not run.`);
       results.push(...notRun);
       const works = pool(r.work, run.length);
       if (works.length > 1) log(`Running ${String(works.length)} mutants at a time.`);
@@ -413,7 +419,7 @@ export async function runPipeline(
       if (toRun.length > 0) {
         const r = await ready();
         const left = leftUntil(0.9);
-        const split = splitByCoverage(toRun, coverage);
+        const split = splitByCoverage(toRun, coverage, r.base.tests);
         results.push(...split.notRun);
         toRun = split.run;
         const aiResults = await execute(pool(r.work, toRun.length), toRun, sources, r.base, {
