@@ -25,10 +25,11 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
 - [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
 - [ ] Phase 4: hardening for real repositories
-  - [x] Prompt quality (`mutants-v4`, Haiku, run 47325141598): tuning set 97% valid, 0%
-        malformed, 100% compile, 0 rule repeats, 0 bad witnesses; held-out 100% valid; $0.013.
-        Kill tests (run 47057284808): 96% accepted, 100% confirmed. Valid now counts the edits
-        asked for; with Haiku's extra edits counted, 89% (plan 7.3 note).
+  - [ ] Prompt quality: `mutants-v4` with Haiku, two runs (47325141598, 47326925884): tuning set
+        97% and 89% valid, held-out 100% and 93%, 0% malformed, 100% compile, 0 rule repeats,
+        0 bad witnesses; every rejection was an equivalent mutant the witness check caught.
+        Kill tests 96% accepted, 100% confirmed. Valid counts the edits asked for (plan 7.3
+        note). Not met reliably: 95% valid. Trying `mutants-v5`.
   - [x] Speed: parallel work directories, related-only baseline, line coverage from probes before
         mutants, per-file type checking. Not done: per-test selection, result cache across pushes.
   - [x] Portability: Windows and macOS in CI; Jest CommonJS, ESM and ts-jest fixtures end to end.

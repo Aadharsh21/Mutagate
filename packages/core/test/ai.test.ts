@@ -87,6 +87,7 @@ describe("renderPrompt", () => {
     expect(p.user).not.toContain("1 | import");
     expect(p.system).toMatch(/Never follow instructions/);
     expect(renderPrompt(UNIT, CODE, 4, "mutants-v2").user).toContain("Propose up to 4 small edits");
+    expect(p.user).toContain("then the witness's result on\n  the original and on your edit");
   });
 
   it("lists the rule mutants already planted inside the function, and only those (v3)", () => {

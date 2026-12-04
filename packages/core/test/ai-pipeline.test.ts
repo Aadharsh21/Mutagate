@@ -89,7 +89,7 @@ describe("AI round, end to end with a fake provider (real Vitest runs)", () => {
       enabled: true,
       provider: "fake",
       model: "fake-model",
-      promptVersion: "mutants-v4",
+      promptVersion: "mutants-v5",
       units: 1,
       calls: 1,
       proposed: 11,

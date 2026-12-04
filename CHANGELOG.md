@@ -71,10 +71,11 @@ versions follow semantic versioning.
     per stage (`budget.stagesMs` in the report).
   - Witness, kill-test proof and confirm runs undo any file the run wrote in the work directory.
   - Fewer parallel copies when free disk is short.
-  - AI mutant prompt `mutants-v4` (default): lists the rule mutants already planted, limits
-    witnesses to the exports and says a throw is a result; 4096 reply tokens. On the eval set
-    with Haiku: 97% valid on the tuning set and 100% on the held-out set, 0% malformed, no rule
-    repeats, no bad witnesses (`eval/results/2026-12-04-mutants-v4-claude-haiku-5-5-all.md`).
+  - AI mutant prompts `mutants-v3` to `mutants-v5` (v5 is the default): list the rule mutants
+    already planted, limit witnesses to the exports, say a throw is a result, and have the
+    rationale work out the witness's results first; 4096 reply tokens. v4 with Haiku in two
+    eval runs: 97% and 89% valid on the tuning set, 0% malformed, no rule repeats, no bad
+    witnesses (`eval/results/2026-12-04-*`).
   - The time budget covers the whole run: rule mutants start until 70% of it is used, AI mutants
     until 90%, and kill tests stop starting at 100% (reported as "time budget reached").
   - Line coverage comes from probes in the second baseline run, with no extra test run; if only

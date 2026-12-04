@@ -16,10 +16,16 @@ import { ProviderError, type Provider } from "./provider.js";
 import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
 
-/** Prompt versions on disk. v2 adds the witness (plan 7.3); v3 lists the rule mutants already planted and tightens the witness wording; v4, the default, also limits witnesses to the exports, says a throw is a result and allows 4096 reply tokens. */
-export const PROMPT_VERSIONS = ["mutants-v1", "mutants-v2", "mutants-v3", "mutants-v4"] as const;
+/** Prompt versions on disk. v2 adds the witness (plan 7.3); v3 lists the rule mutants already planted and tightens the witness wording; v4 also limits witnesses to the exports and says a throw is a result; v5, the default, has the rationale state the witness's result on both versions, worked out before the witness is written (equivalent mutants were the only rejections left with v4: eval run 47326925884, 7 of 79). */
+export const PROMPT_VERSIONS = [
+  "mutants-v1",
+  "mutants-v2",
+  "mutants-v3",
+  "mutants-v4",
+  "mutants-v5",
+] as const;
 export type MutantPrompt = (typeof PROMPT_VERSIONS)[number];
-export const PROMPT_VERSION: MutantPrompt = "mutants-v4";
+export const PROMPT_VERSION: MutantPrompt = "mutants-v5";
 
 const promptFile = (v: MutantPrompt): URL => new URL(`../../prompts/${v}.md`, import.meta.url);
 
@@ -117,7 +123,7 @@ export const RESPONSE_SCHEMA = {
 
 export const schemaFor = (v: MutantPrompt): Record<string, unknown> =>
   v === "mutants-v1" ? RESPONSE_SCHEMA_V1 : RESPONSE_SCHEMA;
-// v3 keeps v2's schema: the API does not enforce length or count limits in a schema
+// v3 to v5 keep v2's schema: the API does not enforce length or count limits in a schema
 // (structured-outputs docs: minLength and maxLength are not supported), so the prompt states
 // the count and the parser discards extras.
 

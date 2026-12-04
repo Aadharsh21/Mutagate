@@ -40,8 +40,8 @@ export const ConfigSchema = z
         model: z.string().min(1).default("claude-haiku-5-5"),
         /** Mutant prompt version; v2 asks for a witness (plan 7.3). */
         mutantPrompt: z
-          .enum(["mutants-v1", "mutants-v2", "mutants-v3", "mutants-v4"])
-          .default("mutants-v4"),
+          .enum(["mutants-v1", "mutants-v2", "mutants-v3", "mutants-v4", "mutants-v5"])
+          .default("mutants-v5"),
         maxCalls: z.number().int().nonnegative().default(10),
         mutantsPerCall: z.number().int().positive().max(10).default(4),
         maxMutants: z.number().int().nonnegative().default(15),
