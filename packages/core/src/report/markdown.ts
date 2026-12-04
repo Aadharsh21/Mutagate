@@ -181,7 +181,7 @@ export function plainText(s: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/([\\`*_{}[\]()#+!|~])/g, "\\$1")
-    .replace(/@/g, "@​");
+    .replace(/@/g, "@\u200b");
 }
 
 const html = (s: string): string =>

@@ -176,6 +176,68 @@ describe("digest", () => {
   });
 });
 
+describe("digest edges (survivors from running Mutagate on this file)", () => {
+  it("defaults to a passed gate", () => {
+    expect(digestOf(cartReport()).gate).toEqual({ failed: false, reasons: [] });
+  });
+  it("sorts proven gaps first whatever the input order", () => {
+    const report = cartReport();
+    report.gaps.reverse();
+    expect(digestOf(report).findings.map((f) => f.kind)).toEqual(["proven", "suspected"]);
+  });
+  it("keeps a string exactly at its cap and shortens one past it", () => {
+    const report = cartReport();
+    const g = only(report.gaps);
+    g.changes = "x".repeat(2000);
+    expect(digestOf(report).findings[0]?.changes).toBe("x".repeat(2000));
+    g.changes = "x".repeat(2001);
+    const cut = digestOf(report).findings[0]?.changes ?? "";
+    expect(cut).toHaveLength(2000);
+    expect(cut.endsWith("...")).toBe(true);
+  });
+  it("lists at most 500 findings", () => {
+    const report = cartReport();
+    const r = only(report.results);
+    for (let i = 0; i < 501; i++) {
+      const id = i.toString(16).padStart(12, "e");
+      report.gaps.push({ mutantId: id, kind: "suspected", reason: "not-attempted", changes: "x" });
+      report.results.push({ ...r, mutant: { ...r.mutant, id } });
+    }
+    expect(digestOf(report).findings).toHaveLength(500);
+  });
+  it("marks AI-written bugs and gives suspected gaps, not proven ones, a reason", () => {
+    const report = cartReport();
+    only(report.results).mutant.source = "ai";
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "needs-external",
+      detail: "calls fetch",
+    };
+    const [proven, suspected] = digestOf(report).findings;
+    expect(proven).toMatchObject({ ai: true });
+    expect(proven?.why).toBeUndefined();
+    expect(suspected).toMatchObject({
+      ai: false,
+      why: "testing it needs a network, database or other outside service: calls fetch",
+    });
+    expect(renderComment(digestOf(report))).toContain("(AI-written bug)");
+  });
+  it("notes skipped bugs and flaky tests, with the right number words", () => {
+    const one = cartReport();
+    one.budget.skipped = 1;
+    one.flakyTests = ["cart > sometimes"];
+    expect(digestOf(one).notes).toEqual([
+      "Rule mutants only: AI mutants were off (no ANTHROPIC_API_KEY).",
+      "1 planted bug was not run: the time budget ran out.",
+      "Flaky tests, never counted as catching a bug: cart > sometimes",
+    ]);
+    const two = cartReport();
+    two.budget.skipped = 2;
+    two.ai.enabled = true;
+    expect(digestOf(two).notes).toEqual(["2 planted bugs were not run: the time budget ran out."]);
+  });
+});
+
 describe("gate", () => {
   it("passes by default", () => {
     expect(evaluateGate(cartReport(), { failUnder: null, failOnProvenGaps: false })).toEqual({
@@ -189,6 +251,18 @@ describe("gate", () => {
     expect(g.reasons).toHaveLength(2);
     expect(g.reasons[0]).toContain("50%");
     expect(g.reasons[0]).toContain("80%");
+    expect(g.reasons[1]).toBe("1 proven gap and gate.failOnProvenGaps is on");
+  });
+  it("counts only proven gaps for failOnProvenGaps", () => {
+    const report = cartReport();
+    const suspected = only(report.gaps.slice(1));
+    report.gaps = [suspected, { ...suspected, mutantId: "aaaaaaaaaaa9" }];
+    expect(evaluateGate(report, { failUnder: null, failOnProvenGaps: true }).failed).toBe(false);
+    const proven = only(report.gaps.slice(0, 0).concat(cartReport().gaps.slice(0, 1)));
+    report.gaps = [proven, { ...proven, mutantId: "aaaaaaaaaaa8" }];
+    expect(evaluateGate(report, { failUnder: null, failOnProvenGaps: true }).reasons).toEqual([
+      "2 proven gaps and gate.failOnProvenGaps is on",
+    ]);
   });
   it("a score exactly at the bar passes", () => {
     expect(evaluateGate(cartReport(), { failUnder: 50, failOnProvenGaps: false }).failed).toBe(
