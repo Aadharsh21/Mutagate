@@ -12,7 +12,12 @@ The builder updates this file at the end of every session. It is the project's m
 - **Budget:** about $5 of API credit in total. Spent so far: about $0.40 (evals about $0.38,
   self-use runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006, owner approved 2026-12-03).
-- **Blocked on:** nothing. Owner decisions on 2026-12-03: PRs #1 to #5 merged into `main`; npm
+- **Blocked on:** GitHub Actions. Since 2026-12-04 12:07 UTC no job starts: "recent account
+  payments have failed or your spending limit needs to be increased" (CI run 47331398277). CI,
+  the prompt eval and Mutagate's own run cannot run until the owner raises the spending
+  limit, the monthly allowance resets, or the repository is made public (public repositories
+  have free standard runners). Local `npm run check` still passes. The `mutants-v5` eval has not
+  run. Owner decisions on 2026-12-03: PRs #1 to #5 merged into `main`; npm
   package `mutagate-cli`; no v0.1 target date; Haiku as the default model.
 
 ## Phase checklist
