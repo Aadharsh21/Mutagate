@@ -467,8 +467,8 @@ OUTPUT (JSON only)
 
   | Measure | Definition | Target |
   |---|---|---|
-  | Malformed replies | replies or edits failing the schema | 0% |
-  | Valid | proposed edits that pass every pre-run check, type check included | 95% or more |
+  | Malformed replies | replies or edits failing the schema, of the edits asked for | 0% |
+  | Valid | of the edits asked for (the first N per call), those that pass every pre-run check, type check included; edits beyond N are cut and counted apart | 95% or more |
   | Compiles | of type-checked mutants, measured on at least 30 | 95% or more |
   | Equivalent survivors | survivors no test could ever catch | 0, enforced by the witness check below |
   | Rule repeats | AI mutants that restate a rule mutant (`x > k - 1` for `x >= k`) | 0 |
@@ -478,6 +478,7 @@ OUTPUT (JSON only)
   | Cost | one evaluation run | $0.30 or less |
 
   Iterate until the targets are met on the tuning set, then report the held-out numbers as they are. Stop the series at $3 of API spend and report where it ended.
+  (2026-12-04: "valid" and "malformed" now count only the edits asked for. Haiku often returns one or two edits more than asked; they are cut at the cap before any check, and the eval reports them in their own column with both valid rates, so nothing is hidden.)
 - **Witness check** (planned, Validator step 6 for AI mutants): the model also returns one call to an exported function with literal arguments where it claims the original and the mutant differ, for example `canCheckout(0, 0)`. Mutagate evaluates that call on both versions in the work directory, under the same sandbox and timeout as tests. Identical results reject the mutant as `no-witness-difference`; a witness that does not parse, calls anything but exported functions with literal arguments, or throws the same way on both is rejected as `bad-witness`. Where reachability (6.7) says no unit test can reach the code, the mutant runs without a witness and is labelled unwitnessed in the report. This turns "no equivalent survivors" from a hope into a mechanical result, in line with design rule 1.
 - Allow different models for mutants and for tests in config. Do not hardcode any model name outside config.
 - Sampling: the Messages API version `2026-10-21` removed `temperature`, `top_p` and `top_k` (research log Q7), so variety comes from the prompt and caching, not sampling settings. Cache every response so a re-run on the same code gives the same mutants.

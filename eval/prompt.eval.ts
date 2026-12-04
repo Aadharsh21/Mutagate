@@ -47,6 +47,8 @@ type Row = {
   calls: number;
   failedCalls: number;
   proposed: number;
+  /** Edits beyond the number asked for, cut at the cap (counted apart: not malformed). */
+  overCap: number;
   malformed: number;
   rejected: number;
   compileErrors: number;
@@ -75,7 +77,8 @@ function row(fixture: string, report: Report): Row {
     calls: report.ai.calls,
     failedCalls: report.ai.failedCalls,
     proposed: report.ai.proposed,
-    malformed: sum(report.ai.invalid),
+    overCap: report.ai.invalid["over-cap"],
+    malformed: sum(report.ai.invalid) - report.ai.invalid["over-cap"],
     rejected: sum(report.ai.rejected),
     compileErrors: report.ai.compileErrors,
     ran: report.ai.ran,
@@ -206,6 +209,7 @@ it(
         calls: 0,
         failedCalls: 0,
         proposed: 0,
+        overCap: 0,
         malformed: 0,
         rejected: 0,
         compileErrors: 0,
@@ -222,8 +226,17 @@ it(
     );
     const cost = spentUsd;
     const rates = {
-      // Valid: proposed edits that passed every pre-run check, type check included.
-      valid: pct(t.proposed - t.malformed - t.rejected - t.compileErrors, t.proposed),
+      // Valid (plan 7.3): of the edits asked for, those that passed every pre-run check, type
+      // check included. Edits beyond the number asked for are cut and counted apart.
+      valid: pct(
+        t.proposed - t.overCap - t.malformed - t.rejected - t.compileErrors,
+        t.proposed - t.overCap,
+      ),
+      validAll: pct(
+        t.proposed - t.overCap - t.malformed - t.rejected - t.compileErrors,
+        t.proposed,
+      ),
+      malformed: pct(t.malformed, t.proposed - t.overCap),
       compile: pct(t.ran, t.ran + t.compileErrors),
       killAccepted: pct(t.killAccepted, t.killAttempted),
       killConfirmed: pct(t.killConfirmed, t.killAccepted),
@@ -233,7 +246,7 @@ it(
     const md = [
       `## Prompt ${PROMPT_VERSION} with ${model}, ${SET_NAME} set (${date})`,
       "",
-      `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote} Witness check: ${String(witness.nothing)} changed nothing, ${String(witness.bad)} bad witness, ${String(witness.unwitnessed)} unwitnessed.`,
+      `Valid ${rates.valid} of the edits asked for (${rates.validAll} counting ${String(t.overCap)} extra edits cut at the cap), malformed ${rates.malformed}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote} Witness check: ${String(witness.nothing)} changed nothing, ${String(witness.bad)} bad witness, ${String(witness.unwitnessed)} unwitnessed.`,
       "",
       `Discarded AI edits by reason: ${sum((r) => r.ai.invalid) || "none"}. Rejected by checks: ${sum((r) => r.ai.rejected) || "none"}.`,
       "",
@@ -255,11 +268,11 @@ it(
             "",
           ]
         : []),
-      "| Fixture | Functions | Proposed | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
-      "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+      "| Fixture | Functions | Proposed | Over cap | Malformed | Rejected | Do not compile | Ran | Killed | Survived |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
       ...rows.map(
         (r) =>
-          `| ${r.fixture} | ${String(r.units)} | ${String(r.proposed)} | ${String(r.malformed)} | ${String(r.rejected)} | ${String(r.compileErrors)} | ${String(r.ran)} | ${String(r.killed)} | ${String(r.survived)} |`,
+          `| ${r.fixture} | ${String(r.units)} | ${String(r.proposed)} | ${String(r.overCap)} | ${String(r.malformed)} | ${String(r.rejected)} | ${String(r.compileErrors)} | ${String(r.ran)} | ${String(r.killed)} | ${String(r.survived)} |`,
       ),
       ...(withKillTests
         ? [
