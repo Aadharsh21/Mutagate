@@ -6,8 +6,8 @@ The builder updates this file at the end of every session. It is the project's m
 
 - **Phase:** 4 (hardening for real repositories), most acceptance checks met; see the checklist.
   Draft PR #6 (`phase-4/hardening` into `main`).
-- **Last session:** 2026-12-03, session 4, branch `phase-4/hardening`.
-- **Tests:** `npm run check` green (format, lint, type-check, 305 Vitest tests, 30 study script tests).
+- **Last session:** 2026-12-04, session 5, branch `phase-4/hardening`.
+- **Tests:** `npm run check` green (format, lint, type-check, 311 Vitest tests, 30 study script tests).
   CI green on Linux, macOS and Windows at the last push that passed lint.
 - **Budget:** about $5 of API credit in total. Spent so far: about $0.40 (evals about $0.38,
   self-use runs a few cents each, capped at $0.10).
@@ -46,6 +46,43 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-04 (session 5, Phase 4 continued)
+
+- **Done:**
+  - Time budget split: rule mutants until 70%, AI until 90%, kill tests stop at 100%.
+  - Line coverage from probes in the second baseline run (no extra run); a failing probed run
+    falls back to a plain run.
+  - Solution-style tsconfig (Vite layout) is type-checked through its references.
+  - Zero related tests means no mutant starts the runner.
+  - CI minutes: macOS and Windows jobs only on main, by hand or with the `cross-platform`
+    label; Mutagate's own run skips drafts and can be dispatched by hand
+    (`gh workflow run mutagate.yml --ref <branch>`). About 914 Linux-equivalent minutes were
+    used from 2026-12-01 to 2026-12-04 (research log Q14).
+  - The eval prints discard and rejection reasons with samples.
+- **Verified:**
+  - `npm run check`: 311 Vitest and 30 study tests pass.
+  - Every new behavior was broken once on purpose and its test failed.
+  - The owner's repositories, run read-only on scratch copies in `/tmp` with
+    `/tmp/own/run_own.py`; nothing was pushed or changed in them:
+    - Keepers 4362fbb: 15 of 29 caught in 14 s, 14 boundary gaps in `score.ts`.
+    - Keepers 65e957d: 29 of 60 caught in 31 s.
+    - Keepers 3500dbb: the worker pool has no test, 6 s.
+    - reflex ab64e86: 50 of 60 caught in 40 s.
+    - reflex 7768813: 6 of 9 caught in 12 s.
+    - reflex cb43f62: 44 of 60 caught in 121 s.
+    - Stealz: unsupported (`tsx --test`), with a clear message.
+  - Eval run 47287014936 (Haiku, tuning set): 85% valid. Discards: over-cap 2. Rejections:
+    duplicate 2, no-witness-difference 2, bad-witness 3. Two of the three bad witnesses were
+    prose ("returns [...] on the original"), one used `Math.floor`.
+- **Not verified:** the self-use run dispatched as 47286463915 was still running at the end.
+- **Next:**
+  - Prompt `mutants-v3`: the witness is code only (no prose), allow pure `Math` helpers in
+    witnesses, say "at most N edits", and list the rule mutants already planted so the model
+    does not repeat them.
+  - Re-run the Haiku eval (about 3 cents).
+  - Read run 47286463915.
+  - Share the Keepers and reflex gaps with the owner if he wants tests for them.
 
 ### 2026-12-03 (session 4, Phase 4)
 
