@@ -43,6 +43,8 @@ export type AiStats = {
   proposed: number;
   /** `not-json` counts replies; the others count edits. */
   invalid: Record<AiInvalidReason, number>;
+  /** Up to five discarded replies or edits with the reason, to fix the prompt from data. */
+  invalidSamples?: { reason: AiInvalidReason; why: string }[];
   inputTokens: number;
   outputTokens: number;
 };
@@ -192,41 +194,63 @@ export function parseReply(
   code: string,
   n: number,
   version: MutantPrompt = PROMPT_VERSION,
-): { mutants: Mutant[]; proposed: number; invalid: Record<AiInvalidReason, number> } {
+): {
+  mutants: Mutant[];
+  proposed: number;
+  invalid: Record<AiInvalidReason, number>;
+  samples: { reason: AiInvalidReason; why: string }[];
+} {
   const invalid: Record<AiInvalidReason, number> = {
     "not-json": 0,
     "wrong-shape": 0,
     "bad-lines": 0,
     "over-cap": 0,
   };
+  const samples: { reason: AiInvalidReason; why: string }[] = [];
+  const note = (reason: AiInvalidReason, why: string): void => {
+    invalid[reason]++;
+    samples.push({ reason, why: why.slice(0, 300) });
+  };
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    invalid["not-json"]++;
-    return { mutants: [], proposed: 0, invalid };
+    note("not-json", text);
+    return { mutants: [], proposed: 0, invalid, samples };
   }
   const reply = Reply.safeParse(json);
   if (!reply.success) {
-    invalid["wrong-shape"]++;
-    return { mutants: [], proposed: 0, invalid };
+    note(
+      "wrong-shape",
+      reply.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+    );
+    return { mutants: [], proposed: 0, invalid, samples };
   }
   const starts = lineStarts(code);
   const mutants: Mutant[] = [];
   reply.data.mutants.forEach((raw, i) => {
     if (i >= n) {
-      invalid["over-cap"]++;
+      note(
+        "over-cap",
+        `edit ${String(i + 1)} of ${String(reply.data.mutants.length)}, asked for ${String(n)}`,
+      );
       return;
     }
     const e = (version === "mutants-v1" ? Edit : EditV2).safeParse(raw);
     if (!e.success) {
-      invalid["wrong-shape"]++;
+      note(
+        "wrong-shape",
+        e.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; "),
+      );
       return;
     }
     const { startLine, endLine, replacement, category, rationale } = e.data;
     const witness = "witness" in e.data ? (e.data.witness as string) : undefined;
     if (endLine < startLine || startLine < unit.startLine || endLine > unit.endLine) {
-      invalid["bad-lines"]++;
+      note(
+        "bad-lines",
+        `lines ${String(startLine)}-${String(endLine)} outside the function's ${String(unit.startLine)}-${String(unit.endLine)}`,
+      );
       return;
     }
     const start = starts[startLine - 1] ?? 0;
@@ -250,7 +274,7 @@ export function parseReply(
       rationale,
     });
   });
-  return { mutants, proposed: reply.data.mutants.length, invalid };
+  return { mutants, proposed: reply.data.mutants.length, invalid, samples };
 }
 
 export type AiOptions = {
@@ -338,6 +362,8 @@ export async function aiMutants(
     stats.proposed += parsed.proposed;
     for (const k of Object.keys(parsed.invalid) as AiInvalidReason[])
       stats.invalid[k] += parsed.invalid[k];
+    for (const x of parsed.samples)
+      if ((stats.invalidSamples ??= []).length < 5) stats.invalidSamples.push(x);
     const room = opts.maxMutants - mutants.length;
     stats.invalid["over-cap"] += Math.max(0, parsed.mutants.length - room);
     mutants.push(...parsed.mutants.slice(0, room));

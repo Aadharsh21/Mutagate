@@ -180,6 +180,16 @@ it(
       { nothing: 0, bad: 0, unwitnessed: 0 },
     );
     const badWitnesses = reports.flatMap((r) => r.ai.badWitnesses ?? []).slice(0, 8);
+    const sum = (pick: (r: (typeof reports)[number]) => Record<string, number> | undefined) => {
+      const out: Record<string, number> = {};
+      for (const r of reports)
+        for (const [k, v] of Object.entries(pick(r) ?? {})) out[k] = (out[k] ?? 0) + v;
+      return Object.entries(out)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) => `${k} ${String(v)}`)
+        .join(", ");
+    };
+    const invalidSamples = reports.flatMap((r) => r.ai.invalidSamples ?? []).slice(0, 8);
     const examples: string[] = [];
     for (const [i, report] of reports.entries())
       for (const r of report.results.filter((x) => x.mutant.source === "ai"))
@@ -225,6 +235,16 @@ it(
       "",
       `Valid ${rates.valid}, compile ${rates.compile}, survive ${rates.survive}. ${String(t.calls)} calls (${String(t.failedCalls)} failed), ${String(tokensIn)} input and ${String(tokensOut)} output tokens, about $${cost.toFixed(4)} of a $${MAX_USD.toFixed(2)} cap.${batchNote} Witness check: ${String(witness.nothing)} changed nothing, ${String(witness.bad)} bad witness, ${String(witness.unwitnessed)} unwitnessed.`,
       "",
+      `Discarded AI edits by reason: ${sum((r) => r.ai.invalid) || "none"}. Rejected by checks: ${sum((r) => r.ai.rejected) || "none"}.`,
+      "",
+      ...(invalidSamples.length > 0
+        ? [
+            "Discarded edits (samples):",
+            "",
+            ...invalidSamples.map((x) => `- ${x.reason}: ${x.why.replace(/\s+/g, " ")}`),
+            "",
+          ]
+        : []),
       ...(badWitnesses.length > 0
         ? [
             "Bad witnesses (samples):",

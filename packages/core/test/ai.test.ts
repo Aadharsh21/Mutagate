@@ -125,6 +125,14 @@ describe("parseReply", () => {
     expect(r.mutants.map((m) => m.replacement)).toEqual(["    return true;"]);
     expect(r.proposed).toBe(6);
     expect(r.invalid).toEqual({ "not-json": 0, "wrong-shape": 2, "bad-lines": 2, "over-cap": 1 });
+    expect(r.samples.map((x) => x.reason)).toEqual([
+      "wrong-shape",
+      "wrong-shape",
+      "bad-lines",
+      "bad-lines",
+      "over-cap",
+    ]);
+    expect(r.samples[2]?.why).toMatch(/^lines 1-1 outside the function's \d+-\d+$/);
   });
 
   it("keeps the witness, and under prompt v2 rejects an edit without one", () => {
