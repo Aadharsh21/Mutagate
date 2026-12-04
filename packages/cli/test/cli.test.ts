@@ -261,6 +261,9 @@ describe("mutagate explain and ignore (real vitest runs)", () => {
 
     const ig = await run("ignore", id.slice(0, 6), "--reason", "limit is inclusive by design");
     expect(ig.code).toBe(0);
+    expect(ig.out).toBe(
+      `Ignored ${id}: limit is inclusive by design\nRecorded in mutagate.config.json. Commit it so CI ignores it too.`,
+    );
     const config = JSON.parse(readFileSync(join(r.dir, "mutagate.config.json"), "utf8")) as {
       ignore: { id: string; reason: string }[];
     };
@@ -331,7 +334,9 @@ describe("mutagate argument handling", () => {
   });
   it("ignore takes a full 12-character id the report does not list, but not a short one", async () => {
     const dir = emptyDir({ results: [] });
-    expect(await main(["ignore", "aaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(2);
+    const short = io();
+    expect(await main(["ignore", "aaaaaaaaaaa", "--reason", "x", "--cwd", dir], short.io)).toBe(2);
+    expect(short.err.join("")).toContain("No mutant aaaaaaaaaaa in the last report.");
     expect(existsSync(join(dir, "mutagate.config.json"))).toBe(false);
     expect(await main(["ignore", "aaaaaaaaaaaa", "--reason", "x", "--cwd", dir], io().io)).toBe(0);
     expect(JSON.parse(readFileSync(join(dir, "mutagate.config.json"), "utf8"))).toEqual({
