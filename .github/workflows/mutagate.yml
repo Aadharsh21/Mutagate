@@ -49,10 +49,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Through the environment, never pasted into the script: an input is untrusted text.
           BASE: ${{ github.base_ref || inputs.base }}
-        run: |
-          set -o pipefail
-          node packages/cli/dist/main.js run --base "origin/$BASE" | tee "$RUNNER_TEMP/mutagate.txt"
-          { echo '```text'; cat "$RUNNER_TEMP/mutagate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        # The CLI adds its own markdown to the job summary and writes digest.json and
+        # pr.json for mutagate-comment.yml.
+        run: node packages/cli/dist/main.js run --base "origin/$BASE"
       - name: Show rejected witnesses (artifacts cannot be read from every environment)
         if: always()
         run: node -e 'try { const r = require("./.mutagate/mutagate-report.json"); console.log(JSON.stringify(r.ai.badWitnesses ?? [], null, 1)); } catch (e) { console.log(String(e)); }'

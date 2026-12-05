@@ -36,6 +36,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Package the CLI as published and start the bundle
+        run: |
+          node packages/cli/scripts/release.mjs
+          node packages/cli/release/dist/main.js --version
+          (cd packages/cli/release && npm pack --dry-run)
       - name: Build the site
         run: npm run build -w site
       - uses: actions/setup-python@v7

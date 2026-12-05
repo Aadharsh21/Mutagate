@@ -177,11 +177,11 @@ describe("mutagate comment against a fake GitHub API", () => {
     expect(state.comments.find((c) => c.id === 500)?.body).toContain("2 of 3 planted bugs caught");
   });
 
-  it("refuses when the pull request moved on from the commit the digest is for", async () => {
+  it("posts nothing, without failing, when the pull request moved on from the commit the digest is for", async () => {
     writeFileSync(join(dir, "digest.json"), JSON.stringify(digest()));
     const r = await run("--repo", "o/r", "--pr", "7", "--expect-sha", "c".repeat(40));
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("not cccccccccccc");
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("Not posted: pull request #7 is at bbbbbbbbbbbb, not cccccccccccc");
     expect(state.calls.every((c) => c.method === "GET")).toBe(true);
   });
 

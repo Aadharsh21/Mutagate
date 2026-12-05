@@ -97,6 +97,7 @@ export {
   previousGapIds,
   renderComment,
   renderSummary,
+  richText,
   STICKY_MARKER,
   type CommentOptions,
   type Digest,

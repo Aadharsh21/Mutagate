@@ -28,10 +28,12 @@ import {
   type Report,
 } from "@mutagate/core";
 import { GitHub, GitHubError } from "./github.js";
+import { init, stepFor } from "./init.js";
 
 const HELP = `mutagate ${TOOL_VERSION}
 
 Usage:
+  mutagate init [--cwd <dir>]
   mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--quiet]
   mutagate explain <mutantId> [--cwd <dir>] [--out <dir>]
   mutagate ignore <mutantId> --reason "<why>" [--cwd <dir>]
@@ -53,6 +55,10 @@ mutants found no gap. --no-ai turns them off.
 explain shows what the last report knows about one mutant: the change, the result,
 and the proof behind its kill test. ignore records the mutant and your reason in
 mutagate.config.json; later runs report it as Ignored with that reason.
+
+init writes mutagate.config.json and two GitHub workflows (one runs Mutagate on pull
+requests, one posts the comment), from your lockfile, build script and test runner. It
+never overwrites a file.
 
 comment posts or updates one comment on the pull request from <out>/digest.json,
 with GITHUB_TOKEN. --expect-sha refuses unless the pull request's head is that commit
@@ -102,6 +108,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
     return command === "explain"
       ? explain(resolve(root, values.out ?? ".mutagate"), arg, io)
       : ignore(root, resolve(root, values.out ?? ".mutagate"), arg, values.reason, io);
+  if (command === "init" && positionals.length === 1) return initCommand(root, io);
   if (command === "comment" && positionals.length === 1)
     return comment(resolve(root, values.out ?? ".mutagate"), values, io);
   if (command !== "run" || positionals.length > 1) {
@@ -331,12 +338,13 @@ async function comment(
   try {
     if (sha !== undefined) {
       const head = await gh.pullHeadSha(v.repo, pr);
-      if (head !== sha)
-        return fail(
-          `Pull request #${String(pr)} is at ${head.slice(0, 12)}, not ${sha.slice(0, 12)}.`,
-          "the digest was made for a different commit; posting it could put findings on the wrong pull request.",
-          "nothing to do if a newer push is running; its run will comment.",
+      if (head !== sha) {
+        // Not an error: a newer push is usually running and will comment for itself.
+        io.out(
+          `Not posted: pull request #${String(pr)} is at ${head.slice(0, 12)}, not ${sha.slice(0, 12)}, the commit this report is for.`,
         );
+        return 0;
+      }
     }
     const mine = (await gh.comments(v.repo, pr)).find(
       (c) => c.user?.type === "Bot" && (c.body ?? "").startsWith(STICKY_MARKER),
@@ -372,4 +380,29 @@ function safeJson(text: string): unknown {
   } catch {
     return null;
   }
+}
+
+function initCommand(root: string, io: Io): number {
+  const r = init(root);
+  const lines: string[] = [];
+  for (const f of r.written) lines.push(`Wrote ${f}`);
+  for (const f of r.kept) lines.push(`Kept ${f} (already there; not changed)`);
+  lines.push(
+    "",
+    `Detected: ${r.setup.manager}, install with "${r.setup.install}"${r.setup.build ? `, build with "${r.setup.build}"` : ", no build script"}, runner ${r.setup.runner ?? "unknown"}, base branch ${r.setup.base}.`,
+  );
+  for (const n of r.setup.notes) lines.push(`Check: ${n}`);
+  lines.push(
+    "",
+    "Next:",
+    "  1. Try it here first: npx mutagate-cli run",
+    "  2. Optional: add an ANTHROPIC_API_KEY repository secret for AI-written bugs and tests.",
+    "  3. Commit and merge the workflows. The comment workflow starts only once it is on the default branch.",
+    "",
+    "To run Mutagate inside the job that already runs your tests instead, paste this step after its install and build:",
+    "",
+    stepFor().trimEnd(),
+  );
+  io.out(lines.join("\n"));
+  return 0;
 }

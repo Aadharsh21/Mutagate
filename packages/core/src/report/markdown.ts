@@ -88,8 +88,14 @@ const WHY: Record<SuspectedReason, string> = {
   "needs-ui-render": "testing it needs a rendered UI",
   "needs-external": "testing it needs a network, database or other outside service",
   "internal-only": "the file's exports cannot reach it",
-  "test-rejected": "a test was written but failed the proof",
+  "test-rejected": "no generated test passed the proof",
   "not-attempted": "",
+};
+
+/** Kill-test outcomes where no test was written at all, so "failed the proof" would be wrong. */
+const NO_TEST: Record<string, string> = {
+  "provider-failed": "the AI call failed",
+  "cost-cap": "the AI cost cap was reached",
 };
 
 const cap = (s: string, n: number): string => (s.length <= n ? s : s.slice(0, n - 3) + "...");
@@ -108,7 +114,10 @@ export function digestOf(
     if (!r || findings.length >= 500) continue;
     const noTestRan = r.status === "NoCoverage";
     const t = tests.get(g.mutantId);
-    const why = [g.reason ? WHY[g.reason] : "", g.detail ?? ""].filter(Boolean).join(": ");
+    const why =
+      g.reason === "test-rejected" && g.detail && g.detail in NO_TEST
+        ? `no test was written: ${NO_TEST[g.detail] ?? ""}`
+        : [g.reason ? WHY[g.reason] : "", g.detail ?? ""].filter(Boolean).join(": ");
     findings.push({
       id: g.mutantId,
       kind: g.kind,
@@ -130,6 +139,10 @@ export function digestOf(
     notes.push(
       `Rule mutants only: AI mutants were off (${report.ai.offReason ?? "no reason recorded"}).`,
     );
+  else if (report.ai.offReason)
+    notes.push(cap(`AI mutants stopped early: ${report.ai.offReason}`, 2000));
+  const ktStop = report.killTestStats.offReason;
+  if (ktStop) notes.push(cap(`Generated tests stopped early: ${ktStop}`, 2000));
   if (report.budget.skipped > 0)
     notes.push(
       `${String(report.budget.skipped)} planted bug${report.budget.skipped === 1 ? " was" : "s were"} not run: the time budget ran out.`,
@@ -182,6 +195,17 @@ export function plainText(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/([\\`*_{}[\]()#+!|~])/g, "\\$1")
     .replace(/@/g, "@\u200b");
+}
+
+/**
+ * Text with the `code` spans Mutagate writes kept as code: each span goes through
+ * inlineCode, everything between goes through plainText, so neither can inject anything.
+ */
+export function richText(s: string): string {
+  return s
+    .split(/(`[^`\n]+`)/)
+    .map((part, i) => (i % 2 === 1 ? inlineCode(part.slice(1, -1)) : plainText(part)))
+    .join("");
 }
 
 const html = (s: string): string =>
@@ -238,7 +262,7 @@ function finding(f: Finding, n: number | null, withTest: boolean): string[] {
   const out: string[] = [];
   if (f.kind === "proven") {
     out.push(
-      `${lead}**Proven gap** at ${where}${ai}: ${plainText(f.changes)}, and every existing test still passed.`,
+      `${lead}**Proven gap** at ${where}${ai}: ${richText(f.changes)}, and every existing test still passed.`,
     );
     if (f.pins)
       out.push(
@@ -256,8 +280,8 @@ function finding(f: Finding, n: number | null, withTest: boolean): string[] {
       out.push(...sub(`The test is in the run's artifact as ${inlineCode(f.testFile)}.`));
   } else {
     const cause = f.noTestRan ? "no test ran this code" : "every test still passed";
-    out.push(`${lead}**Suspected gap** at ${where}${ai}: ${plainText(f.changes)}, and ${cause}.`);
-    if (f.why) out.push(...sub(`No test was proven: ${plainText(f.why)}.`));
+    out.push(`${lead}**Suspected gap** at ${where}${ai}: ${richText(f.changes)}, and ${cause}.`);
+    if (f.why) out.push(...sub(`No test was proven: ${richText(f.why)}.`));
   }
   out.push("");
   return out;

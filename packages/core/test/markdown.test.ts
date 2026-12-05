@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  richText,
   digestOf,
   DigestSchema,
   evaluateGate,
@@ -159,6 +160,16 @@ describe("escaping (the report can come from a fork, so every string is untruste
   });
 });
 
+describe("rich text", () => {
+  it("keeps the code spans Mutagate writes and escapes everything else", () => {
+    expect(richText("the comparison `>` becomes `>=`, @team")).toBe(
+      "the comparison `>` becomes `>=`, @\u200bteam",
+    );
+    expect(richText("`a`b` <x>")).toBe("`a`b\\` &lt;x&gt;");
+    expect(richText("no code")).toBe("no code");
+  });
+});
+
 describe("digest", () => {
   it("puts proven gaps first and carries the kill test", () => {
     const d = digestOf(cartReport());
@@ -222,6 +233,35 @@ describe("digest edges (survivors from running Mutagate on this file)", () => {
     });
     expect(renderComment(digestOf(report))).toContain("(AI-written bug)");
   });
+  it("says no test was written when the AI call failed, and notes an early stop", () => {
+    const report = cartReport();
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "provider-failed",
+    };
+    report.ai.enabled = true;
+    report.ai.offReason = "HTTP 401 invalid x-api-key";
+    report.killTestStats = { ...report.killTestStats, offReason: "HTTP 401 invalid x-api-key" };
+    const d = digestOf(report);
+    expect(d.findings[1]?.why).toBe("no test was written: the AI call failed");
+    expect(d.notes).toEqual([
+      "AI mutants stopped early: HTTP 401 invalid x-api-key",
+      "Generated tests stopped early: HTTP 401 invalid x-api-key",
+    ]);
+    report.gaps[1] = { ...only(report.gaps.slice(1)), reason: "test-rejected", detail: "cost-cap" };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no test was written: the AI cost cap was reached",
+    );
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "assertion-passed-on-mutant",
+    };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no generated test passed the proof: assertion-passed-on-mutant",
+    );
+  });
   it("notes skipped bugs and flaky tests, with the right number words", () => {
     const one = cartReport();
     one.budget.skipped = 1;
@@ -234,6 +274,7 @@ describe("digest edges (survivors from running Mutagate on this file)", () => {
     const two = cartReport();
     two.budget.skipped = 2;
     two.ai.enabled = true;
+    delete two.ai.offReason;
     expect(digestOf(two).notes).toEqual(["2 planted bugs were not run: the time budget ran out."]);
   });
 });

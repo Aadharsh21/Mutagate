@@ -1,0 +1,98 @@
+name: Mutagate
+description: Plants small bugs in the lines a pull request changed and proves which ones the tests miss.
+author: Aadharsh Arunn
+branding:
+  icon: check-circle
+  color: green
+
+# A step inside the job that already runs your tests, after checkout, install and build
+# (plan section 6.8): your Node version, services and build output are then already right.
+# It needs no write permission. Post the comment from a workflow_run workflow with the
+# companion action Aadharsh21/Mutagate/comment, which also works for fork pull requests.
+inputs:
+  version:
+    description: Version of the mutagate-cli npm package to run.
+    default: "0.1.0"
+  base:
+    description: Branch or ref to compare against. Default, the pull request's base branch.
+    default: ""
+  anthropic-api-key:
+    description: Turns on AI-written bugs and generated tests. Without it, rule mutants only.
+    default: ""
+  working-directory:
+    description: Folder holding package.json and mutagate.config.json.
+    default: "."
+  args:
+    description: Extra arguments for "mutagate run", for example --max-mutants 30.
+    default: ""
+  artifact-name:
+    description: Name of the uploaded report artifact. The comment action reads the same name.
+    default: mutagate
+
+outputs:
+  exit-code:
+    description: 0 ran and gate passed, 1 gate failed, 2 usage or config error, 3 baseline tests failing, 4 internal error.
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Make sure the base commit is here
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        # Through the environment, never pasted into the script: inputs are untrusted text.
+        INPUT_BASE: ${{ inputs.base }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        set -euo pipefail
+        base="$INPUT_BASE"
+        if [ -z "$base" ]; then base="origin/${GITHUB_BASE_REF:-$DEFAULT_BRANCH}"; fi
+        echo "MUTAGATE_BASE=$base" >> "$GITHUB_ENV"
+        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+          echo "Shallow checkout: fetching history so the diff has a merge base (or use fetch-depth: 0)."
+          git fetch --no-tags --quiet --unshallow origin
+        fi
+        case "$base" in
+          origin/*)
+            ref="${base#origin/}"
+            git rev-parse --verify --quiet "$base^{commit}" > /dev/null ||
+              git fetch --no-tags --quiet origin "+refs/heads/$ref:refs/remotes/origin/$ref" ;;
+        esac
+
+    - name: Install Mutagate
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/mutagate" "mutagate-cli@$VERSION"
+
+    - name: Run Mutagate on the changed lines
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        set +e
+        # shellcheck disable=SC2086 # ARGS is split on purpose, like a command line.
+        node "$RUNNER_TEMP/mutagate/node_modules/mutagate-cli/dist/main.js" run --base "$MUTAGATE_BASE" --out .mutagate $ARGS
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit $code
+
+    - name: Keep the report for the comment workflow
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.working-directory }}/.mutagate/*.json
+          ${{ inputs.working-directory }}/.mutagate/*.md
+          ${{ inputs.working-directory }}/.mutagate/tests/
+          ${{ inputs.working-directory }}/.mutagate/kill-tests.patch
+        if-no-files-found: ignore
+        # .mutagate starts with a dot; upload-artifact skips hidden paths unless told.
+        include-hidden-files: true

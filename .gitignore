@@ -15,3 +15,6 @@ mutagate-report.json
 mutation-report.json
 .mutagate-cache/
 __pycache__/
+
+# Publishable CLI package, built by packages/cli/scripts/release.mjs
+packages/cli/release/
