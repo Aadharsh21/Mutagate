@@ -4,10 +4,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 4 (hardening for real repositories), most acceptance checks met; see the checklist.
-  Draft PR #6 (`phase-4/hardening` into `main`).
-- **Last session:** 2026-12-04, session 5, branch `phase-4/hardening`.
-- **Tests:** `npm run check` green (format, lint, type-check, 324 Vitest tests, 30 study script tests).
+- **Phase:** 5 (GitHub Action, pull request comment, v0.1). PR #6 (Phase 4) merged into `main`
+  at 89d9d0b. Phase 5 work is on branch `phase5-action`.
+- **Last session:** 2026-12-05, session 6, branch `phase5-action`.
+- **Tests:** `npm run check` green (format, lint, type-check, 363 Vitest tests, 30 study script tests).
   CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
 - **Budget:** about $5 of API credit in total. Spent so far: about $0.47 (evals about $0.45,
   self-use runs a few cents each, capped at $0.10).
@@ -44,6 +44,18 @@ The builder updates this file at the end of every session. It is the project's m
         (`study/findings/phase4-real-repos.md`). Not done: the owner's own repositories.
   - [x] Commands: `mutagate explain` and `mutagate ignore`.
 - [ ] Phase 5: GitHub Action, pull request comment, v0.1 release
+  - [x] Sticky comment (at most 5 findings, proven first, hidden marker, under 65,536
+        characters, "no longer reported" across pushes) and job summary.
+  - [x] Gate (`gate.failUnder`, `gate.failOnProvenGaps`), exit 1 with the reason.
+  - [x] `mutagate comment` (fork-safe re-render, head SHA check) and `mutagate init`.
+  - [x] Composite actions `action.yml` and `comment/action.yml`; this repository's own
+        `mutagate-comment.yml`.
+  - [x] Single-file npm package (`packages/cli/scripts/release.mjs`), installed from the
+        tarball and run end to end locally.
+  - [x] README leads with the comment, a comparison table and the limits.
+  - [ ] Live check on GitHub (blocked: Actions billing).
+  - [ ] Owner: npm publish (trusted publishing), repository or action visibility, Marketplace,
+        `v0` tag, version 0.1.0.
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
 - [ ] Phase 8: React component proofs
@@ -53,6 +65,43 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-05 (session 6, Phase 5)
+
+- **Done:**
+  - `packages/core/src/report/markdown.ts`: digest (versioned, zod schema), comment, job
+    summary, gate, escaping (`inlineCode`, `fenced`, `plainText`, `richText`).
+  - CLI: `run` writes `digest.json`, `comment.md`, `summary.md`, `pr.json`, appends to
+    `$GITHUB_STEP_SUMMARY`, exits 1 on a failed gate; new `comment` and `init` commands.
+  - `action.yml`, `comment/action.yml`, `.github/workflows/mutagate-comment.yml`, CI step that
+    packages the CLI and starts the bundle.
+  - Prompt files are found through `packages/core/src/prompts.ts`, the same in the workspace
+    and in the bundle.
+  - README rewritten; ADR 0007; research log Q15.
+- **Verified:**
+  - `npm run check`: exit 0, 363 Vitest tests and 30 study tests pass.
+  - Mutagate on its own new code (`run --no-ai --base main`, stopped by my 15-minute timeout at 18
+    of 60 mutants): 12 survived. Each was a missing test (cap boundary, sort order, default
+    gate, 500-finding cap, AI flag, notes, singular and plural). All now have tests.
+  - Tests of the tests: removing the Bot check from the comment lookup and removing the `@`
+    escaping each made tests fail.
+  - `npm pack` of `packages/cli/release`, installed with the Action's own `npm install` command,
+    ran on the `js-simple` fixture with a fake API key: AI failed cleanly with the reason, all
+    outputs written, summary appended. `mutagate comment` tested against a local fake GitHub API
+    (create, update, paging past 100 comments, a person's comment left alone, head SHA
+    mismatch, tampered digest, 403 help). Generated workflows pass actionlint 1.7.12.
+  - The Action's base-fetch script works on a depth-1 single-branch clone.
+- **Not verified:** anything on GitHub itself (Actions blocked); `actions/download-artifact@v8`
+  inputs read from search results only; Windows and macOS for the new commands (no CI).
+- **Assumptions:** the first release is 0.1.0 and users pin `@v0`; reactions per comment are
+  enough for v0.1 (ADR 0007).
+- **Next:** owner decisions below, then the live check, then tag and publish.
+- **Questions for the owner:**
+  1. Others can only use the Action, and it can only be listed on the Marketplace, if the
+     repository is public (or the action moves to a public repository). Public would also make
+     Actions minutes free. Your call.
+  2. Publishing `mutagate-cli` 0.1.0 to npm needs your npm account. Trusted publishing from a
+     GitHub workflow avoids storing a token.
 
 ### 2026-12-04 (session 5, Phase 4 continued)
 

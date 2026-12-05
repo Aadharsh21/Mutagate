@@ -5,6 +5,22 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added (Phase 5)
+
+- Pull request comment: one sticky comment per pull request, updated on every push. It lists at
+  most five findings, proven gaps first, each with its test in a fold and the behavior it pins,
+  and says how many gaps from the previous push are no longer reported. Under GitHub's size limit.
+- Job summary with every finding, added to the GitHub Actions job summary automatically.
+- Gate: `gate.failUnder` (percent) and `gate.failOnProvenGaps`, off by default. A failed gate
+  exits 1 and says why.
+- `mutagate comment`: posts or updates the comment from `digest.json`. It is safe for fork pull
+  requests: the comment is re-rendered from a schema-checked digest, and nothing is posted when
+  the pull request moved on from the tested commit.
+- `mutagate init`: writes `mutagate.config.json` and the two workflows from your lockfile, Node
+  version file, build script and test runner. Never overwrites.
+- GitHub Actions `Aadharsh21/Mutagate` (run) and `Aadharsh21/Mutagate/comment` (post).
+- `mutagate-cli` builds as a single-file npm package (`packages/cli/scripts/release.mjs`).
+
 ### Changed
 
 - The default AI model is now `claude-haiku-5-5` (ADR 0006): on the eval it gave more valid
