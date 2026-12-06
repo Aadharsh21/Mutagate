@@ -4,7 +4,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { STICKY_MARKER, type Digest } from "@mutagate/core";
+// From source, like the other cross-package test imports: lint runs before the build in CI.
+import { STICKY_MARKER, type Digest } from "../../core/src/index.js";
 import { main } from "../src/cli.js";
 
 type Comment = { id: number; body: string; user: { login: string; type: string } };
