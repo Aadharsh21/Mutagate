@@ -56,12 +56,10 @@ jobs:
 
   # The engine on the other two platforms users run it on (plan Phase 4): process trees,
   # paths, junctions and runner start-up differ there. Site and study checks stay on Linux.
-  # macOS minutes count 10 times and Windows 2 times against a private repository's free
-  # allowance (docs.github.com, About billing for GitHub Actions), so these run on main, by
-  # hand, or on a pull request labeled cross-platform, not on every push.
+  # Runs on every pull request: standard runners are free on public repositories
+  # (docs.github.com, About billing for GitHub Actions; research log Q14).
   engine:
     name: engine (${{ matrix.os }})
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'cross-platform')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:

@@ -277,6 +277,10 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   timing API reported 0 billable, so the account's real usage was not visible from here.
 - Decision: the macOS and Windows jobs run on main, by hand, or with the `cross-platform` label;
   Mutagate's own run is skipped on draft pull requests and can be started by hand.
+- Update 2026-12-06: the owner made the repository public. docs.github.com (How use of GitHub
+  Actions is measured): standard GitHub-hosted runners are free in public repositories; larger
+  runners are not. The macOS and Windows jobs now run on every pull request. Mutagate's own run
+  still skips drafts, to save API credit rather than minutes.
 
 ## Q15. Pull request comment and Action (2026-12-04 and 2026-12-05)
 
