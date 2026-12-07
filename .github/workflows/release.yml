@@ -44,6 +44,20 @@ jobs:
           # Trusted publishing needs npm 11.5.1 or later.
           npm install -g npm@^11.5.1
           npm publish --access public
+      - name: Wait until npm serves the new version
+        # npm takes a few minutes to process a publish. v0 makes every user's Action install
+        # this version, so it moves only once npm answers for it (0.1.1 broke for ~2 minutes).
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for _ in $(seq 1 60); do
+            if npm view "mutagate-cli@$version" version --prefer-online > /dev/null 2>&1; then
+              echo "npm serves mutagate-cli@$version."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::npm still does not serve mutagate-cli@$version after 10 minutes; v0 not moved."
+          exit 1
       - name: GitHub release and the v0 tag
         env:
           GH_TOKEN: ${{ github.token }}

@@ -5,7 +5,14 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [0.1.1] - not yet released
+### Fixed
+
+- The comment workflow written by `mutagate init` skips Mutagate runs that were cancelled or
+  skipped. A run cancelled by a newer push uploads no report, so posting failed with a red X.
+- Releases move the `v0` tag only once npm serves the new version. After 0.1.1, Actions pinned
+  to `@v0` failed for about two minutes while npm was still processing the publish.
+
+## [0.1.1] - 2026-12-07
 
 ### Fixed
 
