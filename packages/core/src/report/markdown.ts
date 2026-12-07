@@ -110,7 +110,8 @@ const REJECTED: Record<Exclude<KillTestReject, "provider-failed" | "cost-cap">, 
   "flaky-on-original": "the test was flaky on the unchanged code",
   "timeout-on-original": "the test timed out on the unchanged code",
   "passes-on-mutant": "the test also passed with the bug in place",
-  "not-a-test-failure": "the test failed with the bug only by crashing, not on an assertion",
+  "not-a-test-failure":
+    "the test failed with the bug only by crashing or timing out, not on an assertion",
 };
 const plainDetail = (d: string): string =>
   d in REJECTED ? ((REJECTED as Record<string, string>)[d] ?? d) : d;
