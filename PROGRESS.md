@@ -12,7 +12,8 @@ The builder updates this file at the end of every session. It is the project's m
 - **Budget:** about $5 of API credit in total. Spent so far: about $0.47 (evals about $0.45,
   self-use runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006, owner approved 2026-12-03).
-- **Blocked on:** GitHub Actions. Since 2026-12-04 12:07 UTC no job starts: "recent account
+- **Unblocked 2026-12-06:** the owner made the repository public; Actions runs again (free
+  standard runners). Earlier note, for history: **Blocked on:** GitHub Actions. Since 2026-12-04 12:07 UTC no job starts: "recent account
   payments have failed or your spending limit needs to be increased" (CI run 47331398277). CI,
   the prompt eval and Mutagate's own run cannot run until the owner raises the spending
   limit, the monthly allowance resets, or the repository is made public (public repositories
@@ -30,7 +31,10 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
 - [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
 - [ ] Phase 4: hardening for real repositories
-  - [ ] Prompt quality: `mutants-v4` with Haiku, two runs (47325141598, 47326925884): tuning set
+  - [ ] Prompt quality: `mutants-v5` run 1 (47718615379, both sets with kill tests): 96% of the
+        edits asked for valid (89% counting 6 cut at the cap), 0% malformed, 100% compile,
+        kill tests 49 of 49 accepted and confirmed, $0.029. Run 2 (47718625142) pending.
+        Earlier, `mutants-v4` with Haiku, two runs (47325141598, 47326925884): tuning set
         97% and 89% valid, held-out 100% and 93%, 0% malformed, 100% compile, 0 rule repeats,
         0 bad witnesses; every rejection was an equivalent mutant the witness check caught.
         Kill tests 96% accepted, 100% confirmed. Valid counts the edits asked for (plan 7.3
@@ -53,7 +57,12 @@ The builder updates this file at the end of every session. It is the project's m
   - [x] Single-file npm package (`packages/cli/scripts/release.mjs`), installed from the
         tarball and run end to end locally.
   - [x] README leads with the comment, a comparison table and the limits.
-  - [ ] Live check on GitHub (blocked: Actions billing).
+  - [x] CI on GitHub: Linux (Node 22, 24), Windows and macOS green on PR #7 (run 47718250286).
+  - [x] Mutagate on its own PR #7 (run 47717831594): 56 of 69 caught, 6 proven gaps, 7 suspected,
+        $0.026. Tests added for all 6 proven gaps and 4 real suspected ones; the other 3 are
+        equivalent or unreachable (`undefined` vs `null` in a truthiness check, a 30-page cap,
+        a module constant).
+  - [ ] Live sticky comment: needs `mutagate-comment.yml` on main (workflow_run), so after merge.
   - [ ] Owner: npm publish (trusted publishing), repository or action visibility, Marketplace,
         `v0` tag, version 0.1.0.
 - [ ] Phase 6: the real-bug number, launch post
