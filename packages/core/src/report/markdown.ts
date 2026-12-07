@@ -7,6 +7,7 @@
  * a code block. The renderers are pure: same digest, same bytes.
  */
 import { z } from "zod";
+import type { KillTestReject } from "../killtest/loop.js";
 import type { Report, SuspectedReason } from "./report.js";
 
 /** GitHub refuses comments over 65,536 characters (research log Q-comments). */
@@ -92,6 +93,28 @@ const WHY: Record<SuspectedReason, string> = {
   "not-attempted": "",
 };
 
+/** Why a generated test failed the proof, in plain words (raw codes stay in the JSON report). */
+const REJECTED: Record<Exclude<KillTestReject, "provider-failed" | "cost-cap">, string> = {
+  "malformed-reply": "the model's reply could not be read",
+  "bad-file-name": "the model gave an unusable file name",
+  "edits-existing-file": "the test edited an existing file",
+  "does-not-parse": "the test did not parse",
+  "uses-network": "the test used the network",
+  "uses-clock": "the test depended on the clock",
+  "uses-randomness": "the test depended on randomness",
+  "uses-sleep": "the test waited on a timer",
+  "mocks-code-under-test": "the test mocked the code it should check",
+  "does-not-load": "the test file did not load",
+  "not-collected": "the test runner did not pick up the test file",
+  "fails-on-original": "the test failed on the unchanged code",
+  "flaky-on-original": "the test was flaky on the unchanged code",
+  "timeout-on-original": "the test timed out on the unchanged code",
+  "passes-on-mutant": "the test also passed with the bug in place",
+  "not-a-test-failure": "the test failed with the bug only by crashing, not on an assertion",
+};
+const plainDetail = (d: string): string =>
+  d in REJECTED ? ((REJECTED as Record<string, string>)[d] ?? d) : d;
+
 /** Kill-test outcomes where no test was written at all, so "failed the proof" would be wrong. */
 const NO_TEST: Record<string, string> = {
   "provider-failed": "the AI call failed",
@@ -117,7 +140,9 @@ export function digestOf(
     const why =
       g.reason === "test-rejected" && g.detail && g.detail in NO_TEST
         ? `no test was written: ${NO_TEST[g.detail] ?? ""}`
-        : [g.reason ? WHY[g.reason] : "", g.detail ?? ""].filter(Boolean).join(": ");
+        : [g.reason ? WHY[g.reason] : "", g.detail ? plainDetail(g.detail) : ""]
+            .filter(Boolean)
+            .join(": ");
     findings.push({
       id: g.mutantId,
       kind: g.kind,
