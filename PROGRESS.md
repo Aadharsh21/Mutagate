@@ -31,9 +31,10 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] Phase 2: AI-written mutants and detectors (all acceptance checks pass with a fake provider; awaiting review)
 - [x] Phase 3: proof-carrying kill tests (all acceptance checks pass with a fake provider)
 - [ ] Phase 4: hardening for real repositories
-  - [ ] Prompt quality: `mutants-v5` run 1 (47718615379, both sets with kill tests): 96% of the
-        edits asked for valid (89% counting 6 cut at the cap), 0% malformed, 100% compile,
-        kill tests 49 of 49 accepted and confirmed, $0.029. Run 2 (47718625142) pending.
+  - [x] Prompt quality: `mutants-v5` with Haiku, two runs (47718615379, 47718625142, both sets,
+        kill tests on): 96% and 99% of the edits asked for valid, held-out 0 rejections in both,
+        0% malformed, 100% compile, kill tests 100% and 98% accepted, all confirmed, about $0.03
+        each (`eval/results/2026-12-06-mutants-v5-haiku-two-runs.md`). Meets the 95% target.
         Earlier, `mutants-v4` with Haiku, two runs (47325141598, 47326925884): tuning set
         97% and 89% valid, held-out 100% and 93%, 0% malformed, 100% compile, 0 rule repeats,
         0 bad witnesses; every rejection was an equivalent mutant the witness check caught.
