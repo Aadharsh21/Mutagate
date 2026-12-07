@@ -9,6 +9,7 @@ import {
   COMMENT_WORKFLOW_FILE,
   configFor,
   detectSetup,
+  type Setup,
   workflowFor,
   WORKFLOW_FILE,
 } from "../src/init.js";
@@ -90,13 +91,13 @@ describe("mutagate init", () => {
   });
 
   it("writes the config with two-space indents and one final newline", () => {
-    const base = {
+    const base: Omit<Setup, "runner" | "base"> = {
       manager: "npm",
       install: "npm ci",
       build: null,
       nodeVersionFile: null,
       notes: [],
-    } as const;
+    };
     expect(configFor({ ...base, runner: "jest", base: "dev" })).toBe(
       '{\n  "base": "dev",\n  "runner": "jest"\n}\n',
     );
