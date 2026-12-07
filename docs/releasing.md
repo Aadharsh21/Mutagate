@@ -19,10 +19,11 @@ when a version tag is pushed. Only the owner releases.
 
 The workflow fails before publishing if the tag and the package version differ.
 
-## The first release only
+## The first release only (done for 0.1.0)
 
 npm trusted publishing (no stored token) only works for a package that already exists, so the
-first publish uses a token:
+first publish used a token. The workflow no longer reads `NPM_TOKEN`; for a new package, add a
+token step back for one release:
 
 1. On npmjs.com, create a granular access token that can publish (any package, short expiry).
 2. Add it to this repository as the Actions secret `NPM_TOKEN`.

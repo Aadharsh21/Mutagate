@@ -5,7 +5,19 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.1] - not yet released
+
+### Fixed
+
+- The npm package declares its `mutagate` command as `dist/main.js`. npm 11 rejected the
+  `./dist/main.js` of 0.1.0 at publish time with only a warning. CI now fails on any such
+  correction.
+
+### Changed
+
+- Releases publish to npm through trusted publishing only, with no stored token.
+
+## [0.1.0] - 2026-12-07
 
 First public release: the CLI on npm as `mutagate-cli` and the GitHub Actions
 `Aadharsh21/Mutagate@v0` and `Aadharsh21/Mutagate/comment@v0`.

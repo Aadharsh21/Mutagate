@@ -12,7 +12,7 @@ branding:
 inputs:
   version:
     description: Version of the mutagate-cli npm package to run.
-    default: "0.1.0"
+    default: "0.1.1"
   base:
     description: Branch or ref to compare against. Default, the pull request's base branch.
     default: ""
