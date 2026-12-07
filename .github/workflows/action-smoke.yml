@@ -1,0 +1,76 @@
+name: Action smoke test
+
+# Uses the published Action (Aadharsh21/Mutagate@v0, which installs mutagate-cli from npm)
+# on a small repository built from fixtures/js-simple, the way a stranger would: what users
+# actually get, not this checkout's code. Rule mutants only, no API key, no secrets.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - action.yml
+      - comment/action.yml
+      - .github/workflows/action-smoke.yml
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build a repository with one pull-request-like change
+        run: |
+          set -euo pipefail
+          # Outside the checkout, so this repository's own package.json plays no part.
+          mkdir "$RUNNER_TEMP/smoke" && cp -r fixtures/js-simple/base/. "$RUNNER_TEMP/smoke/"
+          cd "$RUNNER_TEMP/smoke"
+          printf 'node_modules/\n.mutagate/\n' > .gitignore
+          git init -q -b main
+          git config user.name smoke && git config user.email smoke@example.invalid
+          npm install --no-audit --no-fund --silent
+          git add -A && git commit -qm base
+          git checkout -q -b change
+          cp -r "$GITHUB_WORKSPACE/fixtures/js-simple/head/." .
+          git add -A && git commit -qm change
+      - name: mutagate init from npm writes its files
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/smoke"
+          npx --yes mutagate-cli@0 init
+          test -f mutagate.config.json
+          test -f .github/workflows/mutagate.yml
+          test -f .github/workflows/mutagate-comment.yml
+          git checkout -q -- . && git clean -qfd -e node_modules
+      - id: mutagate
+        uses: Aadharsh21/Mutagate@v0
+        with:
+          working-directory: ${{ runner.temp }}/smoke
+          base: main
+          artifact-name: mutagate-smoke
+      - name: The run found what the worked example says
+        env:
+          EXIT_CODE: ${{ steps.mutagate.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$EXIT_CODE" = 0
+          cd "$RUNNER_TEMP/smoke/.mutagate"
+          node -e '
+            const d = require("./digest.json");
+            const ok = d.caught === 2 && d.scored === 3 && d.findings.length === 1 &&
+              d.findings[0].file === "src/cart.js" && d.findings[0].line === 2;
+            console.log(JSON.stringify({ tool: d.tool, caught: d.caught, scored: d.scored, findings: d.findings.length }));
+            if (!ok) process.exit(1);
+          '
+          grep -q "2 of 3 planted bugs caught" comment.md
+          grep -q "2 of 3 planted bugs caught" summary.md
