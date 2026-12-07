@@ -261,6 +261,31 @@ describe("digest edges (survivors from running Mutagate on this file)", () => {
     expect(digestOf(report).findings[1]?.why).toBe(
       "no generated test passed the proof: assertion-passed-on-mutant",
     );
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "not-collected",
+    };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no generated test passed the proof: the test runner did not pick up the test file",
+    );
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "passes-on-mutant",
+    };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no generated test passed the proof: the test also passed with the bug in place",
+    );
+  });
+  it("does not say generated tests stopped early when nothing needed a test", () => {
+    const report = cartReport({ gaps: [], score: 1 });
+    report.ai.enabled = true;
+    delete report.ai.offReason;
+    report.killTestStats = { ...report.killTestStats, offReason: "no surviving mutants" };
+    expect(digestOf(report).notes).toEqual([]);
+    report.gaps = cartReport().gaps.slice(0, 1);
+    expect(digestOf(report).notes).toEqual(["Generated tests stopped early: no surviving mutants"]);
   });
   it("notes skipped bugs and flaky tests, with the right number words", () => {
     const one = cartReport();

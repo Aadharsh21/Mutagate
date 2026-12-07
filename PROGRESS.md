@@ -4,8 +4,8 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 5 (GitHub Action, pull request comment, v0.1). PR #6 (Phase 4) merged into `main`
-  at 89d9d0b. Phase 5 work is on branch `phase5-action`.
+- **Phase:** 5 (GitHub Action, pull request comment, v0.1). Built and merged (#7, #8); what is
+  left is the owner's first npm publish and the Marketplace listing (`docs/releasing.md`).
 - **Last session:** 2026-12-05, session 6, branch `phase5-action`.
 - **Tests:** `npm run check` green (format, lint, type-check, 363 Vitest tests, 30 study script tests).
   CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
@@ -63,9 +63,17 @@ The builder updates this file at the end of every session. It is the project's m
         $0.026. Tests added for all 6 proven gaps and 4 real suspected ones; the other 3 are
         equivalent or unreachable (`undefined` vs `null` in a truthiness check, a 30-page cap,
         a module constant).
-  - [ ] Live sticky comment: needs `mutagate-comment.yml` on main (workflow_run), so after merge.
-  - [ ] Owner: npm publish (trusted publishing), repository or action visibility, Marketplace,
-        `v0` tag, version 0.1.0.
+  - [x] Live sticky comment (PR #8, 2026-12-06): `mutagate-comment.yml` from main posted it as
+        github-actions[bot], then edited the same comment on later pushes (still one comment)
+        and said "1 gap from the previous push is no longer reported". Its first version showed
+        two wording problems (a "stopped early" note with no gaps, the raw code
+        "not-collected"); both fixed with tests in #8.
+  - [x] Repository public (owner, 2026-12-06).
+  - [x] Release prepared (PR #8, stacked on #7): version 0.1.0, `release.yml` (tag push:
+        build, check the tag, publish, GitHub release, move `v0`), `docs/releasing.md`.
+  - [x] #7 and #8 merged (owner asked, 2026-12-06).
+  - [ ] Owner: the first npm publish (`NPM_TOKEN`, then trusted publishing),
+        push `v0.1.0`, Marketplace listing.
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
 - [ ] Phase 8: React component proofs
