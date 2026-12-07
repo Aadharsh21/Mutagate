@@ -9,7 +9,14 @@ import { STICKY_MARKER, type Digest } from "../../core/src/index.js";
 import { main } from "../src/cli.js";
 
 type Comment = { id: number; body: string; user: { login: string; type: string } };
-type Call = { method: string; url: string; auth: string; version: string; body?: string };
+type Call = {
+  method: string;
+  url: string;
+  auth: string;
+  version: string;
+  contentType: string;
+  body?: string;
+};
 
 /** A stand-in for api.github.com with one pull request and its comments. */
 const state = { head: "b".repeat(40), comments: [] as Comment[], calls: [] as Call[], status: 200 };
@@ -31,6 +38,7 @@ beforeAll(async () => {
         url: req.url ?? "",
         auth: req.headers.authorization ?? "",
         version: String(req.headers["x-github-api-version"] ?? ""),
+        contentType: req.headers["content-type"] ?? "",
         ...(body ? { body } : {}),
       });
       const send = (code: number, data: unknown): true => {
@@ -140,6 +148,9 @@ describe("mutagate comment against a fake GitHub API", () => {
     expect(first).toMatchObject({ code: 0, out: "Posted the Mutagate comment on #7." });
     expect(state.comments).toHaveLength(1);
     expect(state.comments[0]?.body.startsWith(STICKY_MARKER)).toBe(true);
+    // A JSON content type only on the calls that send a body.
+    for (const c of state.calls)
+      expect(c.contentType).toBe(c.method === "GET" ? "" : "application/json");
     expect(state.calls[0]).toMatchObject({
       auth: "Bearer ghs_fake_token_for_tests",
       version: "2026-03-10",
@@ -151,6 +162,20 @@ describe("mutagate comment against a fake GitHub API", () => {
     expect(state.comments).toHaveLength(1);
     expect(state.comments[0]?.body).toContain("1 gap from the previous push is no longer reported");
     expect(state.comments[0]?.body).toContain("3 of 3 planted bugs caught");
+  });
+
+  it("links the run for the findings past the first five, and only when given a run URL", async () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({
+      ...firstFinding(),
+      id: `aaaaaaaaaab${String(i)}`,
+    }));
+    writeFileSync(join(dir, "digest.json"), JSON.stringify(digest({ findings: many })));
+    await run("--repo", "o/r", "--pr", "7", "--run-url", "https://github.com/o/r/actions/runs/9");
+    expect(state.comments[0]?.body).toContain(
+      "2 more findings in the [job summary](https://github.com/o/r/actions/runs/9)",
+    );
+    await run("--repo", "o/r", "--pr", "7");
+    expect(state.comments[0]?.body).toContain("2 more findings in the job summary.");
   });
 
   it("never edits a comment a person wrote, even one that starts with the marker", async () => {

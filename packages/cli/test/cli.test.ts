@@ -276,6 +276,9 @@ describe("pull request outputs and the gate (real vitest runs)", () => {
       headSha: "a".repeat(40),
     });
     const summary = readFileSync(summaryFile, "utf8");
+    expect(readFileSync(join(out, "summary.md"), "utf8")).toBe(
+      summary.slice("earlier step\n".length),
+    );
     expect(summary.startsWith("earlier step\n## Mutagate: 2 of 3")).toBe(true);
     expect(JSON.parse(readFileSync(join(out, "digest.json"), "utf8"))).toMatchObject({
       digestVersion: 1,

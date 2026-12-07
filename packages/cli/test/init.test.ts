@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { GIT_ENV } from "../../core/test/helpers/fixture-repo.js";
 import { main } from "../src/cli.js";
-import { COMMENT_WORKFLOW_FILE, detectSetup, WORKFLOW_FILE } from "../src/init.js";
+import {
+  COMMENT_WORKFLOW_FILE,
+  configFor,
+  detectSetup,
+  workflowFor,
+  WORKFLOW_FILE,
+} from "../src/init.js";
 
 let dirs: string[] = [];
 afterEach(() => {
@@ -67,6 +73,51 @@ describe("mutagate init", () => {
     expect(cw).toContain("workflow_run");
     expect(cw).toContain("pull-requests: write");
     expect(r.out).toContain("paste this step");
+    expect(r.out).toContain('build with "npm run build"');
+    expect(r.out).not.toContain("no build script");
+    expect(wf).toContain("uses: Aadharsh21/Mutagate@v0\n");
+    expect(cw).toContain("uses: Aadharsh21/Mutagate/comment@v0\n");
+  });
+
+  it("says when there is no build script, and defaults to Node 24", async () => {
+    const dir = repo({ "package.json": pkg({ devDependencies: { vitest: "1" } }) });
+    const r = await run(dir);
+    expect(r.out).toContain(", no build script,");
+    expect(r.out).not.toContain("build with");
+    const wf = readFileSync(join(dir, WORKFLOW_FILE), "utf8");
+    expect(wf).toContain("node-version: 24\n");
+    expect(wf).not.toContain("run build");
+  });
+
+  it("writes the config with two-space indents and one final newline", () => {
+    const base = {
+      manager: "npm",
+      install: "npm ci",
+      build: null,
+      nodeVersionFile: null,
+      notes: [],
+    } as const;
+    expect(configFor({ ...base, runner: "jest", base: "dev" })).toBe(
+      '{\n  "base": "dev",\n  "runner": "jest"\n}\n',
+    );
+    expect(configFor({ ...base, runner: null, base: "main" })).toBe('{\n  "base": "main"\n}\n');
+    expect(workflowFor({ ...base, runner: null, base: "main" })).not.toContain("corepack");
+  });
+
+  it("takes the base from origin's HEAD when the default branch is not main", () => {
+    const upstream = repo({ "package.json": pkg({ devDependencies: { vitest: "1" } }) }, "develop");
+    const clone = mkdtempSync(join(tmpdir(), "mutagate-init-clone-"));
+    dirs.push(clone);
+    execFileSync("git", ["clone", "-q", upstream, clone], { env: GIT_ENV });
+    expect(detectSetup(clone).base).toBe("develop");
+  });
+
+  it("tells a bun user to replace the install step", () => {
+    const s = detectSetup(
+      repo({ "package.json": pkg({ devDependencies: { vitest: "1" } }), "bun.lock": "" }),
+    );
+    expect(s.notes.join(" ")).toContain("bun is not set up by the workflow");
+    expect(s.manager).toBe("npm");
   });
 
   it("never overwrites, and says which files it kept", async () => {
