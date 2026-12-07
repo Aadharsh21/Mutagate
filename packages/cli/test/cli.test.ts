@@ -229,6 +229,87 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
   }, 60_000);
 });
 
+describe("pull request outputs and the gate (real vitest runs)", () => {
+  async function runIn(
+    dir: string,
+    env: Record<string, string>,
+  ): Promise<{ code: number; out: string }> {
+    const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    const out: string[] = [];
+    try {
+      const code = await main(["run", "--cwd", dir, "--base", "main", "--quiet"], {
+        out: (s) => out.push(s),
+        err: () => undefined,
+      });
+      return { code, out: out.join("\n") };
+    } finally {
+      for (const [k, v] of Object.entries(saved))
+        if (v === undefined) Reflect.deleteProperty(process.env, k);
+        else process.env[k] = v;
+    }
+  }
+
+  it("writes digest, comment and summary, adds the summary to the job and records the pull request", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    const tmp = mkdtempSync(join(tmpdir(), "mutagate-gh-"));
+    cleanups.push(() => {
+      rmSync(tmp, { recursive: true, force: true });
+    });
+    const event = join(tmp, "event.json");
+    writeFileSync(
+      event,
+      JSON.stringify({ pull_request: { number: 7, head: { sha: "a".repeat(40) } } }),
+    );
+    const summaryFile = join(tmp, "summary");
+    writeFileSync(summaryFile, "earlier step\n");
+    const r = await runIn(repo.dir, { GITHUB_EVENT_PATH: event, GITHUB_STEP_SUMMARY: summaryFile });
+    expect(r.code).toBe(0);
+    const out = join(repo.dir, ".mutagate");
+    const comment = readFileSync(join(out, "comment.md"), "utf8");
+    expect(comment).toMatch(/^<!-- mutagate:sticky -->/);
+    expect(comment).toContain("2 of 3 planted bugs caught");
+    expect(comment).toContain("`src/cart.js:2`");
+    expect(JSON.parse(readFileSync(join(out, "pr.json"), "utf8"))).toEqual({
+      number: 7,
+      headSha: "a".repeat(40),
+    });
+    const summary = readFileSync(summaryFile, "utf8");
+    expect(readFileSync(join(out, "summary.md"), "utf8")).toBe(
+      summary.slice("earlier step\n".length),
+    );
+    expect(summary.startsWith("earlier step\n## Mutagate: 2 of 3")).toBe(true);
+    expect(JSON.parse(readFileSync(join(out, "digest.json"), "utf8"))).toMatchObject({
+      digestVersion: 1,
+      caught: 2,
+      scored: 3,
+    });
+  }, 120_000);
+
+  it("exits 1 with the reason when the configured gate fails, and 0 when it is met", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    writeFileSync(
+      join(repo.dir, "mutagate.config.json"),
+      JSON.stringify({ gate: { failUnder: 70 } }),
+    );
+    const failed = await runIn(repo.dir, {});
+    expect(failed.code).toBe(1);
+    expect(failed.out).toContain(
+      "Gate failed: mutation score 66.6% is under the 70% set in gate.failUnder.",
+    );
+    expect(readFileSync(join(repo.dir, ".mutagate", "comment.md"), "utf8")).toContain(
+      "**Gate failed:**",
+    );
+    writeFileSync(
+      join(repo.dir, "mutagate.config.json"),
+      JSON.stringify({ gate: { failUnder: 66 } }),
+    );
+    expect((await runIn(repo.dir, {})).code).toBe(0);
+  }, 180_000);
+});
+
 describe("mutagate explain and ignore (real vitest runs)", () => {
   it("explains the survivor, ignores it by prefix, and the next run reports it as Ignored with the reason", async () => {
     const r = await cli("js-simple", "--quiet");

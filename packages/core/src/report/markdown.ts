@@ -1,0 +1,387 @@
+/**
+ * Markdown for the pull request comment and the CI job summary (plan section 9 and Phase 5).
+ *
+ * The comment workflow of a fork pull request reads a digest the pull request's own code
+ * produced, so everything here treats the digest as untrusted: it is parsed with a schema,
+ * and every string is escaped so it cannot mention people, inject HTML, or break out of
+ * a code block. The renderers are pure: same digest, same bytes.
+ */
+import { z } from "zod";
+import type { Report, SuspectedReason } from "./report.js";
+
+/** GitHub refuses comments over 65,536 characters (research log Q-comments). */
+export const COMMENT_LIMIT = 65536;
+/** Leave room for the parts written after the findings. */
+const COMMENT_BUDGET = 60000;
+/** Each step's job summary is limited to 1 MiB (GitHub docs, workflow commands, 2026-12-04). */
+const SUMMARY_BUDGET = 900_000;
+/** First line of every Mutagate comment; the poster updates the comment that starts with it. */
+export const STICKY_MARKER = "<!-- mutagate:sticky -->";
+const MAX_COMMENT_FINDINGS = 5;
+const MAX_SUMMARY_FINDINGS = 100;
+
+const ID = z.string().regex(/^[0-9a-f]{12}$/);
+const str = (max: number) => z.string().max(max);
+
+export const GateSchema = z
+  .object({ failed: z.boolean(), reasons: z.array(str(500)).max(10) })
+  .strict();
+export type GateResult = z.infer<typeof GateSchema>;
+
+export const FindingSchema = z
+  .object({
+    id: ID,
+    kind: z.enum(["proven", "suspected"]),
+    file: str(1000),
+    line: z.number().int().nonnegative(),
+    column: z.number().int().nonnegative(),
+    changes: str(2000),
+    ai: z.boolean(),
+    /** Suspected only: why no test was proven, in plain words. */
+    why: str(2000).optional(),
+    noTestRan: z.boolean(),
+    testFile: str(1000).optional(),
+    testCode: str(20000).optional(),
+    pins: str(2000).optional(),
+  })
+  .strict();
+export type Finding = z.infer<typeof FindingSchema>;
+
+/** The small, versioned contract between `mutagate run` and `mutagate comment`. */
+export const DigestSchema = z
+  .object({
+    digestVersion: z.literal(1),
+    tool: str(100),
+    commit: str(100),
+    base: str(500),
+    caught: z.number().int().nonnegative(),
+    scored: z.number().int().nonnegative(),
+    score: z.number().min(0).max(1).nullable(),
+    notScored: z.number().int().nonnegative(),
+    findings: z.array(FindingSchema).max(500),
+    notes: z.array(str(2000)).max(30),
+    gate: GateSchema,
+  })
+  .strict();
+export type Digest = z.infer<typeof DigestSchema>;
+
+export type GatePolicy = { failUnder: number | null; failOnProvenGaps: boolean };
+
+const pct = (x: number): string => `${String(Math.floor(x * 1000) / 10)}%`;
+
+/** Plan section 9: exit 1 when the configured policy fails. Off unless configured. */
+export function evaluateGate(report: Report, policy: GatePolicy): GateResult {
+  const reasons: string[] = [];
+  if (policy.failUnder !== null && report.score !== null && report.score * 100 < policy.failUnder)
+    reasons.push(
+      `mutation score ${pct(report.score)} is under the ${String(policy.failUnder)}% set in gate.failUnder`,
+    );
+  const proven = report.gaps.filter((g) => g.kind === "proven").length;
+  if (policy.failOnProvenGaps && proven > 0)
+    reasons.push(
+      `${String(proven)} proven gap${proven === 1 ? "" : "s"} and gate.failOnProvenGaps is on`,
+    );
+  return { failed: reasons.length > 0, reasons };
+}
+
+const WHY: Record<SuspectedReason, string> = {
+  "needs-ui-render": "testing it needs a rendered UI",
+  "needs-external": "testing it needs a network, database or other outside service",
+  "internal-only": "the file's exports cannot reach it",
+  "test-rejected": "no generated test passed the proof",
+  "not-attempted": "",
+};
+
+/** Kill-test outcomes where no test was written at all, so "failed the proof" would be wrong. */
+const NO_TEST: Record<string, string> = {
+  "provider-failed": "the AI call failed",
+  "cost-cap": "the AI cost cap was reached",
+};
+
+const cap = (s: string, n: number): string => (s.length <= n ? s : s.slice(0, n - 3) + "...");
+
+export function digestOf(
+  report: Report,
+  gate: GateResult = { failed: false, reasons: [] },
+): Digest {
+  const byId = new Map(report.results.map((r) => [r.mutant.id, r]));
+  const tests = new Map(report.killTests.filter((t) => t.accepted).map((t) => [t.mutantId, t]));
+  const findings: Finding[] = [];
+  for (const g of [...report.gaps].sort(
+    (a, b) => Number(b.kind === "proven") - Number(a.kind === "proven"),
+  )) {
+    const r = byId.get(g.mutantId);
+    if (!r || findings.length >= 500) continue;
+    const noTestRan = r.status === "NoCoverage";
+    const t = tests.get(g.mutantId);
+    const why =
+      g.reason === "test-rejected" && g.detail && g.detail in NO_TEST
+        ? `no test was written: ${NO_TEST[g.detail] ?? ""}`
+        : [g.reason ? WHY[g.reason] : "", g.detail ?? ""].filter(Boolean).join(": ");
+    findings.push({
+      id: g.mutantId,
+      kind: g.kind,
+      file: cap(r.mutant.file, 1000),
+      line: r.mutant.location.start.line,
+      column: r.mutant.location.start.column,
+      changes: cap(g.changes, 2000),
+      ai: r.mutant.source === "ai",
+      noTestRan,
+      ...(g.kind === "suspected" && why ? { why: cap(why, 2000) } : {}),
+      ...(g.kind === "proven" && t
+        ? { testFile: cap(t.testFile, 1000), testCode: cap(t.code, 20000), pins: cap(t.pins, 2000) }
+        : {}),
+    });
+  }
+  const t = report.totals;
+  const notes: string[] = [];
+  if (!report.ai.enabled)
+    notes.push(
+      `Rule mutants only: AI mutants were off (${report.ai.offReason ?? "no reason recorded"}).`,
+    );
+  else if (report.ai.offReason)
+    notes.push(cap(`AI mutants stopped early: ${report.ai.offReason}`, 2000));
+  const ktStop = report.killTestStats.offReason;
+  if (ktStop) notes.push(cap(`Generated tests stopped early: ${ktStop}`, 2000));
+  if (report.budget.skipped > 0)
+    notes.push(
+      `${String(report.budget.skipped)} planted bug${report.budget.skipped === 1 ? " was" : "s were"} not run: the time budget ran out.`,
+    );
+  for (const u of report.uncollectedTests)
+    notes.push(cap(`Test file that never runs: ${u.file}. ${u.reason}`, 2000));
+  if (report.flakyTests.length)
+    notes.push(
+      cap(`Flaky tests, never counted as catching a bug: ${report.flakyTests.join("; ")}`, 2000),
+    );
+  return {
+    digestVersion: 1,
+    tool: cap(`${report.tool.name} ${report.tool.version}`, 100),
+    commit: cap(report.commit, 100),
+    base: cap(report.base, 500),
+    caught: t.Killed + t.Timeout,
+    scored: t.Killed + t.Timeout + t.Survived + t.NoCoverage,
+    score: report.score,
+    notScored: t.CompileError + t.RuntimeError + t.Ignored,
+    findings,
+    notes: notes.slice(0, 30),
+    gate,
+  };
+}
+
+// ---------------------------------------------------------------- escaping
+
+/** An inline code span that holds `s` whatever backticks it contains. */
+export function inlineCode(s: string): string {
+  const one = s.replace(/\r?\n/g, " ");
+  const longest = Math.max(0, ...(one.match(/`+/g) ?? []).map((r) => r.length));
+  const ticks = "`".repeat(longest + 1);
+  const pad = one.startsWith("`") || one.endsWith("`") ? " " : "";
+  return `${ticks}${pad}${one}${pad}${ticks}`;
+}
+
+/** A fenced block whose fence is longer than any backtick run inside. */
+export function fenced(s: string, lang = ""): string {
+  const longest = Math.max(2, ...(s.match(/`+/g) ?? []).map((r) => r.length));
+  const fence = "`".repeat(longest + 1);
+  return `${fence}${/^[a-z]{1,10}$/.test(lang) ? lang : ""}\n${s.replace(/\n$/, "")}\n${fence}`;
+}
+
+/** Text that renders as itself: no HTML, no formatting, no links, no @mentions. */
+export function plainText(s: string): string {
+  return s
+    .replace(/\r?\n/g, " ")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/([\\`*_{}[\]()#+!|~])/g, "\\$1")
+    .replace(/@/g, "@\u200b");
+}
+
+/**
+ * Text with the `code` spans Mutagate writes kept as code: each span goes through
+ * inlineCode, everything between goes through plainText, so neither can inject anything.
+ */
+export function richText(s: string): string {
+  return s
+    .split(/(`[^`\n]+`)/)
+    .map((part, i) => (i % 2 === 1 ? inlineCode(part.slice(1, -1)) : plainText(part)))
+    .join("");
+}
+
+const html = (s: string): string =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/@/g, "&#64;");
+
+const LANG: Record<string, string> = {
+  ts: "ts",
+  tsx: "tsx",
+  mts: "ts",
+  cts: "ts",
+  js: "js",
+  jsx: "jsx",
+  mjs: "js",
+  cjs: "js",
+};
+const langOf = (file: string): string => LANG[/\.([a-z]+)$/.exec(file)?.[1] ?? ""] ?? "";
+
+// ---------------------------------------------------------------- rendering
+
+const plural = (n: number, one: string, many = one + "s"): string =>
+  `${String(n)} ${n === 1 ? one : many}`;
+
+function headline(d: Digest): string {
+  if (d.scored === 0) return "Mutagate: nothing mutable changed";
+  return `Mutagate: ${String(d.caught)} of ${String(d.scored)} planted bugs caught on the lines this change touched`;
+}
+
+function counts(d: Digest): string {
+  const proven = d.findings.filter((f) => f.kind === "proven").length;
+  const suspected = d.findings.length - proven;
+  const parts = [plural(proven, "proven gap"), plural(suspected, "suspected gap")];
+  if (d.score !== null) parts.push(`score ${pct(d.score)}`);
+  if (d.notScored > 0) parts.push(`${String(d.notScored)} not scored`);
+  return parts.join(" · ");
+}
+
+function gateBlock(d: Digest): string[] {
+  if (!d.gate.failed) return [];
+  return ["", `**Gate failed:** ${d.gate.reasons.map(plainText).join("; ")}.`];
+}
+
+/** One finding. `withTest` false leaves the test code out (size budget). */
+function finding(f: Finding, n: number | null, withTest: boolean): string[] {
+  const where = inlineCode(`${f.file}:${String(f.line)}`);
+  const lead = n === null ? "- " : `${String(n)}. `;
+  const ai = f.ai ? " (AI-written bug)" : "";
+  // Sub-paragraphs are indented and set off by blank lines so they stay in the list item.
+  const sub = (s: string): string[] => ["", ...s.split("\n").map((l) => (l ? `   ${l}` : ""))];
+  const out: string[] = [];
+  if (f.kind === "proven") {
+    out.push(
+      `${lead}**Proven gap** at ${where}${ai}: ${richText(f.changes)}, and every existing test still passed.`,
+    );
+    if (f.pins)
+      out.push(
+        ...sub(
+          `A new test catches it. It pins this behavior: "${plainText(f.pins)}". Check that this is what the code should do.`,
+        ),
+      );
+    if (withTest && f.testCode && f.testFile)
+      out.push(
+        ...sub(`<details><summary>The test (<code>${html(f.testFile)}</code>)</summary>`),
+        ...sub(fenced(f.testCode, langOf(f.testFile))),
+        ...sub("</details>"),
+      );
+    else if (f.testFile)
+      out.push(...sub(`The test is in the run's artifact as ${inlineCode(f.testFile)}.`));
+  } else {
+    const cause = f.noTestRan ? "no test ran this code" : "every test still passed";
+    out.push(`${lead}**Suspected gap** at ${where}${ai}: ${richText(f.changes)}, and ${cause}.`);
+    if (f.why) out.push(...sub(`No test was proven: ${richText(f.why)}.`));
+  }
+  out.push("");
+  return out;
+}
+
+/** Gap ids listed in a previous Mutagate comment's hidden line, validated one by one. */
+export function previousGapIds(body: string): string[] {
+  const m = /<!-- mutagate:gaps=([^\s>]*) -->/.exec(body);
+  if (!m?.[1]) return [];
+  return m[1].split(",").filter((id) => /^[0-9a-f]{12}$/.test(id));
+}
+
+export type CommentOptions = {
+  /** Body of the comment this one replaces, to say which gaps went away. */
+  previous?: string;
+  /** Link to the workflow run, for the full list and the artifact. Must be https. */
+  runUrl?: string;
+};
+
+export function renderComment(d: Digest, opts: CommentOptions = {}): string {
+  const ids = d.findings.map((f) => f.id);
+  const head = [
+    STICKY_MARKER,
+    `<!-- mutagate:gaps=${ids.join(",")} -->`,
+    `### ${headline(d)}`,
+    "",
+    counts(d),
+  ];
+  head.push(...gateBlock(d));
+  if (opts.previous !== undefined) {
+    const now = new Set(ids);
+    const gone = previousGapIds(opts.previous).filter((id) => !now.has(id)).length;
+    if (gone > 0)
+      head.push(
+        "",
+        `${plural(gone, "gap")} from the previous push ${gone === 1 ? "is" : "are"} no longer reported.`,
+      );
+  }
+  const runUrl = opts.runUrl && /^https:\/\/[^\s"<>]+$/.test(opts.runUrl) ? opts.runUrl : undefined;
+  const tail: string[] = [];
+  if (d.findings.length > MAX_COMMENT_FINDINGS)
+    tail.push(
+      "",
+      `${plural(d.findings.length - MAX_COMMENT_FINDINGS, "more finding")} ${runUrl ? `in the [job summary](${runUrl})` : "in the job summary"}.`,
+    );
+  for (const note of d.notes.slice(0, 5)) tail.push("", plainText(note));
+  if (d.findings.some((f) => f.kind === "proven"))
+    tail.push(
+      "",
+      "A generated test asserts what the code does today. It shows the tests now notice this change, not that the code is right.",
+    );
+  if (d.findings.length > 0)
+    tail.push(
+      "",
+      "Was this useful? React with thumbs up or thumbs down on this comment. Mutagate is judged by those reactions.",
+    );
+  tail.push(
+    "",
+    `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`,
+  );
+
+  let body: string[] = [];
+  if (d.findings.length === 0)
+    body = ["", "No gaps found: the tests caught every planted bug they could run."];
+  else {
+    body.push("");
+    let size = [...head, ...tail].join("\n").length;
+    d.findings.slice(0, MAX_COMMENT_FINDINGS).forEach((f, i) => {
+      let lines = finding(f, i + 1, true);
+      if (size + lines.join("\n").length + 1 > COMMENT_BUDGET) lines = finding(f, i + 1, false);
+      size += lines.join("\n").length + 1;
+      body.push(...lines);
+    });
+  }
+  return [...head, ...body, ...tail].join("\n") + "\n";
+}
+
+/** The CI job summary: every finding (up to 100) with its test, and the notes. */
+export function renderSummary(d: Digest): string {
+  const out = [`## ${headline(d)}`, "", counts(d), ...gateBlock(d)];
+  if (d.findings.length === 0) out.push("", "No gaps found.");
+  else {
+    out.push("");
+    let size = out.join("\n").length;
+    for (const f of d.findings.slice(0, MAX_SUMMARY_FINDINGS)) {
+      let lines = finding(f, null, true);
+      if (size + lines.join("\n").length > SUMMARY_BUDGET) lines = finding(f, null, false);
+      size += lines.join("\n").length + 1;
+      out.push(...lines);
+    }
+    if (d.findings.length > MAX_SUMMARY_FINDINGS)
+      out.push(
+        "",
+        `${plural(d.findings.length - MAX_SUMMARY_FINDINGS, "more finding")} in mutagate-report.json.`,
+      );
+  }
+  for (const note of d.notes) out.push("", plainText(note));
+  out.push(
+    "",
+    `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`,
+  );
+  return out.join("\n") + "\n";
+}

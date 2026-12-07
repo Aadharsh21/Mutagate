@@ -68,6 +68,17 @@ export const ConfigSchema = z
       })
       .strict()
       .prefault({}),
+    /**
+     * Failure policy (plan Phase 5), off by default: advisory first (CLAUDE.md section 3).
+     * failUnder is a percentage; a run that scores nothing never fails it.
+     */
+    gate: z
+      .object({
+        failUnder: z.number().min(0).max(100).nullable().default(null),
+        failOnProvenGaps: z.boolean().default(false),
+      })
+      .strict()
+      .prefault({}),
   })
   .strict();
 

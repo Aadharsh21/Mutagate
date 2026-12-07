@@ -13,9 +13,10 @@ import { z } from "zod";
 import { TEST_FILE_NAME } from "../detect/uncollected.js";
 import { applyMutant, type Mutant } from "../mutants/types.js";
 import { plugins, type Target } from "../target/targeter.js";
+import { promptUrl } from "../prompts.js";
 
 export const KILLTEST_PROMPT_VERSION = "killtest-v1";
-const PROMPT_FILE = new URL(`../../prompts/${KILLTEST_PROMPT_VERSION}.md`, import.meta.url);
+const PROMPT_FILE = promptUrl(KILLTEST_PROMPT_VERSION);
 
 export type TestPlan = {
   framework: "vitest" | "jest";

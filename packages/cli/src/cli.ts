@@ -3,13 +3,19 @@
  * Exit codes (plan section 9): 0 ran, 1 gate failed by policy (Phase 4), 2 usage or
  * config error, 3 baseline tests failing or missing, 4 internal error.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   addIgnore,
   BaselineError,
   ConfigError,
+  DigestSchema,
+  digestOf,
+  evaluateGate,
+  renderComment,
+  renderSummary,
+  STICKY_MARKER,
   explainMutant,
   findMutant,
   GitDiffError,
@@ -21,19 +27,27 @@ import {
   TOOL_VERSION,
   type Report,
 } from "@mutagate/core";
+import { GitHub, GitHubError } from "./github.js";
+import { init, stepFor } from "./init.js";
 
 const HELP = `mutagate ${TOOL_VERSION}
 
 Usage:
+  mutagate init [--cwd <dir>]
   mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--quiet]
   mutagate explain <mutantId> [--cwd <dir>] [--out <dir>]
   mutagate ignore <mutantId> --reason "<why>" [--cwd <dir>]
+  mutagate comment --repo <owner/name> [--pr <n>] [--expect-sha <sha>] [--run-url <url>] [--out <dir>]
 
 Plants small bugs in the lines your branch changed since <ref> (default: main, or
 "base" in mutagate.config.json), runs your tests against each, and reports the ones
 they miss. Reports are written to <out> (default: .mutagate):
   mutagate-report.json   native report
   mutation-report.json   open mutation-testing report format
+  digest.json            the findings the pull request comment is made from
+  summary.md, comment.md the CI job summary and the pull request comment
+Inside GitHub Actions the summary is also added to the job summary. Exit code 1
+means the gate in mutagate.config.json failed; it is off unless configured.
 
 AI-written mutants run when ANTHROPIC_API_KEY is set, only on functions where rule
 mutants found no gap. --no-ai turns them off.
@@ -41,6 +55,14 @@ mutants found no gap. --no-ai turns them off.
 explain shows what the last report knows about one mutant: the change, the result,
 and the proof behind its kill test. ignore records the mutant and your reason in
 mutagate.config.json; later runs report it as Ignored with that reason.
+
+init writes mutagate.config.json and two GitHub workflows (one runs Mutagate on pull
+requests, one posts the comment), from your lockfile, build script and test runner. It
+never overwrites a file.
+
+comment posts or updates one comment on the pull request from <out>/digest.json,
+with GITHUB_TOKEN. --expect-sha refuses unless the pull request's head is that commit
+(use it when the digest comes from a fork's run).
 `;
 
 export type Io = { out: (s: string) => void; err: (s: string) => void };
@@ -59,6 +81,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
         "no-ai": { type: "boolean", default: false },
         quiet: { type: "boolean", default: false },
         reason: { type: "string" },
+        repo: { type: "string" },
+        pr: { type: "string" },
+        "expect-sha": { type: "string" },
+        "run-url": { type: "string" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", default: false },
       },
@@ -82,6 +108,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
     return command === "explain"
       ? explain(resolve(root, values.out ?? ".mutagate"), arg, io)
       : ignore(root, resolve(root, values.out ?? ".mutagate"), arg, values.reason, io);
+  if (command === "init" && positionals.length === 1) return initCommand(root, io);
+  if (command === "comment" && positionals.length === 1)
+    return comment(resolve(root, values.out ?? ".mutagate"), values, io);
   if (command !== "run" || positionals.length > 1) {
     io.err(`Unknown command: ${positionals.join(" ")}\n\n${HELP}`);
     return 2;
@@ -124,11 +153,25 @@ export async function main(argv: string[], io: Io): Promise<number> {
       }
       writeFileSync(join(outDir, "kill-tests.patch"), killTestPatch(report.killTests));
     }
+    const gate = evaluateGate(report, config.gate);
+    const digest = digestOf(report, gate);
+    const summary = renderSummary(digest);
+    writeFileSync(join(outDir, "digest.json"), JSON.stringify(digest, null, 2) + "\n");
+    writeFileSync(join(outDir, "summary.md"), summary);
+    writeFileSync(join(outDir, "comment.md"), renderComment(digest));
+    const pr = pullRequestOf(process.env.GITHUB_EVENT_PATH);
+    if (pr) writeFileSync(join(outDir, "pr.json"), JSON.stringify(pr) + "\n");
+    const stepSummary = process.env.GITHUB_STEP_SUMMARY;
+    if (stepSummary) appendFileSync(stepSummary, summary);
     io.out(terminalSummary(report));
     if (accepted.length > 0)
       io.out(
         `\nNew tests are in ${relative(root, join(outDir, "tests")) || "."}; apply them all with: git apply ${relative(root, join(outDir, "kill-tests.patch"))}`,
       );
+    if (gate.failed) {
+      io.out(`\nGate failed: ${gate.reasons.join("; ")}.`);
+      return 1;
+    }
     return 0;
   } catch (e) {
     if (e instanceof ConfigError || e instanceof GitDiffError) {
@@ -211,4 +254,155 @@ function ignore(
     }
     throw e;
   }
+}
+
+/** The pull request this Actions run is for, from the event payload; null elsewhere. */
+function pullRequestOf(eventPath: string | undefined): { number: number; headSha: string } | null {
+  if (!eventPath || !existsSync(eventPath)) return null;
+  try {
+    const ev = JSON.parse(readFileSync(eventPath, "utf8")) as {
+      pull_request?: { number?: unknown; head?: { sha?: unknown } };
+    };
+    const n = ev.pull_request?.number;
+    const sha = ev.pull_request?.head?.sha;
+    return typeof n === "number" && typeof sha === "string" ? { number: n, headSha: sha } : null;
+  } catch {
+    return null;
+  }
+}
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * Post or update the sticky comment. Everything read from <out> may come from a fork's run,
+ * so the digest is parsed with a schema and re-rendered here, never posted as found.
+ */
+async function comment(
+  outDir: string,
+  v: { repo?: string; pr?: string; "expect-sha"?: string; "run-url"?: string },
+  io: Io,
+): Promise<number> {
+  const fail = (what: string, why: string, fix: string): number => {
+    io.err(`${what}\n  Why: ${why}\n  Fix: ${fix}`);
+    return 2;
+  };
+  const token = process.env.GITHUB_TOKEN;
+  if (!token)
+    return fail(
+      "No GITHUB_TOKEN.",
+      "comment calls the GitHub API.",
+      "set env GITHUB_TOKEN: ${{ github.token }} on the step, with permission pull-requests: write.",
+    );
+  if (!v.repo || !REPO.test(v.repo))
+    return fail(
+      "--repo is missing or not owner/name.",
+      "the comment needs a repository.",
+      "pass --repo ${{ github.repository }}.",
+    );
+  const sha = v["expect-sha"];
+  if (sha !== undefined && !SHA.test(sha))
+    return fail(
+      "--expect-sha is not a full commit SHA.",
+      "it is compared to the pull request's head.",
+      "pass the 40-character SHA.",
+    );
+  const digestFile = join(outDir, "digest.json");
+  if (!existsSync(digestFile))
+    return fail(
+      `No digest at ${digestFile}.`,
+      "comment posts what the run found.",
+      'run "mutagate run" first, or pass --out with the folder it wrote (or the downloaded artifact).',
+    );
+  const parsed = DigestSchema.safeParse(safeJson(readFileSync(digestFile, "utf8")));
+  if (!parsed.success)
+    return fail(
+      `${digestFile} is not a Mutagate digest.`,
+      "it does not match the expected format, or a different Mutagate version wrote it.",
+      "use the same Mutagate version for run and comment.",
+    );
+  let pr = v.pr === undefined ? undefined : Number(v.pr);
+  if (pr === undefined) {
+    const ctx = safeJson(
+      existsSync(join(outDir, "pr.json")) ? readFileSync(join(outDir, "pr.json"), "utf8") : "",
+    ) as { number?: unknown } | null;
+    if (typeof ctx?.number === "number") pr = ctx.number;
+  }
+  if (pr === undefined || !Number.isInteger(pr) || pr < 1)
+    return fail(
+      "No pull request number.",
+      "neither --pr nor pr.json gave one.",
+      "pass --pr, or run inside a pull_request workflow so run writes pr.json.",
+    );
+  const gh = new GitHub(token, process.env.GITHUB_API_URL);
+  try {
+    if (sha !== undefined) {
+      const head = await gh.pullHeadSha(v.repo, pr);
+      if (head !== sha) {
+        // Not an error: a newer push is usually running and will comment for itself.
+        io.out(
+          `Not posted: pull request #${String(pr)} is at ${head.slice(0, 12)}, not ${sha.slice(0, 12)}, the commit this report is for.`,
+        );
+        return 0;
+      }
+    }
+    const mine = (await gh.comments(v.repo, pr)).find(
+      (c) => c.user?.type === "Bot" && (c.body ?? "").startsWith(STICKY_MARKER),
+    );
+    const runUrl = v["run-url"];
+    const body = renderComment(parsed.data, {
+      ...(mine?.body !== undefined ? { previous: mine.body } : {}),
+      ...(runUrl ? { runUrl } : {}),
+    });
+    if (mine) {
+      await gh.updateComment(v.repo, mine.id, body);
+      io.out(`Updated the Mutagate comment on #${String(pr)}.`);
+    } else {
+      await gh.createComment(v.repo, pr, body);
+      io.out(`Posted the Mutagate comment on #${String(pr)}.`);
+    }
+    return 0;
+  } catch (e) {
+    if (e instanceof GitHubError) {
+      const perm =
+        e.status === 403 || e.status === 404
+          ? "give the job permissions: pull-requests: write. On a fork pull request the token is read-only: post from a workflow_run workflow (see the README)."
+          : "check the message above; GitHub may be unavailable, so a re-run may work.";
+      return fail(e.message, "GitHub refused the request.", perm);
+    }
+    throw e;
+  }
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function initCommand(root: string, io: Io): number {
+  const r = init(root);
+  const lines: string[] = [];
+  for (const f of r.written) lines.push(`Wrote ${f}`);
+  for (const f of r.kept) lines.push(`Kept ${f} (already there; not changed)`);
+  lines.push(
+    "",
+    `Detected: ${r.setup.manager}, install with "${r.setup.install}"${r.setup.build ? `, build with "${r.setup.build}"` : ", no build script"}, runner ${r.setup.runner ?? "unknown"}, base branch ${r.setup.base}.`,
+  );
+  for (const n of r.setup.notes) lines.push(`Check: ${n}`);
+  lines.push(
+    "",
+    "Next:",
+    "  1. Try it here first: npx mutagate-cli run",
+    "  2. Optional: add an ANTHROPIC_API_KEY repository secret for AI-written bugs and tests.",
+    "  3. Commit and merge the workflows. The comment workflow starts only once it is on the default branch.",
+    "",
+    "To run Mutagate inside the job that already runs your tests instead, paste this step after its install and build:",
+    "",
+    stepFor().trimEnd(),
+  );
+  io.out(lines.join("\n"));
+  return 0;
 }

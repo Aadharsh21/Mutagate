@@ -277,3 +277,31 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   timing API reported 0 billable, so the account's real usage was not visible from here.
 - Decision: the macOS and Windows jobs run on main, by hand, or with the `cross-platform` label;
   Mutagate's own run is skipped on draft pull requests and can be started by hand.
+- Update 2026-12-06: the owner made the repository public. docs.github.com (How use of GitHub
+  Actions is measured): standard GitHub-hosted runners are free in public repositories; larger
+  runners are not. The macOS and Windows jobs now run on every pull request. Mutagate's own run
+  still skips drafts, to save API credit rather than minutes.
+
+## Q15. Pull request comment and Action (2026-12-04 and 2026-12-05)
+
+- docs.github.com, REST issue comments: list `GET /repos/{owner}/{repo}/issues/{n}/comments`
+  (`per_page` up to 100), create `POST` on the same path, update
+  `PATCH /repos/{owner}/{repo}/issues/comments/{id}`. Pull request conversation comments are
+  issue comments. Writing needs "Pull requests" or "Issues" write permission. Confidence: high.
+- docs.github.com, API versions: `X-GitHub-Api-Version: 2026-03-10` is current and is what
+  `mutagate comment` sends. Confidence: high.
+- docs.github.com, workflow commands: each step's job summary is limited to 1 MiB. Mutagate
+  caps the summary at 900 kB and the comment at 60,000 of the 65,536 characters GitHub allows.
+  Confidence: high.
+- actions/download-artifact: v8 (8.0.1) downloads from another run with `run-id` and
+  `github-token`. Confidence: medium (search results and the repository's README, not the
+  release page: WebFetch was rate-limited).
+- `workflow_run` workflows start only from the default branch. For fork pull requests the
+  event's `pull_requests` list is empty, so the pull request number comes from the run's
+  `pr.json`. It is checked against `workflow_run.head_sha` before anything is posted.
+  Confidence: medium (GitHub community discussions, consistent with docs).
+- Checked locally: the Action's base-fetch script on a depth-1, single-branch clone
+  unshallows and fetches the base, and `git merge-base` then succeeds. The published package
+  layout (`npm pack`, install from the tarball, run on the `js-simple` fixture) wrote
+  `digest.json`, `comment.md`, `summary.md`, `pr.json`, and added to `GITHUB_STEP_SUMMARY`.
+  Not checked on GitHub: Actions is blocked by billing (PROGRESS.md).

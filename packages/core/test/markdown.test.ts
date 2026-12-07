@@ -1,0 +1,418 @@
+import { describe, expect, it } from "vitest";
+import {
+  richText,
+  digestOf,
+  DigestSchema,
+  evaluateGate,
+  inlineCode,
+  fenced,
+  plainText,
+  previousGapIds,
+  renderComment,
+  renderSummary,
+  STICKY_MARKER,
+  COMMENT_LIMIT,
+  type Digest,
+  type Report,
+} from "../src/index.js";
+
+function only<T>(xs: T[]): T {
+  const [x] = xs;
+  if (x === undefined) throw new Error("empty");
+  return x;
+}
+
+/** The worked example in CLAUDE.md section 2: M1 survives and gets a proven kill test. */
+function cartReport(over: Partial<Report> = {}): Report {
+  const mutant = (id: string, line: number, original: string, replacement: string) => ({
+    id,
+    file: "src/cart.ts",
+    start: 0,
+    end: 0,
+    location: { start: { line, column: 6 }, end: { line, column: 19 } },
+    original,
+    replacement,
+    source: "rule" as const,
+    mutatorName: "EqualityOperator",
+  });
+  const results = [
+    {
+      mutant: mutant("aaaaaaaaaaa1", 2, "total > limit", "total >= limit"),
+      status: "Survived" as const,
+      durationMs: 5,
+    },
+    {
+      mutant: mutant("aaaaaaaaaaa2", 2, "total > limit", "total <= limit"),
+      status: "Killed" as const,
+      durationMs: 5,
+    },
+    {
+      mutant: mutant("aaaaaaaaaaa3", 4, "return false", "return true"),
+      status: "Killed" as const,
+      durationMs: 5,
+    },
+    {
+      mutant: mutant("aaaaaaaaaaa4", 9, "a && b", "a || b"),
+      status: "NoCoverage" as const,
+      durationMs: 0,
+    },
+  ];
+  const totals = {
+    Killed: 2,
+    Survived: 1,
+    NoCoverage: 1,
+    Timeout: 0,
+    CompileError: 0,
+    RuntimeError: 0,
+    Ignored: 0,
+    Pending: 0,
+  };
+  return {
+    schemaVersion: 1,
+    tool: { name: "mutagate", version: "0.1.0" },
+    commit: "abc123",
+    base: "main",
+    runner: "vitest",
+    totals,
+    score: 0.5,
+    results,
+    killTests: [
+      {
+        mutantId: "aaaaaaaaaaa1",
+        testFile: "src/cart.mutagate.test.ts",
+        code: 'test("total exactly at limit can check out", () =>\n  expect(canCheckout(100, 100)).toBe(true));\n',
+        pins: "a total exactly at the limit can check out",
+        proof: {} as never,
+        accepted: true,
+        attempts: [],
+        confirmedKilled: true,
+      },
+    ],
+    killTestStats: {} as never,
+    gaps: [
+      {
+        mutantId: "aaaaaaaaaaa1",
+        kind: "proven",
+        changes: "`>` became `>=`",
+        testFile: "src/cart.mutagate.test.ts",
+        pins: "a total exactly at the limit can check out",
+      },
+      {
+        mutantId: "aaaaaaaaaaa4",
+        kind: "suspected",
+        reason: "not-attempted",
+        changes: "`&&` became `||`",
+      },
+    ],
+    uncollectedTests: [],
+    uncheckedFiles: [],
+    detectors: { uncollectedTests: "on", uncheckedFiles: "on" },
+    flakyTests: [],
+    skipped: { files: [], lines: {} as never, rejected: {} as never },
+    typecheck: "on",
+    ai: {
+      enabled: false,
+      offReason: "no ANTHROPIC_API_KEY",
+      promptVersion: "mutants-v5",
+      units: 0,
+      unitsSkipped: 0,
+      calls: 0,
+      cachedCalls: 0,
+      failedCalls: 0,
+      proposed: 0,
+      invalid: {} as never,
+      inputTokens: 0,
+      outputTokens: 0,
+      compileErrors: 0,
+      unwitnessed: 0,
+      ran: 0,
+    },
+    budget: {
+      timeMs: 600000,
+      usedMs: 1000,
+      aiCalls: 0,
+      aiCostUsd: 0,
+      aiCostCapUsd: 0.5,
+      skipped: 0,
+    },
+    environment: { node: "v24", os: "linux", ci: true },
+    ...over,
+  };
+}
+
+describe("escaping (the report can come from a fork, so every string is untrusted)", () => {
+  it("inline code survives backticks and newlines", () => {
+    expect(inlineCode("a`b")).toBe("``a`b``");
+    expect(inlineCode("`x`")).toBe("`` `x` ``");
+    expect(inlineCode("a\nb")).toBe("`a b`");
+  });
+  it("a fence is longer than any backtick run inside", () => {
+    const f = fenced("x\n```\ny", "ts");
+    expect(f.startsWith("````ts\n")).toBe(true);
+    expect(f.endsWith("\n````")).toBe(true);
+  });
+  it("plain text cannot mention people, open HTML or format", () => {
+    const t = plainText("@octocat <img src=x> **bold** [link](http://e.x)");
+    expect(t).not.toMatch(/@octocat/);
+    expect(t).not.toContain("<img");
+    expect(t).not.toContain("**");
+    expect(t).not.toContain("](");
+  });
+});
+
+describe("rich text", () => {
+  it("keeps the code spans Mutagate writes and escapes everything else", () => {
+    expect(richText("the comparison `>` becomes `>=`, @team")).toBe(
+      "the comparison `>` becomes `>=`, @\u200bteam",
+    );
+    expect(richText("`a`b` <x>")).toBe("`a`b\\` &lt;x&gt;");
+    expect(richText("no code")).toBe("no code");
+  });
+});
+
+describe("digest", () => {
+  it("puts proven gaps first and carries the kill test", () => {
+    const d = digestOf(cartReport());
+    expect(d.findings.map((f) => f.kind)).toEqual(["proven", "suspected"]);
+    expect(d.findings[0]).toMatchObject({ file: "src/cart.ts", line: 2 });
+    expect(d.findings[0]?.testCode).toContain("canCheckout(100, 100)");
+    expect(d.findings[1]).toMatchObject({ noTestRan: true });
+    expect(d.caught).toBe(2);
+    expect(d.scored).toBe(4);
+  });
+  it("round-trips through the schema and rejects a malformed one", () => {
+    const d = digestOf(cartReport());
+    expect(DigestSchema.parse(JSON.parse(JSON.stringify(d)))).toEqual(d);
+    expect(() => DigestSchema.parse({ ...d, findings: [{ id: "../../etc" }] })).toThrow();
+  });
+});
+
+describe("digest edges (survivors from running Mutagate on this file)", () => {
+  it("defaults to a passed gate", () => {
+    expect(digestOf(cartReport()).gate).toEqual({ failed: false, reasons: [] });
+  });
+  it("sorts proven gaps first whatever the input order", () => {
+    const report = cartReport();
+    report.gaps.reverse();
+    expect(digestOf(report).findings.map((f) => f.kind)).toEqual(["proven", "suspected"]);
+  });
+  it("keeps a string exactly at its cap and shortens one past it", () => {
+    const report = cartReport();
+    const g = only(report.gaps);
+    g.changes = "x".repeat(2000);
+    expect(digestOf(report).findings[0]?.changes).toBe("x".repeat(2000));
+    g.changes = "x".repeat(2001);
+    const cut = digestOf(report).findings[0]?.changes ?? "";
+    expect(cut).toHaveLength(2000);
+    expect(cut.endsWith("...")).toBe(true);
+  });
+  it("lists at most 500 findings", () => {
+    const report = cartReport();
+    const r = only(report.results);
+    for (let i = 0; i < 501; i++) {
+      const id = i.toString(16).padStart(12, "e");
+      report.gaps.push({ mutantId: id, kind: "suspected", reason: "not-attempted", changes: "x" });
+      report.results.push({ ...r, mutant: { ...r.mutant, id } });
+    }
+    expect(digestOf(report).findings).toHaveLength(500);
+  });
+  it("marks AI-written bugs and gives suspected gaps, not proven ones, a reason", () => {
+    const report = cartReport();
+    only(report.results).mutant.source = "ai";
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "needs-external",
+      detail: "calls fetch",
+    };
+    const [proven, suspected] = digestOf(report).findings;
+    expect(proven).toMatchObject({ ai: true });
+    expect(proven?.why).toBeUndefined();
+    expect(suspected).toMatchObject({
+      ai: false,
+      why: "testing it needs a network, database or other outside service: calls fetch",
+    });
+    expect(renderComment(digestOf(report))).toContain("(AI-written bug)");
+  });
+  it("says no test was written when the AI call failed, and notes an early stop", () => {
+    const report = cartReport();
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "provider-failed",
+    };
+    report.ai.enabled = true;
+    report.ai.offReason = "HTTP 401 invalid x-api-key";
+    report.killTestStats = { ...report.killTestStats, offReason: "HTTP 401 invalid x-api-key" };
+    const d = digestOf(report);
+    expect(d.findings[1]?.why).toBe("no test was written: the AI call failed");
+    expect(d.notes).toEqual([
+      "AI mutants stopped early: HTTP 401 invalid x-api-key",
+      "Generated tests stopped early: HTTP 401 invalid x-api-key",
+    ]);
+    report.gaps[1] = { ...only(report.gaps.slice(1)), reason: "test-rejected", detail: "cost-cap" };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no test was written: the AI cost cap was reached",
+    );
+    report.gaps[1] = {
+      ...only(report.gaps.slice(1)),
+      reason: "test-rejected",
+      detail: "assertion-passed-on-mutant",
+    };
+    expect(digestOf(report).findings[1]?.why).toBe(
+      "no generated test passed the proof: assertion-passed-on-mutant",
+    );
+  });
+  it("notes skipped bugs and flaky tests, with the right number words", () => {
+    const one = cartReport();
+    one.budget.skipped = 1;
+    one.flakyTests = ["cart > sometimes"];
+    expect(digestOf(one).notes).toEqual([
+      "Rule mutants only: AI mutants were off (no ANTHROPIC_API_KEY).",
+      "1 planted bug was not run: the time budget ran out.",
+      "Flaky tests, never counted as catching a bug: cart > sometimes",
+    ]);
+    const two = cartReport();
+    two.budget.skipped = 2;
+    two.ai.enabled = true;
+    delete two.ai.offReason;
+    expect(digestOf(two).notes).toEqual(["2 planted bugs were not run: the time budget ran out."]);
+  });
+});
+
+describe("gate", () => {
+  it("passes by default", () => {
+    expect(evaluateGate(cartReport(), { failUnder: null, failOnProvenGaps: false })).toEqual({
+      failed: false,
+      reasons: [],
+    });
+  });
+  it("fails under the score and on proven gaps, with reasons", () => {
+    const g = evaluateGate(cartReport(), { failUnder: 80, failOnProvenGaps: true });
+    expect(g.failed).toBe(true);
+    expect(g.reasons).toHaveLength(2);
+    expect(g.reasons[0]).toContain("50%");
+    expect(g.reasons[0]).toContain("80%");
+    expect(g.reasons[1]).toBe("1 proven gap and gate.failOnProvenGaps is on");
+  });
+  it("counts only proven gaps for failOnProvenGaps", () => {
+    const report = cartReport();
+    const suspected = only(report.gaps.slice(1));
+    report.gaps = [suspected, { ...suspected, mutantId: "aaaaaaaaaaa9" }];
+    expect(evaluateGate(report, { failUnder: null, failOnProvenGaps: true }).failed).toBe(false);
+    const proven = only(report.gaps.slice(0, 0).concat(cartReport().gaps.slice(0, 1)));
+    report.gaps = [proven, { ...proven, mutantId: "aaaaaaaaaaa8" }];
+    expect(evaluateGate(report, { failUnder: null, failOnProvenGaps: true }).reasons).toEqual([
+      "2 proven gaps and gate.failOnProvenGaps is on",
+    ]);
+  });
+  it("a score exactly at the bar passes", () => {
+    expect(evaluateGate(cartReport(), { failUnder: 50, failOnProvenGaps: false }).failed).toBe(
+      false,
+    );
+  });
+  it("nothing scored is not a failure", () => {
+    expect(
+      evaluateGate(cartReport({ score: null }), { failUnder: 90, failOnProvenGaps: false }).failed,
+    ).toBe(false);
+  });
+});
+
+describe("comment", () => {
+  const d = (): Digest => digestOf(cartReport());
+
+  it("starts with the sticky marker and lists the proven gap with its test and what it pins", () => {
+    const c = renderComment(d());
+    expect(c.startsWith(STICKY_MARKER)).toBe(true);
+    expect(c).toContain("2 of 4 planted bugs caught");
+    expect(c).toContain("`src/cart.ts:2`");
+    expect(c).toContain("a total exactly at the limit can check out");
+    expect(c).toContain("canCheckout(100, 100)");
+    expect(c).toMatch(/thumbs up/i);
+    expect(c).not.toContain("—");
+  });
+
+  it("shows at most five findings and says where the rest are", () => {
+    const report = cartReport();
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      mutantId: `bbbbbbbbbbb${String(i)}`,
+      kind: "suspected" as const,
+      reason: "not-attempted" as const,
+      changes: "x",
+    }));
+    report.gaps.push(...many);
+    report.results.push(
+      ...many.map((g, i) => ({
+        mutant: {
+          ...only(report.results).mutant,
+          id: g.mutantId,
+          location: { start: { line: 20 + i, column: 0 }, end: { line: 20 + i, column: 1 } },
+        },
+        status: "Survived" as const,
+        durationMs: 1,
+      })),
+    );
+    const c = renderComment(digestOf(report), { runUrl: "https://github.com/o/r/actions/runs/1" });
+    expect((c.match(/^\d\. /gm) ?? []).length).toBe(5);
+    expect(c).toContain("6 more");
+    expect(c).toContain("https://github.com/o/r/actions/runs/1");
+  });
+
+  it("stays under GitHub's comment limit when tests are huge", () => {
+    const report = cartReport();
+    only(report.killTests).code = "x".repeat(19000) + "\n";
+    const gaps = Array.from({ length: 5 }, (_, i) => ({
+      ...only(report.gaps),
+      mutantId: `ccccccccccc${String(i)}`,
+    }));
+    report.gaps = gaps;
+    report.killTests = gaps.map((g) => ({ ...only(report.killTests), mutantId: g.mutantId }));
+    report.results.push(
+      ...gaps.map((g) => ({
+        ...only(report.results),
+        mutant: { ...only(report.results).mutant, id: g.mutantId },
+      })),
+    );
+    const c = renderComment(digestOf(report));
+    expect(c.length).toBeLessThan(COMMENT_LIMIT);
+    expect(c).toContain("ccccccccccc4");
+  });
+
+  it("says which gaps from the last push are no longer reported", () => {
+    const prev = renderComment(d());
+    expect(previousGapIds(prev)).toEqual(["aaaaaaaaaaa1", "aaaaaaaaaaa4"]);
+    const report = cartReport();
+    report.gaps = report.gaps.slice(1);
+    const c = renderComment(digestOf(report), { previous: prev });
+    expect(c).toContain("1 gap from the previous push is no longer reported");
+  });
+
+  it("ignores gap ids it cannot read", () => {
+    expect(previousGapIds("<!-- mutagate:gaps=zzz,aaaaaaaaaaa1 -->")).toEqual(["aaaaaaaaaaa1"]);
+    expect(previousGapIds("nothing here")).toEqual([]);
+  });
+
+  it("reports a failed gate and rule-only runs", () => {
+    const digest = digestOf(cartReport(), { failed: true, reasons: ["score 50% is under 80%"] });
+    const c = renderComment(digest);
+    expect(c).toContain("Gate failed");
+    expect(c).toContain("score 50% is under 80%");
+    expect(c).toContain("Rule mutants only");
+  });
+
+  it("an all-caught change gets a short comment", () => {
+    const report = cartReport({ gaps: [], score: 1 });
+    const c = renderComment(digestOf(report));
+    expect(c).toContain("No gaps found");
+    expect(c.length).toBeLessThan(1500);
+  });
+});
+
+describe("job summary", () => {
+  it("lists every finding, not just five", () => {
+    const report = cartReport();
+    const s = renderSummary(digestOf(report));
+    expect(s).toContain("src/cart.ts:2");
+    expect(s).toContain("src/cart.ts:9");
+    expect(s).not.toContain(STICKY_MARKER);
+  });
+});

@@ -1,0 +1,52 @@
+name: Mutagate comment
+description: Posts or updates the Mutagate comment on a pull request, from the report the Mutagate step uploaded.
+author: Aadharsh Arunn
+branding:
+  icon: message-square
+  color: green
+
+# Use in a workflow triggered by workflow_run, after the workflow with the Mutagate step.
+# That workflow ran the pull request's code, so its artifact is untrusted: this action
+# never runs anything from it. It re-renders the comment from the schema-checked digest
+# and refuses when the pull request's head is no longer the commit the run tested.
+inputs:
+  version:
+    description: Version of the mutagate-cli npm package to run.
+    default: "0.1.0"
+  artifact-name:
+    description: Name of the artifact the Mutagate step uploaded.
+    default: mutagate
+  github-token:
+    description: Token with pull-requests write and actions read.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download the report from the run that triggered this workflow
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/mutagate-report
+        run-id: ${{ github.event.workflow_run.id }}
+        github-token: ${{ inputs.github-token }}
+
+    - name: Install Mutagate
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/mutagate" "mutagate-cli@$VERSION"
+
+    - name: Post or update the comment
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        RUN_URL: ${{ github.event.workflow_run.html_url }}
+      run: |
+        set -euo pipefail
+        node "$RUNNER_TEMP/mutagate/node_modules/mutagate-cli/dist/main.js" comment \
+          --out "$RUNNER_TEMP/mutagate-report" --repo "$GITHUB_REPOSITORY" \
+          --expect-sha "$HEAD_SHA" --run-url "$RUN_URL"

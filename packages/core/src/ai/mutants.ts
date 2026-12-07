@@ -15,6 +15,7 @@ import { AiCache } from "./cache.js";
 import { ProviderError, type Provider } from "./provider.js";
 import type { Spend } from "./spend.js";
 import type { AiUnit } from "./units.js";
+import { promptUrl } from "../prompts.js";
 
 /** Prompt versions on disk. v2 adds the witness (plan 7.3); v3 lists the rule mutants already planted and tightens the witness wording; v4 also limits witnesses to the exports and says a throw is a result; v5, the default, has the rationale state the witness's result on both versions, worked out before the witness is written (equivalent mutants were the only rejections left with v4: eval run 47326925884, 7 of 79). */
 export const PROMPT_VERSIONS = [
@@ -27,7 +28,7 @@ export const PROMPT_VERSIONS = [
 export type MutantPrompt = (typeof PROMPT_VERSIONS)[number];
 export const PROMPT_VERSION: MutantPrompt = "mutants-v5";
 
-const promptFile = (v: MutantPrompt): URL => new URL(`../../prompts/${v}.md`, import.meta.url);
+const promptFile = (v: MutantPrompt): URL => promptUrl(v);
 
 /** Why a reply or one of its edits was discarded before validation. */
 export type AiInvalidReason = "not-json" | "wrong-shape" | "bad-lines" | "over-cap";
