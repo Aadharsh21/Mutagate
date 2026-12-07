@@ -73,6 +73,9 @@ describe("mutagate init", () => {
     const cw = readFileSync(join(dir, COMMENT_WORKFLOW_FILE), "utf8");
     expect(cw).toContain("workflow_run");
     expect(cw).toContain("pull-requests: write");
+    // A run cancelled by a newer push uploads no report: posting would fail, so skip it.
+    expect(cw).toContain("github.event.workflow_run.conclusion != 'cancelled'");
+    expect(cw).toContain("github.event.workflow_run.conclusion != 'skipped'");
     expect(r.out).toContain("paste this step");
     expect(r.out).toContain('build with "npm run build"');
     expect(r.out).not.toContain("no build script");

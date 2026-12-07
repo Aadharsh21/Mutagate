@@ -5,7 +5,12 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [0.1.1] - not yet released
+### Fixed
+
+- The comment workflow written by `mutagate init` skips Mutagate runs that were cancelled or
+  skipped. A run cancelled by a newer push uploads no report, so posting failed with a red X.
+
+## [0.1.1] - 2026-12-07
 
 ### Fixed
 

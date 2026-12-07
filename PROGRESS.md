@@ -4,8 +4,8 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 5 (GitHub Action, pull request comment, v0.1). Built and merged (#7, #8); what is
-  left is the owner's first npm publish and the Marketplace listing (`docs/releasing.md`).
+- **Phase:** 5 done: v0.1.1 on npm (`mutagate-cli`) and the Action at `Aadharsh21/Mutagate@v0`.
+  Left: the Marketplace listing (owner). Next: Phase 6.
 - **Last session:** 2026-12-05, session 6, branch `phase5-action`.
 - **Tests:** `npm run check` green (format, lint, type-check, 363 Vitest tests, 30 study script tests).
   CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
@@ -72,7 +72,13 @@ The builder updates this file at the end of every session. It is the project's m
   - [x] Release prepared (PR #8, stacked on #7): version 0.1.0, `release.yml` (tag push:
         build, check the tag, publish, GitHub release, move `v0`), `docs/releasing.md`.
   - [x] #7 and #8 merged (owner asked, 2026-12-06).
-  - [ ] Owner: the first npm publish (`NPM_TOKEN`, then trusted publishing),
+  - [x] 0.1.0 published to npm (owner pushed the tag, 2026-12-06; one-off token), GitHub
+        release, `v0` tag. 0.1.1 (npm 11 bin path) published through trusted publishing with a
+        signed provenance statement, no token.
+  - [x] Published Action checked from outside (`action-smoke.yml`): `npx mutagate-cli@0 init`
+        and `uses: Aadharsh21/Mutagate@v0` on a repository built from `js-simple` found the
+        `src/cart.js:2` gap and uploaded the report. Runs again after every release.
+  - [ ] Owner, earlier list: the first npm publish (`NPM_TOKEN`, then trusted publishing),
         push `v0.1.0`, Marketplace listing.
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
