@@ -262,6 +262,13 @@ describe("digest edges (survivors from running Mutagate on this file)", () => {
       "no generated test passed the proof: assertion-passed-on-mutant",
     );
   });
+  it("does not say generated tests stopped early when nothing needed a test", () => {
+    const report = cartReport({ gaps: [], score: 1 });
+    report.ai.enabled = true;
+    delete report.ai.offReason;
+    report.killTestStats = { ...report.killTestStats, offReason: "no surviving mutants" };
+    expect(digestOf(report).notes).toEqual([]);
+  });
   it("notes skipped bugs and flaky tests, with the right number words", () => {
     const one = cartReport();
     one.budget.skipped = 1;

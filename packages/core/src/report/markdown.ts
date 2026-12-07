@@ -142,7 +142,9 @@ export function digestOf(
   else if (report.ai.offReason)
     notes.push(cap(`AI mutants stopped early: ${report.ai.offReason}`, 2000));
   const ktStop = report.killTestStats.offReason;
-  if (ktStop) notes.push(cap(`Generated tests stopped early: ${ktStop}`, 2000));
+  // Only worth saying when there was a gap a test could have been written for.
+  if (ktStop && report.gaps.length > 0)
+    notes.push(cap(`Generated tests stopped early: ${ktStop}`, 2000));
   if (report.budget.skipped > 0)
     notes.push(
       `${String(report.budget.skipped)} planted bug${report.budget.skipped === 1 ? " was" : "s were"} not run: the time budget ran out.`,
