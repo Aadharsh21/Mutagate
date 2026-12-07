@@ -5,6 +5,11 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.0] - not yet released
+
+First public release: the CLI on npm as `mutagate-cli` and the GitHub Actions
+`Aadharsh21/Mutagate@v0` and `Aadharsh21/Mutagate/comment@v0`.
+
 ### Added (Phase 5)
 
 - Pull request comment: one sticky comment per pull request, updated on every push. It lists at

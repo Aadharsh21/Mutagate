@@ -64,8 +64,11 @@ The builder updates this file at the end of every session. It is the project's m
         equivalent or unreachable (`undefined` vs `null` in a truthiness check, a 30-page cap,
         a module constant).
   - [ ] Live sticky comment: needs `mutagate-comment.yml` on main (workflow_run), so after merge.
-  - [ ] Owner: npm publish (trusted publishing), repository or action visibility, Marketplace,
-        `v0` tag, version 0.1.0.
+  - [x] Repository public (owner, 2026-12-06).
+  - [x] Release prepared (PR #8, stacked on #7): version 0.1.0, `release.yml` (tag push:
+        build, check the tag, publish, GitHub release, move `v0`), `docs/releasing.md`.
+  - [ ] Owner: merge #7 and #8, the first npm publish (`NPM_TOKEN`, then trusted publishing),
+        push `v0.1.0`, Marketplace listing.
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
 - [ ] Phase 8: React component proofs
