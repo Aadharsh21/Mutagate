@@ -1,9 +1,8 @@
 name: Release
 
 # Publishes mutagate-cli to npm and moves the v0 tag that users pin, when the owner pushes a
-# version tag such as v0.1.0 (docs/releasing.md). npm trusted publishing (OIDC) needs no
-# stored token, but only works once the package exists, so the very first publish uses an
-# NPM_TOKEN repository secret, which is then deleted.
+# version tag such as v0.1.1 (docs/releasing.md). npm trusted publishing (OIDC): no stored
+# token; npmjs.com trusts this workflow file in this repository. 0.1.0 used a one-off token.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
@@ -39,16 +38,11 @@ jobs:
           fi
       - name: Build the npm package
         run: node packages/cli/scripts/release.mjs
-      - name: Publish to npm
+      - name: Publish to npm with trusted publishing (no stored token)
         working-directory: packages/cli/release
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           # Trusted publishing needs npm 11.5.1 or later.
           npm install -g npm@^11.5.1
-          if [ -n "$NPM_TOKEN" ]; then
-            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > .npmrc
-          fi
           npm publish --access public
       - name: GitHub release and the v0 tag
         env:

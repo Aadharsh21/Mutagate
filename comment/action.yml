@@ -12,7 +12,7 @@ branding:
 inputs:
   version:
     description: Version of the mutagate-cli npm package to run.
-    default: "0.1.0"
+    default: "0.1.1"
   artifact-name:
     description: Name of the artifact the Mutagate step uploaded.
     default: mutagate

@@ -40,7 +40,12 @@ jobs:
         run: |
           node packages/cli/scripts/release.mjs
           node packages/cli/release/dist/main.js --version
-          (cd packages/cli/release && npm pack --dry-run)
+          # npm 11 silently rewrites package.json fields it rejects at publish (it dropped the
+          # "./" bin path of 0.1.0 with only a warning), so fail on any auto-correction.
+          cd packages/cli/release
+          # The dry run itself may fail once this version is on npm; only the warning matters.
+          (npx -y npm@11 publish --dry-run --access public || true) 2>&1 | tee "$RUNNER_TEMP/publish.txt"
+          ! grep -q "auto-corrected" "$RUNNER_TEMP/publish.txt"
       - name: Build the site
         run: npm run build -w site
       - uses: actions/setup-python@v7
