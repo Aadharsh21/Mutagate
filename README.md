@@ -1,7 +1,38 @@
 # Mutagate
 
+[![npm](https://img.shields.io/npm/v/mutagate-cli)](https://www.npmjs.com/package/mutagate-cli)
+[![CI](https://github.com/Aadharsh21/Mutagate/actions/workflows/ci.yml/badge.svg)](https://github.com/Aadharsh21/Mutagate/actions/workflows/ci.yml)
+[![Licence: FSL-1.1-ALv2](https://img.shields.io/badge/licence-FSL--1.1--ALv2-blue)](LICENSE.md)
+
 > Coverage tells you which lines ran. Mutagate tells you which changed lines your tests would
 > actually defend, and hands you a proven test for each one they would not.
+
+```sh
+npx mutagate-cli run    # try it on your current branch: no account, no API key needed
+```
+
+## Why
+
+In a study of 120 pull requests written by AI coding agents on GitHub, Mutagate planted small
+bugs in the lines each one changed. Of the 16 whose test suites could run, **10 had tests that let
+at least one behavior-changing bug through**. Across all 16, the tests caught 189 of 1,188 planted
+bugs (16%). Method, data and every log: [`study/findings/phase0.md`](study/findings/phase0.md).
+
+## Numbers
+
+| What was measured                                        | Result                                        |
+| -------------------------------------------------------- | --------------------------------------------- |
+| Generated tests that passed the proof, two eval runs     | 49 of 49 and 49 of 50                         |
+| Accepted tests that still fail the bug when run again    | 100%                                          |
+| Median run on 10 real agent pull requests (rule mutants) | 21 s (slowest 239 s)                          |
+| Mutagate on its own pull request #7                      | 69 planted, 56 caught, 6 proven tests, $0.026 |
+| Mutagate's own test suite                                | 363 tests                                     |
+
+Sources: [`eval/results/2026-12-06-mutants-v5-haiku-two-runs.md`](eval/results/2026-12-06-mutants-v5-haiku-two-runs.md),
+[`study/findings/phase4-real-repos.md`](study/findings/phase4-real-repos.md),
+[`PROGRESS.md`](PROGRESS.md).
+
+## What it does
 
 "The tests pass" is how most code gets merged, including code an AI agent wrote. Mutagate checks
 whether that means anything. On every pull request it plants small bugs (mutants) in the lines the
@@ -112,9 +143,10 @@ survivors. As of the last check (`docs/research-log.md`), neither writes or prov
 
 ## Status
 
-**v0.1 in preparation.** Not on npm or the GitHub Marketplace yet, so the commands and the
-`uses:` line above do not work outside this repository until the first release. The engine works
-end to end on Linux, macOS and Windows. Progress: [`PROGRESS.md`](PROGRESS.md). Design:
+**v0.1.1, early.** On npm as [`mutagate-cli`](https://www.npmjs.com/package/mutagate-cli) and usable
+as `Aadharsh21/Mutagate@v0`. Not on the GitHub Marketplace yet. The engine works end to end on
+Linux, macOS and Windows. Bug reports and "it missed this" examples are the most useful thing you
+can send: open an issue. Progress: [`PROGRESS.md`](PROGRESS.md). Design:
 [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
 
 ## Prior art
