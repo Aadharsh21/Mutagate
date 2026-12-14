@@ -15,8 +15,9 @@ npx mutagate-cli run    # try it on your current branch: no account, no API key 
 
 In a study of 120 pull requests written by AI coding agents on GitHub, Mutagate planted small
 bugs in the lines each one changed. Of the 16 whose test suites could run, **10 had tests that let
-at least one behavior-changing bug through**. Across all 16, the tests caught 189 of 1,188 planted
-bugs (16%). Method, data and every log: [`study/findings/phase0.md`](study/findings/phase0.md).
+at least one behavior-changing bug through**. Most of the other surviving bugs were in logging
+or code where a change does not matter, which is why Mutagate reports gaps, not a raw score.
+Method, data and every log: [`study/findings/phase0.md`](study/findings/phase0.md).
 
 ## Numbers
 
@@ -26,7 +27,7 @@ bugs (16%). Method, data and every log: [`study/findings/phase0.md`](study/findi
 | Accepted tests that still fail the bug when run again    | 100%                                          |
 | Median run on 10 real agent pull requests (rule mutants) | 21 s (slowest 239 s)                          |
 | Mutagate on its own pull request #7                      | 69 planted, 56 caught, 6 proven tests, $0.026 |
-| Mutagate's own test suite                                | 363 tests                                     |
+| Mutagate's own test suite                                | 369 tests                                     |
 
 Sources: [`eval/results/2026-12-06-mutants-v5-haiku-two-runs.md`](eval/results/2026-12-06-mutants-v5-haiku-two-runs.md),
 [`study/findings/phase4-real-repos.md`](study/findings/phase4-real-repos.md),
