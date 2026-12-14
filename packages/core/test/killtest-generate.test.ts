@@ -101,6 +101,53 @@ describe("planTest in a monorepo package", () => {
   });
 });
 
+describe("planTest when the tests import a barrel file, not the source", () => {
+  // Mutagate's own layout: packages/core/test/*.test.ts import "../src/index.js". Before
+  // the fix the new test went beside the source, where the runner never looks.
+  function barrelRepo(ext: ".js" | ""): string {
+    const root = repo("js-simple");
+    mkdirSync(join(root, "packages", "a", "src", "report"), { recursive: true });
+    mkdirSync(join(root, "packages", "a", "test"), { recursive: true });
+    writeFileSync(
+      join(root, "packages", "a", "src", "report", "md.ts"),
+      "export const md = (n: number) => n > 1;\n",
+    );
+    writeFileSync(
+      join(root, "packages", "a", "src", "index.ts"),
+      'export * from "./report/md.js";\n',
+    );
+    writeFileSync(
+      join(root, "packages", "a", "test", "md.test.ts"),
+      `import { md } from "../src/index${ext}";\ntest("md", () => expect(md(2)).toBe(true));\n`,
+    );
+    return root;
+  }
+
+  it("puts the test beside the tests that killed its siblings, importing the source", () => {
+    const root = barrelRepo(".js");
+    const plan = planTest(
+      root,
+      target(root, "packages/a/src/report/md.ts"),
+      "vitest",
+      ["md"],
+      ["packages/a/test/md.test.ts"],
+    );
+    expect(plan).toMatchObject({
+      dir: "packages/a/test",
+      suffix: ".test.ts",
+      specifier: "../src/report/md.js",
+      importLine: 'import { md } from "../src/report/md.js";',
+      example: { path: "packages/a/test/md.test.ts" },
+    });
+  });
+
+  it("finds the package's test folder without killers, and copies an extensionless style", () => {
+    const root = barrelRepo("");
+    const plan = planTest(root, target(root, "packages/a/src/report/md.ts"), "vitest", ["md"]);
+    expect(plan).toMatchObject({ dir: "packages/a/test", specifier: "../src/report/md" });
+  });
+});
+
 describe("parseKillTest", () => {
   const root = repo("js-simple");
   const plan = planTest(root, target(root, "src/cart.js"), "vitest", ["canCheckout"]);

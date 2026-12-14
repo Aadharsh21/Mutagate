@@ -242,6 +242,42 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(comment).toContain("against <code>origin/nope</code>");
   }, 60_000);
 
+  it("records the base from mutagate.config.json when the run stops", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    writeFileSync(join(repo.dir, "mutagate.config.json"), JSON.stringify({ base: "origin/nope" }));
+    const code = await main(["run", "--cwd", repo.dir, "--quiet"], {
+      out: () => undefined,
+      err: () => undefined,
+    });
+    expect(code).toBe(2);
+    const digest = JSON.parse(readFileSync(join(repo.dir, ".mutagate", "digest.json"), "utf8")) as {
+      base: string;
+      stopped?: { kind: string };
+    };
+    expect(digest).toMatchObject({ base: "origin/nope", stopped: { kind: "config" } });
+  }, 60_000);
+
+  it("still comments, with the first line only, after an internal error", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    // A folder where the report file goes makes writing it fail after the run.
+    mkdirSync(join(repo.dir, ".mutagate", "mutagate-report.json"), { recursive: true });
+    const err: string[] = [];
+    const code = await main(["run", "--cwd", repo.dir, "--base", "main", "--quiet"], {
+      out: () => undefined,
+      err: (s) => {
+        err.push(s);
+      },
+    });
+    expect(code).toBe(4);
+    expect(err.join("\n")).toContain("Internal error:");
+    const comment = readFileSync(join(repo.dir, ".mutagate", "comment.md"), "utf8");
+    expect(comment).toContain("### Mutagate did not run: it hit an internal error");
+    expect(comment).toContain("EISDIR");
+    expect(comment).not.toMatch(/\n\s+at /); // no stack trace
+  }, 120_000);
+
   it("names the failing tests in the comment when the suite already fails", async () => {
     const repo = fixtureRepo("js-simple");
     cleanups.push(repo.dispose);

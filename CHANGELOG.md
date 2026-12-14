@@ -14,6 +14,10 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- Generated tests go beside the existing tests when those import the code through an index
+  (barrel) file. They used to go beside the source, where many test runners never look, and
+  were then rejected as not collected.
+
 - The comment workflow written by `mutagate init` skips Mutagate runs that were cancelled or
   skipped. A run cancelled by a newer push uploads no report, so posting failed with a red X.
 - Releases move the `v0` tag only once npm serves the new version. After 0.1.1, Actions pinned

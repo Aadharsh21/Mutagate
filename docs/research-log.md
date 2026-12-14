@@ -305,3 +305,15 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   layout (`npm pack`, install from the tarball, run on the `js-simple` fixture) wrote
   `digest.json`, `comment.md`, `summary.md`, `pr.json`, and added to `GITHUB_STEP_SUMMARY`.
   Not checked on GitHub: Actions is blocked by billing (PROGRESS.md).
+
+## Q16. Where a generated test goes when tests import a barrel file (2026-12-13)
+
+- Seen live on PR #12: all 6 tests generated for `packages/core/src/report/markdown.ts` were
+  rejected as `not-collected`. No test imports `markdown.ts` directly (they import
+  `../src/index.js`), so the test went beside the source, and this repository's Vitest config
+  only includes `packages/*/test/**/*.test.ts`.
+- Fix: when no test imports the source directly, the new test goes beside the nearest test that
+  has relative imports (killers first) and imports the source by a relative path, copying that
+  test's extension style (`.js` or none). Beside the source only when no test is nearby.
+- Not verified on other repositories yet; the `not-collected` proof check still catches any
+  placement the runner does not pick up.

@@ -118,7 +118,40 @@ export function planTest(
       example: { path: t, code: code.split("\n").slice(0, 80).join("\n") },
     };
   }
-  // No test imports this file yet: put the new test beside it, ESM or CommonJS like the source.
+  // No test imports this file directly, but nearby tests exist, for instance tests that import
+  // a barrel (index) file: the new test goes beside the nearest of them, killers first, and
+  // imports the source by a relative path in their style. Beside the source the runner may
+  // never look (Mutagate's own packages/*/test layout, research log Q16).
+  for (const t of candidateTests(root, source, killers)) {
+    let code: string;
+    try {
+      code = readFileSync(join(root, t), "utf8");
+    } catch {
+      continue;
+    }
+    const local = importSpecifiers(code, t).filter((x) => x.startsWith("."));
+    if (local.length === 0) continue;
+    const withExt = local.some((x) => /\.[cm]?[jt]sx?$/.test(x));
+    let spec = posix.relative(posix.dirname(t), toPosix(source));
+    spec = withExt ? spec.replace(/\.([cm]?)tsx?$/, ".$1js") : spec.replace(/\.[cm]?[jt]sx?$/, "");
+    if (!spec.startsWith(".")) spec = `./${spec}`;
+    const suffix = /(\.(?:test|spec)\.[cm]?[jt]sx?)$/.exec(t)?.[1] ?? `.test${extname(t)}`;
+    return {
+      framework,
+      dir: posix.dirname(t),
+      suffix,
+      specifier: spec,
+      importLine: importLine(
+        target,
+        exports,
+        spec,
+        /\brequire\(/.test(code) && !/^\s*import\s/m.test(code),
+      ),
+      exports,
+      example: { path: t, code: code.split("\n").slice(0, 80).join("\n") },
+    };
+  }
+  // No test nearby at all: put the new test beside the source, ESM or CommonJS like it.
   const pkgType = (() => {
     try {
       const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { type?: string };

@@ -483,6 +483,26 @@ describe("a run that stopped before planting anything", () => {
     expect(c).toContain("````\nTypeError: x is ```undefined```\n````");
   });
 
+  it("passes the gate, names the failing tests under a heading, and keeps the footer", () => {
+    const d = stoppedDigest("baseline", "x", ["a"], meta);
+    expect(d.gate).toEqual({ failed: false, reasons: [] });
+    for (const out of [renderComment(d), renderSummary(d)]) {
+      expect(out).toContain("Failing tests:\n\n- `a`");
+      expect(out).toContain(
+        "<sub>mutagate 0.1.2 · commit <code>abc123</code> against <code>main</code></sub>",
+      );
+    }
+    expect(renderComment(stoppedDigest("baseline", "x", [], meta))).not.toContain("Failing tests:");
+  });
+
+  it("counts the tests past ten exactly", () => {
+    const tests = (n: number): string[] => Array.from({ length: n }, (_, i) => `t${String(i)}`);
+    expect(renderComment(stoppedDigest("baseline", "x", tests(10), meta))).not.toContain("more");
+    expect(renderComment(stoppedDigest("baseline", "x", tests(11), meta))).toContain(
+      "- and 1 more",
+    );
+  });
+
   it("caps the failing-test list", () => {
     const many = Array.from({ length: 30 }, (_, i) => `t${String(i)}`);
     const c = renderComment(stoppedDigest("baseline", "x", many, meta));
