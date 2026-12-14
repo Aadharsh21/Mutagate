@@ -1,6 +1,6 @@
 {
   "name": "@mutagate/core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Mutagate pipeline: diff reading, targeting, mutants, validation, execution, classification, reporting.",
   "license": "FSL-1.1-ALv2",

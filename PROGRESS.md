@@ -6,6 +6,10 @@ The builder updates this file at the end of every session. It is the project's m
 
 - **Phase:** 5 done: v0.1.1 on npm (`mutagate-cli`) and the Action at `Aadharsh21/Mutagate@v0`.
   Left: the Marketplace listing (owner). Next: Phase 6.
+- **2026-12-13 (session 7):** #10 to #12 merged. A comment now explains runs that stop early
+  (failing tests, setup, internal error); generated tests are placed beside tests that import a
+  barrel file (live on #12: core tests went from 0 of 6 collected to 3 of 4 accepted, final run
+  25 of 25). Release 0.1.2 prepared; the owner pushes the tag.
 - **Last session:** 2026-12-05, session 6, branch `phase5-action`.
 - **Tests:** `npm run check` green (format, lint, type-check, 363 Vitest tests, 30 study script tests).
   CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
