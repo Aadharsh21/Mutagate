@@ -433,6 +433,17 @@ describe("comment", () => {
   });
 });
 
+describe("footer", () => {
+  it("ends every comment and summary with the tool, the short commit and the base", () => {
+    const foot =
+      "<sub>mutagate 0.1.0 · commit <code>abc123</code> against <code>main</code></sub>\n";
+    for (const report of [cartReport(), cartReport({ gaps: [], score: 1 })]) {
+      expect(renderComment(digestOf(report)).endsWith(foot)).toBe(true);
+      expect(renderSummary(digestOf(report)).endsWith(foot)).toBe(true);
+    }
+  });
+});
+
 describe("job summary", () => {
   it("lists every finding, not just five", () => {
     const report = cartReport();
@@ -493,6 +504,12 @@ describe("a run that stopped before planting anything", () => {
       );
     }
     expect(renderComment(stoppedDigest("baseline", "x", [], meta))).not.toContain("Failing tests:");
+  });
+
+  it("keeps a tool name exactly at its cap", () => {
+    const tool = "m".repeat(100);
+    expect(stoppedDigest("config", "x", [], { ...meta, tool }).tool).toBe(tool);
+    expect(stoppedDigest("config", "x", [], { ...meta, tool: tool + "m" }).tool).toHaveLength(100);
   });
 
   it("counts the tests past ten exactly", () => {

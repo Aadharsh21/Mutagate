@@ -141,6 +141,26 @@ describe("planTest when the tests import a barrel file, not the source", () => {
     });
   });
 
+  it("writes an ESM import when the nearby test mixes import and require", () => {
+    const root = barrelRepo(".js");
+    writeFileSync(
+      join(root, "packages", "a", "test", "md.test.ts"),
+      'import { md } from "../src/index.js";\nconst fs = require("node:fs");\ntest("md", () => expect(md(2)).toBe(true));\n',
+    );
+    const plan = planTest(root, target(root, "packages/a/src/report/md.ts"), "vitest", ["md"]);
+    expect(plan.importLine).toBe('import { md } from "../src/report/md.js";');
+  });
+
+  it("writes a require when the nearby test only requires", () => {
+    const root = barrelRepo(".js");
+    writeFileSync(
+      join(root, "packages", "a", "test", "md.test.ts"),
+      'const { md } = require("../src/index.js");\ntest("md", () => expect(md(2)).toBe(true));\n',
+    );
+    const plan = planTest(root, target(root, "packages/a/src/report/md.ts"), "vitest", ["md"]);
+    expect(plan.importLine).toBe('const { md } = require("../src/report/md.js");');
+  });
+
   it("finds the package's test folder without killers, and copies an extensionless style", () => {
     const root = barrelRepo("");
     const plan = planTest(root, target(root, "packages/a/src/report/md.ts"), "vitest", ["md"]);
