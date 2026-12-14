@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  stoppedDigest,
   richText,
   digestOf,
   DigestSchema,
@@ -439,5 +440,54 @@ describe("job summary", () => {
     expect(s).toContain("src/cart.ts:2");
     expect(s).toContain("src/cart.ts:9");
     expect(s).not.toContain(STICKY_MARKER);
+  });
+});
+
+describe("a run that stopped before planting anything", () => {
+  const meta = { tool: "mutagate 0.1.2", commit: "abc123", base: "main" };
+
+  it("explains failing tests instead of a score, and lists them", () => {
+    const d = stoppedDigest(
+      "baseline",
+      "The tests fail before any bug is planted.\n  Why: 2 tests failed.\n  Fix: make them pass.",
+      ["cart > total", "cart > @everyone <b>x</b>"],
+      meta,
+    );
+    expect(DigestSchema.parse(JSON.parse(JSON.stringify(d)))).toEqual(d);
+    expect(d).toMatchObject({ scored: 0, findings: [], score: null });
+    const c = renderComment(d);
+    expect(c.startsWith(STICKY_MARKER)).toBe(true);
+    expect(c).toContain("### Mutagate did not run: the tests already fail on this change");
+    expect(c).toContain("Fix: make them pass.");
+    expect(c).toContain("`cart > total`");
+    // Inside a code span GitHub neither notifies the mention nor renders the HTML.
+    expect(c).toContain("- `cart > @everyone <b>x</b>`");
+    expect(c).not.toMatch(/thumbs up/i);
+    expect(c).not.toContain("planted bugs caught");
+    expect(renderSummary(d)).toContain(
+      "## Mutagate did not run: the tests already fail on this change",
+    );
+  });
+
+  it("says no earlier gap was fixed: a stopped run reports nothing", () => {
+    const prev = renderComment(digestOf(cartReport()));
+    const c = renderComment(stoppedDigest("config", "Bad config.", [], meta), { previous: prev });
+    expect(c).not.toContain("no longer reported");
+    expect(c).toContain("### Mutagate did not run: it could not set up for this repository");
+  });
+
+  it("asks for a report on an internal error and keeps the message in a code block", () => {
+    const c = renderComment(stoppedDigest("internal", "TypeError: x is ```undefined```", [], meta));
+    expect(c).toContain("### Mutagate did not run: it hit an internal error");
+    expect(c).toContain("https://github.com/Aadharsh21/Mutagate/issues");
+    expect(c).toContain("````\nTypeError: x is ```undefined```\n````");
+  });
+
+  it("caps the failing-test list", () => {
+    const many = Array.from({ length: 30 }, (_, i) => `t${String(i)}`);
+    const c = renderComment(stoppedDigest("baseline", "x", many, meta));
+    expect(c).toContain("`t9`");
+    expect(c).not.toContain("`t10`");
+    expect(c).toContain("and 20 more");
   });
 });

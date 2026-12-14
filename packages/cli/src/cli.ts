@@ -3,6 +3,7 @@
  * Exit codes (plan section 9): 0 ran, 1 gate failed by policy (Phase 4), 2 usage or
  * config error, 3 baseline tests failing or missing, 4 internal error.
  */
+import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -16,6 +17,10 @@ import {
   renderComment,
   renderSummary,
   STICKY_MARKER,
+  stoppedDigest,
+  TOOL_NAME,
+  type Digest,
+  type StopKind,
   explainMutant,
   findMutant,
   GitDiffError,
@@ -121,11 +126,14 @@ export async function main(argv: string[], io: Io): Promise<number> {
     io.err("--max-mutants must be a whole number above 0.");
     return 2;
   }
+  const outDir = resolve(root, values.out ?? ".mutagate");
+  let base = values.base ?? "main";
   try {
     const config = loadConfig(root, {
       ...(values.base ? { base: values.base } : {}),
       ...(maxMutants ? { maxMutants } : {}),
     });
+    base = config.base;
     if (values["no-ai"]) config.ai.enabled = false;
     const { report, sources } = await runPipeline(
       root,
@@ -136,7 +144,6 @@ export async function main(argv: string[], io: Io): Promise<number> {
             io.err(l);
           },
     );
-    const outDir = resolve(root, values.out ?? ".mutagate");
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "mutagate-report.json"), JSON.stringify(report, null, 2) + "\n");
     writeFileSync(
@@ -155,14 +162,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
     }
     const gate = evaluateGate(report, config.gate);
     const digest = digestOf(report, gate);
-    const summary = renderSummary(digest);
-    writeFileSync(join(outDir, "digest.json"), JSON.stringify(digest, null, 2) + "\n");
-    writeFileSync(join(outDir, "summary.md"), summary);
-    writeFileSync(join(outDir, "comment.md"), renderComment(digest));
-    const pr = pullRequestOf(process.env.GITHUB_EVENT_PATH);
-    if (pr) writeFileSync(join(outDir, "pr.json"), JSON.stringify(pr) + "\n");
-    const stepSummary = process.env.GITHUB_STEP_SUMMARY;
-    if (stepSummary) appendFileSync(stepSummary, summary);
+    writePullRequestOutputs(outDir, digest);
     io.out(terminalSummary(report));
     if (accepted.length > 0)
       io.out(
@@ -174,21 +174,60 @@ export async function main(argv: string[], io: Io): Promise<number> {
     }
     return 0;
   } catch (e) {
+    // The pull request still gets a comment saying why nothing was planted.
+    const stop = (kind: StopKind, message: string, failing: string[] = []): void => {
+      try {
+        writePullRequestOutputs(outDir, stoppedDigest(kind, message, failing, metaOf(root, base)));
+      } catch {
+        // The error below is what matters; a read-only folder must not hide it.
+      }
+    };
     if (e instanceof ConfigError || e instanceof GitDiffError) {
       io.err(e.message);
+      stop("config", e.message);
       return 2;
     }
     if (e instanceof BaselineError) {
       io.err(
         e.message + (e.failing.length ? `\n  Failing tests:\n    ${e.failing.join("\n    ")}` : ""),
       );
+      stop("baseline", e.message, e.failing);
       return 3;
     }
     io.err(
       `Internal error: ${(e as Error).stack ?? String(e)}\nPlease report this with the command you ran.`,
     );
+    // The first line only: a stack trace has paths from the runner and helps nobody in a comment.
+    stop("internal", (e instanceof Error ? e.message : String(e)).split("\n")[0] ?? "");
     return 4;
   }
+}
+
+/** digest.json, summary.md, comment.md, pr.json, and the Actions job summary. */
+function writePullRequestOutputs(outDir: string, digest: Digest): void {
+  mkdirSync(outDir, { recursive: true });
+  const summary = renderSummary(digest);
+  writeFileSync(join(outDir, "digest.json"), JSON.stringify(digest, null, 2) + "\n");
+  writeFileSync(join(outDir, "summary.md"), summary);
+  writeFileSync(join(outDir, "comment.md"), renderComment(digest));
+  const pr = pullRequestOf(process.env.GITHUB_EVENT_PATH);
+  if (pr) writeFileSync(join(outDir, "pr.json"), JSON.stringify(pr) + "\n");
+  const stepSummary = process.env.GITHUB_STEP_SUMMARY;
+  if (stepSummary) appendFileSync(stepSummary, summary);
+}
+
+function metaOf(root: string, base: string): { tool: string; commit: string; base: string } {
+  let commit = "unknown";
+  try {
+    commit = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    // not a git repository: the comment says "unknown"
+  }
+  return { tool: `${TOOL_NAME} ${TOOL_VERSION}`, commit, base };
 }
 
 function readReport(outDir: string, io: Io): Report | null {

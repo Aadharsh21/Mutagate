@@ -5,6 +5,13 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- When Mutagate cannot run (the tests already fail, the setup is wrong, or an internal error),
+  the pull request still gets a comment saying why, with the failing tests listed, instead of a
+  failed comment workflow. The digest carries this as an optional `stopped` field; run and
+  comment should use the same Mutagate version, as `@v0` does.
+
 ### Fixed
 
 - The comment workflow written by `mutagate init` skips Mutagate runs that were cancelled or

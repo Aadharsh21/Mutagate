@@ -62,9 +62,51 @@ export const DigestSchema = z
     findings: z.array(FindingSchema).max(500),
     notes: z.array(str(2000)).max(30),
     gate: GateSchema,
+    /** Set when the run stopped before planting anything; counts are then zero. */
+    stopped: z
+      .object({
+        kind: z.enum(["baseline", "config", "internal"]),
+        message: str(4000),
+        failing: z.array(str(500)).max(50),
+        failingTotal: z.number().int().nonnegative(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type Digest = z.infer<typeof DigestSchema>;
+export type StopKind = NonNullable<Digest["stopped"]>["kind"];
+
+/**
+ * The digest of a run that stopped before planting anything, so the pull request still gets
+ * a comment saying why instead of a failed comment workflow.
+ */
+export function stoppedDigest(
+  kind: StopKind,
+  message: string,
+  failing: string[],
+  meta: { tool: string; commit: string; base: string },
+): Digest {
+  return {
+    digestVersion: 1,
+    tool: cap(meta.tool, 100),
+    commit: cap(meta.commit, 100),
+    base: cap(meta.base, 500),
+    caught: 0,
+    scored: 0,
+    score: null,
+    notScored: 0,
+    findings: [],
+    notes: [],
+    gate: { failed: false, reasons: [] },
+    stopped: {
+      kind,
+      message: cap(message, 4000),
+      failing: failing.slice(0, 50).map((f) => cap(f, 500)),
+      failingTotal: failing.length,
+    },
+  };
+}
 
 export type GatePolicy = { failUnder: number | null; failOnProvenGaps: boolean };
 
@@ -261,7 +303,35 @@ const langOf = (file: string): string => LANG[/\.([a-z]+)$/.exec(file)?.[1] ?? "
 const plural = (n: number, one: string, many = one + "s"): string =>
   `${String(n)} ${n === 1 ? one : many}`;
 
+const STOPPED: Record<StopKind, { title: string; why: string }> = {
+  baseline: {
+    title: "Mutagate did not run: the tests already fail on this change",
+    why: "With failing tests every planted bug would look caught, so Mutagate stops instead of reporting a score it cannot back up.",
+  },
+  config: {
+    title: "Mutagate did not run: it could not set up for this repository",
+    why: "Nothing was planted, so there is nothing to report yet.",
+  },
+  internal: {
+    title: "Mutagate did not run: it hit an internal error",
+    why: "This is a bug in Mutagate, not in your code. Please report it at https://github.com/Aadharsh21/Mutagate/issues with the run's log.",
+  },
+};
+const MAX_FAILING_SHOWN = 10;
+
+function stoppedBody(stop: NonNullable<Digest["stopped"]>): string[] {
+  const out = ["", STOPPED[stop.kind].why, "", fenced(stop.message)];
+  if (stop.failing.length) {
+    out.push("", "Failing tests:", "");
+    for (const t of stop.failing.slice(0, MAX_FAILING_SHOWN)) out.push(`- ${inlineCode(t)}`);
+    const more = stop.failingTotal - Math.min(stop.failing.length, MAX_FAILING_SHOWN);
+    if (more > 0) out.push(`- and ${String(more)} more`);
+  }
+  return out;
+}
+
 function headline(d: Digest): string {
+  if (d.stopped) return STOPPED[d.stopped.kind].title;
   if (d.scored === 0) return "Mutagate: nothing mutable changed";
   return `Mutagate: ${String(d.caught)} of ${String(d.scored)} planted bugs caught on the lines this change touched`;
 }
@@ -315,6 +385,9 @@ function finding(f: Finding, n: number | null, withTest: boolean): string[] {
   return out;
 }
 
+const footer = (d: Digest): string =>
+  `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`;
+
 /** Gap ids listed in a previous Mutagate comment's hidden line, validated one by one. */
 export function previousGapIds(body: string): string[] {
   const m = /<!-- mutagate:gaps=([^\s>]*) -->/.exec(body);
@@ -330,6 +403,11 @@ export type CommentOptions = {
 };
 
 export function renderComment(d: Digest, opts: CommentOptions = {}): string {
+  if (d.stopped)
+    return (
+      [STICKY_MARKER, `### ${headline(d)}`, ...stoppedBody(d.stopped), "", footer(d)].join("\n") +
+      "\n"
+    );
   const ids = d.findings.map((f) => f.id);
   const head = [
     STICKY_MARKER,
@@ -366,10 +444,7 @@ export function renderComment(d: Digest, opts: CommentOptions = {}): string {
       "",
       "Was this useful? React with thumbs up or thumbs down on this comment. Mutagate is judged by those reactions.",
     );
-  tail.push(
-    "",
-    `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`,
-  );
+  tail.push("", footer(d));
 
   let body: string[] = [];
   if (d.findings.length === 0)
@@ -389,6 +464,8 @@ export function renderComment(d: Digest, opts: CommentOptions = {}): string {
 
 /** The CI job summary: every finding (up to 100) with its test, and the notes. */
 export function renderSummary(d: Digest): string {
+  if (d.stopped)
+    return [`## ${headline(d)}`, ...stoppedBody(d.stopped), "", footer(d)].join("\n") + "\n";
   const out = [`## ${headline(d)}`, "", counts(d), ...gateBlock(d)];
   if (d.findings.length === 0) out.push("", "No gaps found.");
   else {
@@ -407,9 +484,6 @@ export function renderSummary(d: Digest): string {
       );
   }
   for (const note of d.notes) out.push("", plainText(note));
-  out.push(
-    "",
-    `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`,
-  );
+  out.push("", footer(d));
   return out.join("\n") + "\n";
 }

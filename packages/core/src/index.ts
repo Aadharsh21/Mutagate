@@ -99,6 +99,8 @@ export {
   renderSummary,
   richText,
   STICKY_MARKER,
+  stoppedDigest,
+  type StopKind,
   type CommentOptions,
   type Digest,
   type Finding,
