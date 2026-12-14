@@ -110,6 +110,16 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     const r = await cli("no-tests", "--quiet");
     expect(r.code).toBe(3);
     expect(r.err).toMatch(/No tests were found\.[\s\S]*Fix:/);
+    // The pull request still gets a comment saying why nothing was planted.
+    const digest = JSON.parse(readFileSync(join(r.dir, ".mutagate", "digest.json"), "utf8")) as {
+      stopped?: { kind: string };
+      base: string;
+    };
+    expect(digest.stopped?.kind).toBe("baseline");
+    expect(digest.base).toBe("main");
+    expect(readFileSync(join(r.dir, ".mutagate", "comment.md"), "utf8")).toContain(
+      "### Mutagate did not run: the tests already fail on this change",
+    );
   }, 120_000);
 
   it("fixtures/arid-lines mutates nothing on logging lines and reports them as skipped", async () => {
@@ -226,7 +236,70 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     const r = await cli("js-simple", "--quiet", "--base", "origin/nope");
     expect(r.code).toBe(2);
     expect(r.err).toMatch(/Cannot find the commit "origin\/nope"[\s\S]*Fix:/);
+    const comment = readFileSync(join(r.dir, ".mutagate", "comment.md"), "utf8");
+    expect(comment).toContain("### Mutagate did not run: it could not set up for this repository");
+    expect(comment).toContain('Cannot find the commit "origin/nope"');
+    expect(comment).toContain("against <code>origin/nope</code>");
   }, 60_000);
+
+  it("records the base from mutagate.config.json when the run stops", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    writeFileSync(join(repo.dir, "mutagate.config.json"), JSON.stringify({ base: "origin/nope" }));
+    const code = await main(["run", "--cwd", repo.dir, "--quiet"], {
+      out: () => undefined,
+      err: () => undefined,
+    });
+    expect(code).toBe(2);
+    const digest = JSON.parse(readFileSync(join(repo.dir, ".mutagate", "digest.json"), "utf8")) as {
+      base: string;
+      stopped?: { kind: string };
+    };
+    expect(digest).toMatchObject({ base: "origin/nope", stopped: { kind: "config" } });
+  }, 60_000);
+
+  it("still comments, with the first line only, after an internal error", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    // A folder where the report file goes makes writing it fail after the run.
+    mkdirSync(join(repo.dir, ".mutagate", "mutagate-report.json"), { recursive: true });
+    const err: string[] = [];
+    const code = await main(["run", "--cwd", repo.dir, "--base", "main", "--quiet"], {
+      out: () => undefined,
+      err: (s) => {
+        err.push(s);
+      },
+    });
+    expect(code).toBe(4);
+    expect(err.join("\n")).toContain("Internal error:");
+    const comment = readFileSync(join(repo.dir, ".mutagate", "comment.md"), "utf8");
+    expect(comment).toContain("### Mutagate did not run: it hit an internal error");
+    expect(comment).toContain("EISDIR");
+    expect(comment).not.toMatch(/\n\s+at /); // no stack trace
+  }, 120_000);
+
+  it("names the failing tests in the comment when the suite already fails", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    // In the changed file's own test file: the baseline runs only the related tests.
+    const testFile = join(repo.dir, "src", "cart.test.js");
+    writeFileSync(
+      testFile,
+      readFileSync(testFile, "utf8") +
+        'test("is broken before any mutant", () => expect(1).toBe(2));\n',
+    );
+    const err: string[] = [];
+    const code = await main(["run", "--cwd", repo.dir, "--base", "main", "--quiet"], {
+      out: () => undefined,
+      err: (s) => {
+        err.push(s);
+      },
+    });
+    expect(code).toBe(3);
+    const comment = readFileSync(join(repo.dir, ".mutagate", "comment.md"), "utf8");
+    expect(comment).toContain("### Mutagate did not run: the tests already fail on this change");
+    expect(comment).toMatch(/- `[^`]*is broken before any mutant`/);
+  }, 120_000);
 });
 
 describe("pull request outputs and the gate (real vitest runs)", () => {
