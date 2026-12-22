@@ -7,6 +7,7 @@ import {
   baseline,
   classify,
   execute,
+  runLimits,
   withoutReport,
   type MutantResult,
 } from "../src/execute/executor.js";
@@ -15,6 +16,20 @@ import { probesFor } from "../src/detect/unchecked.js";
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
+
+describe("runLimits", () => {
+  it("gives each parallel run its share of the cores and a timeout scaled to match", () => {
+    // Alone: the baseline's own speed, all cores (Phase 4 formula).
+    expect(runLimits(80_000, 1, 4)).toEqual({ timeoutMs: 245_000 });
+    expect(runLimits(1_000, 1, 4)).toEqual({ timeoutMs: 15_000 });
+    // Four at once on four cores: one worker each, so up to four times slower than the
+    // baseline, which used every core (seen on PR #20: every mutant timed out at 3x).
+    expect(runLimits(80_000, 4, 4)).toEqual({ timeoutMs: 965_000, maxWorkers: 1 });
+    expect(runLimits(10_000, 2, 8)).toEqual({ timeoutMs: 65_000, maxWorkers: 4 });
+    // More runs than cores: still at least one worker each.
+    expect(runLimits(10_000, 4, 2)).toEqual({ timeoutMs: 125_000, maxWorkers: 1 });
+  });
+});
 
 describe("classify", () => {
   const ok = { timedOut: false, exitCode: 1 };

@@ -38,6 +38,37 @@ describe("runnerCommand", () => {
     });
   });
 
+  it("limits workers in a parallel run, with the flags each runner version accepts", () => {
+    const withVitest = (version: string): string => {
+      const dir = mkdtempSync(join(tmpdir(), "mutagate-vv-"));
+      dirs.push(dir);
+      mkdirSync(join(dir, "node_modules", "vitest"), { recursive: true });
+      writeFileSync(
+        join(dir, "node_modules", "vitest", "package.json"),
+        JSON.stringify({ version, bin: { vitest: "vitest.mjs" } }),
+      );
+      return dir;
+    };
+    const workers = (args: string[]): string[] => args.filter((a) => /Workers=/.test(a));
+    const v = (version: string, maxWorkers?: number) =>
+      workers(
+        invocation("vitest", withVitest(version), "o.json", {
+          bail: false,
+          ...(maxWorkers === undefined ? {} : { maxWorkers }),
+        }).args,
+      );
+    expect(v("4.1.0", 2)).toEqual(["--maxWorkers=2"]);
+    expect(v("5.0.0-beta.1", 1)).toEqual(["--maxWorkers=1"]);
+    expect(v("3.2.4", 2)).toEqual(["--minWorkers=1", "--maxWorkers=2"]);
+    expect(v("1.6.0", 1)).toEqual(["--minWorkers=1", "--maxWorkers=1"]);
+    expect(v("0.34.6", 2)).toEqual([]); // flag names differ there: run unlimited, as before
+    expect(v("not-a-version", 2)).toEqual([]);
+    expect(v("4.1.0")).toEqual([]);
+    expect(
+      workers(invocation("jest", ROOT, "o.json", { bail: false, maxWorkers: 3 }).args),
+    ).toEqual(["--maxWorkers=3"]);
+  });
+
   it("never passes --bail to Jest, which then skips writing its JSON report", () => {
     expect(invocation("jest", ROOT, "out.json", { bail: true }).args).not.toContain("--bail");
     expect(invocation("vitest", ROOT, "out.json", { bail: true }).args).toContain("--bail=1");
