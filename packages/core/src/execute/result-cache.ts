@@ -129,8 +129,7 @@ export class ResultCache {
         entry.deps[p] = h;
       }
     } else {
-      entry.deps[r.mutant.file] = this.hash(r.mutant.file) ?? "";
-      entry.allCode = this.allCode();
+      entry.allCode = this.allCode(); // the mutated file's own hash is already in the key
     }
     mkdirSync(this.dir, { recursive: true });
     const name = join(this.dir, `${this.key(r.mutant, mutatedSource)}.json`);
