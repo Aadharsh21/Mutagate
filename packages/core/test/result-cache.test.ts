@@ -69,6 +69,20 @@ describe("ResultCache", () => {
     expect(lookup()).toEqual({ ...killed, durationMs: 0, cached: true });
   });
 
+  it("keeps a result's detail, and counts hits", () => {
+    store({ ...survived, detail: "only flaky tests failed" });
+    const c = fresh();
+    expect(c.get(mutant, applyMutant(CART, mutant), NONE)?.detail).toBe("only flaky tests failed");
+    expect(c.stats).toEqual({ hits: 1, stored: 0 });
+  });
+
+  it("depends on all code when a killing test file cannot be read", () => {
+    store({ ...killed, killedBy: ["test/gone.test.ts > x"] });
+    expect(lookup()?.status).toBe("Killed");
+    write("src/other.ts", "export const two = 3;\n");
+    expect(lookup()).toBeNull();
+  });
+
   it("misses when a file the mutated file imports changed", () => {
     store(killed);
     write("src/util.ts", "export const log = () => 1;\n");

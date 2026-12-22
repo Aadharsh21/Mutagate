@@ -68,7 +68,7 @@ const EntrySchema = z
   .strict();
 type Entry = z.infer<typeof EntrySchema>;
 
-export type CacheStats = { hits: number; misses: number; stored: number };
+export type CacheStats = { hits: number; stored: number };
 
 export class ResultCache {
   private readonly files: string[];
@@ -76,7 +76,7 @@ export class ResultCache {
   private readonly imports = new Map<string, { deps: string[]; open: boolean }>();
   private envHash: string | undefined;
   private allCodeHash: string | undefined;
-  readonly stats: CacheStats = { hits: 0, misses: 0, stored: 0 };
+  readonly stats: CacheStats = { hits: 0, stored: 0 };
 
   /**
    * @param root the repository, unchanged (never a work directory with a mutant in it)
@@ -99,18 +99,14 @@ export class ResultCache {
         JSON.parse(readFileSync(join(this.dir, `${this.key(m, mutatedSource)}.json`), "utf8")),
       );
     } catch {
-      this.stats.misses++; // missing, damaged or from another version: run it again
-      return null;
+      return null; // missing, damaged or from another version: run it again
     }
     const holds =
       Object.entries(e.deps).every(([p, h]) => this.hash(p) === h) &&
       (e.allCode === undefined || e.allCode === this.allCode()) &&
       // A test that is flaky now was a real failure then: its kill no longer counts.
       !(e.killedBy ?? []).some((t) => flaky.has(t));
-    if (!holds) {
-      this.stats.misses++;
-      return null;
-    }
+    if (!holds) return null;
     this.stats.hits++;
     const r: MutantResult = { mutant: m, status: e.status, durationMs: 0, cached: true };
     if (e.killedBy) r.killedBy = e.killedBy;
