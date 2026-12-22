@@ -35,7 +35,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      # Fails under 90% of lines overall or in packages/core/src/detect (vitest.config.ts).
+      - run: npm run test:coverage
       - name: Package the CLI as published and start the bundle
         run: |
           node packages/cli/scripts/release.mjs

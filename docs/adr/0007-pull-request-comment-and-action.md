@@ -1,6 +1,7 @@
 # 0007. Pull request comment, Action and package layout
 
-Date: 2026-12-05. Status: proposed (needs the owner's review with Phase 5).
+Date: 2026-12-05. Status: accepted (the owner reviewed and shipped it with Phase 5: v0.1.0 and
+v0.1.1 on npm, the Action public at `Aadharsh21/Mutagate@v0`).
 
 **Context.** Plan Phase 5 asks for a sticky comment, a job summary, an optional gate and an
 Action that runs as a step in the user's test job without write permission (section 6.8). Fork
