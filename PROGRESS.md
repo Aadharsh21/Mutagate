@@ -26,7 +26,8 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
       release job. `zizmor --offline`: no errors or warnings left.
-- [ ] C. Rule operators v2.
+- [x] C. Rule operators v2 (PR to open): on the 9 Phase 4 pull requests, planted 209 to 267,
+      caught 19 to 25, time 520 s to 602 s (research log Q17). ufo acceptance met.
 - [ ] D. Result cache across pushes.
 - [ ] E. Line comments for proven gaps.
 - [x] F. Action smoke test on Linux, Windows and macOS, testing the local `action.yml` on pull

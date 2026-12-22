@@ -321,8 +321,8 @@ Generate from the syntax tree only for nodes overlapping changed lines. Keep at 
 | MethodSwap | `startsWith` to `endsWith`, `toUpperCase` to `toLowerCase`, `trimStart` to `trimEnd`, `some` to `every`, `Math.min` to `Math.max` (both ways) | |
 | MethodRemoval | `s.trim()` to `s`; also `replace`, `replaceAll`, `slice`, `substring`, `substr`, `sort`, `reverse`, `filter`, `toLowerCase`, `toUpperCase`, `trimStart`, `trimEnd` | calls that are a whole statement (RemoveStatement covers them) |
 | Regex | drop a leading `^` or trailing `$`; `x+` to `x`; `\d` to `\D`, `\s` to `\S`, `\w` to `\W` (first occurrence, one mutant per kind) | |
-| StringLiteral | `"abc"` to `""`, `""` to `"mutagate"` | object keys, JSX attributes and text, arguments of `Error` constructors and `throw`, `require` and dynamic `import` arguments |
-| ArrayDeclaration | `[a, b]` to `[]` | |
+| StringLiteral | `"abc"` to `""`, `""` to `"mutagate"`, only where the string decides behavior: compared with `==`, `===`, `!=` or `!==`, a `case` label, or the pattern given to `includes`, `startsWith`, `endsWith`, `indexOf`, `split`, `replace`, `match` and the like | display text, labels, keys, messages and versions (measured: emptying them was all noise, 19 of 19 new mutants on agent-era/devteam#12) |
+| ArrayDeclaration | `[a, b]` to `[]` | returned arrays (ReturnValue covers them), dependency lists of `use*` hooks |
 | AssignmentSwap | `+=` to `-=`, `*=` to `/=`, `&&=` to `\|\|=`, `??=` to `&&=` | |
 | UpdateSwap | `i++` to `i--` | |
 | NegateConditional (unary) | `!x` to `x`, including `if (!x)`, which v1 left without any mutant | |
