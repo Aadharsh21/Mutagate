@@ -8,8 +8,10 @@ import {
   inlineCode,
   fenced,
   plainText,
+  lineCommentId,
   previousGapIds,
   renderComment,
+  renderLineComment,
   renderSummary,
   STICKY_MARKER,
   COMMENT_LIMIT,
@@ -526,5 +528,52 @@ describe("a run that stopped before planting anything", () => {
     expect(c).toContain("`t9`");
     expect(c).not.toContain("`t10`");
     expect(c).toContain("and 20 more");
+  });
+});
+
+describe("line comments", () => {
+  const f = {
+    id: "aaaaaaaaaaa2",
+    kind: "proven" as const,
+    file: "src/cart.js",
+    line: 2,
+    column: 12,
+    changes: "the comparison `>` becomes `>=`",
+    ai: false,
+    noTestRan: false,
+    testFile: "src/cart.limit.test.js",
+    testCode: "test('x', () => {});\n",
+    pins: "a total at the limit can check out",
+  };
+
+  it("is found again only by a marker at the very start", () => {
+    expect(lineCommentId(renderLineComment(f))).toBe("aaaaaaaaaaa2");
+    expect(lineCommentId("As the bot said: <!-- mutagate:gap=aaaaaaaaaaa2 -->")).toBeNull();
+    expect(lineCommentId("<!-- mutagate:gap=AAAAAAAAAAA2 -->")).toBeNull();
+  });
+
+  it("stays under GitHub's comment limit for the largest digest the schema accepts", () => {
+    // Found by Mutagate on #26: nothing tested the size budget.
+    const worst = renderLineComment({
+      ...f,
+      changes: "<".repeat(2000),
+      pins: "<".repeat(2000),
+      testFile: "<".repeat(1000),
+      testCode: "`".repeat(20_000),
+    });
+    expect(
+      DigestSchema.safeParse({
+        ...digestOf(cartReport()),
+        findings: [{ ...f, testCode: "x".repeat(20_001) }],
+      }).success,
+    ).toBe(false);
+    // Escaped, this would be about 80,000 characters with the test: the test is left out and
+    // the comment points to the artifact instead.
+    expect(worst.length).toBeLessThan(COMMENT_LIMIT);
+    expect(worst).not.toContain("<summary>The test");
+    expect(worst).toContain("in the run's artifact");
+    const normal = renderLineComment(f);
+    expect(normal).toContain("<summary>The test");
+    expect(normal).not.toContain("in the run's artifact");
   });
 });
