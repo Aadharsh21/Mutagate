@@ -97,7 +97,7 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
             !p.computed &&
             (p.key.type === "Identifier" || p.key.type === "StringLiteral") &&
             !FORBIDDEN_KEYS.has(p.key.type === "Identifier" ? p.key.name : p.key.value) &&
-            ok(p.value as Node, params),
+            ok(p.value, params),
         );
       case "AwaitExpression":
         return ok(n.argument, params);
@@ -131,7 +131,7 @@ export function lintWitness(expr: string, names: ReadonlySet<string>): boolean {
         if (exported) callsExport = true;
         return (
           (exported || helper || onValue || immediate) &&
-          n.arguments.every((a) => a.type !== "SpreadElement" && ok(a as Node, params))
+          n.arguments.every((a) => a.type !== "SpreadElement" && ok(a, params))
         );
       }
       case "ArrowFunctionExpression": {
