@@ -112,6 +112,13 @@ describe("ResultCache", () => {
     expect(lookup()).toBeNull(); // a new test anywhere may now catch the survivor
   });
 
+  it("keeps a survivor when only prose changes", () => {
+    store(survived);
+    write("README.md", "# changed\n");
+    write("docs/notes.txt", "notes\n");
+    expect(lookup()?.status).toBe("Survived");
+  });
+
   it("misses when the environment changes: lockfile, runner config or run options", () => {
     store(killed);
     write("package-lock.json", '{"lockfileVersion":3,"x":1}');
