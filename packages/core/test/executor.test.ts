@@ -8,12 +8,13 @@ import {
   classify,
   execute,
   withoutReport,
+  type Baseline,
   type MutantResult,
 } from "../src/execute/executor.js";
 import { copiesThatFit, WorkDir } from "../src/execute/workdir.js";
-import { probesFor } from "../src/detect/unchecked.js";
+import { findUnchecked, lineCoverage, probesFor } from "../src/detect/unchecked.js";
 import { ruleMutants } from "../src/mutants/rule.js";
-import { isFileSkip, targetFile } from "../src/target/targeter.js";
+import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
 
 describe("classify", () => {
@@ -73,16 +74,19 @@ describe("executor on fixtures/js-simple (real vitest runs)", () => {
   let repo: ReturnType<typeof fixtureRepo>;
   let work: WorkDir;
   let results: MutantResult[];
+  let base: Baseline;
+  let t: Target;
 
   beforeAll(async () => {
     repo = fixtureRepo("js-simple");
     const [file] = await readDiff(repo.dir, "main");
     if (!file) throw new Error("no diff");
     const code = readFileSync(join(repo.dir, file.path), "utf8");
-    const t = targetFile(file.path, code, file.ranges);
-    if (isFileSkip(t)) throw new Error(t.reason);
+    const target = targetFile(file.path, code, file.ranges);
+    if (isFileSkip(target)) throw new Error(target.reason);
+    t = target;
     work = WorkDir.create(repo.dir);
-    const base = await baseline(work, "vitest");
+    base = await baseline(work, "vitest");
     results = await execute(work, ruleMutants(t), new Map([[file.path, code]]), base, {
       runner: "vitest",
       timeBudgetMs: 120_000,
@@ -105,6 +109,33 @@ describe("executor on fixtures/js-simple (real vitest runs)", () => {
       "src/cart.test.js > over limit",
     ]);
   });
+
+  it("measures which changed lines the related tests run, when the baseline brought none", async () => {
+    // Line 3 (the logging call) is arid, so only lines 2 and 4 are probed; both tests run them.
+    const cov = await lineCoverage(work, "vitest", base, [t]);
+    expect(cov.get(t.path)).toEqual({ probed: [2, 4], hit: [2, 4], tests: 2 });
+    expect(await findUnchecked(work, "vitest", base, [{ target: t, survived: 1 }])).toEqual([
+      { file: t.path, survived: 1, linesRun: [2, 4] },
+    ]);
+    // Known coverage is used as given, without another run.
+    const known = new Map([[t.path, { probed: [2, 4], hit: [], tests: 2 }]]);
+    expect(await findUnchecked(work, "vitest", base, [{ target: t, survived: 1 }], known)).toEqual([
+      { file: t.path, survived: 1, linesRun: [] },
+    ]);
+  }, 120_000);
+
+  it("concludes nothing about a file whose probed run did not pass like the baseline", async () => {
+    const extra = join(work.path, "src", "zz-fails.test.js");
+    writeFileSync(
+      extra,
+      'import { expect, test } from "vitest";\nimport { canCheckout } from "./cart.js";\ntest("fails", () => expect(canCheckout(1, 2)).toBe(false));\n',
+    );
+    try {
+      expect((await lineCoverage(work, "vitest", base, [t])).size).toBe(0);
+    } finally {
+      rmSync(extra);
+    }
+  }, 120_000);
 
   it("leaves the work directory and the repository unchanged", () => {
     expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(
