@@ -383,6 +383,32 @@ describe("mutagate comment against a fake GitHub API", () => {
       expect(state.calls.some((c) => c.url.startsWith("/repos/o/r/pulls/7/comments"))).toBe(false);
     });
 
+    it("finds its line comment past a full first page of 100, and not past an empty one", async () => {
+      // Exactly 100 on page 1: a reader that stops at a page of 100 (or reads 101 per page)
+      // would miss the comment on page 2 and post a duplicate.
+      for (let i = 0; i < 100; i++)
+        state.review.push({
+          id: 1000 + i,
+          body: "chat",
+          path: "src/cart.js",
+          line: 1,
+          commit_id: "b".repeat(40),
+          side: "RIGHT",
+          user: { login: "u", type: "User" },
+        });
+      write([proven("aaaaaaaaaaa2", 2)]);
+      await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(state.review).toHaveLength(101);
+      const again = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(again.out).toContain("0 posted, 0 updated");
+      expect(state.review).toHaveLength(101);
+      // Pages are read until one comes back short, and no further.
+      const pages = state.calls
+        .filter((c) => c.method === "GET" && c.url.startsWith("/repos/o/r/pulls/7/comments"))
+        .map((c) => new URL(c.url, "http://x").searchParams.get("page"));
+      expect(pages.slice(-2)).toEqual(["1", "2"]);
+    });
+
     it("escapes what a digest says, since a fork's run may have written it", async () => {
       write([
         proven("aaaaaaaaaaa2", 2, {
