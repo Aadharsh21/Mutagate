@@ -13,6 +13,8 @@ versions follow semantic versioning.
   matched, array literals, compound assignments, `++`/`--`, and `!x`. On 9 real pull requests
   they planted 28% more bugs for 16% more time; on unjs/ufo's `withoutBase` security fix they
   plant the bug the fix closed, where the old rules planted nothing on that line.
+  The step of a `for` loop (`i++`, `i -= 1`) is left alone: turning it around only makes the
+  loop run until the time limit.
 
 ### Changed
 
