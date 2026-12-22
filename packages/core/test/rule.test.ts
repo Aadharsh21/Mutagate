@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ruleMutants } from "../src/mutants/rule.js";
+import { regexEdits, ruleMutants } from "../src/mutants/rule.js";
 import { applyMutant } from "../src/mutants/types.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
 
@@ -185,6 +185,23 @@ describe("ruleMutants v2 operators (plan section 6.3)", () => {
       "/^\\d-\\s$/",
       "/^\\D+-\\s$/",
     ]);
+    // Found by Mutagate on its own PR #20: escapes, class ends, an escaped backslash, and an
+    // edit that no longer compiles each need a case.
+    const regexTo = (re: string): string[] =>
+      ops(`export const r = ${re};\n`)
+        .filter((m) => m.op === "Regex")
+        .map((m) => m.to);
+    expect(regexTo("/\\[+/")).toEqual(["/\\[/"]); // an escaped [ opens no class
+    expect(regexTo("/[a+]x/")).toEqual([]); // the class ends at ], not at a
+    expect(regexTo("/\\\\d/")).toEqual([]); // \\d is a backslash then d, not \d
+    expect(regexTo("/[\\d-z]/u")).toEqual([]); // [\D-z] is not a valid class with the u flag
+    // An edit that no longer compiles is dropped (an unknown flag makes every edit fail).
+    expect(regexEdits("^a+$", "q")).toEqual([]);
+    expect(regexEdits("^a+$", "").map((e) => e.kind)).toEqual([
+      "anchor-start",
+      "anchor-end",
+      "quantifier",
+    ]);
     // An escaped dollar is not an anchor, a plus inside a class is not a quantifier.
     const esc = ops("export const r = /a[+]\\$/;\n").filter((m) => m.op === "Regex");
     expect(esc).toEqual([]);
@@ -227,7 +244,7 @@ describe("ruleMutants v2 operators (plan section 6.3)", () => {
         "  const ys = [1, 2];",
         "  a += 1;",
         "  f ??= 'd';",
-        "  for (let i = 0; i < 3; i++) xs.push(i);",
+        "  a++;",
         "  if (!f) return ys;",
         "  return xs;",
         "}",
@@ -247,6 +264,18 @@ describe("ruleMutants v2 operators (plan section 6.3)", () => {
       "src/h.tsx",
     ).filter((m) => m.op === "ArrayDeclaration");
     expect(got).toEqual([{ op: "ArrayDeclaration", from: "[a]", to: "[]" }]);
+  });
+
+  it("does not turn a for loop's step around (it would only loop forever)", () => {
+    const got = ops(
+      "export function c(xs: number[]) {\n  let n = 0;\n  for (let i = 0; i < xs.length; i++) n++;\n  return n;\n}\n",
+    ).filter((m) => m.op === "UpdateSwap");
+    expect(got).toEqual([{ op: "UpdateSwap", from: "++", to: "--" }]);
+    expect(
+      ops("export function d() {\n  for (let i = 9; i > 0; i -= 1) f(i);\n}\n").filter(
+        (m) => m.op === "AssignmentSwap",
+      ),
+    ).toEqual([]);
   });
 
   it("never plants two mutants with the same edit", () => {

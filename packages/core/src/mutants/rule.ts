@@ -83,12 +83,12 @@ const ASSIGN_SWAP: Record<string, string> = {
 };
 
 /** Regex pattern edits, each kept only if the result still compiles with the same flags. */
-function regexEdits(pattern: string, flags: string): { kind: string; pattern: string }[] {
+export function regexEdits(pattern: string, flags: string): { kind: string; pattern: string }[] {
   const out: { kind: string; pattern: string }[] = [];
   const ok = (p: string): boolean => {
     try {
       new RegExp(p, flags);
-      return p !== pattern;
+      return true;
     } catch {
       return false;
     }
@@ -149,6 +149,14 @@ function tokenIndex(target: Target): Tok[] {
     });
   }
   return out;
+}
+
+/**
+ * The step of a `for` loop (`i++`, `i -= 1`). Turning it around makes the loop run until the
+ * timeout, which costs the longest run and tells nothing (seen on Mutagate's own PR #20).
+ */
+function isLoopStep(n: Node, parent: Node | null): boolean {
+  return parent?.type === "ForStatement" && parent.update === n;
 }
 
 /** `[a, b]` given as the dependency list of `useEffect`, `useMemo` and the other `use*` hooks. */
@@ -440,12 +448,14 @@ export function ruleMutants(target: Target): Mutant[] {
           add(n, "ArrayDeclaration", n.start, n.end, "[]");
         break;
       case "AssignmentExpression": {
+        if (isLoopStep(n, parent)) break;
         const swap = ASSIGN_SWAP[n.operator];
         const tok = swap ? operatorToken(n.left, n.right, n.operator) : undefined;
         if (tok && swap) add(n, "AssignmentSwap", tok.start, tok.end, swap);
         break;
       }
       case "UpdateExpression": {
+        if (isLoopStep(n, parent)) break;
         const tok = toks.find(
           (t) =>
             (t.value === "++" || t.value === "--") &&
