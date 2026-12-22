@@ -22,6 +22,11 @@ versions follow semantic versioning.
 
 ### Changed
 
+- Mutants that run at the same time share the machine's cores (`--maxWorkers` for Vitest and
+  Jest), and their timeout grows to match. Before, on a suite that already used every core,
+  four parallel runs could all time out: on one pull request 13 of 13 did, and the time budget
+  ran out before most mutants ran.
+
 - Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current
   by Dependabot. The Action passes the base branch between steps as a step output instead of
   through `GITHUB_ENV`, and no workflow keeps git credentials it does not need.

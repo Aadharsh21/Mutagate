@@ -7,6 +7,8 @@ import {
   baseline,
   classify,
   execute,
+  runLimits,
+  testInvocation,
   withoutReport,
   type Baseline,
   type MutantResult,
@@ -16,6 +18,35 @@ import { findUnchecked, lineCoverage, probesFor } from "../src/detect/unchecked.
 import { ruleMutants } from "../src/mutants/rule.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
+
+describe("runLimits", () => {
+  it("gives each parallel run its share of the cores and a timeout scaled to match", () => {
+    // Alone: the baseline's own speed, all cores (Phase 4 formula).
+    expect(runLimits(80_000, 1, 4)).toEqual({ timeoutMs: 245_000 });
+    expect(runLimits(1_000, 1, 4)).toEqual({ timeoutMs: 15_000 });
+    // Four at once on four cores: one worker each, so up to four times slower than the
+    // baseline, which used every core (seen on PR #20: every mutant timed out at 3x).
+    expect(runLimits(80_000, 4, 4)).toEqual({ timeoutMs: 965_000, maxWorkers: 1 });
+    expect(runLimits(10_000, 2, 8)).toEqual({ timeoutMs: 65_000, maxWorkers: 4 });
+    // More runs than cores: still at least one worker each.
+    expect(runLimits(10_000, 4, 2)).toEqual({ timeoutMs: 125_000, maxWorkers: 1 });
+  });
+});
+
+describe("testInvocation", () => {
+  it("passes the worker cap, the related file and bail through to the runner", () => {
+    const args = (o: Parameters<typeof testInvocation>[3]) =>
+      testInvocation("jest", "/r", "/t/o.json", o).args;
+    expect(args({ bail: false, maxWorkers: 2 })).toContain("--maxWorkers=2");
+    expect(args({ bail: false }).some((a) => a.startsWith("--maxWorkers"))).toBe(false);
+    expect(args({ bail: false, related: "src/a.ts" })).toEqual(
+      expect.arrayContaining(["--findRelatedTests", "src/a.ts"]),
+    );
+    expect(args({ bail: false, only: "src/a.test.ts" })).toEqual(
+      expect.arrayContaining(["--runTestsByPath", "src/a.test.ts"]),
+    );
+  });
+});
 
 describe("classify", () => {
   const ok = { timedOut: false, exitCode: 1 };
