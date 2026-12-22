@@ -19,6 +19,9 @@ inputs:
   github-token:
     description: Token with pull-requests write and actions read.
     default: ${{ github.token }}
+  lines:
+    description: '"true" also puts each proven gap (up to 5) as a review comment on its line, edited on later pushes. Needs a version with --lines (after 0.1.2).'
+    default: "false"
 
 runs:
   using: composite
@@ -45,8 +48,11 @@ runs:
         GITHUB_TOKEN: ${{ inputs.github-token }}
         HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         RUN_URL: ${{ github.event.workflow_run.html_url }}
+        INPUT_LINES: ${{ inputs.lines }}
       run: |
         set -euo pipefail
+        lines_arg=""
+        if [ "$INPUT_LINES" = true ]; then lines_arg="--lines"; fi
         node "$RUNNER_TEMP/mutagate/node_modules/mutagate-cli/dist/main.js" comment \
           --out "$RUNNER_TEMP/mutagate-report" --repo "$GITHUB_REPOSITORY" \
-          --expect-sha "$HEAD_SHA" --run-url "$RUN_URL"
+          --expect-sha "$HEAD_SHA" --run-url "$RUN_URL" $lines_arg

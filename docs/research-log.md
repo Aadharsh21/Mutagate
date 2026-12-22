@@ -378,3 +378,14 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   2026-12-22: Vitest `--maxWorkers <workers>` (vitest.dev CLI); Vitest 1 to 3 also take
   `--minWorkers` (v3 docs, and vitest-dev/vitest#5668 benchmarks with `--minWorkers=1
 --maxWorkers=1`), which Vitest 4 dropped; Jest `--maxWorkers=<num>`.
+
+## Q20. Review comments for line comments (2026-12-22)
+
+- docs.github.com, "REST API endpoints for pull request review comments" (read 2026-12-22):
+  create is `POST /repos/{owner}/{repo}/pulls/{pull_number}/comments` with `body`, `commit_id`,
+  `path` required and `line` (with `side`, `LEFT` or `RIGHT`) unless `subject_type: file`; list is
+  `GET .../pulls/{pull_number}/comments` (`per_page` up to 100); update is
+  `PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}`, which needs Pull requests write. The
+  documented error for create is 422 "Validation failed, or the endpoint has been spammed".
+- Resolving a review thread is not in the REST API, so a fixed gap's comment is edited instead
+  (ADR 0009).

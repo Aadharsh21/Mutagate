@@ -19,7 +19,13 @@ type Call = {
 };
 
 /** A stand-in for api.github.com with one pull request and its comments. */
-const state = { head: "b".repeat(40), comments: [] as Comment[], calls: [] as Call[], status: 200 };
+const state = {
+  head: "b".repeat(40),
+  comments: [] as Comment[],
+  review: [] as (Comment & { path: string; line: number; commit_id: string; side: string })[],
+  calls: [] as Call[],
+  status: 200,
+};
 let server: Server;
 let api = "";
 
@@ -64,6 +70,35 @@ beforeAll(async () => {
         state.comments.push(c);
         return send(201, c);
       }
+      if (req.method === "GET" && url.startsWith("/repos/o/r/pulls/7/comments")) {
+        const page = Number(new URL(url, "http://x").searchParams.get("page"));
+        return send(200, state.review.slice((page - 1) * 100, page * 100));
+      }
+      if (req.method === "POST" && url === "/repos/o/r/pulls/7/comments") {
+        const b = JSON.parse(body) as {
+          body: string;
+          path: string;
+          line: number;
+          commit_id: string;
+          side: string;
+        };
+        // GitHub answers 422 for a line that is not part of the diff.
+        if (b.line > 500) return send(422, { message: "Validation Failed" });
+        const c = {
+          id: 500 + state.review.length,
+          ...b,
+          user: { login: "github-actions[bot]", type: "Bot" },
+        };
+        state.review.push(c);
+        return send(201, c);
+      }
+      const rm = /^\/repos\/o\/r\/pulls\/comments\/(\d+)$/.exec(url);
+      if (req.method === "PATCH" && rm) {
+        const c = state.review.find((x) => x.id === Number(rm[1]));
+        if (!c) return send(404, { message: "Not Found" });
+        c.body = (JSON.parse(body) as { body: string }).body;
+        return send(200, c);
+      }
       const m = /^\/repos\/o\/r\/issues\/comments\/(\d+)$/.exec(url);
       if (req.method === "PATCH" && m) {
         const c = state.comments.find((x) => x.id === Number(m[1]));
@@ -85,6 +120,7 @@ let dir = "";
 const saved = { ...process.env };
 beforeEach(() => {
   state.comments = [];
+  state.review = [];
   state.calls = [];
   state.status = 200;
   dir = mkdtempSync(join(tmpdir(), "mutagate-comment-"));
@@ -245,5 +281,151 @@ describe("mutagate comment against a fake GitHub API", () => {
     expect(refused.err).toMatch(/403[\s\S]*pull-requests: write[\s\S]*workflow_run/);
     Reflect.deleteProperty(process.env, "GITHUB_TOKEN");
     expect((await run("--repo", "o/r", "--pr", "7")).err).toContain("No GITHUB_TOKEN");
+  });
+
+  describe("--lines", () => {
+    const proven = (id: string, line: number, extra: Partial<Digest["findings"][number]> = {}) => ({
+      ...firstFinding(),
+      id,
+      kind: "proven" as const,
+      line,
+      testFile: "src/cart.limit.test.js",
+      testCode: 'test("at the limit", () => expect(canCheckout(100, 100)).toBe(true));',
+      pins: "a total exactly at the limit can check out",
+      ...extra,
+    });
+    const write = (findings: Digest["findings"]): void => {
+      writeFileSync(join(dir, "digest.json"), JSON.stringify(digest({ findings })));
+    };
+    const reviewCalls = () =>
+      state.calls.filter(
+        (c) =>
+          c.url.startsWith("/repos/o/r/pulls/") &&
+          c.method !== "GET" &&
+          c.url !== "/repos/o/r/pulls/7",
+      );
+
+    it("puts each proven gap on its line once, and edits it instead of adding more", async () => {
+      write([proven("aaaaaaaaaaa2", 2), firstFinding()]);
+      const first = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(first.code).toBe(0);
+      expect(first.out).toContain(
+        "Line comments: 1 posted, 0 updated, 0 marked as no longer reported.",
+      );
+      expect(state.review).toHaveLength(1); // the suspected gap gets no line comment
+      expect(state.review[0]).toMatchObject({
+        path: "src/cart.js",
+        line: 2,
+        side: "RIGHT",
+        commit_id: "b".repeat(40),
+      });
+      expect(state.review[0]?.body).toMatch(/^<!-- mutagate:gap=aaaaaaaaaaa2 -->/);
+      expect(state.review[0]?.body).toContain("a total exactly at the limit can check out");
+      expect(state.review[0]?.body).toContain(
+        "<summary>The test (<code>src/cart.limit.test.js</code>)</summary>",
+      );
+
+      state.calls = [];
+      const again = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(again.out).toContain(
+        "Line comments: 0 posted, 0 updated, 0 marked as no longer reported.",
+      );
+      expect(reviewCalls()).toEqual([]);
+      expect(state.review).toHaveLength(1);
+
+      write([proven("aaaaaaaaaaa2", 2, { pins: "a total at the limit is refused" })]);
+      const changed = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(changed.out).toContain("0 posted, 1 updated");
+      expect(state.review[0]?.body).toContain("a total at the limit is refused");
+    });
+
+    it("marks a gap that is no longer reported once, and restores it if it comes back", async () => {
+      write([proven("aaaaaaaaaaa2", 2)]);
+      await run("--repo", "o/r", "--pr", "7", "--lines");
+      write([]);
+      const gone = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(gone.out).toContain("1 marked as no longer reported");
+      expect(state.review[0]?.body).toContain(
+        "**No longer reported** at commit <code>bbbbbbbbbbbb</code>",
+      );
+      expect(state.review[0]?.body).toMatch(/^<!-- mutagate:gap=aaaaaaaaaaa2 -->/);
+      const still = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(still.out).toContain("0 marked as no longer reported");
+      write([proven("aaaaaaaaaaa2", 2)]);
+      const back = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(back.out).toContain("0 posted, 1 updated");
+      expect(state.review).toHaveLength(1);
+      expect(state.review[0]?.body).toContain("**Proven gap:**");
+    });
+
+    it("never edits a person's comment, reports a refused line and goes on, and does nothing without --lines", async () => {
+      state.review.push({
+        id: 1,
+        body: "<!-- mutagate:gap=aaaaaaaaaaa2 --> I disagree with this one",
+        path: "src/cart.js",
+        line: 2,
+        commit_id: "b".repeat(40),
+        side: "RIGHT",
+        user: { login: "someone", type: "User" },
+      });
+      write([proven("aaaaaaaaaaa2", 2), proven("aaaaaaaaaaa3", 900)]);
+      const r = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(r.code).toBe(0);
+      expect(r.err).toContain("Line comment for src/cart.js:900 not posted");
+      expect(state.review[0]?.body).toBe(
+        "<!-- mutagate:gap=aaaaaaaaaaa2 --> I disagree with this one",
+      );
+      expect(state.review).toHaveLength(2);
+      expect(r.out).toContain("1 posted");
+
+      state.calls = [];
+      await run("--repo", "o/r", "--pr", "7");
+      expect(state.calls.some((c) => c.url.startsWith("/repos/o/r/pulls/7/comments"))).toBe(false);
+    });
+
+    it("finds its line comment past a full first page of 100, and not past an empty one", async () => {
+      // Exactly 100 on page 1: a reader that stops at a page of 100 (or reads 101 per page)
+      // would miss the comment on page 2 and post a duplicate.
+      for (let i = 0; i < 100; i++)
+        state.review.push({
+          id: 1000 + i,
+          body: "chat",
+          path: "src/cart.js",
+          line: 1,
+          commit_id: "b".repeat(40),
+          side: "RIGHT",
+          user: { login: "u", type: "User" },
+        });
+      write([proven("aaaaaaaaaaa2", 2)]);
+      await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(state.review).toHaveLength(101);
+      const again = await run("--repo", "o/r", "--pr", "7", "--lines");
+      expect(again.out).toContain("0 posted, 0 updated");
+      expect(state.review).toHaveLength(101);
+      // Pages are read until one comes back short, and no further.
+      const pages = state.calls
+        .filter((c) => c.method === "GET" && c.url.startsWith("/repos/o/r/pulls/7/comments"))
+        .map((c) => new URL(c.url, "http://x").searchParams.get("page"));
+      expect(pages.slice(-2)).toEqual(["1", "2"]);
+    });
+
+    it("escapes what a digest says, since a fork's run may have written it", async () => {
+      write([
+        proven("aaaaaaaaaaa2", 2, {
+          changes: "`>` becomes <img src=x onerror=alert(1)> @someone",
+          pins: "</details><script>x</script>",
+          testFile: "a<b>.test.js",
+          testCode: "```\n</details>\n",
+        }),
+      ]);
+      await run("--repo", "o/r", "--pr", "7", "--lines");
+      const body = state.review[0]?.body ?? "";
+      expect(body).not.toContain("<img");
+      expect(body).not.toContain("<script>");
+      expect(body).not.toContain("a<b>");
+      expect(body).not.toMatch(/(^|\s)@someone/);
+      // Inside a fence longer than any backtick run in the code, `</details>` is plain text.
+      expect(body).toContain("````js\n```\n</details>\n````\n\n</details>");
+    });
   });
 });

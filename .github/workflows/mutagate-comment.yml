@@ -39,6 +39,8 @@ jobs:
           path: ${{ runner.temp }}/mutagate-report
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      # --lines: proven gaps also as review comments on their lines, tried here first
+      # (plan Phase 5b E) before the comment action turns it on by default.
       - name: Post or update the comment
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -46,4 +48,4 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
         run: >-
           node packages/cli/dist/main.js comment --out "$RUNNER_TEMP/mutagate-report"
-          --repo "$GITHUB_REPOSITORY" --expect-sha "$HEAD_SHA" --run-url "$RUN_URL"
+          --repo "$GITHUB_REPOSITORY" --expect-sha "$HEAD_SHA" --run-url "$RUN_URL" --lines
