@@ -7,9 +7,10 @@ The builder updates this file at the end of every session. It is the project's m
 - **Phase:** 5b, audit follow-ups (plan v5, `docs/audit-2026-12-22.md`). Phases 0 to 5 are done:
   v0.1.1 on npm (`mutagate-cli`), the Action at `Aadharsh21/Mutagate@v0`. Release 0.1.2 is
   merged and waits for the owner's tag. Next after 5b: Phase 6, the real-bug number.
-- **Last session:** 2026-12-22, session 8, branch `phase5b/plan-and-quick-fixes`.
-- **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 383 Vitest tests,
-  30 study script tests); line coverage 92.7%.
+- **Last session:** 2026-12-22, session 8 (continued): #20 merged; #23 (result cache), #24
+  (parallel runs share the cores) and `phase5b/coverage-floor` open.
+- **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 397 Vitest tests,
+  30 study script tests); line coverage 95.3%, held at 90% in CI by `npm run test:coverage`.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
@@ -26,12 +27,16 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
       release job. `zizmor --offline`: no errors or warnings left.
-- [ ] C. Rule operators v2.
-- [ ] D. Result cache across pushes.
+- [x] C. Rule operators v2 (#20): on the 9 Phase 4 pull requests, planted 209 to 267,
+      caught 19 to 25, time 520 s to 602 s (research log Q17). ufo acceptance met. Its own
+      self-run found 5 gaps in the new regex scanner: tests added; `for`-loop steps not mutated.
+- [ ] D. Result cache across pushes (#23, open). Parallel runs share the cores (#24, open): on
+      #20's self-run 13 of 13 parallel mutants timed out at 3x the baseline (research log Q19).
 - [ ] E. Line comments for proven gaps.
 - [x] F. Action smoke test on Linux, Windows and macOS, testing the local `action.yml` on pull
       requests (pending its first run).
-- [ ] G. Housekeeping: coverage floor, ADR 0007 accepted.
+- [x] G. Housekeeping: coverage floor in CI (90% of lines overall and in `core/src/detect`; now
+      95.3% and 97%), ADR 0007 accepted. Owner: deprecate `0.0.0-stage` on npm.
 
 ## Phase checklist
 
