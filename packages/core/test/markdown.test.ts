@@ -8,9 +8,11 @@ import {
   inlineCode,
   fenced,
   plainText,
+  isFixedLineComment,
   lineCommentId,
   previousGapIds,
   renderComment,
+  renderFixedLineComment,
   renderLineComment,
   renderSummary,
   STICKY_MARKER,
@@ -545,6 +547,20 @@ describe("line comments", () => {
     testCode: "test('x', () => {});\n",
     pins: "a total at the limit can check out",
   };
+
+  it("asks for a reaction, which is how each finding is rated", () => {
+    expect(renderLineComment(f).trimEnd().split("\n").at(-1)).toContain(
+      "React with thumbs up or thumbs down",
+    );
+  });
+
+  it("marks only a well-formed gap id as no longer reported", () => {
+    const body = renderFixedLineComment("aaaaaaaaaaa2", "b".repeat(40));
+    expect(lineCommentId(body)).toBe("aaaaaaaaaaa2");
+    expect(isFixedLineComment(body)).toBe(true);
+    for (const bad of ["xaaaaaaaaaaa2", "aaaaaaaaaaa2b", "aaaaaaaaaa2", "-->aaaaaaaaaaa2"])
+      expect(() => renderFixedLineComment(bad, "b".repeat(40))).toThrow("not a gap id");
+  });
 
   it("is found again only by a marker at the very start", () => {
     expect(lineCommentId(renderLineComment(f))).toBe("aaaaaaaaaaa2");
