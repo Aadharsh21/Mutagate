@@ -5,6 +5,11 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+- A result cache across pushes. A mutant's result is reused while its file, the code it and
+  its killing tests import, the tests and the setup are byte-identical; survivors are run again
+  whenever any code changes. `--no-cache` (or `cache: false` in the config or the Action) turns
+  it off. The Action keeps `.mutagate/cache` between pushes to the same pull request.
+
 ### Changed
 
 - Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current

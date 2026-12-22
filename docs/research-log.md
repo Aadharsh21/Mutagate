@@ -317,3 +317,19 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   test's extension style (`.js` or none). Beside the source only when no test is nearby.
 - Not verified on other repositories yet; the `not-collected` proof check still catches any
   placement the runner does not pick up.
+
+## Q18. Result cache across pushes (2026-12-22)
+
+- StrykerJS incremental mode (stryker-mutator.io/docs/stryker-js/incremental, read 2026-12-22):
+  reuses a Killed result while the killing test exists and is unchanged, and any other result
+  while no new test covers it and no test changed. It does not detect changes to files other
+  than mutated and test files, nor to the environment (dependencies, environment variables,
+  `.snap` files). Mutagate's cache (ADR 0008) adds the import closure and an environment hash.
+- GitHub Actions caches (docs.github.com, "Dependency caching reference", read 2026-12-22): a
+  workflow run can restore caches from its own branch and the default branch; a pull request
+  run can also restore its base branch's caches. Restore keys are tried in order; among several
+  matches the most recent cache wins.
+- Babel 8 parses `import()` as an `ImportExpression` node, not a `CallExpression` with an
+  `Import` callee. The first version of the import scan missed it; a test caught it.
+- Fingerprinting this repository (688 files) takes about 120 ms; storing a Killed entry, which
+  follows the import closure, about 60 ms.

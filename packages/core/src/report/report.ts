@@ -87,6 +87,8 @@ export type Report = {
     aiCostUsd: number;
     aiCostCapUsd: number;
     skipped: number;
+    /** Mutant results reused from earlier runs, and new ones stored; absent when off. */
+    cache?: { hits: number; stored: number };
   };
   environment: { node: string; os: string; ci: boolean };
 };
@@ -306,6 +308,11 @@ export function terminalSummary(report: Report): string {
   if (st.length > 0)
     lines.push(
       `Time: ${st.map(([name, ms]) => `${name} ${(ms / 1000).toFixed(0)} s`).join(", ")}.`,
+    );
+  const c = report.budget.cache;
+  if (c && c.hits > 0)
+    lines.push(
+      `Cache: ${String(c.hits)} result${c.hits === 1 ? "" : "s"} reused from an earlier run with the same code, tests and setup.`,
     );
   if (report.budget.aiCalls > 0)
     lines.push(

@@ -40,6 +40,7 @@ import { TypeChecker } from "./validate/typecheck.js";
 import { callableNames, witnessCheck } from "./validate/witness.js";
 import { validate, type RejectReason } from "./validate/validator.js";
 import { AiCache } from "./ai/cache.js";
+import { ResultCache } from "./execute/result-cache.js";
 import { providerFor } from "./ai/factory.js";
 import { aiMutants, emptyAiStats, type AiStats } from "./ai/mutants.js";
 import type { Provider } from "./ai/provider.js";
@@ -77,6 +78,8 @@ export type PipelineDeps = {
   aiAllFunctions?: boolean;
   /** Where AI replies are cached; default `<root>/.mutagate/cache/ai`. Batch runs share one. */
   cacheDir?: string;
+  /** Where mutant results are cached; default `<root>/.mutagate/cache/results`. */
+  resultCacheDir?: string;
 };
 
 const TS_FILE = /\.[cm]?tsx?$/;
@@ -311,9 +314,33 @@ export async function runPipeline(
     lap("baseline");
     return { work, base, runner };
   };
+  // Built once the runner is known; undefined when off or when it could not be set up.
+  let cache = null as ResultCache | undefined | null; // "as": set inside closures
+  const cacheFor = (r: { runner: string }): ResultCache | undefined => {
+    if (cache !== null) return cache;
+    cache = undefined;
+    if (!config.cache) return cache;
+    try {
+      cache = new ResultCache(
+        root,
+        deps.resultCacheDir ?? join(root, ".mutagate", "cache", "results"),
+        {
+          tool: TOOL_VERSION,
+          runner: r.runner,
+          setup: config.setup ?? null,
+          passEnv: config.passEnv,
+        },
+      );
+    } catch (e) {
+      log(`Result cache off: ${(e instanceof Error ? e.message : String(e)).split("\n")[0] ?? ""}`);
+    }
+    return cache;
+  };
+  const withCache = (c: ResultCache | undefined): { cache?: ResultCache } =>
+    c ? { cache: c } : {};
   const progress = (done: number, total: number, last: MutantResult): void => {
     log(
-      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${oneLine(last.mutant.original)} -> ${oneLine(last.mutant.replacement)}`,
+      `[${String(done)}/${String(total)}] ${last.status.padEnd(12)} ${last.mutant.file}:${String(last.mutant.location.start.line)} ${oneLine(last.mutant.original)} -> ${oneLine(last.mutant.replacement)}${last.cached ? " (cached)" : ""}`,
     );
   };
 
@@ -335,6 +362,7 @@ export async function runPipeline(
         runner: r.runner,
         timeBudgetMs: leftUntil(0.7),
         onProgress: progress,
+        ...withCache(cacheFor(r)),
       });
       results.push(...ran);
       lap("rule mutants");
@@ -433,6 +461,7 @@ export async function runPipeline(
           runner: r.runner,
           timeBudgetMs: left,
           onProgress: progress,
+          ...withCache(cacheFor(r)),
         });
         aiRan = aiResults.filter((x) => x.status !== "Ignored").length;
         results.push(...aiResults);
@@ -548,6 +577,7 @@ export async function runPipeline(
       aiCostUsd: Math.round(spend.usd * 10_000) / 10_000,
       aiCostCapUsd: config.ai.maxCostUsd,
       skipped: totals.Ignored,
+      ...(cache ? { cache: { hits: cache.stats.hits, stored: cache.stats.stored } } : {}),
     },
     environment: {
       node: process.version,
