@@ -10,6 +10,7 @@ import { applyMutant, type Mutant } from "../mutants/types.js";
 import { runCommand, tempEnv, type RunResult } from "./process.js";
 import {
   invocation,
+  type Invocation,
   readJsonReport,
   repoScriptHints,
   type RunnerKind,
@@ -17,6 +18,7 @@ import {
 } from "./runners.js";
 import { WorkDir } from "./workdir.js";
 import { readFileSync, rmSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 
 export type MutantStatus =
@@ -75,6 +77,8 @@ export type ExecOptions = {
   runner: Exclude<RunnerKind, "command">;
   /** Stop scheduling new mutants after this long, counted from the first mutant. */
   timeBudgetMs: number;
+  /** Cores the parallel runs share; default os.availableParallelism(). */
+  cores?: number;
   onProgress?: (done: number, total: number, last: MutantResult) => void;
 };
 
@@ -116,19 +120,36 @@ export function classify(
   return { status: "Survived" };
 }
 
+/** The runner command for one run, every option passed through. Exported for tests. */
+export function testInvocation(
+  runner: ExecOptions["runner"],
+  root: string,
+  out: string,
+  opts: { related?: string | string[]; only?: string; bail: boolean; maxWorkers?: number },
+): Invocation {
+  return invocation(runner, root, out, {
+    bail: opts.bail,
+    ...(opts.related === undefined ? {} : { related: opts.related }),
+    ...(opts.only === undefined ? {} : { only: opts.only }),
+    ...(opts.maxWorkers === undefined ? {} : { maxWorkers: opts.maxWorkers }),
+  });
+}
+
 export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,
-  opts: { related?: string | string[]; only?: string; bail: boolean; timeoutMs: number },
+  opts: {
+    related?: string | string[];
+    only?: string;
+    bail: boolean;
+    timeoutMs: number;
+    maxWorkers?: number;
+  },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
   const out = join(work.tmp, `report-${String(n)}.json`);
   rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
-  const inv = invocation(runner, work.path, out, {
-    bail: opts.bail,
-    ...(opts.related === undefined ? {} : { related: opts.related }),
-    ...(opts.only === undefined ? {} : { only: opts.only }),
-  });
+  const inv = testInvocation(runner, work.path, out, opts);
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
@@ -256,6 +277,27 @@ function withFiles<T>(work: WorkDir, probes: Probe[], fn: () => Promise<T>): Pro
 }
 
 /**
+ * Timeout and worker cap for one mutant run. Alone, a run gets every core and three times the
+ * baseline. With `slots` runs at once, each gets its share of the cores, so it may be up to
+ * `slots` times slower than the baseline (which used them all), and its timeout grows to
+ * match. Without the cap, four copies of a suite that already fills the machine time out
+ * together: on PR #20 every one of 13 parallel mutants hit the 3x timeout, then each was caught
+ * in about 13 s when run again alone.
+ */
+export function runLimits(
+  baseMs: number,
+  slots: number,
+  cores: number,
+): { timeoutMs: number; maxWorkers?: number } {
+  const alone = { timeoutMs: Math.max(3 * baseMs + 5000, 15000) };
+  if (slots <= 1) return alone;
+  return {
+    timeoutMs: Math.max(3 * baseMs * slots + 5000, 15000),
+    maxWorkers: Math.max(1, Math.floor(cores / slots)),
+  };
+}
+
+/**
  * Run each mutant in a work directory and classify it. With several work directories the
  * mutants run in parallel, one per directory (plan 6.6); results keep the input order. A
  * parallel run is slower per mutant than the baseline, so every Timeout from a parallel run
@@ -272,17 +314,22 @@ export async function execute(
   const first = works[0];
   if (!first) throw new Error("execute needs at least one work directory");
   const flaky = new Set(base.flaky);
-  const timeoutMs = Math.max(3 * base.durationMs + 5000, 15000);
+  const shared = runLimits(base.durationMs, works.length, opts.cores ?? availableParallelism());
+  const alone = runLimits(base.durationMs, 1, 1);
   const results: (MutantResult | undefined)[] = new Array<MutantResult | undefined>(mutants.length);
   const started = performance.now();
   let n = 2;
   let next = 0;
   let done = 0;
-  const runOne = async (w: WorkDir, m: Mutant): Promise<MutantResult> => {
+  const runOne = async (
+    w: WorkDir,
+    m: Mutant,
+    limits: { timeoutMs: number; maxWorkers?: number } = shared,
+  ): Promise<MutantResult> => {
     const original = sources.get(m.file);
     if (original === undefined) throw new Error(`no source for ${m.file}`);
     const { run, outcome } = await w.withFile(m.file, original, applyMutant(original, m), () =>
-      runTests(w, opts.runner, n++, { related: m.file, bail: flaky.size === 0, timeoutMs }),
+      runTests(w, opts.runner, n++, { related: m.file, bail: flaky.size === 0, ...limits }),
     );
     const c = classify(run, outcome, flaky);
     const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
@@ -317,6 +364,6 @@ export async function execute(
   await Promise.all(works.map(worker));
   if (works.length > 1)
     for (const [i, r] of results.entries())
-      if (r?.status === "Timeout") results[i] = await runOne(first, r.mutant);
+      if (r?.status === "Timeout") results[i] = await runOne(first, r.mutant, alone);
   return results as MutantResult[];
 }
