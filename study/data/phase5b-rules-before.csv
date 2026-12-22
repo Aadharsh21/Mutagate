@@ -1,0 +1,10 @@
+repo,pr,package,outcome,exit,seconds,caught,planted,proven,suspected,ignored,detail
+agent-era/devteam,12,.,ran,0,23.5,0,16,0,16,0,"Time: prepare 6 s, baseline 17 s."
+michaellatman/mcp-get,131,.,ran,0,5.6,0,9,0,9,0,Time: baseline 4 s.
+dyoshikawa/rulesync,877,.,ran,0,1.0,0,0,0,0,0,Kill tests: none needed.
+mantoni/beads-ui,28,.,ran,0,189.7,4,47,0,43,0,"Time: baseline 17 s, rule mutants 172 s."
+team-mirai/marumie,328,webapp,ran,0,10.7,0,40,0,40,0,"Time: prepare 8 s, baseline 2 s."
+bfirsh/jsnes,545,web,ran,0,6.8,0,6,0,6,0,"Time: baseline 3 s, rule mutants 2 s."
+openclaw/clawhub,872,.,ran,0,168.7,5,13,0,8,0,"Time: prepare 96 s, baseline 32 s, rule mutants 40 s."
+pensarai/apex,297,.,ran,0,95.1,10,27,0,17,0,"Time: prepare 38 s, baseline 10 s, rule mutants 46 s."
+pensarai/apex,388,.,ran,0,18.7,0,51,0,51,0,"Time: prepare 7 s, baseline 11 s."

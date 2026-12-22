@@ -5,7 +5,7 @@
  * template text, because operators only match code nodes. At most one mutant per
  * operator per node.
  */
-import type { Node } from "@babel/types";
+import type { CallExpression, Node, OptionalCallExpression } from "@babel/types";
 import type { Target } from "../target/targeter.js";
 import { walk } from "../target/walk.js";
 import { mutantId, type Mutant } from "./types.js";
@@ -20,7 +20,15 @@ export type OperatorName =
   | "RemoveStatement"
   | "NumericOffByOne"
   | "RemoveAwait"
-  | "OptionalChain";
+  | "OptionalChain"
+  // v2 (plan section 6.3, after StrykerJS's supported mutators)
+  | "MethodSwap"
+  | "MethodRemoval"
+  | "Regex"
+  | "StringLiteral"
+  | "ArrayDeclaration"
+  | "AssignmentSwap"
+  | "UpdateSwap";
 
 const BOUNDARY: Record<string, string> = { "<": "<=", "<=": "<", ">": ">=", ">=": ">" };
 const NEGATE: Record<string, string> = {
@@ -35,6 +43,91 @@ const NEGATE: Record<string, string> = {
 };
 const ARITH: Record<string, string> = { "+": "-", "-": "+", "*": "/", "/": "*", "%": "*" };
 const LOGICAL: Record<string, string> = { "&&": "||", "||": "&&" };
+const METHOD_SWAP: Record<string, string> = {
+  startsWith: "endsWith",
+  endsWith: "startsWith",
+  toUpperCase: "toLowerCase",
+  toLowerCase: "toUpperCase",
+  toLocaleUpperCase: "toLocaleLowerCase",
+  toLocaleLowerCase: "toLocaleUpperCase",
+  trimStart: "trimEnd",
+  trimEnd: "trimStart",
+  some: "every",
+  every: "some",
+};
+const MATH_SWAP: Record<string, string> = { min: "max", max: "min" };
+/** Calls whose result has the receiver's type, so dropping them still runs. */
+const METHOD_REMOVE = new Set([
+  "trim",
+  "trimStart",
+  "trimEnd",
+  "replace",
+  "replaceAll",
+  "slice",
+  "substring",
+  "substr",
+  "sort",
+  "reverse",
+  "filter",
+  "toLowerCase",
+  "toUpperCase",
+]);
+const ASSIGN_SWAP: Record<string, string> = {
+  "+=": "-=",
+  "-=": "+=",
+  "*=": "/=",
+  "/=": "*=",
+  "&&=": "||=",
+  "||=": "&&=",
+  "??=": "&&=",
+};
+
+/** Regex pattern edits, each kept only if the result still compiles with the same flags. */
+function regexEdits(pattern: string, flags: string): { kind: string; pattern: string }[] {
+  const out: { kind: string; pattern: string }[] = [];
+  const ok = (p: string): boolean => {
+    try {
+      new RegExp(p, flags);
+      return p !== pattern;
+    } catch {
+      return false;
+    }
+  };
+  // Positions of unescaped characters outside character classes.
+  const free: number[] = [];
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") {
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (c === "]") inClass = false;
+      continue;
+    }
+    if (c === "[") inClass = true;
+    else free.push(i);
+  }
+  const at = (i: number): string => pattern[i] ?? "";
+  if (free[0] === 0 && at(0) === "^") out.push({ kind: "anchor-start", pattern: pattern.slice(1) });
+  const last = free[free.length - 1];
+  if (last === pattern.length - 1 && at(last) === "$")
+    out.push({ kind: "anchor-end", pattern: pattern.slice(0, -1) });
+  const plus = free.find((i) => at(i) === "+" && i > 0);
+  if (plus !== undefined)
+    out.push({ kind: "quantifier", pattern: pattern.slice(0, plus) + pattern.slice(plus + 1) });
+  const cls = /\\[dswDSW]/.exec(pattern.replace(/\\\\/g, "__"));
+  if (cls) {
+    const ch = pattern[cls.index + 1] ?? "";
+    const flip = ch === ch.toLowerCase() ? ch.toUpperCase() : ch.toLowerCase();
+    out.push({
+      kind: "class",
+      pattern: pattern.slice(0, cls.index + 1) + flip + pattern.slice(cls.index + 2),
+    });
+  }
+  return out.filter((e) => ok(e.pattern));
+}
 
 type Tok = { start: number; end: number; value: string; line: number; column: number };
 
@@ -58,6 +151,63 @@ function tokenIndex(target: Target): Tok[] {
   return out;
 }
 
+/** `[a, b]` given as the dependency list of `useEffect`, `useMemo` and the other `use*` hooks. */
+function isHookDeps(n: Node, parent: Node | null): boolean {
+  if (parent?.type !== "CallExpression" || parent.arguments[1] !== n) return false;
+  const c = parent.callee;
+  const name =
+    c.type === "Identifier"
+      ? c.name
+      : c.type === "MemberExpression" && !c.computed && c.property.type === "Identifier"
+        ? c.property.name
+        : "";
+  return /^use[A-Z]/.test(name);
+}
+
+const EQUALITY = new Set(["==", "===", "!=", "!=="]);
+/** Methods whose first argument is a pattern the string is matched against. */
+const MATCH_METHODS = new Set([
+  "includes",
+  "startsWith",
+  "endsWith",
+  "indexOf",
+  "lastIndexOf",
+  "split",
+  "replace",
+  "replaceAll",
+  "match",
+  "matchAll",
+  "search",
+]);
+
+/**
+ * Whether emptying this string changes what the code decides: it is compared with an
+ * equality operator, it is a `case` label, or it is the pattern given to a string-matching
+ * method. Display text, labels, keys, messages and versions are left alone: on the Phase 5b
+ * measurement, emptying them gave only noise (19 of 19 new mutants on agent-era/devteam#12).
+ */
+function stringCarriesBehavior(n: Node, parent: Node): boolean {
+  switch (parent.type) {
+    case "BinaryExpression":
+      return EQUALITY.has(parent.operator);
+    case "SwitchCase":
+      return parent.test === n;
+    case "CallExpression":
+    case "OptionalCallExpression": {
+      const c = parent.callee;
+      return (
+        parent.arguments[0] === n &&
+        (c.type === "MemberExpression" || c.type === "OptionalMemberExpression") &&
+        !c.computed &&
+        c.property.type === "Identifier" &&
+        MATCH_METHODS.has(c.property.name)
+      );
+    }
+    default:
+      return false;
+  }
+}
+
 /** Line and column of an offset. Lines start at 1, columns at 0 (Babel's convention). */
 export function positionOf(code: string, offset: number): { line: number; column: number } {
   let line = 1;
@@ -78,6 +228,13 @@ export function ruleMutants(target: Target): Mutant[] {
   const toks = tokenIndex(target);
   const out: Mutant[] = [];
   const seen = new Set<string>();
+  const ids = new Set<string>();
+  // Parents, for filters that look two levels up (a string inside a JSX attribute).
+  const parents = new Map<Node, Node | null>();
+  walk(target.ast.program, (n, parent) => {
+    parents.set(n, parent);
+    return true;
+  });
 
   const allowed = (start: number, end: number): boolean => {
     if (target.excluded.some((r) => start < r.end && end > r.start)) return false;
@@ -97,14 +254,19 @@ export function ruleMutants(target: Target): Mutant[] {
     start: number,
     end: number,
     replacement: string,
+    kind = "",
   ): void => {
-    const key = `${String(node.start)}:${String(node.end)}:${op}`;
+    const key = `${String(node.start)}:${String(node.end)}:${op}:${kind}`;
     if (seen.has(key) || !allowed(start, end)) return;
     const original = code.slice(start, end);
     if (original === replacement) return;
+    const id = mutantId(target.path, start, end, replacement);
+    // Two operators can arrive at the same edit (ReturnValue and a dropped negation).
+    if (ids.has(id)) return;
     seen.add(key);
+    ids.add(id);
     out.push({
-      id: mutantId(target.path, start, end, replacement),
+      id,
       file: target.path,
       start,
       end,
@@ -127,6 +289,37 @@ export function ruleMutants(target: Target): Mutant[] {
     );
 
   const text = (n: Node): string => code.slice(n.start ?? 0, n.end ?? 0);
+
+  /** MethodSwap and MethodRemoval on `x.m(...)` and `x?.m(...)`. */
+  const methodOps = (n: CallExpression | OptionalCallExpression, parent: Node | null): void => {
+    const callee = n.callee;
+    if (
+      (callee.type !== "MemberExpression" && callee.type !== "OptionalMemberExpression") ||
+      callee.computed ||
+      callee.property.type !== "Identifier" ||
+      callee.property.start == null ||
+      callee.property.end == null
+    )
+      return;
+    const name = callee.property.name;
+    const onMath = callee.object.type === "Identifier" && callee.object.name === "Math";
+    const swap = onMath ? MATH_SWAP[name] : METHOD_SWAP[name];
+    if (swap) add(n, "MethodSwap", callee.property.start, callee.property.end, swap);
+    // A call that is a whole statement is RemoveStatement's; dropping it here would
+    // leave a bare expression that does nothing.
+    const statement =
+      parent?.type === "ExpressionStatement" ||
+      (parent?.type === "AwaitExpression" && parents.get(parent)?.type === "ExpressionStatement");
+    if (
+      !onMath &&
+      METHOD_REMOVE.has(name) &&
+      !statement &&
+      callee.object.start != null &&
+      n.start != null &&
+      n.end != null
+    )
+      add(n, "MethodRemoval", n.start, n.end, text(callee.object));
+  };
 
   walk(target.ast.program, (n, parent) => {
     if (n.start == null || n.end == null) return true;
@@ -205,6 +398,7 @@ export function ruleMutants(target: Target): Mutant[] {
         break;
       case "OptionalMemberExpression":
       case "OptionalCallExpression": {
+        if (n.type === "OptionalCallExpression") methodOps(n, parent);
         if (!n.optional) break;
         const start = n.type === "OptionalMemberExpression" ? n.object.end : n.callee.end;
         const tok =
@@ -225,6 +419,47 @@ export function ruleMutants(target: Target): Mutant[] {
           );
         break;
       }
+      case "CallExpression":
+        methodOps(n, parent);
+        break;
+      case "RegExpLiteral": {
+        for (const e of regexEdits(n.pattern, n.flags))
+          add(n, "Regex", n.start, n.end, `/${e.pattern}/${n.flags}`, e.kind);
+        break;
+      }
+      case "StringLiteral": {
+        if (!parent || !stringCarriesBehavior(n, parent)) break;
+        const q = code[n.start] === "'" ? "'" : '"';
+        add(n, "StringLiteral", n.start, n.end, n.value === "" ? `${q}mutagate${q}` : `${q}${q}`);
+        break;
+      }
+      case "ArrayExpression":
+        // ReturnValue already empties a returned array; a React hook's dependency list is
+        // rarely observable by a test (Phase 5b measurement).
+        if (n.elements.length > 0 && parent?.type !== "ReturnStatement" && !isHookDeps(n, parent))
+          add(n, "ArrayDeclaration", n.start, n.end, "[]");
+        break;
+      case "AssignmentExpression": {
+        const swap = ASSIGN_SWAP[n.operator];
+        const tok = swap ? operatorToken(n.left, n.right, n.operator) : undefined;
+        if (tok && swap) add(n, "AssignmentSwap", tok.start, tok.end, swap);
+        break;
+      }
+      case "UpdateExpression": {
+        const tok = toks.find(
+          (t) =>
+            (t.value === "++" || t.value === "--") &&
+            t.start >= (n.start ?? 0) &&
+            t.end <= (n.end ?? 0),
+        );
+        if (tok) add(n, "UpdateSwap", tok.start, tok.end, tok.value === "++" ? "--" : "++");
+        break;
+      }
+      case "UnaryExpression":
+        // `!x` to `x`, keeping any parentheses: v1 left `if (!x)` with no mutant at all.
+        if (n.operator === "!")
+          add(n, "NegateConditional", n.start, n.end, code.slice(n.start + 1, n.end));
+        break;
       default:
         break;
     }

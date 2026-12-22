@@ -130,3 +130,134 @@ describe("applyMutant", () => {
     ).toThrow(/does not match/);
   });
 });
+
+describe("ruleMutants v2 operators (plan section 6.3)", () => {
+  const ops = (code: string, path = "src/a.ts") =>
+    mutants(code, undefined, path).map(({ op, from, to }) => ({ op, from, to }));
+
+  it("drops the call that held the ufo withoutBase fix", () => {
+    // unjs/ufo 5cd9e67: removing .replace re-opens a protocol-relative URL injection.
+    const code =
+      'export const f = (input: string, n: number) => {\n  const t = input.slice(n).replace(/^\\/+/, "");\n  return "/" + t;\n};\n';
+    const got = ops(code);
+    expect(got).toContainEqual({
+      op: "MethodRemoval",
+      from: 'input.slice(n).replace(/^\\/+/, "")',
+      to: "input.slice(n)",
+    });
+    expect(got).toContainEqual({ op: "MethodRemoval", from: "input.slice(n)", to: "input" });
+    expect(got).toContainEqual({ op: "Regex", from: "/^\\/+/", to: "/\\/+/" });
+    expect(got).toContainEqual({ op: "Regex", from: "/^\\/+/", to: "/^\\//" });
+  });
+
+  it("swaps paired methods, both ways, and Math.min with Math.max", () => {
+    const got = ops(
+      "export const g = (s: string, a: number[]) => [s.startsWith('x'), s.toLowerCase(), a.some(Boolean), Math.max(1, 2)];\n",
+    );
+    expect(got).toContainEqual({ op: "MethodSwap", from: "startsWith", to: "endsWith" });
+    expect(got).toContainEqual({ op: "MethodSwap", from: "toLowerCase", to: "toUpperCase" });
+    expect(got).toContainEqual({ op: "MethodSwap", from: "some", to: "every" });
+    expect(got).toContainEqual({ op: "MethodSwap", from: "max", to: "min" });
+    // A method of the same name on something other than Math is left alone.
+    expect(ops("export const h = (o: { max(): number }) => o.max();\n")).not.toContainEqual(
+      expect.objectContaining({ op: "MethodSwap" }),
+    );
+  });
+
+  it("also mutates optional calls like a?.trim()", () => {
+    const got = ops("export const t = (s?: string) => s?.trim() === s?.startsWith('x');\n");
+    expect(got).toContainEqual({ op: "MethodRemoval", from: "s?.trim()", to: "s" });
+    expect(got).toContainEqual({ op: "MethodSwap", from: "startsWith", to: "endsWith" });
+    expect(got).toContainEqual({ op: "OptionalChain", from: "?.", to: "." });
+  });
+
+  it("does not remove a call that is a whole statement (RemoveStatement covers it)", () => {
+    const got = ops("export function k(a: number[]) {\n  a.sort();\n  return a;\n}\n");
+    expect(got.filter((m) => m.op === "MethodRemoval")).toEqual([]);
+    expect(got).toContainEqual({ op: "RemoveStatement", from: "a.sort();", to: "" });
+  });
+
+  it("mutates regex anchors, quantifiers and classes, and never writes an invalid regex", () => {
+    const got = ops("export const r = /^\\d+-\\s$/;\n").filter((m) => m.op === "Regex");
+    expect(got.map((m) => m.to)).toEqual([
+      "/\\d+-\\s$/",
+      "/^\\d+-\\s/",
+      "/^\\d-\\s$/",
+      "/^\\D+-\\s$/",
+    ]);
+    // An escaped dollar is not an anchor, a plus inside a class is not a quantifier.
+    const esc = ops("export const r = /a[+]\\$/;\n").filter((m) => m.op === "Regex");
+    expect(esc).toEqual([]);
+  });
+
+  it("empties only strings that decide behavior: compared, a case label, or a match pattern", () => {
+    // Phase 5b measurement: emptying display text ('✓', labels, versions) was 19 of 19 new
+    // mutants on agent-era/devteam#12, all noise. Strings that are compared or matched decide
+    // what the code does, so those are the ones a test should pin.
+    const got = ops(
+      [
+        'export const mode = (x) => typeof x === "string" ? "text" : "";',
+        'export const s = (st) => { switch (st) { case "MERGED": return 1; default: return 0; } };',
+        'export const m = (u) => u.startsWith("http") && u.split(",").length > 1;',
+        'export const label = (ok) => ok ? "✓" : "✗";',
+        'export const o = { "key": "value" };',
+        'export function fail() { throw new Error("boom"); }',
+        'const p = require("path");',
+        "export const v = p;",
+      ].join("\n") + "\n",
+      "src/a.js",
+    ).filter((x) => x.op === "StringLiteral");
+    expect(got).toEqual([
+      { op: "StringLiteral", from: '"string"', to: '""' },
+      { op: "StringLiteral", from: '"MERGED"', to: '""' },
+      { op: "StringLiteral", from: '"http"', to: '""' },
+      { op: "StringLiteral", from: '","', to: '""' },
+    ]);
+    const jsx = ops(
+      'export const B = (s) => <b className="x" title={s ? "a" : "b"}>{"y"}</b>;\n',
+      "src/b.tsx",
+    );
+    expect(jsx.filter((m) => m.op === "StringLiteral")).toEqual([]);
+  });
+
+  it("empties arrays, swaps compound assignments and updates, and drops a negation", () => {
+    const got = ops(
+      [
+        "export function z(a: number, xs: number[], f?: string) {",
+        "  const ys = [1, 2];",
+        "  a += 1;",
+        "  f ??= 'd';",
+        "  for (let i = 0; i < 3; i++) xs.push(i);",
+        "  if (!f) return ys;",
+        "  return xs;",
+        "}",
+      ].join("\n") + "\n",
+    );
+    expect(got).toContainEqual({ op: "ArrayDeclaration", from: "[1, 2]", to: "[]" });
+    expect(got).toContainEqual({ op: "AssignmentSwap", from: "+=", to: "-=" });
+    expect(got).toContainEqual({ op: "AssignmentSwap", from: "??=", to: "&&=" });
+    expect(got).toContainEqual({ op: "UpdateSwap", from: "++", to: "--" });
+    expect(got).toContainEqual({ op: "NegateConditional", from: "!f", to: "f" });
+  });
+
+  it("leaves React hook dependency lists alone", () => {
+    // Phase 5b measurement (pensarai/apex#297): emptying a deps list is rarely observable.
+    const got = ops(
+      "export const H = (a: number, b: number) => { useEffect(() => f(a), [a, b]); return useMemo(() => [a], [a]); };\n",
+      "src/h.tsx",
+    ).filter((m) => m.op === "ArrayDeclaration");
+    expect(got).toEqual([{ op: "ArrayDeclaration", from: "[a]", to: "[]" }]);
+  });
+
+  it("never plants two mutants with the same edit", () => {
+    const all = mutants("export const n = (x: boolean) => {\n  return !x;\n};\n");
+    const edits = all.map((m) => `${m.from}->${m.to}`);
+    expect(new Set(edits).size).toBe(edits.length);
+  });
+
+  it("keeps parentheses when dropping a negation", () => {
+    const got = ops("export const p = (a: boolean, b: boolean, c: boolean) => c || !(a && b);\n");
+    const neg = got.find((m) => m.op === "NegateConditional" && m.from === "!(a && b)");
+    expect(neg?.to).toBe("(a && b)");
+  });
+});

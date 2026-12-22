@@ -317,3 +317,32 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   test's extension style (`.js` or none). Beside the source only when no test is nearby.
 - Not verified on other repositories yet; the `not-collected` proof check still catches any
   placement the runner does not pick up.
+
+## Q17. Rule operators v2: what they add on real pull requests (2026-12-22)
+
+- Source of the operator list: StrykerJS "Supported mutators" (stryker-mutator.io), checked
+  2026-12-22. Kept: method swaps and removals, regex anchors, quantifiers and classes, string
+  literals, array declarations, compound assignments, updates, and `!x`. Not kept: object
+  literals and block statements (mostly type errors or noise in TypeScript).
+- First version emptied every string. On agent-era/devteam#12 all 19 new mutants were UI glyphs
+  and labels (`'✓'`, `'⏳'`) or a version string: noise. Narrowed to strings that are compared,
+  `case` labels, or patterns of string-matching methods.
+- Measured with `study/scripts/real_repo_run.py --no-ai` on the 9 Phase 4 pull requests that
+  ran, `main` (5c26284) against this branch, network off (`unshare -rn`):
+  `study/data/phase5b-rules-{before,after}.csv`.
+
+  |                  | Before | After        |
+  | ---------------- | ------ | ------------ |
+  | Planted (scored) | 209    | 267 (+28%)   |
+  | Caught           | 19     | 25           |
+  | Wall time, all 9 | 520 s  | 602 s (+16%) |
+
+  The 58 new mutants by operator: `!x` 24, MethodRemoval 10, StringLiteral 14, Regex 3,
+  ArrayDeclaration 3, UpdateSwap 3, MethodSwap 1. Read one by one: they hit comparisons, text
+  normalization (`.replace`, `.toLowerCase`), truncation (`body.substring(0, MAX)`, a real
+  untested limit on pensarai/apex#297) and slicing. One noise type was found and removed
+  afterwards: emptying a React hook's dependency list (`[renderer, refocusPrompt]`).
+
+- unjs/ufo 5cd9e67 (the `withoutBase` fix): 1 scored mutant before, 7 after. Dropping
+  `.replace(/^\/+/, "")` is planted and killed by the fix's own test; dropping the `^` anchor
+  survives, a real gap (a `//` after a `?` is stripped without the anchor).

@@ -5,6 +5,15 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- More built-in mutation rules, used on every run, also without an API key: drop or swap
+  method calls (`.replace`, `.trim`, `.filter`, `startsWith`/`endsWith`, `some`/`every`,
+  `Math.min`/`Math.max`), regex anchors, quantifiers and classes, strings that are compared or
+  matched, array literals, compound assignments, `++`/`--`, and `!x`. On 9 real pull requests
+  they planted 28% more bugs for 16% more time; on unjs/ufo's `withoutBase` security fix they
+  plant the bug the fix closed, where the old rules planted nothing on that line.
+
 ### Changed
 
 - Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current
