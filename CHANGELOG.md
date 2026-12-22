@@ -16,6 +16,11 @@ versions follow semantic versioning.
   The step of a `for` loop (`i++`, `i -= 1`) is left alone: turning it around only makes the
   loop run until the time limit.
 
+- `mutagate comment --lines` puts each proven gap (up to 5) as a review comment on its line,
+  with what the test pins and the test in a fold. Later pushes edit the same comments, and a
+  gap that is no longer reported says so. The comment action has a `lines` input, off by
+  default.
+
 ### Changed
 
 - Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current

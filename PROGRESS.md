@@ -29,7 +29,8 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] C. Rule operators v2 (PR to open): on the 9 Phase 4 pull requests, planted 209 to 267,
       caught 19 to 25, time 520 s to 602 s (research log Q17). ufo acceptance met.
 - [ ] D. Result cache across pushes.
-- [ ] E. Line comments for proven gaps.
+- [ ] E. Line comments for proven gaps (PR open; on for this repository's own pull requests,
+      off by default in the comment action until tried here).
 - [x] F. Action smoke test on Linux, Windows and macOS, testing the local `action.yml` on pull
       requests (pending its first run).
 - [ ] G. Housekeeping: coverage floor, ADR 0007 accepted.

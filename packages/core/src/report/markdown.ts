@@ -388,6 +388,62 @@ function finding(f: Finding, n: number | null, withTest: boolean): string[] {
 const footer = (d: Digest): string =>
   `<sub>${html(d.tool)} · commit <code>${html(d.commit.slice(0, 12))}</code> against <code>${html(d.base)}</code></sub>`;
 
+const LINE_MARKER = /^<!-- mutagate:gap=([0-9a-f]{12}) -->/;
+const FIXED_MARKER = "<!-- mutagate:fixed -->";
+
+/** The gap id of a Mutagate line comment, or null for any other comment. */
+export function lineCommentId(body: string): string | null {
+  return LINE_MARKER.exec(body)?.[1] ?? null;
+}
+
+/** Whether a Mutagate line comment already says its gap is no longer reported. */
+export const isFixedLineComment = (body: string): boolean => body.includes(FIXED_MARKER);
+
+/**
+ * A proven gap as a review comment on its line (plan Phase 5b E). The hidden marker lets a
+ * later push edit this comment instead of adding another, and reactions count per finding.
+ */
+export function renderLineComment(f: Finding): string {
+  const ai = f.ai ? " (AI-written bug)" : "";
+  const out = [
+    `<!-- mutagate:gap=${f.id} -->`,
+    `**Proven gap${ai}:** ${richText(f.changes)}, and every existing test still passed.`,
+  ];
+  if (f.pins)
+    out.push(
+      "",
+      `A new test catches it. It pins this behavior: "${plainText(f.pins)}". Check that this is what the code should do; the test shows the tests now notice this change, not that the code is right.`,
+    );
+  const test =
+    f.testCode && f.testFile
+      ? [
+          "",
+          `<details><summary>The test (<code>${html(f.testFile)}</code>)</summary>`,
+          "",
+          fenced(f.testCode, langOf(f.testFile)),
+          "",
+          "</details>",
+        ]
+      : [];
+  if (out.join("\n").length + test.join("\n").length < COMMENT_BUDGET) out.push(...test);
+  else if (f.testFile)
+    out.push("", `The test is in the run's artifact as ${inlineCode(f.testFile)}.`);
+  out.push("", "<sub>Mutagate. Useful? React with thumbs up or thumbs down on this comment.</sub>");
+  return out.join("\n") + "\n";
+}
+
+/** What a line comment becomes once its gap is no longer reported. */
+export function renderFixedLineComment(id: string, commit: string): string {
+  if (!/^[0-9a-f]{12}$/.test(id)) throw new Error(`not a gap id: ${id}`);
+  return (
+    [
+      `<!-- mutagate:gap=${id} -->`,
+      FIXED_MARKER,
+      `**No longer reported** at commit <code>${html(commit.slice(0, 12))}</code>: the tests now catch this planted bug, or the line changed.`,
+    ].join("\n") + "\n"
+  );
+}
+
 /** Gap ids listed in a previous Mutagate comment's hidden line, validated one by one. */
 export function previousGapIds(body: string): string[] {
   const m = /<!-- mutagate:gaps=([^\s>]*) -->/.exec(body);
