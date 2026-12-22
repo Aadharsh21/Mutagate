@@ -15,6 +15,10 @@ versions follow semantic versioning.
   plant the bug the fix closed, where the old rules planted nothing on that line.
   The step of a `for` loop (`i++`, `i -= 1`) is left alone: turning it around only makes the
   loop run until the time limit.
+- A result cache across pushes. A mutant's result is reused while its file, the code it and
+  its killing tests import, the tests and the setup are byte-identical; survivors are run again
+  whenever any code changes. `--no-cache` (or `cache: false` in the config or the Action) turns
+  it off. The Action keeps `.mutagate/cache` between pushes to the same pull request.
 
 ### Changed
 

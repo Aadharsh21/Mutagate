@@ -16,6 +16,7 @@ import {
   type RunnerKind,
   type TestOutcome,
 } from "./runners.js";
+import type { ResultCache } from "./result-cache.js";
 import { WorkDir } from "./workdir.js";
 import { readFileSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -38,6 +39,8 @@ export type MutantResult = {
   durationMs: number;
   /** Why a mutant is Ignored or RuntimeError, in plain words. */
   detail?: string;
+  /** Reused from an earlier run whose inputs were byte-identical (result-cache.ts). */
+  cached?: boolean;
 };
 
 /** Which probed changed lines of a file the related tests ran (tests: -1 when unknown). */
@@ -80,6 +83,8 @@ export type ExecOptions = {
   /** Cores the parallel runs share; default os.availableParallelism(). */
   cores?: number;
   onProgress?: (done: number, total: number, last: MutantResult) => void;
+  /** Reuse results from earlier runs and store new ones (plan Phase 5b D). */
+  cache?: ResultCache;
 };
 
 const NO_TEST_FILES = /\bNo test files found\b|\bNo tests found\b/;
@@ -321,6 +326,7 @@ export async function execute(
   let n = 2;
   let next = 0;
   let done = 0;
+  const mutated = (m: Mutant): string => applyMutant(sources.get(m.file) ?? "", m);
   const runOne = async (
     w: WorkDir,
     m: Mutant,
@@ -345,8 +351,10 @@ export async function execute(
   const worker = async (w: WorkDir): Promise<void> => {
     for (let i = next++; i < mutants.length; i = next++) {
       const m = mutants[i] as Mutant;
-      const result: MutantResult =
-        performance.now() - started > opts.timeBudgetMs
+      const hit = opts.cache?.get(m, mutated(m), flaky);
+      const result: MutantResult = hit
+        ? hit
+        : performance.now() - started > opts.timeBudgetMs
           ? { mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" }
           : noTests.has(m.file)
             ? {
@@ -364,6 +372,7 @@ export async function execute(
   await Promise.all(works.map(worker));
   if (works.length > 1)
     for (const [i, r] of results.entries())
-      if (r?.status === "Timeout") results[i] = await runOne(first, r.mutant, alone);
+      if (r?.status === "Timeout" && !r.cached) results[i] = await runOne(first, r.mutant, alone);
+  if (opts.cache) for (const r of results) if (r) opts.cache.set(r, mutated(r.mutant));
   return results as MutantResult[];
 }

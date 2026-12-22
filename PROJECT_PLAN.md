@@ -380,7 +380,7 @@ for each planned mutant (parallel from Phase 4, one work dir each; v0.1 runs the
   restore file
 ```
 
-Result cache (Phase 4): a mutant's result is reused on the next push when the file, the mutant and every selected test file are byte-identical; in CI the cache lives in the Actions cache. Most pushes to an open pull request change little, so most results carry over.
+Result cache (Phase 5b, ADR 0008): a mutant's result is reused on the next push while every input it depends on is byte-identical, checked on read; in CI the cache lives in the Actions cache. Most pushes to an open pull request change little, so most results carry over.
 
 Score: `detected / (detected + undetected)` where detected = Killed + Timeout and undetected = Survived + NoCoverage. If the denominator is 0, score is `null` and the comment says "nothing mutable changed". CompileError, RuntimeError and Ignored are excluded from the score and shown separately.
 
@@ -709,7 +709,7 @@ Status (2026-12-22): done. v0.1.0 and v0.1.1 published; the comment, gate, `init
 - Acceptance: on unjs/ufo commit `5cd9e67` (the `withoutBase` fix), the rules plant a mutant that drops `.replace(/^\/+/, "")` and the fix's own test kills it. On the 10 Phase 4 pull requests and Mutagate's own last 5 merged pull requests, report rule mutants per changed line, survivors and wall time before and after, whatever they show; no new mutants land in JSX text, error messages or object keys.
 
 **D. Speed: a result cache across pushes.**
-- Cache each mutant's outcome under a key made of the mutant (file, original and replacement text with surrounding context, not offsets), the hash of the source file, the hashes of the test files that ran, the runner command and the Mutagate version. A hit skips the run and is reported as cached. Kill-test proofs are cached the same way. In Actions, the cache folder is saved with `actions/cache`, keyed by pull request.
+- Cache each mutant's outcome under a key made of the mutated file's full text with the mutant applied, the runner, the setup and the Mutagate version, plus an environment hash (lockfiles, configs, every non-code file). A Killed entry also depends on the code the file and its killing tests import; every other outcome on all code (ADR 0008; whole-file text replaces the earlier "surrounding context" idea, which could reuse results across edits that change them). A hit skips the run and is reported as cached. Kill-test proofs are cached the same way (not yet built). In Actions, the cache folder is saved with `actions/cache`, keyed by pull request.
 - Acceptance: a second run on an unchanged pull request runs no mutants and reports the same result; a one-line change re-runs only the mutants whose key changed; a cached result never survives a change to a related test file.
 
 **E. Line comments for proven gaps.**
