@@ -5,6 +5,12 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current
+  by Dependabot. The Action passes the base branch between steps as a step output instead of
+  through `GITHUB_ENV`, and no workflow keeps git credentials it does not need.
+
 ## [0.1.2] - not yet released
 
 ### Added

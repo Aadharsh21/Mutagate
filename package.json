@@ -14,7 +14,9 @@
   },
   "scripts": {
     "build": "tsc -b",
+    "pretypecheck": "npm run data -w site --silent",
     "typecheck": "tsc -b && tsc -p packages/core/test && tsc -p packages/cli/test && tsc -p site && tsc -p eval",
+    "prelint": "npm run data -w site --silent",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
