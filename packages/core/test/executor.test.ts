@@ -8,6 +8,7 @@ import {
   classify,
   execute,
   runLimits,
+  testInvocation,
   withoutReport,
   type MutantResult,
 } from "../src/execute/executor.js";
@@ -28,6 +29,21 @@ describe("runLimits", () => {
     expect(runLimits(10_000, 2, 8)).toEqual({ timeoutMs: 65_000, maxWorkers: 4 });
     // More runs than cores: still at least one worker each.
     expect(runLimits(10_000, 4, 2)).toEqual({ timeoutMs: 125_000, maxWorkers: 1 });
+  });
+});
+
+describe("testInvocation", () => {
+  it("passes the worker cap, the related file and bail through to the runner", () => {
+    const args = (o: Parameters<typeof testInvocation>[3]) =>
+      testInvocation("jest", "/r", "/t/o.json", o).args;
+    expect(args({ bail: false, maxWorkers: 2 })).toContain("--maxWorkers=2");
+    expect(args({ bail: false }).some((a) => a.startsWith("--maxWorkers"))).toBe(false);
+    expect(args({ bail: false, related: "src/a.ts" })).toEqual(
+      expect.arrayContaining(["--findRelatedTests", "src/a.ts"]),
+    );
+    expect(args({ bail: false, only: "src/a.test.ts" })).toEqual(
+      expect.arrayContaining(["--runTestsByPath", "src/a.test.ts"]),
+    );
   });
 });
 

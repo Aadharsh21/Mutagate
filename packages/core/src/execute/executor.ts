@@ -10,6 +10,7 @@ import { applyMutant, type Mutant } from "../mutants/types.js";
 import { runCommand, tempEnv, type RunResult } from "./process.js";
 import {
   invocation,
+  type Invocation,
   readJsonReport,
   repoScriptHints,
   type RunnerKind,
@@ -119,6 +120,21 @@ export function classify(
   return { status: "Survived" };
 }
 
+/** The runner command for one run, every option passed through. Exported for tests. */
+export function testInvocation(
+  runner: ExecOptions["runner"],
+  root: string,
+  out: string,
+  opts: { related?: string | string[]; only?: string; bail: boolean; maxWorkers?: number },
+): Invocation {
+  return invocation(runner, root, out, {
+    bail: opts.bail,
+    ...(opts.related === undefined ? {} : { related: opts.related }),
+    ...(opts.only === undefined ? {} : { only: opts.only }),
+    ...(opts.maxWorkers === undefined ? {} : { maxWorkers: opts.maxWorkers }),
+  });
+}
+
 export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
@@ -133,12 +149,7 @@ export async function runTests(
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
   const out = join(work.tmp, `report-${String(n)}.json`);
   rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
-  const inv = invocation(runner, work.path, out, {
-    bail: opts.bail,
-    ...(opts.related === undefined ? {} : { related: opts.related }),
-    ...(opts.only === undefined ? {} : { only: opts.only }),
-    ...(opts.maxWorkers === undefined ? {} : { maxWorkers: opts.maxWorkers }),
-  });
+  const inv = testInvocation(runner, work.path, out, opts);
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,

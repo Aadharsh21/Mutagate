@@ -61,6 +61,8 @@ describe("runnerCommand", () => {
     expect(v("5.0.0-beta.1", 1)).toEqual(["--maxWorkers=1"]);
     expect(v("3.2.4", 2)).toEqual(["--minWorkers=1", "--maxWorkers=2"]);
     expect(v("1.6.0", 1)).toEqual(["--minWorkers=1", "--maxWorkers=1"]);
+    expect(v("12.0.0", 2)).toEqual(["--maxWorkers=2"]); // a two-digit major is read in full
+    expect(v("v4.1.0", 2)).toEqual([]); // not a plain version: unknown, so no cap
     expect(v("0.34.6", 2)).toEqual([]); // flag names differ there: run unlimited, as before
     expect(v("not-a-version", 2)).toEqual([]);
     expect(v("4.1.0")).toEqual([]);
