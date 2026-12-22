@@ -273,7 +273,12 @@ export class ResultCache {
   }
 }
 
-/** Tracked and untracked, not ignored, files, without Mutagate's own folder. */
+/**
+ * Tracked and untracked, not ignored, files, without Mutagate's own folder and without
+ * node_modules: installed packages are covered by the lockfile, and test runners write caches
+ * there on every run (Vitest's node_modules/.vite), which git lists when node_modules is not
+ * ignored or is a Windows junction.
+ */
 function listFiles(root: string): string[] {
   const out = execFileSync(
     "git",
@@ -284,7 +289,13 @@ function listFiles(root: string): string[] {
       maxBuffer: 256 * 1024 * 1024,
     },
   );
-  return [...new Set(out.split("\0").filter((f) => f && !f.startsWith(".mutagate/")))].sort();
+  return [
+    ...new Set(
+      out
+        .split("\0")
+        .filter((f) => f && !f.startsWith(".mutagate/") && !/(?:^|\/)node_modules(?:\/|$)/.test(f)),
+    ),
+  ].sort();
 }
 
 /**

@@ -109,6 +109,17 @@ describe("ResultCache", () => {
     expect(lookup(NONE, { ...ENV, version: "0.0.1" })).toBeNull();
   });
 
+  it("ignores files under node_modules, even when git lists them (a Windows junction)", () => {
+    // Vitest rewrites node_modules/.vite/vitest/results.json on every run; on Windows the
+    // fixture's node_modules junction made git list it, so no run ever hit (seen on #23).
+    write("node_modules/.vite/vitest/results.json", '{"run":1}');
+    write("packages/a/node_modules/dep/index.js", "module.exports = 1;\n");
+    store(killed);
+    write("node_modules/.vite/vitest/results.json", '{"run":2}');
+    write("packages/a/node_modules/dep/index.js", "module.exports = 2;\n");
+    expect(lookup()?.status).toBe("Killed");
+  });
+
   it("misses when the mutated file itself changed elsewhere", () => {
     store(killed);
     write("src/cart.ts", `${CART}// edited\n`);
