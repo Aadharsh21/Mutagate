@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+// fast-check 5 has no default export.
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { GitDiffError, readDiff } from "../src/diff/git.js";
 import { GIT_ENV } from "./helpers/fixture-repo.js";
@@ -40,7 +41,7 @@ describe("readDiff against real git", () => {
     const line = fc.constantFrom("a", "b", "c", "-- x", "++ y", "--- z", "+++ w", "", " ");
     const fileArb = fc.array(line, { minLength: 0, maxLength: 25 });
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fileArb,
         fileArb,
         fc.boolean(),
