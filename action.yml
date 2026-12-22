@@ -28,6 +28,9 @@ inputs:
   artifact-name:
     description: Name of the uploaded report artifact. The comment action reads the same name.
     default: mutagate
+  cache:
+    description: Keep mutant results between pushes to the same pull request, so unchanged ones are not run again. "false" turns it off.
+    default: "true"
 
 outputs:
   exit-code:
@@ -70,6 +73,19 @@ runs:
         set -euo pipefail
         npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/mutagate" "mutagate-cli@$VERSION"
 
+    # Results are reused only while every input they depend on is byte-identical (ADR 0008),
+    # checked on read. GitHub lets a pull request restore only its own, its base branch's and
+    # the default branch's caches, so a first push can start from the base branch's results.
+    - name: Restore earlier results for this pull request
+      if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.working-directory }}/.mutagate/cache
+        key: mutagate-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}
+        restore-keys: |
+          mutagate-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-
+          mutagate-v1-${{ runner.os }}-
+
     - name: Run Mutagate on the changed lines
       id: run
       shell: bash
@@ -78,10 +94,13 @@ runs:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         ARGS: ${{ inputs.args }}
         MUTAGATE_BASE: ${{ steps.base.outputs.base }}
+        INPUT_CACHE: ${{ inputs.cache }}
       run: |
         set +e
         # shellcheck disable=SC2086 # ARGS is split on purpose, like a command line.
-        node "$RUNNER_TEMP/mutagate/node_modules/mutagate-cli/dist/main.js" run --base "$MUTAGATE_BASE" --out .mutagate $ARGS
+        cache_arg=""
+        if [ "$INPUT_CACHE" != true ]; then cache_arg="--no-cache"; fi
+        node "$RUNNER_TEMP/mutagate/node_modules/mutagate-cli/dist/main.js" run --base "$MUTAGATE_BASE" --out .mutagate $cache_arg $ARGS
         code=$?
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         exit $code

@@ -43,7 +43,7 @@ const HELP = `mutagate ${TOOL_VERSION}
 
 Usage:
   mutagate init [--cwd <dir>]
-  mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--quiet]
+  mutagate run [--base <ref>] [--cwd <dir>] [--out <dir>] [--max-mutants <n>] [--no-ai] [--no-cache] [--quiet]
   mutagate explain <mutantId> [--cwd <dir>] [--out <dir>]
   mutagate ignore <mutantId> --reason "<why>" [--cwd <dir>]
   mutagate comment --repo <owner/name> [--pr <n>] [--expect-sha <sha>] [--run-url <url>] [--lines] [--out <dir>]
@@ -60,6 +60,10 @@ means the gate in mutagate.config.json failed; it is off unless configured.
 
 AI-written mutants run when ANTHROPIC_API_KEY is set, only on functions where rule
 mutants found no gap. --no-ai turns them off.
+
+A mutant's result is reused on the next run while its file, the code it and its tests
+import, the tests and the setup are byte-identical (in .mutagate/cache). --no-cache runs
+every mutant again.
 
 explain shows what the last report knows about one mutant: the change, the result,
 and the proof behind its kill test. ignore records the mutant and your reason in
@@ -90,6 +94,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         out: { type: "string" },
         "max-mutants": { type: "string" },
         "no-ai": { type: "boolean", default: false },
+        "no-cache": { type: "boolean", default: false },
         quiet: { type: "boolean", default: false },
         reason: { type: "string" },
         repo: { type: "string" },
@@ -142,6 +147,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
     });
     base = config.base;
     if (values["no-ai"]) config.ai.enabled = false;
+    if (values["no-cache"]) config.cache = false;
     const { report, sources } = await runPipeline(
       root,
       config,

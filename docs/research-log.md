@@ -347,6 +347,38 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   `.replace(/^\/+/, "")` is planted and killed by the fix's own test; dropping the `^` anchor
   survives, a real gap (a `//` after a `?` is stripped without the anchor).
 
+## Q18. Result cache across pushes (2026-12-22)
+
+- StrykerJS incremental mode (stryker-mutator.io/docs/stryker-js/incremental, read 2026-12-22):
+  reuses a Killed result while the killing test exists and is unchanged, and any other result
+  while no new test covers it and no test changed. It does not detect changes to files other
+  than mutated and test files, nor to the environment (dependencies, environment variables,
+  `.snap` files). Mutagate's cache (ADR 0008) adds the import closure and an environment hash.
+- GitHub Actions caches (docs.github.com, "Dependency caching reference", read 2026-12-22): a
+  workflow run can restore caches from its own branch and the default branch; a pull request
+  run can also restore its base branch's caches. Restore keys are tried in order; among several
+  matches the most recent cache wins.
+- Babel 8 parses `import()` as an `ImportExpression` node, not a `CallExpression` with an
+  `Import` callee. The first version of the import scan missed it; a test caught it.
+- Fingerprinting this repository (688 files) takes about 120 ms; storing a Killed entry, which
+  follows the import closure, about 60 ms.
+
+## Q19. Parallel mutant runs time out on heavy suites (2026-12-22)
+
+- Seen on PR #20's self-run (GitHub ubuntu runner, 4 cores, 4 work directories): the related
+  tests for `packages/core/src/mutants/rule.ts` take 80 s on unchanged code. All 13 mutants that
+  ran in parallel hit the 3x timeout (about 246 s each), including ones that cannot loop
+  (`return true` to `return false`). Run again alone, the 16 timeouts finished in about 3 minutes
+  in total, so they were caught quickly. 44 of 60 rule mutants were never run: the budget was
+  spent waiting.
+- Cause: four copies of a suite that already uses every core. Each Vitest started its default
+  number of workers (all cores minus one).
+- Fix: each parallel run is capped at its share of the cores and its timeout grows by the
+  number of runs at once (`runLimits` in `executor.ts`). Flags checked in the docs on
+  2026-12-22: Vitest `--maxWorkers <workers>` (vitest.dev CLI); Vitest 1 to 3 also take
+  `--minWorkers` (v3 docs, and vitest-dev/vitest#5668 benchmarks with `--minWorkers=1
+--maxWorkers=1`), which Vitest 4 dropped; Jest `--maxWorkers=<num>`.
+
 ## Q20. Review comments for line comments (2026-12-22)
 
 - docs.github.com, "REST API endpoints for pull request review comments" (read 2026-12-22):

@@ -147,15 +147,46 @@ export function runnerCommand(root: string, kind: Exclude<RunnerKind, "command">
   return { command: join(root, "node_modules", ".bin", kind), args: [] };
 }
 
+/** Major version of the installed runner, or undefined when it cannot be read. */
+export function runnerMajor(
+  root: string,
+  kind: Exclude<RunnerKind, "command">,
+): number | undefined {
+  try {
+    const { version } = JSON.parse(
+      readFileSync(join(root, "node_modules", kind, "package.json"), "utf8"),
+    ) as { version?: unknown };
+    const m = typeof version === "string" ? /^(\d+)\./.exec(version) : null;
+    return m ? Number(m[1]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Flags that cap a run's test workers. Vitest 1 to 3 also need `--minWorkers`, or a cap below
+ * the default minimum is refused; Vitest 4 dropped `--minWorkers` (vitest.dev CLI, read
+ * 2026-12-22). Before 1.0 the names differ, so no cap: the run behaves as before.
+ */
+function workerFlags(kind: Exclude<RunnerKind, "command">, root: string, n: number): string[] {
+  if (kind === "jest") return [`--maxWorkers=${String(n)}`];
+  const major = runnerMajor(root, kind);
+  if (major === undefined || major < 1) return [];
+  return major < 4
+    ? ["--minWorkers=1", `--maxWorkers=${String(n)}`]
+    : [`--maxWorkers=${String(n)}`];
+}
+
 /**
  * Command for a run. `related` limits the run to tests related to that source file;
- * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`).
+ * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`);
+ * `maxWorkers` caps the runner's own workers when several runs share the machine.
  */
 export function invocation(
   kind: Exclude<RunnerKind, "command">,
   root: string,
   outFile: string,
-  opts: { related?: string | string[]; only?: string; bail: boolean },
+  opts: { related?: string | string[]; only?: string; bail: boolean; maxWorkers?: number },
 ): Invocation {
   const bin = runnerCommand(root, kind);
   const hints = repoScriptHints(root, kind);
@@ -168,11 +199,13 @@ export function invocation(
         : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
+    if (opts.maxWorkers !== undefined) args.push(...workerFlags(kind, root, opts.maxWorkers));
     return { command: bin.command, args: [...bin.args, ...args, ...hints.args] };
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
   if (opts.related) args.push("--findRelatedTests", ...[opts.related].flat());
   else if (opts.only) args.push("--runTestsByPath", opts.only);
+  if (opts.maxWorkers !== undefined) args.push(...workerFlags(kind, root, opts.maxWorkers));
   // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
   // (docs/research-log.md Q12), and a missing report reads as a crash. The mutant still dies
   // on the first failure; the run just finishes the remaining files.

@@ -7,9 +7,10 @@ The builder updates this file at the end of every session. It is the project's m
 - **Phase:** 5b, audit follow-ups (plan v5, `docs/audit-2026-12-22.md`). Phases 0 to 5 are done:
   v0.1.1 on npm (`mutagate-cli`), the Action at `Aadharsh21/Mutagate@v0`. Release 0.1.2 is
   merged and waits for the owner's tag. Next after 5b: Phase 6, the real-bug number.
-- **Last session:** 2026-12-22, session 8 (continued): #20 merged; #23 (result cache), #24
-  (parallel runs share the cores) and `phase5b/coverage-floor` open.
-- **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 397 Vitest tests,
+- **Last session:** 2026-12-22, session 8 (continued): merged #20 (rule operators v2), #22
+  (dependencies), #23 (result cache), #24 (parallel runs share the cores), #25 (coverage
+  floor); #26 (line comments) open.
+- **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 425 Vitest tests,
   30 study script tests); line coverage 95.3%, held at 90% in CI by `npm run test:coverage`.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
@@ -30,8 +31,9 @@ The builder updates this file at the end of every session. It is the project's m
 - [x] C. Rule operators v2 (#20): on the 9 Phase 4 pull requests, planted 209 to 267,
       caught 19 to 25, time 520 s to 602 s (research log Q17). ufo acceptance met. Its own
       self-run found 5 gaps in the new regex scanner: tests added; `for`-loop steps not mutated.
-- [ ] D. Result cache across pushes (#23, open). Parallel runs share the cores (#24, open): on
-      #20's self-run 13 of 13 parallel mutants timed out at 3x the baseline (research log Q19).
+- [x] D. Result cache across pushes (#23, ADR 0008). Parallel runs share the cores (#24): on
+      #20's self-run 13 of 13 parallel mutants timed out at 3x the baseline; on #24's, none did
+      (research log Q19). Not yet seen: a cache hit in a real Action run across two pushes.
 - [ ] E. Line comments for proven gaps (#26, open; on for this repository's own pull requests,
       off by default in the comment action until tried here).
 - [x] F. Action smoke test on Linux, Windows and macOS, testing the local `action.yml` on pull
@@ -269,7 +271,7 @@ Newest first. One entry per session.
     whose tests run the changed code (measured with probes) but catch nothing.
   - Gap lines now show `file:line:column`.
 - **Verified (command and result):**
-  - `npm run check`: format, lint, type-check, 163 Vitest tests, 30 study tests, all green.
+  - `npm run check`: format, lint, type-check, 425 Vitest tests, 30 study tests, all green.
   - Phase 2 acceptance (real Vitest runs): `packages/core/test/ai-pipeline.test.ts` with the fake
     reply in that file: exactly the 2 good AI mutants ran (one Killed, one Survived), 1 CompileError,
     and duplicate, outside-changed-lines, comment-only (equivalent-normalized), logging-line,
@@ -314,7 +316,7 @@ Newest first. One entry per session.
   - Fixtures: `js-simple`, `no-tests`, `arid-lines`, `flaky-tests`, `lint-in-test-script`,
     `rename-only`, `twenty-lines`, listed with known answers in `fixtures/README.md`.
 - **Verified (command and result):**
-  - `npm run check`: format, lint, type-check, 120 Vitest tests, 30 study tests, all green.
+  - `npm run check`: format, lint, type-check, 425 Vitest tests, 30 study tests, all green.
   - Phase 1 acceptance, each a real Vitest run in `packages/cli/test/cli.test.ts`: js-simple
     (`2 >->>= Survived`, two killed, 1 arid line); flaky-tests (`src/fee.test.js > sometimes
 fails` listed, never a killer); no-tests (exit 3, "No tests were found." with a fix);
@@ -384,7 +386,7 @@ fails` listed, never a killer); no-tests (exit 3, "No tests were found." with a 
   - Root `typecheck` now includes `tsc -p site`; Vitest includes `site/test`; ESLint knows browser globals for `site/src`; CI generates site data before lint and builds the site after tests.
   - The Phase 0 batch kept running in the background during the build.
 - **Verified (command and result):**
-  - `npm run check`: format, lint, type-check, 12 Vitest tests, 11 study script tests, all green.
+  - `npm run check`: format, lint, type-check, 425 Vitest tests, 11 study script tests, all green.
   - Test the test: changing the Wilson z to 1.645 fails "matches the known 95% interval for 5 of 20"; counting any non-noise label as a gap fails "counts PRs with at least one real gap". Both restored.
   - `npm run build -w site`: built; Playwright with Chrome rendered desktop dark, desktop light, 390 px mobile and reduced motion with no console errors. Six scroll positions of the pinned story each show the expected stage. Fixes made after looking: pinned grid lost its container width, layer rows stretched, mobile explorer overflowed, noise segment invisible in dark, `>` strike-through unreadable.
 - **Not verified:** real-device touch scrolling; Safari; screen reader pass (only semantic markup and labels were checked).

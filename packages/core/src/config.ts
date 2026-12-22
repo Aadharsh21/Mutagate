@@ -29,6 +29,8 @@ export const ConfigSchema = z
           .strict(),
       )
       .default([]),
+    /** Reuse a mutant's result while every input it depends on is unchanged (ADR 0008). */
+    cache: z.boolean().default(true),
     /** Extra paths to skip, as globs (`*`, `**`, `?`). */
     exclude: z.array(z.string()).default([]),
     /** AI-written mutants (plan Phase 2). Off without an API key, and it says so. */

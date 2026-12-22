@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
@@ -60,6 +68,14 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(r.out).toContain("src/cart.js:2:13  the comparison `>` becomes `>=`");
     expect(r.out).toContain("Changed lines skipped: 1 arid.");
   }, 120_000);
+
+  it("keeps each mutant's result in .mutagate/cache by default, and nothing with --no-cache", async () => {
+    const on = await cli("js-simple", "--quiet");
+    expect(readdirSync(join(on.dir, ".mutagate", "cache", "results"))).toHaveLength(3);
+    const off = await cli("js-simple", "--quiet", "--no-cache");
+    expect(off.code).toBe(0);
+    expect(existsSync(join(off.dir, ".mutagate", "cache", "results"))).toBe(false);
+  }, 180_000);
 
   it("writes a mutation-testing report that validates against the published schema", async () => {
     const r = await cli("js-simple", "--quiet");

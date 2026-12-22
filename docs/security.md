@@ -52,6 +52,9 @@ no new calls. Each run stops making calls at `ai.maxCostUsd` (default $0.50).
 
 ## Files Mutagate writes
 
-- `.mutagate/` in your repository: the cache, the JSON reports, proven kill tests in
+- `.mutagate/` in your repository: the caches, the JSON reports, proven kill tests in
   `.mutagate/tests/` and `.mutagate/kill-tests.patch`. Nothing is committed or applied for you.
+  `.mutagate/cache/results` holds one small file per mutant: its result, repository paths and
+  content hashes, no source text. It is trusted only after every hash is checked again
+  (ADR 0008). The Action keeps it in the Actions cache of the same pull request.
 - Temporary work directories in the system temp folder, deleted at the end of the run.
