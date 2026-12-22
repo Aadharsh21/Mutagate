@@ -1,6 +1,6 @@
-# Mutagate: project plan and build spec (v4)
+# Mutagate: project plan and build spec (v5)
 
-Working name: **Mutagate**; the npm package is `mutagate-cli` and the command is `mutagate` (section 19). Version 4 of this plan, 2026-12-02. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 (2026-11-21) applied the Phase 0 result; version 4 re-plans the rest after Phases 1 to 3 were built and the first real-model evaluation ran. Both are summarized just below.
+Working name: **Mutagate**; the npm package is `mutagate-cli` and the command is `mutagate` (section 19). Version 5 of this plan, 2026-12-22. Version 4 was 2026-12-02. Version 2 (2026-11-17) was updated in session 1 where sources disagreed (see `docs/research-log.md`); version 3 (2026-11-21) applied the Phase 0 result; version 4 re-plans the rest after Phases 1 to 3 were built and the first real-model evaluation ran. Both are summarized just below.
 
 This file is the single source of truth for the project. It is written so a person or an AI coding agent can pick it up cold and build phase by phase.
 
@@ -13,6 +13,14 @@ This file is the single source of truth for the project. It is written so a pers
 4. Agent integration moves up to right after the release: agents write the pull requests this tool is for.
 5. React component proofs come before a second language, because most Phase 0 gaps sat in UI code. The second language is picked from AIDev's measured language mix (Python is the likely pick); Java and the dashboard move to "later".
 6. The plan now matches the code (types, validator, reachability, config), says plainly that v0.1 runs tests without a container, defines what success means (section 1), and records the npm name problem and two new competitors.
+
+**What v5 changed (2026-12-22).** Phases 0 to 5 are done: v0.1.1 is on npm (trusted publishing, provenance) and the Action is public at `Aadharsh21/Mutagate@v0`. A full audit on 2026-12-22 (`docs/audit-2026-12-22.md`) found the work below, now Phase 5b, ahead of the real-bug number:
+1. The rule operators are too thin. On a real security fix (unjs/ufo, `withoutBase`), the rules planted nothing on the line that held the fix, because there are no method-call, regex or string operators. Fork pull requests never get an AI key, so for outside contributors the rules are the whole product. Section 6.3 adds a v2 set, chosen from StrykerJS's mutators with noise filters.
+2. Supply-chain and workflow hardening: actions pinned to commit hashes, Dependabot, no `GITHUB_ENV` writes from inputs, no persisted git credentials where nothing pushes (section 16).
+3. A fresh clone could not run `npm run check`; the README on `main` still said "not on npm".
+4. Speed: a result cache across pushes, so a second push re-runs only what changed.
+5. Line comments: each proven gap as a review comment on its line, which also makes the reaction measure per finding (section 1).
+6. The Action is smoke-tested on Windows and macOS, coverage gets a floor in CI.
 
 **How to read it**
 
@@ -305,6 +313,21 @@ Arid heuristics for v1 (config-extensible list): calls on common loggers (`conso
 | OptionalChain (JS/TS) | `a?.b` to `a.b` (one way only: adding `?.` only changes code where the original would already throw, which is rarely worth a test) |
 
 Generate from the syntax tree only for nodes overlapping changed lines. Keep at most one mutant per operator per node.
+
+**v2 additions (Phase 5b).** Chosen from StrykerJS's supported mutators (stryker-mutator.io, "Supported mutators"), keeping only those that change behavior a short test can see, with filters against the noise that makes teams turn mutation testing off:
+
+| Operator | Example | Not applied to |
+|---|---|---|
+| MethodSwap | `startsWith` to `endsWith`, `toUpperCase` to `toLowerCase`, `trimStart` to `trimEnd`, `some` to `every`, `Math.min` to `Math.max` (both ways) | |
+| MethodRemoval | `s.trim()` to `s`; also `replace`, `replaceAll`, `slice`, `substring`, `substr`, `sort`, `reverse`, `filter`, `toLowerCase`, `toUpperCase`, `trimStart`, `trimEnd` | calls that are a whole statement (RemoveStatement covers them) |
+| Regex | drop a leading `^` or trailing `$`; `x+` to `x`; `\d` to `\D`, `\s` to `\S`, `\w` to `\W` (first occurrence, one mutant per kind) | |
+| StringLiteral | `"abc"` to `""`, `""` to `"mutagate"` | object keys, JSX attributes and text, arguments of `Error` constructors and `throw`, `require` and dynamic `import` arguments |
+| ArrayDeclaration | `[a, b]` to `[]` | |
+| AssignmentSwap | `+=` to `-=`, `*=` to `/=`, `&&=` to `\|\|=`, `??=` to `&&=` | |
+| UpdateSwap | `i++` to `i--` | |
+| NegateConditional (unary) | `!x` to `x`, including `if (!x)`, which v1 left without any mutant | |
+
+Arid filters (logging calls, imports, types) still apply first. Acceptance is in Phase 5b, group C.
 
 ### 6.4 Validation
 
@@ -663,6 +686,45 @@ Best ways:
 
 Acceptance: a demo repo shows the comment appear, update on a new push, and fail the check when configured. A fork pull request gets a rule-only report with no secret exposure. `npx <package> run` works from a clean machine in under 5 minutes, README to first comment.
 
+Status (2026-12-22): done. v0.1.0 and v0.1.1 published; the comment, gate, `init` and both actions verified live (PRs #8 to #12, `action-smoke.yml`). Left: the Marketplace listing (owner).
+
+### Phase 5b: audit follow-ups (before the real-bug number)
+
+**Goal:** fix what the 2026-12-22 audit found (`docs/audit-2026-12-22.md`), most user-visible first. Phase 6 measures the tool, so the tool should be at its best first; most of all the rule operators, because the "rule-only" arm of Phase 6 depends on them.
+
+**A. Ship and docs (small).**
+- Release 0.1.2 (owner pushes the tag).
+- README: the launch README (PR #11) updated to the current release and merged; nothing on `main` may say "not on npm".
+- `npm run check` works on a fresh clone: the site data it needs is generated by the check itself.
+- Acceptance: on a fresh clone, `npm ci && npm run check` exits 0; the README's status line names the npm version.
+
+**B. Workflow and supply-chain hardening (section 16).**
+- Pin every third-party action, in `action.yml`, `comment/action.yml` and every workflow, to a full commit hash with the version in a comment; Dependabot updates the pins weekly.
+- `action.yml` passes the base ref between steps as a step output, never through `GITHUB_ENV`.
+- `persist-credentials: false` on every checkout that does not push; the release job turns off the package-manager cache.
+- Acceptance: `zizmor --offline` on `.github/workflows`, `action.yml` and `comment/action.yml` reports no `unpinned-uses`, `github-env`, `artipacked` or `cache-poisoning` findings; the two `workflow_run` triggers are kept by design (ADR 0007) and suppressed with a reason.
+
+**C. Rule operators v2 (section 6.3).**
+- Implement the v2 table with its filters. Each operator gets fixtures that show it fires and that its filters hold.
+- Acceptance: on unjs/ufo commit `5cd9e67` (the `withoutBase` fix), the rules plant a mutant that drops `.replace(/^\/+/, "")` and the fix's own test kills it. On the 10 Phase 4 pull requests and Mutagate's own last 5 merged pull requests, report rule mutants per changed line, survivors and wall time before and after, whatever they show; no new mutants land in JSX text, error messages or object keys.
+
+**D. Speed: a result cache across pushes.**
+- Cache each mutant's outcome under a key made of the mutant (file, original and replacement text with surrounding context, not offsets), the hash of the source file, the hashes of the test files that ran, the runner command and the Mutagate version. A hit skips the run and is reported as cached. Kill-test proofs are cached the same way. In Actions, the cache folder is saved with `actions/cache`, keyed by pull request.
+- Acceptance: a second run on an unchanged pull request runs no mutants and reports the same result; a one-line change re-runs only the mutants whose key changed; a cached result never survives a change to a related test file.
+
+**E. Line comments for proven gaps.**
+- `mutagate comment --lines`: each proven gap (up to 5) becomes a review comment on its changed line, holding the plain explanation, the pinned behavior and the test in a fold. The sticky summary stays. Comments are matched by a hidden mutant-id marker, so a new push edits or resolves them instead of adding more. Off by default until it has been tried on real pull requests.
+- Acceptance: on a demo pull request, line comments appear on the right lines, are not duplicated on a second push, and a fixed gap's comment says so; reactions can be read per finding.
+
+**F. The Action on every platform.**
+- `action-smoke.yml` runs on Linux, Windows and macOS runners.
+- Acceptance: all three pass on a release.
+
+**G. Housekeeping.**
+- A coverage floor in CI (lines 90%, `core/src/detect` raised above 90%); `PROGRESS.md` header current; ADR 0007 accepted; the `0.0.0-stage` placeholder on npm deprecated (owner).
+
+Order: A and B first (small), then C, D, E, F, G. Each group is its own pull request, and Mutagate runs on each.
+
 ### Phase 6: the real-bug number (before the launch post)
 
 **Goal:** a reproducible answer to "how often would a Mutagate-proven test have caught a real bug?" (section 15.2).
@@ -709,6 +771,7 @@ Acceptance: a Python (or chosen-language) `fixtures/simple` and `fixtures/flaky-
 
 ### Later (pick by demand)
 
+- **Mocha and the Node.js test runner** (`node --test`): only Vitest and Jest are supported. Count runners across AIDev pull requests and the Phase 4 repositories first; add the next one by measured share.
 - **Java** (the previous Phase 5): Maven and Gradle executors, module mapping, JUnit 5 kill tests, optional PIT adapter. JVM startup dominates, so keep the build daemon warm and batch by module; consider mutant schemata only when profiling says compile time is the bottleneck.
 - **Dashboard** (the previous Phase 8): history per repository, files that keep having gaps, open proven gaps. Use the owner's design skills and Apple-style criteria.
 - Section 20.
@@ -726,9 +789,10 @@ Effort, as planning guesses for one person part-time, with actuals so far:
 | 0 Hand study | 1 week | done 2026-11-21 |
 | 1 Core + rule mutants | 2 to 3 weeks | done 2026-11-22 |
 | 2 AI mutants + detectors | 1 to 2 weeks | done 2026-11-22 |
-| 3 Kill tests | 2 weeks | built 2026-11-22, PR to open |
-| 4 Hardening | 2 to 3 weeks | |
-| 5 Action + v0.1 release | 1 week | |
+| 3 Kill tests | 2 weeks | done 2026-11-22 |
+| 4 Hardening | 2 to 3 weeks | done 2026-12-06 |
+| 5 Action + v0.1 release | 1 week | done 2026-12-07 (v0.1.1) |
+| 5b Audit follow-ups | 1 to 2 weeks | started 2026-12-22 |
 | 6 Real-bug number, launch post | 1 to 2 weeks | |
 | 7 Agent integration | 1 week | |
 | 8 React proofs | 2 weeks | |
@@ -851,6 +915,9 @@ Threats and answers:
 | Generated test does something harmful | Static lint, sandboxed run, new-file-only rule, never auto-committed |
 | Source code sent to an AI provider | Documented clearly. `--no-ai` mode works fully offline. Config option for a self-hosted or local model endpoint. |
 | A dependency is malicious | Lockfile, minimal dependencies, verify package names exist before install, automated dependency alerts |
+| A third-party action is changed under its tag | Every action pinned to a commit hash, updated by Dependabot; checked by zizmor (Phase 5b) |
+| A workflow value becomes code | Inputs reach scripts through `env`, never `${{ }}` inside `run`; values pass between steps as outputs, not `GITHUB_ENV`; no persisted git credentials where nothing pushes |
+| The Mutagate release is tampered with | npm trusted publishing (OIDC) with provenance, from `release.yml` only; no stored npm token |
 
 Write this up in `docs/security.md` and link it from the README.
 
@@ -969,6 +1036,7 @@ Resume line template, to be filled with real measured numbers only: "Built an op
 - **Demand and trust.** Phase 0 found the gap in 10 of 16 agent pull requests, a small sample with a wide interval (39% to 82%), and the owner's blind check disagreed with 3 of 8 labels. Thoughtworks' "Adopt" (2026-11) suggests the category is wanted; whether this tool's findings are trusted is the open question. Real repositories in Phase 4 and the reactions measure in Phase 5 are the next tests. Be ready to narrow.
 - **The name.** npm `mutagate` is taken by someone else, so the package is `mutagate-cli` (section 19). People who type `npx mutagate` get the other package; the README and the Action use the full name.
 - **Model drift.** A provider can change or retire a model. The cache keeps old results reproducible; re-run the evaluation in section 7.3 whenever the model changes.
+- **TypeScript 7.** The native TypeScript 7 is out (7.1 on npm). Mutagate type-checks mutants with TypeScript 6's JavaScript API, which TypeScript 7 does not offer in the same form. Projects on TypeScript 7 still parse with 6 if their config has no 7-only options; watch for reports, and test a TypeScript 7 project in Phase 5b.
 - **The oracle problem.** Tests pin current behavior, which may be wrong. Mitigated by the "pins" line and clear wording, not solved.
 - **Shared blind spots.** A model may fail to imagine the same bugs the coding agent failed to avoid. Mitigated by the rule-based floor and by allowing a different model.
 - **Build diversity.** Many real repos have slow or unusual test setups. Document supported setups and fail helpfully elsewhere.

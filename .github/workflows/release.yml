@@ -20,12 +20,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          # A release never restores a cache another workflow could have written.
+          package-manager-cache: false
       - run: npm ci
       # The commit already passed CI on its pull request; build what is published.
       - run: npm run build
@@ -66,5 +69,8 @@ jobs:
           # This version's section of the changelog, up to the next "## [" heading.
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --title "Mutagate $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
-          git tag -f v0 "$GITHUB_REF_NAME^{commit}"
-          git push -f origin refs/tags/v0
+          # Move v0 through the API: the checkout keeps no git credentials.
+          sha=$(git rev-parse "$GITHUB_REF_NAME^{commit}")
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/v0" -f sha="$sha" -F force=true > /dev/null ||
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/v0 -f sha="$sha" > /dev/null
+          echo "v0 now points at $sha."

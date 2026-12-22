@@ -1,0 +1,17 @@
+# Keeps the commit-hash pins of every action current, and the npm dependencies up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/comment"]
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

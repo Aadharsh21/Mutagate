@@ -1,8 +1,10 @@
 name: Action smoke test
 
-# Uses the published Action (Aadharsh21/Mutagate@v0, which installs mutagate-cli from npm)
-# on a small repository built from fixtures/js-simple, the way a stranger would: what users
-# actually get, not this checkout's code. Rule mutants only, no API key, no secrets.
+# Runs the Action on a small repository built from fixtures/js-simple, the way a stranger
+# would, on Linux, Windows and macOS. On a pull request it runs this checkout's action.yml
+# (with the newest mutagate-cli on npm), so Action changes are tested before a release;
+# after a release and by hand it runs the published Aadharsh21/Mutagate@v0, what users get.
+# Rule mutants only, no API key, no secrets.
 on:
   workflow_dispatch:
   pull_request:
@@ -10,7 +12,7 @@ on:
       - action.yml
       - comment/action.yml
       - .github/workflows/action-smoke.yml
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs only the default branch and the published Action
     workflows: [Release]
     types: [completed]
 
@@ -20,13 +22,20 @@ permissions:
 jobs:
   smoke:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Build a repository with one pull-request-like change
@@ -52,15 +61,28 @@ jobs:
           test -f .github/workflows/mutagate.yml
           test -f .github/workflows/mutagate-comment.yml
           git checkout -q -- . && git clean -qfd -e node_modules
-      - id: mutagate
-        uses: Aadharsh21/Mutagate@v0
+      - name: The newest mutagate-cli on npm
+        id: latest
+        run: echo "version=$(npm view mutagate-cli version)" >> "$GITHUB_OUTPUT"
+      - id: local
+        if: github.event_name == 'pull_request'
+        uses: ./
+        with:
+          version: ${{ steps.latest.outputs.version }}
+          working-directory: ${{ runner.temp }}/smoke
+          base: main
+          artifact-name: mutagate-smoke-${{ matrix.os }}
+      - id: published
+        if: github.event_name != 'pull_request'
+        # The moving tag on purpose: this tests what users get.
+        uses: Aadharsh21/Mutagate@v0 # zizmor: ignore[unpinned-uses]
         with:
           working-directory: ${{ runner.temp }}/smoke
           base: main
-          artifact-name: mutagate-smoke
+          artifact-name: mutagate-smoke-${{ matrix.os }}
       - name: The run found what the worked example says
         env:
-          EXIT_CODE: ${{ steps.mutagate.outputs.exit-code }}
+          EXIT_CODE: ${{ steps.local.outputs.exit-code || steps.published.outputs.exit-code }}
         run: |
           set -euo pipefail
           test "$EXIT_CODE" = 0

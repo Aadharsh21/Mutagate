@@ -4,26 +4,34 @@ The builder updates this file at the end of every session. It is the project's m
 
 ## Current state
 
-- **Phase:** 5 done: v0.1.1 on npm (`mutagate-cli`) and the Action at `Aadharsh21/Mutagate@v0`.
-  Left: the Marketplace listing (owner). Next: Phase 6.
-- **2026-12-13 (session 7):** #10 to #12 merged. A comment now explains runs that stop early
-  (failing tests, setup, internal error); generated tests are placed beside tests that import a
-  barrel file (live on #12: core tests went from 0 of 6 collected to 3 of 4 accepted, final run
-  25 of 25). Release 0.1.2 prepared; the owner pushes the tag.
-- **Last session:** 2026-12-05, session 6, branch `phase5-action`.
-- **Tests:** `npm run check` green (format, lint, type-check, 363 Vitest tests, 30 study script tests).
-  CI was green on Linux, macOS and Windows until Actions stopped starting jobs (below).
-- **Budget:** about $5 of API credit in total. Spent so far: about $0.47 (evals about $0.45,
-  self-use runs a few cents each, capped at $0.10).
-- **Default model:** `claude-haiku-5-5` (ADR 0006, owner approved 2026-12-03).
-- **Unblocked 2026-12-06:** the owner made the repository public; Actions runs again (free
-  standard runners). Earlier note, for history: **Blocked on:** GitHub Actions. Since 2026-12-04 12:07 UTC no job starts: "recent account
-  payments have failed or your spending limit needs to be increased" (CI run 47331398277). CI,
-  the prompt eval and Mutagate's own run cannot run until the owner raises the spending
-  limit, the monthly allowance resets, or the repository is made public (public repositories
-  have free standard runners). Local `npm run check` still passes. The `mutants-v5` eval has not
-  run. Owner decisions on 2026-12-03: PRs #1 to #5 merged into `main`; npm
-  package `mutagate-cli`; no v0.1 target date; Haiku as the default model.
+- **Phase:** 5b, audit follow-ups (plan v5, `docs/audit-2026-12-22.md`). Phases 0 to 5 are done:
+  v0.1.1 on npm (`mutagate-cli`), the Action at `Aadharsh21/Mutagate@v0`. Release 0.1.2 is
+  merged and waits for the owner's tag. Next after 5b: Phase 6, the real-bug number.
+- **Last session:** 2026-12-22, session 8, branch `phase5b/plan-and-quick-fixes`.
+- **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 383 Vitest tests,
+  30 study script tests); line coverage 92.7%.
+- **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
+  runs a few cents each, capped at $0.10).
+- **Default model:** `claude-haiku-5-5` (ADR 0006).
+- **Owner actions open:** push tag `v0.1.2`; decide PR #11 (README); Marketplace listing;
+  deprecate the `0.0.0-stage` placeholder on npm; remove the attribution footer that the
+  session's GitHub access adds to pull request descriptions (#6 onward).
+- **History:** Actions was blocked by billing from 2026-12-04 until the owner made the
+  repository public on 2026-12-06. Owner decisions on 2026-12-03: PRs #1 to #5 merged, npm
+  package `mutagate-cli`, Haiku as the default model.
+
+### Phase 5b checklist (plan section 10)
+
+- [ ] A. Ship and docs: 0.1.2 tag (owner); README (#11); [x] fresh-clone `npm run check`.
+- [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
+      of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
+      release job. `zizmor --offline`: no errors or warnings left.
+- [ ] C. Rule operators v2.
+- [ ] D. Result cache across pushes.
+- [ ] E. Line comments for proven gaps.
+- [x] F. Action smoke test on Linux, Windows and macOS, testing the local `action.yml` on pull
+      requests (pending its first run).
+- [ ] G. Housekeeping: coverage floor, ADR 0007 accepted.
 
 ## Phase checklist
 
