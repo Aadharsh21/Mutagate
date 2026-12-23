@@ -5,6 +5,8 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-23
+
 ### Added
 
 - More built-in mutation rules, used on every run, also without an API key: drop or swap
@@ -25,6 +27,11 @@ versions follow semantic versioning.
   gap that is no longer reported says so. The comment action has a `lines` input, off by
   default.
 
+- When Mutagate cannot run (the tests already fail, the setup is wrong, or an internal error),
+  the pull request still gets a comment saying why, with the failing tests listed, instead of a
+  failed comment workflow. The digest carries this as an optional `stopped` field; run and
+  comment should use the same Mutagate version, as `@v0` does.
+
 ### Changed
 
 - Mutants that run at the same time share the machine's cores (`--maxWorkers` for Vitest and
@@ -35,15 +42,6 @@ versions follow semantic versioning.
 - Every action Mutagate's Action and workflows use is pinned to a commit hash and kept current
   by Dependabot. The Action passes the base branch between steps as a step output instead of
   through `GITHUB_ENV`, and no workflow keeps git credentials it does not need.
-
-## [0.1.2] - not yet released
-
-### Added
-
-- When Mutagate cannot run (the tests already fail, the setup is wrong, or an internal error),
-  the pull request still gets a comment saying why, with the failing tests listed, instead of a
-  failed comment workflow. The digest carries this as an optional `stopped` field; run and
-  comment should use the same Mutagate version, as `@v0` does.
 
 ### Fixed
 

@@ -24,7 +24,8 @@ The builder updates this file at the end of every session. It is the project's m
 
 ### Phase 5b checklist (plan section 10)
 
-- [ ] A. Ship and docs: 0.1.2 tag (owner); README (#11); [x] fresh-clone `npm run check`.
+- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-23), tag pushed by
+      the owner; README (#11); [x] fresh-clone `npm run check`.
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
       release job. `zizmor --offline`: no errors or warnings left.
