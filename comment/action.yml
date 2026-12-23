@@ -20,7 +20,7 @@ inputs:
     description: Token with pull-requests write and actions read.
     default: ${{ github.token }}
   lines:
-    description: '"true" also puts each proven gap (up to 5) as a review comment on its line, edited on later pushes. Needs a version with --lines (after 0.1.2).'
+    description: '"true" also puts each proven gap (up to 5) as a review comment on its line, edited on later pushes. Needs version 0.1.2 or later.'
     default: "false"
 
 runs:
