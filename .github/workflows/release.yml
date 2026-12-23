@@ -68,7 +68,12 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           # This version's section of the changelog, up to the next "## [" heading.
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --title "Mutagate $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          # A release made on github.com creates the tag too; then keep it and fill in the notes.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" --title "Mutagate $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
           # Move v0 through the API: the checkout keeps no git credentials.
           sha=$(git rev-parse "$GITHUB_REF_NAME^{commit}")
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/v0" -f sha="$sha" -F force=true > /dev/null ||

@@ -19,6 +19,11 @@ when a version tag is pushed. Only the owner releases.
 
 The workflow fails before publishing if the tag and the package version differ.
 
+Without a terminal (for example on a phone): on github.com open Releases, "Draft a new
+release", type the new tag (`v0.1.2`), target `main`, and publish. That creates the tag, which
+starts the same workflow; it keeps your release and replaces its notes with the changelog
+section.
+
 ## The first release only (done for 0.1.0)
 
 npm trusted publishing (no stored token) only works for a package that already exists, so the
