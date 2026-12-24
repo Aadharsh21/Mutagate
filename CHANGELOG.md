@@ -21,6 +21,11 @@ versions follow semantic versioning.
   requests that passed before can start failing.** To fix that, raise `maxMutants` (default 60) or
   `timeBudgetSeconds` (default 600) so more planted bugs run, or lower `failUnder`; the failure
   message says which limit was hit. Without `failUnder` nothing changes.
+- Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
+  with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
+  different bug from the one the report named. Before an `else` or at the end of a block it gave
+  code that does not parse, so the bug was never planted. In code without semicolons, removing
+  a statement could join the lines around it into one call.
 
 ## [0.1.2] - 2026-12-24
 
