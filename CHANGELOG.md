@@ -5,6 +5,17 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-24
+
+### Changed
+
+- `gate.failUnder` no longer passes a run because the planted bugs that would have failed it never
+  ran. Bugs stopped by the time budget or `maxMutants` now count as missed for the gate, so an
+  incomplete run passes only if it meets the bar anyway. **If you use `gate.failUnder`, large pull
+  requests that passed before can start failing.** To fix that, raise `maxMutants` (default 60) or
+  `timeBudgetSeconds` (default 600) so more planted bugs run, or lower `failUnder`; the failure
+  message says which limit was hit. Without `failUnder` nothing changes.
+
 ### Fixed
 
 - When planted bugs never ran, because the time budget ran out or there were more than
@@ -15,12 +26,6 @@ versions follow semantic versioning.
   and bugs a person ignored used to be blamed on the time budget. In the JSON report,
   `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
   field; run and comment should use the same Mutagate version, as `@v0` does.
-- `gate.failUnder` no longer passes a run because the planted bugs that would have failed it never
-  ran. Bugs stopped by the time budget or `maxMutants` now count as missed for the gate, so an
-  incomplete run passes only if it meets the bar anyway. **If you use `gate.failUnder`, large pull
-  requests that passed before can start failing.** To fix that, raise `maxMutants` (default 60) or
-  `timeBudgetSeconds` (default 600) so more planted bugs run, or lower `failUnder`; the failure
-  message says which limit was hit. Without `failUnder` nothing changes.
 - Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
   with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
   different bug from the one the report named. Before an `else` or at the end of a block it gave
