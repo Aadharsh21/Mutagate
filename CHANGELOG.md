@@ -5,6 +5,17 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- When planted bugs never ran, because the time budget ran out or there were more than
+  `maxMutants`, the headline of the comment, the job summary and the terminal says so:
+  "checked 18 of 113 planted bugs ...: 17 caught, 95 never ran" instead of "17 of 18 planted
+  bugs caught". Such a run no longer says "nothing mutable changed" when nothing ran, or that
+  the tests caught everything, and the comment gives the right reason: bugs over `maxMutants`
+  and bugs a person ignored used to be blamed on the time budget. In the JSON report,
+  `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
+  field; run and comment should use the same Mutagate version, as `@v0` does.
+
 ## [0.1.2] - 2026-12-24
 
 ### Added
@@ -45,14 +56,6 @@ versions follow semantic versioning.
 
 ### Fixed
 
-- When planted bugs never ran, because the time budget ran out or there were more than
-  `maxMutants`, the headline of the comment, the job summary and the terminal says so:
-  "checked 18 of 113 planted bugs ...: 17 caught, 95 never ran" instead of "17 of 18 planted
-  bugs caught". Such a run no longer says "nothing mutable changed" when nothing ran, or that
-  the tests caught everything, and the comment gives the right reason: bugs over `maxMutants`
-  and bugs a person ignored used to be blamed on the time budget. In the JSON report,
-  `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
-  field; run and comment should use the same Mutagate version, as `@v0` does.
 - Planted bugs keep the parentheses around what is left. Dropping the call in
   `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
   gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
