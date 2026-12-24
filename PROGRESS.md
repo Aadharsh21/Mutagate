@@ -13,9 +13,9 @@ The builder updates this file at the end of every session. It is the project's m
 - **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 429 Vitest tests,
   30 study script tests); line coverage 95.3%, held at 90% in CI by `npm run test:coverage`.
 - **Since then (2026-12-24):** planted bugs keep the parentheses around what is left
-  (MethodRemoval, RemoveAwait), and `return !(a || b)` is planted once, not twice. Open, found
-  on the way: RemoveStatement on an `if` without braces (`if (ok) foo();`) deletes the whole
-  statement, so the next line becomes the body of the `if`.
+  (MethodRemoval, RemoveAwait), and `return !(a || b)` is planted once, not twice.
+- **RemoveStatement (2026-12-24):** a removed statement leaves `{}` where it was the whole body of
+  an `if`, `else`, loop or label, and `;` where the lines around it would otherwise join.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).

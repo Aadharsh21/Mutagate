@@ -15,6 +15,11 @@ versions follow semantic versioning.
   and bugs a person ignored used to be blamed on the time budget. In the JSON report,
   `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
   field; run and comment should use the same Mutagate version, as `@v0` does.
+- Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
+  with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
+  different bug from the one the report named. Before an `else` or at the end of a block it gave
+  code that does not parse, so the bug was never planted. In code without semicolons, removing
+  a statement could join the lines around it into one call.
 
 ## [0.1.2] - 2026-12-24
 

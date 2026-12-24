@@ -307,7 +307,7 @@ Arid heuristics for v1 (config-extensible list): calls on common loggers (`conso
 | LogicalSwap | `&&` to `\|\|` |
 | BooleanLiteral | `true` to `false` |
 | ReturnValue | return `null`, `0`, `""`, empty collection, or negated boolean |
-| RemoveStatement | delete a call statement or assignment |
+| RemoveStatement | delete a call statement or assignment; leaves `{}` when it is the whole body of an `if`, `else`, loop or label |
 | NumericOffByOne | `n` to `n + 1` on literals and loop bounds |
 | RemoveAwait (JS/TS) | drop `await` |
 | OptionalChain (JS/TS) | `a?.b` to `a.b` (one way only: adding `?.` only changes code where the original would already throw, which is rarely worth a test) |

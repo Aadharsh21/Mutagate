@@ -172,6 +172,9 @@ function isHookDeps(n: Node, parent: Node | null): boolean {
   return /^use[A-Z]/.test(name);
 }
 
+/** Nodes that hold a list of statements, so one can be deleted without another taking its place. */
+const STATEMENT_LISTS = new Set(["Program", "BlockStatement", "StaticBlock", "SwitchCase"]);
+
 const EQUALITY = new Set(["==", "===", "!=", "!=="]);
 /** Methods whose first argument is a pattern the string is matched against. */
 const MATCH_METHODS = new Set([
@@ -313,6 +316,18 @@ export function ruleMutants(target: Target): Mutant[] {
     return code.slice(open?.start ?? start, close?.end ?? end);
   };
 
+  /**
+   * What to leave where a whole statement was. Deleting the body of `if (ok) foo();` would make
+   * the next statement the body, so it becomes `{}` (TypeScript rejects `if (ok) ;`). In a list
+   * nothing is left, unless the next line starts with a character that would continue the line
+   * before: without the `;`, `a = b`, `foo();`, `(c).d()` would become the call `b(c).d()`.
+   */
+  const emptyStatement = (n: Node, parent: Node | null): string => {
+    if (!parent || !STATEMENT_LISTS.has(parent.type)) return "{}";
+    const next = toks.find((t) => t.start >= (n.end ?? 0) && !/^\/[/*]/.test(code.slice(t.start)));
+    return next && /[([`+\-/<]/.test(code[next.start] ?? "") ? ";" : "";
+  };
+
   /** MethodSwap and MethodRemoval on `x.m(...)` and `x?.m(...)`. */
   const methodOps = (n: CallExpression | OptionalCallExpression, parent: Node | null): void => {
     const callee = n.callee;
@@ -405,7 +420,7 @@ export function ruleMutants(target: Target): Mutant[] {
           e.type === "AssignmentExpression" ||
           e.type === "UpdateExpression"
         ) {
-          add(n, "RemoveStatement", n.start, n.end, "");
+          add(n, "RemoveStatement", n.start, n.end, emptyStatement(n, parent));
         }
         break;
       }
