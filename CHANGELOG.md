@@ -11,6 +11,11 @@ versions follow semantic versioning.
   `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
   gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
   gets the same planted bug twice.
+- Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
+  with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
+  different bug from the one the report named. Before an `else` or at the end of a block it gave
+  code that does not parse, so the bug was never planted. In code without semicolons, removing
+  a statement could join the lines around it into one call.
 
 ## [0.1.2] - 2026-12-23
 
@@ -59,11 +64,6 @@ versions follow semantic versioning.
   skipped. A run cancelled by a newer push uploads no report, so posting failed with a red X.
 - Releases move the `v0` tag only once npm serves the new version. After 0.1.1, Actions pinned
   to `@v0` failed for about two minutes while npm was still processing the publish.
-- Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
-  with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
-  different bug from the one the report named. Before an `else` or at the end of a block it gave
-  code that does not parse, so the bug was never planted. In code without semicolons, removing
-  a statement could join the lines around it into one call.
 
 ## [0.1.1] - 2026-12-07
 
