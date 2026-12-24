@@ -78,8 +78,11 @@ Mutagate is advisory by default: it never fails the build. To make it a gate:
 { "gate": { "failUnder": 70, "failOnProvenGaps": true } }
 ```
 
-`failUnder` is a percentage of planted bugs caught on the changed lines. A run that plants nothing
-never fails it. A failed gate exits 1 and the comment says why.
+`failUnder` is a percentage of planted bugs caught on the changed lines. Planted bugs that never ran,
+because of `timeBudgetSeconds` (default 600) or `maxMutants` (default 60), count as missed here, so
+an incomplete run passes only if it meets the bar anyway. On large pull requests you may need to
+raise both. A run that plants nothing never fails it. `failOnProvenGaps` looks only at gaps the run
+found. A failed gate exits 1 and the comment says why.
 
 ## How it compares
 

@@ -476,6 +476,11 @@ describe("gate", () => {
       "2 proven gaps and gate.failOnProvenGaps is on",
     ]);
   });
+  it("a score just under the bar fails", () => {
+    expect(evaluateGate(cartReport(), { failUnder: 50.1, failOnProvenGaps: false }).failed).toBe(
+      true,
+    );
+  });
   it("a score exactly at the bar passes", () => {
     expect(evaluateGate(cartReport(), { failUnder: 50, failOnProvenGaps: false }).failed).toBe(
       false,
@@ -485,6 +490,68 @@ describe("gate", () => {
     expect(
       evaluateGate(cartReport({ score: null }), { failUnder: 90, failOnProvenGaps: false }).failed,
     ).toBe(false);
+  });
+
+  /** The cart report caught 2 of 4; these add planted bugs that did not run. */
+  const failUnder = (percent: number, details: string[]) =>
+    evaluateGate(withIgnored(details), { failUnder: percent, failOnProvenGaps: false });
+
+  it("fails when bugs that never ran could put the score under the bar", () => {
+    // 2 of 4 is 50%, but only 2 of 7 are known to be caught.
+    expect(failUnder(40, times(3, TIME_BUDGET_REACHED))).toEqual({
+      failed: true,
+      reasons: [
+        "3 of 7 planted bugs never ran, so the mutation score could be as low as 28.5%, under the 40% set in gate.failUnder (raise timeBudgetSeconds to run them)",
+      ],
+    });
+  });
+  it("names the setting that stopped the bugs from running", () => {
+    expect(only(failUnder(40, times(3, OVER_MUTANT_CAP)).reasons)).toContain(
+      "(raise maxMutants to",
+    );
+    expect(
+      only(failUnder(40, [...times(2, TIME_BUDGET_REACHED), OVER_MUTANT_CAP]).reasons),
+    ).toContain("(raise timeBudgetSeconds and maxMutants to");
+  });
+  it("passes an incomplete run that meets the bar even if every bug that never ran is missed", () => {
+    // 2 of 5 is exactly 40%.
+    expect(failUnder(40, [TIME_BUDGET_REACHED]).failed).toBe(false);
+    expect(failUnder(40, times(2, TIME_BUDGET_REACHED)).failed).toBe(true);
+    // One bug that never ran: 2 of 5 is just under a 40.1% bar.
+    expect(only(failUnder(40.1, [TIME_BUDGET_REACHED]).reasons)).toContain(
+      "(raise timeBudgetSeconds to",
+    );
+  });
+  it("does not fail a run exactly at the bar through a rounding error", () => {
+    // 29 / 100 * 100 is 28.999999999999996 in floating point.
+    const report = withIgnored(times(71, TIME_BUDGET_REACHED));
+    const { mutant } = only(report.results);
+    report.results = report.results.filter((r) => r.status === "Ignored");
+    // A bug that makes the tests time out is caught too.
+    for (let i = 0; i < 29; i++)
+      report.results.push({ mutant, status: i < 28 ? "Killed" : "Timeout", durationMs: 1 });
+    report.totals = totalsOf(report.results);
+    report.score = score(report.totals);
+    expect(evaluateGate(report, { failUnder: 29, failOnProvenGaps: false }).failed).toBe(false);
+  });
+  it("gives the score itself as the reason when the bugs that ran are already under the bar", () => {
+    expect(failUnder(80, times(3, TIME_BUDGET_REACHED)).reasons).toEqual([
+      "mutation score 50% is under the 80% set in gate.failUnder",
+    ]);
+  });
+  it("does not count bugs a person ignored against the score", () => {
+    expect(failUnder(50, times(5, "ignored in config: equivalent")).failed).toBe(false);
+  });
+  it("fails when bugs were planted and none ran", () => {
+    const report = withIgnored(times(3, TIME_BUDGET_REACHED));
+    report.results = report.results.filter((r) => r.status === "Ignored");
+    report.totals = totalsOf(report.results);
+    report.score = score(report.totals);
+    const at = (percent: number | null) =>
+      evaluateGate(report, { failUnder: percent, failOnProvenGaps: false });
+    expect(only(at(1).reasons)).toContain("3 of 3 planted bugs never ran");
+    expect(at(0).failed).toBe(false);
+    expect(at(null).failed).toBe(false);
   });
 });
 

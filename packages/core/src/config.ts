@@ -72,7 +72,8 @@ export const ConfigSchema = z
       .prefault({}),
     /**
      * Failure policy (plan Phase 5), off by default: advisory first (CLAUDE.md section 3).
-     * failUnder is a percentage; a run that scores nothing never fails it.
+     * failUnder is a percentage. Planted bugs that never ran (time budget or maxMutants) count
+     * as missed; a run that plants nothing never fails it.
      */
     gate: z
       .object({
