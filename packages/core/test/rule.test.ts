@@ -1,3 +1,4 @@
+import { parseExpression } from "@babel/parser";
 import { describe, expect, it } from "vitest";
 import { regexEdits, ruleMutants } from "../src/mutants/rule.js";
 import { applyMutant } from "../src/mutants/types.js";
@@ -288,5 +289,109 @@ describe("ruleMutants v2 operators (plan section 6.3)", () => {
     const got = ops("export const p = (a: boolean, b: boolean, c: boolean) => c || !(a && b);\n");
     const neg = got.find((m) => m.op === "NegateConditional" && m.from === "!(a && b)");
     expect(neg?.to).toBe("(a && b)");
+  });
+});
+
+describe("ruleMutants keeps parentheses that hold an operand together", () => {
+  const outs = (code: string, op: string): string[] =>
+    mutants(code)
+      .filter((m) => m.op === op)
+      .map((m) => m.out);
+
+  /** The syntax tree without positions or parentheses, to compare how two texts group. */
+  const shape = (expression: string): string =>
+    JSON.stringify(
+      parseExpression(expression, { plugins: ["typescript"], sourceType: "module" }),
+      (key, value: unknown) =>
+        /^(start|end|loc|extra|errors|comments|\w+Comments)$/.test(key) ? undefined : value,
+    );
+
+  it("MethodRemoval: (a || b).trim() + s does not become a || b + s", () => {
+    expect(outs('const x = (a || b).trim() + "!";', "MethodRemoval")).toEqual([
+      'const x = (a || b) + "!";',
+    ]);
+    expect(outs('const x = (a ?? b)?.trim() + "!";', "MethodRemoval")).toEqual([
+      'const x = (a ?? b) + "!";',
+    ]);
+    expect(outs("const f = () => ({ a }).slice(1);", "MethodRemoval")).toEqual([
+      "const f = () => ({ a });",
+    ]);
+  });
+
+  it("RemoveAwait: await (a || b) + s does not become a || b + s", () => {
+    expect(outs("const f = async () => await (a || b) + 1;", "RemoveAwait")).toEqual([
+      "const f = async () => (a || b) + 1;",
+    ]);
+    // Without its parentheses this would pass three arguments instead of two.
+    expect(outs("const f = async () => g(await (a, b), 1);", "RemoveAwait")).toEqual([
+      "const f = async () => g((a, b), 1);",
+    ]);
+  });
+
+  it("does not take a parenthesis inside a comment for a real one", () => {
+    expect(outs("const f = async () => [await /*(*/ a];", "RemoveAwait")).toEqual([
+      "const f = async () => [a];",
+    ]);
+    expect(outs("const x = [a /*)*/.trim()];", "MethodRemoval")).toEqual(["const x = [a];"]);
+  });
+
+  it("RemoveAwait on a whole statement adds no leading parenthesis", () => {
+    // Without semicolons, `foo()` followed by a line starting with `(` is a call: foo()(a || b).
+    const code = "async function f() {\n  foo()\n  await (a || b)\n}";
+    expect(outs(code, "RemoveAwait")).toEqual(["async function f() {\n  foo()\n  a || b\n}"]);
+  });
+
+  it("plants one mutant, not two, for return !(a || b)", () => {
+    const got = mutants("function f() {\n  return !(a || b);\n}").map((m) => m.out);
+    expect(got.filter((o) => !o.includes("!"))).toEqual(["function f() {\n  return (a || b);\n}"]);
+  });
+
+  it("groups the same as the original for every operand and surrounding expression", () => {
+    const operands = [
+      "a",
+      "(a || b)",
+      "((a ?? b))",
+      "(a, b)",
+      "(c ? a : b)",
+      "(a + b)",
+      "(a = b)",
+      "(() => a)",
+      "( /* ) */ a || b /* ( */ )",
+      "(a || b).c",
+      "g(a, (b))",
+    ];
+    const contexts = [
+      "_",
+      '_ + "!"',
+      '"!" + _',
+      "g(_, 1)",
+      "_.length",
+      "!_",
+      "[_, 1]",
+      "_ ? 1 : 2",
+    ];
+    const removals: [string, (operand: string) => string][] = [
+      ["MethodRemoval", (o) => `${o}.trim()`],
+      ["MethodRemoval", (o) => `${o}?.trim()`],
+      ["MethodRemoval", (o) => `${o} /* ) */ .trim()`],
+      ["RemoveAwait", (o) => `(await ${o})`],
+      ["RemoveAwait", (o) => `await ${o}`],
+    ];
+    let checked = 0;
+    for (const [op, write] of removals)
+      for (const operand of operands)
+        for (const context of contexts) {
+          const original = context.replace("_", () => write(operand));
+          // `await x.length` awaits x.length, so there the operand is not x alone.
+          if (context === "_.length" && write(operand).startsWith("await")) continue;
+          const got = outs(`const f = async () => [${original}];`, op);
+          expect(got, original).toHaveLength(1);
+          const expected = `async () => [${context.replace("_", () => `(${operand})`)}]`;
+          expect(shape((got[0] ?? "").slice("const f = ".length, -1)), original).toBe(
+            shape(expected),
+          );
+          checked++;
+        }
+    expect(checked).toBe(429);
   });
 });
