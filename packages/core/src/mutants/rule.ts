@@ -298,6 +298,21 @@ export function ruleMutants(target: Target): Mutant[] {
 
   const text = (n: Node): string => code.slice(n.start ?? 0, n.end ?? 0);
 
+  /**
+   * The text of `n` with the parentheses written around it. Babel leaves them out of a node's
+   * range, and an edit that keeps only the operand needs them: `(a || b).trim() + c` must
+   * become `(a || b) + c`, not `a || b + c`. `from` and `to` bound the search, so that
+   * parentheses belonging to the surrounding code are not taken.
+   */
+  const textWithParens = (n: Node, from: number, to: number): string => {
+    const start = n.start ?? from;
+    const end = n.end ?? to;
+    // Comments are tokens too, so look at the source character, not at the token's value.
+    const open = toks.find((t) => t.start >= from && t.end <= start && code[t.start] === "(");
+    const close = toks.findLast((t) => t.start >= end && t.end <= to && code[t.start] === ")");
+    return code.slice(open?.start ?? start, close?.end ?? end);
+  };
+
   /** MethodSwap and MethodRemoval on `x.m(...)` and `x?.m(...)`. */
   const methodOps = (n: CallExpression | OptionalCallExpression, parent: Node | null): void => {
     const callee = n.callee;
@@ -318,15 +333,14 @@ export function ruleMutants(target: Target): Mutant[] {
     const statement =
       parent?.type === "ExpressionStatement" ||
       (parent?.type === "AwaitExpression" && parents.get(parent)?.type === "ExpressionStatement");
-    if (
-      !onMath &&
-      METHOD_REMOVE.has(name) &&
-      !statement &&
-      callee.object.start != null &&
-      n.start != null &&
-      n.end != null
-    )
-      add(n, "MethodRemoval", n.start, n.end, text(callee.object));
+    if (!onMath && METHOD_REMOVE.has(name) && !statement && n.start != null && n.end != null)
+      add(
+        n,
+        "MethodRemoval",
+        n.start,
+        n.end,
+        textWithParens(callee.object, n.start, callee.property.start),
+      );
   };
 
   walk(target.ast.program, (n, parent) => {
@@ -377,7 +391,8 @@ export function ruleMutants(target: Target): Mutant[] {
         else if (arg.type === "StringLiteral" || arg.type === "TemplateLiteral") repl = '""';
         else if (arg.type === "ArrayExpression") repl = "[]";
         else if (arg.type === "NullLiteral") repl = "undefined";
-        else if (arg.type === "UnaryExpression" && arg.operator === "!") repl = text(arg.argument);
+        else if (arg.type === "UnaryExpression" && arg.operator === "!")
+          repl = textWithParens(arg.argument, arg.start, arg.end);
         else repl = "null";
         add(n, "ReturnValue", arg.start, arg.end, repl);
         break;
@@ -400,9 +415,17 @@ export function ruleMutants(target: Target): Mutant[] {
         }
         break;
       case "AwaitExpression":
-        if (n.argument.start != null && n.argument.end != null) {
-          add(n, "RemoveAwait", n.start, n.end, text(n.argument));
-        }
+        // A whole statement needs no parentheses, and starting it with one would, in code
+        // without semicolons, turn the line before it into a call.
+        add(
+          n,
+          "RemoveAwait",
+          n.start,
+          n.end,
+          parent?.type === "ExpressionStatement"
+            ? text(n.argument)
+            : textWithParens(n.argument, n.start, n.end),
+        );
         break;
       case "OptionalMemberExpression":
       case "OptionalCallExpression": {
