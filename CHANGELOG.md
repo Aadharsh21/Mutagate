@@ -5,14 +5,7 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
-### Fixed
-
-- Planted bugs keep the parentheses around what is left. Dropping the call in
-  `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
-  gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
-  gets the same planted bug twice.
-
-## [0.1.2] - 2026-12-23
+## [0.1.2] - 2026-12-24
 
 ### Added
 
@@ -52,6 +45,10 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- Planted bugs keep the parentheses around what is left. Dropping the call in
+  `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
+  gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
+  gets the same planted bug twice.
 - Generated tests go beside the existing tests when those import the code through an index
   (barrel) file. They used to go beside the source, where many test runners never look, and
   were then rejected as not collected.
