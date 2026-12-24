@@ -12,6 +12,10 @@ The builder updates this file at the end of every session. It is the project's m
   floor); #26 (line comments) open.
 - **Tests:** `npm run check` green on a fresh clone (format, lint, type-check, 429 Vitest tests,
   30 study script tests); line coverage 95.3%, held at 90% in CI by `npm run test:coverage`.
+- **Since then (2026-12-24):** planted bugs keep the parentheses around what is left
+  (MethodRemoval, RemoveAwait), and `return !(a || b)` is planted once, not twice. Open, found
+  on the way: RemoveStatement on an `if` without braces (`if (ok) foo();`) deletes the whole
+  statement, so the next line becomes the body of the `if`.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
@@ -24,7 +28,7 @@ The builder updates this file at the end of every session. It is the project's m
 
 ### Phase 5b checklist (plan section 10)
 
-- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-23), tag pushed by
+- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-24), tag pushed by
       the owner; README (#11); [x] fresh-clone `npm run check`.
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
