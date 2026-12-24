@@ -164,6 +164,8 @@ describe("RemoveStatement removes only the statement it names", () => {
     ["const a = b\nfoo();\n/x/.test(c)", "const a = b\n;\n/x/.test(c)"],
     ["const a = b\nfoo();\n+c", "const a = b\n;\n+c"],
     ["const a = b\nfoo(); // note\n(c || d).e()", "const a = b\n; // note\n(c || d).e()"],
+    // Found by Mutagate on its own PR #31: a comment further down must not hide the next line.
+    ["const a = b\nfoo();\n(c || d).e()\n// end", "const a = b\n;\n(c || d).e()\n// end"],
     // A comment is not code that could join the line before.
     ["const a = b\nfoo();\n/* note */\nc()", "const a = b\n\n/* note */\nc()"],
   ])("does not join the lines around it: %j", (code, expected) => {
