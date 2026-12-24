@@ -382,7 +382,7 @@ for each planned mutant (parallel from Phase 4, one work dir each; v0.1 runs the
 
 Result cache (Phase 5b, ADR 0008): a mutant's result is reused on the next push while every input it depends on is byte-identical, checked on read; in CI the cache lives in the Actions cache. Most pushes to an open pull request change little, so most results carry over.
 
-Score: `detected / (detected + undetected)` where detected = Killed + Timeout and undetected = Survived + NoCoverage. If the denominator is 0, score is `null` and the comment says "nothing mutable changed". CompileError, RuntimeError and Ignored are excluded from the score and shown separately.
+Score: `detected / (detected + undetected)` where detected = Killed + Timeout and undetected = Survived + NoCoverage. If the denominator is 0, score is `null` and the comment says "nothing mutable changed". CompileError, RuntimeError and Ignored are excluded from the score and shown separately. When valid mutants never ran (time budget or `maxMutants`), the headline counts them: "checked 18 of 113 planted bugs ...: 17 caught, 95 never ran".
 
 ### 6.7 Kill-test loop
 

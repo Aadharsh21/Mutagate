@@ -47,6 +47,8 @@ export {
   execute,
   classify,
   BaselineError,
+  OVER_MUTANT_CAP,
+  TIME_BUDGET_REACHED,
   type MutantResult,
   type MutantStatus,
   type Baseline,

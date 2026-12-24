@@ -7,7 +7,13 @@ import type { AiStats } from "../ai/mutants.js";
 import type { UncheckedFile } from "../detect/unchecked.js";
 import type { GapInfo, KillStats, KillTest } from "../killtest/loop.js";
 import type { UncollectedTest } from "../detect/uncollected.js";
-import { NOT_RUN, type MutantResult, type MutantStatus } from "../execute/executor.js";
+import {
+  NOT_RUN,
+  OVER_MUTANT_CAP,
+  TIME_BUDGET_REACHED,
+  type MutantResult,
+  type MutantStatus,
+} from "../execute/executor.js";
 import type { FileSkip, LineSkipReason } from "../target/targeter.js";
 import type { RejectReason } from "../validate/validator.js";
 import { changes } from "./explain.js";
@@ -86,6 +92,7 @@ export type Report = {
     /** Estimated from token counts and config prices; 0 when every reply came from the cache. */
     aiCostUsd: number;
     aiCostCapUsd: number;
+    /** Valid mutants that never ran: the time budget ran out, or they were over the cap. */
     skipped: number;
     /** Mutant results reused from earlier runs, and new ones stored; absent when off. */
     cache?: { hits: number; stored: number };
@@ -104,6 +111,48 @@ export function totalsOf(results: MutantResult[]): Record<MutantStatus, number> 
   const t = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<MutantStatus, number>;
   for (const r of results) t[r.status]++;
   return t;
+}
+
+/**
+ * Valid mutants that never ran, by cause. Mutants a person ignored are left out: skipping
+ * those was a decision, not an incomplete run.
+ */
+export function neverRan(results: MutantResult[]): {
+  timeBudget: number;
+  overCap: number;
+  total: number;
+} {
+  const count = (detail: string): number =>
+    results.filter((r) => r.status === "Ignored" && r.detail === detail).length;
+  const timeBudget = count(TIME_BUDGET_REACHED);
+  const overCap = count(OVER_MUTANT_CAP);
+  return { timeBudget, overCap, total: timeBudget + overCap };
+}
+
+/** Why planted bugs never ran, one sentence per cause. */
+export function neverRanNotes(results: MutantResult[]): string[] {
+  const n = neverRan(results);
+  const bugs = (k: number): string => `${String(k)} planted bug${k === 1 ? "" : "s"} never ran`;
+  return [
+    ...(n.timeBudget > 0
+      ? [`${bugs(n.timeBudget)}: the time budget ran out (timeBudgetSeconds in the config).`]
+      : []),
+    ...(n.overCap > 0
+      ? [`${bugs(n.overCap)}: over the limit of planted bugs per run (maxMutants in the config).`]
+      : []),
+  ];
+}
+
+/**
+ * The first line of every report. When planted bugs never ran, the total includes them, so
+ * "17 of 18 caught" cannot stand for a run that left 95 more untried (PR #20).
+ */
+export function headlineText(caught: number, scored: number, notRun: number): string {
+  const where = "planted bugs on the lines this change touched";
+  if (notRun > 0)
+    return `Mutagate checked ${String(scored)} of ${String(scored + notRun)} ${where}: ${String(caught)} caught, ${String(notRun)} never ran`;
+  if (scored === 0) return "Mutagate: nothing mutable changed";
+  return `Mutagate: ${String(caught)} of ${String(scored)} planted bugs caught on the lines this change touched`;
 }
 
 /** One gap per survivor: proven when an accepted kill test exists, else suspected with a reason. */
@@ -184,14 +233,7 @@ export function toSchemaReport(report: Report, sources: Map<string, string>): ob
 export function terminalSummary(report: Report): string {
   const t = report.totals;
   const scored = t.Killed + t.Timeout + t.Survived + t.NoCoverage;
-  const lines: string[] = [];
-  if (scored === 0) {
-    lines.push("Mutagate: nothing mutable changed.");
-  } else {
-    lines.push(
-      `Mutagate: ${String(t.Killed + t.Timeout)} of ${String(scored)} planted bugs caught on the lines this change touched.`,
-    );
-  }
+  const lines = [`${headlineText(t.Killed + t.Timeout, scored, neverRan(report.results).total)}.`];
   const byId = new Map(report.results.map((r) => [r.mutant.id, r]));
   const where = (id: string): string => {
     const r = byId.get(id);
@@ -275,6 +317,7 @@ export function terminalSummary(report: Report): string {
     .filter((s) => t[s] > 0)
     .map((s) => `${String(t[s])} ${s}`);
   if (other.length) lines.push("", `Not scored: ${other.join(", ")}.`);
+  lines.push(...neverRanNotes(report.results));
   for (const u of report.uncollectedTests)
     lines.push("", `Test file that never runs: ${u.file}. ${u.reason}`);
   for (const u of report.uncheckedFiles) {

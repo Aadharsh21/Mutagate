@@ -102,7 +102,7 @@ survivors. As of the last check (`docs/research-log.md`), neither writes or prov
 - JavaScript and TypeScript with Vitest or Jest only.
 - On the ten real pull requests of Phase 4, the median run took 21 seconds and the slowest 239.
   Repositories whose related tests take minutes take minutes per planted bug. The time budget
-  stops the run and the report says what was not run.
+  stops the run, and the headline then says how many planted bugs never ran.
 - It runs your tests and model-written test code in a temporary copy of the repository, with
   secrets removed from every process it starts. It is not a sandbox: run it where you would run
   the pull request's tests. Details: [`docs/security.md`](docs/security.md).

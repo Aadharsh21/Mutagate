@@ -106,6 +106,9 @@ export function withoutReport(
 /** NoCoverage details: no test was selected for the file, or the tests never reach the line. */
 export const NO_TESTS = "no test file imports this file";
 export const NOT_RUN = "no test runs this line";
+/** Details of valid mutants that never ran, so nobody knows whether the tests catch them. */
+export const TIME_BUDGET_REACHED = "time budget reached";
+export const OVER_MUTANT_CAP = "over the mutant cap";
 
 /** Pure: turn one run into a status. Exported for tests. */
 export function classify(
@@ -355,7 +358,7 @@ export async function execute(
       const result: MutantResult = hit
         ? hit
         : performance.now() - started > opts.timeBudgetMs
-          ? { mutant: m, status: "Ignored", durationMs: 0, detail: "time budget reached" }
+          ? { mutant: m, status: "Ignored", durationMs: 0, detail: TIME_BUDGET_REACHED }
           : noTests.has(m.file)
             ? {
                 mutant: m,

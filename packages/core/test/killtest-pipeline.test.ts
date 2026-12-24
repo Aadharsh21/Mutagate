@@ -4,12 +4,12 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { RESPONSE_SCHEMA } from "../src/ai/mutants.js";
 import { FakeProvider, type CompletionRequest } from "../src/ai/provider.js";
-import { loadConfig } from "../src/config.js";
+import { loadConfig, type Config } from "../src/config.js";
 import { WorkDir } from "../src/execute/workdir.js";
 import { killTests } from "../src/killtest/loop.js";
 import { runPipeline } from "../src/pipeline.js";
 import { isFileSkip, targetFile } from "../src/target/targeter.js";
-import { killTestPatch, terminalSummary } from "../src/report/report.js";
+import { killTestPatch, terminalSummary, type Report } from "../src/report/report.js";
 import { fixtureRepo } from "./helpers/fixture-repo.js";
 
 const cleanups: (() => void)[] = [];
@@ -178,7 +178,28 @@ describe("kill tests and the time budget", () => {
     for (const r of report.results)
       expect(r).toMatchObject({ status: "Ignored", detail: "time budget reached" });
     expect(terminalSummary(report)).toContain("Not scored: 3 Ignored.");
+    expect(terminalSummary(report)).toContain("Mutagate checked 0 of 3 planted bugs");
+    expect(report.budget.skipped).toBe(3);
   }, 120_000);
+
+  it("counts bugs over the mutant cap as never run, and not the ones a person ignored", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    const run1 = async (over: Partial<Config>): Promise<Report> => {
+      const config = { ...loadConfig(repo.dir, { base: "main" }), ...over };
+      return (await runPipeline(repo.dir, config, () => undefined, { provider: { off: "test" } }))
+        .report;
+    };
+    const capped = await run1({ maxMutants: 1 });
+    expect(capped.budget.skipped).toBe(2);
+    expect(terminalSummary(capped)).toContain("Mutagate checked 1 of 3 planted bugs");
+    const [first] = capped.results;
+    if (!first) throw new Error("no results");
+    const ignored = await run1({ ignore: [{ id: first.mutant.id, reason: "equivalent" }] });
+    expect(ignored.totals.Ignored).toBe(1);
+    expect(ignored.budget.skipped).toBe(0);
+    expect(terminalSummary(ignored)).toContain("of 2 planted bugs caught");
+  }, 180_000);
 
   it("starts no survivor after the deadline, and says why in the gap", async () => {
     const { report, dir } = await run("js-simple", { off: "test" });

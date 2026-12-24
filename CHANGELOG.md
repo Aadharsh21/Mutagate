@@ -7,17 +7,21 @@ versions follow semantic versioning.
 
 ### Fixed
 
-- Planted bugs keep the parentheses around what is left. Dropping the call in
-  `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
-  gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
-  gets the same planted bug twice.
+- When planted bugs never ran, because the time budget ran out or there were more than
+  `maxMutants`, the headline of the comment, the job summary and the terminal says so:
+  "checked 18 of 113 planted bugs ...: 17 caught, 95 never ran" instead of "17 of 18 planted
+  bugs caught". Such a run no longer says "nothing mutable changed" when nothing ran, or that
+  the tests caught everything, and the comment gives the right reason: bugs over `maxMutants`
+  and bugs a person ignored used to be blamed on the time budget. In the JSON report,
+  `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
+  field; run and comment should use the same Mutagate version, as `@v0` does.
 - Removing a statement no longer changes the code around it. In `if (ok) foo();`, and the same
   with `else`, loops and labels, removing `foo();` made the next line the body of the `if`: a
   different bug from the one the report named. Before an `else` or at the end of a block it gave
   code that does not parse, so the bug was never planted. In code without semicolons, removing
   a statement could join the lines around it into one call.
 
-## [0.1.2] - 2026-12-23
+## [0.1.2] - 2026-12-24
 
 ### Added
 
@@ -57,6 +61,10 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- Planted bugs keep the parentheses around what is left. Dropping the call in
+  `(a || b).trim() + "!"` gave `a || b + "!"`, and dropping the `await` in `await (a || b) + 1`
+  gave `a || b + 1`: a different bug from the one the report named. `return !(a || b)` no longer
+  gets the same planted bug twice.
 - Generated tests go beside the existing tests when those import the code through an index
   (barrel) file. They used to go beside the source, where many test runners never look, and
   were then rejected as not collected.
