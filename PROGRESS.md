@@ -28,7 +28,7 @@ The builder updates this file at the end of every session. It is the project's m
 
 ### Phase 5b checklist (plan section 10)
 
-- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-23), tag pushed by
+- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-24), tag pushed by
       the owner; README (#11); [x] fresh-clone `npm run check`.
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
@@ -114,6 +114,21 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-24 (honest headline)
+
+- **Done:** the headline of the comment, job summary and terminal counts planted bugs that never
+  ran ("checked 18 of 113 planted bugs ...: 17 caught, 95 never ran"). On #20 it said "17 of 18
+  planted bugs caught" and left the 95 to a note near the bottom. Notes give the cause per
+  count; bugs over `maxMutants` and ignored ones used to be blamed on the time budget.
+- **Verified:** format, lint, type-check, all Vitest tests and 30 study tests pass (run in
+  parts). Six new tests failed before the fix; undoing five parts of it one at a time made tests
+  fail.
+- **Self-run on #30 (run 51632720934):** 46 of 53 caught, 3 proven gaps, 4 suspected. All 7 were
+  missing tests, mostly for exactly one bug that never ran; tests added for each.
+- **Open questions:** `gate.failUnder` still judges only the bugs that ran, so an incomplete run
+  can pass it. A line comment whose gap never ran on the next push is still marked "the tests
+  now catch this planted bug, or the line changed".
 
 ### 2026-12-05 (session 6, Phase 5)
 
