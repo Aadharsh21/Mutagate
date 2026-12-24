@@ -5,8 +5,9 @@ The builder updates this file at the end of every session. It is the project's m
 ## Current state
 
 - **Phase:** 5b, audit follow-ups (plan v5, `docs/audit-2026-12-22.md`). Phases 0 to 5 are done:
-  v0.1.1 on npm (`mutagate-cli`), the Action at `Aadharsh21/Mutagate@v0`. Release 0.1.2 is
-  merged and waits for the owner's tag. Next after 5b: Phase 6, the real-bug number.
+  v0.1.2 on npm (`mutagate-cli`) since 2026-12-24, the Action at `Aadharsh21/Mutagate@v0`.
+  0.1.3 (#30, #31, #32) is tagged once its release PR merges. Next after 5b: Phase 6, the
+  real-bug number.
 - **Last session:** 2026-12-22, session 8 (continued): merged #20 (rule operators v2), #22
   (dependencies), #23 (result cache), #24 (parallel runs share the cores), #25 (coverage
   floor); #26 (line comments) open.
@@ -19,7 +20,7 @@ The builder updates this file at the end of every session. It is the project's m
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
-- **Owner actions open:** push tag `v0.1.2`; decide PR #11 (README); Marketplace listing;
+- **Owner actions open:** decide PR #11 (README); Marketplace listing;
   deprecate the `0.0.0-stage` placeholder on npm; remove the attribution footer that the
   session's GitHub access adds to pull request descriptions (#6 onward).
 - **History:** Actions was blocked by billing from 2026-12-04 until the owner made the
@@ -28,8 +29,7 @@ The builder updates this file at the end of every session. It is the project's m
 
 ### Phase 5b checklist (plan section 10)
 
-- [ ] A. Ship and docs: 0.1.2 prepared (release PR; changelog dated 2026-12-24), tag pushed by
-      the owner; README (#11); [x] fresh-clone `npm run check`.
+- [ ] A. Ship and docs: 0.1.2 released 2026-12-24; README (#11); [x] fresh-clone `npm run check`.
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
       release job. `zizmor --offline`: no errors or warnings left.
