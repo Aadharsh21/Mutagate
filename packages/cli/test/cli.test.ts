@@ -397,6 +397,18 @@ describe("pull request outputs and the gate (real vitest runs)", () => {
     );
     expect((await runIn(repo.dir, {})).code).toBe(0);
   }, 180_000);
+
+  it("exits 1 when the time budget ran out before the gate's bar could be shown to be met", async () => {
+    const repo = fixtureRepo("js-simple");
+    cleanups.push(repo.dispose);
+    writeFileSync(
+      join(repo.dir, "mutagate.config.json"),
+      JSON.stringify({ timeBudgetSeconds: 0.001, gate: { failUnder: 1 } }),
+    );
+    const r = await runIn(repo.dir, {});
+    expect(r.out).toContain("Gate failed: 3 of 3 planted bugs never ran");
+    expect(r.code).toBe(1);
+  }, 180_000);
 });
 
 describe("mutagate explain and ignore (real vitest runs)", () => {

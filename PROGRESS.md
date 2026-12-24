@@ -111,6 +111,17 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-24 (gate on incomplete runs)
+
+- **Done:** `gate.failUnder` counts planted bugs that never ran (time budget or `maxMutants`) as
+  missed, so an incomplete run passes only if it meets the bar whatever their results. Before,
+  a run that caught 17 of 18 with 95 never run passed a 70% bar, and so did a run where nothing ran.
+- **Verified:** format, lint, type-check, the full Vitest suite and 30 study tests pass. The new
+  tests failed before the fix, and undoing its parts one at a time made tests fail.
+- **Open questions:** a complete run exactly at the bar can fail through rounding when the score
+  is 29/50, 29/100, 57/100 or 58/100 (`score * 100` in `underBar`). `gate.failOnProvenGaps`
+  still looks only at the gaps a run found.
+
 ### 2026-12-24 (honest headline)
 
 - **Done:** the headline of the comment, job summary and terminal counts planted bugs that never
@@ -120,9 +131,8 @@ Newest first. One entry per session.
 - **Verified:** format, lint, type-check, all 436 Vitest tests and 30 study tests pass (run in
   parts). Six new tests failed before the fix; undoing five parts of it one at a time made tests
   fail.
-- **Open questions:** `gate.failUnder` still judges only the bugs that ran, so an incomplete run
-  can pass it. A line comment whose gap never ran on the next push is still marked "the tests
-  now catch this planted bug, or the line changed".
+- **Open questions:** a line comment whose gap never ran on the next push is still marked "the
+  tests now catch this planted bug, or the line changed".
 
 ### 2026-12-05 (session 6, Phase 5)
 

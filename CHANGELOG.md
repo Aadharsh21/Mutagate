@@ -15,6 +15,10 @@ versions follow semantic versioning.
   and bugs a person ignored used to be blamed on the time budget. In the JSON report,
   `budget.skipped` no longer counts ignored bugs, and the digest has an optional `notRun`
   field; run and comment should use the same Mutagate version, as `@v0` does.
+- `gate.failUnder` no longer passes a run because the planted bugs that would have failed it never
+  ran. Bugs stopped by the time budget or `maxMutants` count as missed for the gate, so an
+  incomplete run passes only if it meets the bar anyway; the reason names the setting to raise.
+  A gate that passed on a large pull request before can now fail.
 
 ## [0.1.2] - 2026-12-23
 

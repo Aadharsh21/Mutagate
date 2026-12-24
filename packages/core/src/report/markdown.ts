@@ -120,13 +120,36 @@ export type GatePolicy = { failUnder: number | null; failOnProvenGaps: boolean }
 
 const pct = (x: number): string => `${String(Math.floor(x * 1000) / 10)}%`;
 
+/**
+ * Why a run does not meet gate.failUnder, or null when it does. Nobody knows whether the tests
+ * catch a planted bug that never ran, so an incomplete run passes only when it would still meet
+ * the bar with all of those missed.
+ */
+function underBar(report: Report, failUnder: number): string | null {
+  const bar = `under the ${String(failUnder)}% set in gate.failUnder`;
+  if (report.score !== null && report.score * 100 < failUnder)
+    return `mutation score ${pct(report.score)} is ${bar}`;
+  const missing = neverRan(report.results);
+  if (missing.total === 0) return null;
+  const t = report.totals;
+  const caught = t.Killed + t.Timeout;
+  const planted = caught + t.Survived + t.NoCoverage + missing.total;
+  // Multiplied first: 29 / 100 * 100 is just under 29 in floating point.
+  if ((caught * 100) / planted >= failUnder) return null;
+  const raise = [
+    ...(missing.timeBudget > 0 ? ["timeBudgetSeconds"] : []),
+    ...(missing.overCap > 0 ? ["maxMutants"] : []),
+  ].join(" and ");
+  return `${String(missing.total)} of ${String(planted)} planted bugs never ran, so the mutation score could be as low as ${pct(caught / planted)}, ${bar} (raise ${raise} to run them)`;
+}
+
 /** Plan section 9: exit 1 when the configured policy fails. Off unless configured. */
 export function evaluateGate(report: Report, policy: GatePolicy): GateResult {
   const reasons: string[] = [];
-  if (policy.failUnder !== null && report.score !== null && report.score * 100 < policy.failUnder)
-    reasons.push(
-      `mutation score ${pct(report.score)} is under the ${String(policy.failUnder)}% set in gate.failUnder`,
-    );
+  if (policy.failUnder !== null) {
+    const under = underBar(report, policy.failUnder);
+    if (under) reasons.push(under);
+  }
   const proven = report.gaps.filter((g) => g.kind === "proven").length;
   if (policy.failOnProvenGaps && proven > 0)
     reasons.push(
