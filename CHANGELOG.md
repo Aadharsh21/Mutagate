@@ -8,9 +8,11 @@ versions follow semantic versioning.
 ### Fixed
 
 - `gate.failUnder` no longer passes a run because the planted bugs that would have failed it never
-  ran. Bugs stopped by the time budget or `maxMutants` count as missed for the gate, so an
-  incomplete run passes only if it meets the bar anyway; the reason names the setting to raise.
-  A gate that passed on a large pull request before can now fail.
+  ran. Bugs stopped by the time budget or `maxMutants` now count as missed for the gate, so an
+  incomplete run passes only if it meets the bar anyway. **If you use `gate.failUnder`, large pull
+  requests that passed before can start failing.** To fix that, raise `maxMutants` (default 60) or
+  `timeBudgetSeconds` (default 600) so more planted bugs run, or lower `failUnder`; the failure
+  message says which limit was hit. Without `failUnder` nothing changes.
 
 ## [0.1.2] - 2026-12-24
 
