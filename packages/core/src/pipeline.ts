@@ -15,6 +15,7 @@ import { ConfigError, globToRegExp, type Config } from "./config.js";
 import { readBaseFile, readDiff } from "./diff/git.js";
 import {
   BaselineError,
+  OVER_MUTANT_CAP,
   baseline,
   execute,
   type Baseline,
@@ -27,7 +28,7 @@ import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
 import type { Mutant } from "./mutants/types.js";
 import { plan } from "./plan/planner.js";
-import { gapsOf, score, totalsOf, type Report } from "./report/report.js";
+import { gapsOf, neverRan, score, totalsOf, type Report } from "./report/report.js";
 import {
   isFileSkip,
   targetFile,
@@ -372,7 +373,7 @@ export async function runPipeline(
         mutant: m,
         status: "Ignored" as const,
         durationMs: 0,
-        detail: "over the mutant cap",
+        detail: OVER_MUTANT_CAP,
       })),
       ...compileErrorResults(validated.compileErrors),
       ...ignoredByPerson(validated.accepted),
@@ -576,7 +577,7 @@ export async function runPipeline(
       aiCalls: aiStats.calls - aiStats.cachedCalls + killStats.calls - killStats.cachedCalls,
       aiCostUsd: Math.round(spend.usd * 10_000) / 10_000,
       aiCostCapUsd: config.ai.maxCostUsd,
-      skipped: totals.Ignored,
+      skipped: neverRan(results).total,
       ...(cache ? { cache: { hits: cache.stats.hits, stored: cache.stats.stored } } : {}),
     },
     environment: {

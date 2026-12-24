@@ -111,6 +111,19 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-24 (honest headline)
+
+- **Done:** the headline of the comment, job summary and terminal counts planted bugs that never
+  ran ("checked 18 of 113 planted bugs ...: 17 caught, 95 never ran"). On #20 it said "17 of 18
+  planted bugs caught" and left the 95 to a note near the bottom. Notes give the cause per
+  count; bugs over `maxMutants` and ignored ones used to be blamed on the time budget.
+- **Verified:** format, lint, type-check, all 436 Vitest tests and 30 study tests pass (run in
+  parts). Six new tests failed before the fix; undoing five parts of it one at a time made tests
+  fail.
+- **Open questions:** `gate.failUnder` still judges only the bugs that ran, so an incomplete run
+  can pass it. A line comment whose gap never ran on the next push is still marked "the tests
+  now catch this planted bug, or the line changed".
+
 ### 2026-12-05 (session 6, Phase 5)
 
 - **Done:**
