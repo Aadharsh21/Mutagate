@@ -436,6 +436,11 @@ describe("gate", () => {
       "2 proven gaps and gate.failOnProvenGaps is on",
     ]);
   });
+  it("a score just under the bar fails", () => {
+    expect(evaluateGate(cartReport(), { failUnder: 50.1, failOnProvenGaps: false }).failed).toBe(
+      true,
+    );
+  });
   it("a score exactly at the bar passes", () => {
     expect(evaluateGate(cartReport(), { failUnder: 50, failOnProvenGaps: false }).failed).toBe(
       false,
@@ -472,13 +477,19 @@ describe("gate", () => {
     // 2 of 5 is exactly 40%.
     expect(failUnder(40, [TIME_BUDGET_REACHED]).failed).toBe(false);
     expect(failUnder(40, times(2, TIME_BUDGET_REACHED)).failed).toBe(true);
+    // One bug that never ran: 2 of 5 is just under a 40.1% bar.
+    expect(only(failUnder(40.1, [TIME_BUDGET_REACHED]).reasons)).toContain(
+      "(raise timeBudgetSeconds to",
+    );
   });
   it("does not fail a run exactly at the bar through a rounding error", () => {
     // 29 / 100 * 100 is 28.999999999999996 in floating point.
     const report = withIgnored(times(71, TIME_BUDGET_REACHED));
     const { mutant } = only(report.results);
     report.results = report.results.filter((r) => r.status === "Ignored");
-    for (let i = 0; i < 29; i++) report.results.push({ mutant, status: "Killed", durationMs: 1 });
+    // A bug that makes the tests time out is caught too.
+    for (let i = 0; i < 29; i++)
+      report.results.push({ mutant, status: i < 28 ? "Killed" : "Timeout", durationMs: 1 });
     report.totals = totalsOf(report.results);
     report.score = score(report.totals);
     expect(evaluateGate(report, { failUnder: 29, failOnProvenGaps: false }).failed).toBe(false);
