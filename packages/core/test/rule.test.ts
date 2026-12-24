@@ -72,7 +72,7 @@ describe("ruleMutants", () => {
         "4 RemoveAwait await save(s) -> save(s)",
         "5 OptionalChain ?. -> .",
         "6 NegateConditional ready -> !(ready)",
-        "6 RemoveStatement count++; -> ",
+        "6 RemoveStatement count++; -> {}",
         "7 ReturnValue [s, ok, v] -> []",
       ]),
     );
@@ -121,6 +121,53 @@ describe("ruleMutants", () => {
 
   it("is deterministic", () => {
     expect(mutants(CART)).toEqual(mutants(CART));
+  });
+});
+
+describe("RemoveStatement removes only the statement it names", () => {
+  /** The mutated file for removing the call to `foo`, one entry per mutant. */
+  const without = (code: string): string[] =>
+    mutants(code)
+      .filter((m) => m.op === "RemoveStatement" && m.from.includes("foo("))
+      .map((m) => m.out);
+
+  it.each([
+    ["if (ok) foo();\nbar();", "if (ok) {}\nbar();"],
+    ["if (ok) foo();\nelse baz();", "if (ok) {}\nelse baz();"],
+    ["if (ok) foo()\nelse baz()", "if (ok) {}\nelse baz()"],
+    ["if (ok) baz();\nelse foo();\nbar();", "if (ok) baz();\nelse {}\nbar();"],
+    ["if (ok) await foo();\nbar();", "if (ok) {}\nbar();"],
+    ["for (let i = 0; i < 3; i++) foo(i);\nbar();", "for (let i = 0; i < 3; i++) {}\nbar();"],
+    ["for (const x of xs) foo(x);\nbar();", "for (const x of xs) {}\nbar();"],
+    ["for (const x in xs) foo(x);\nbar();", "for (const x in xs) {}\nbar();"],
+    ["while (next()) foo();\nbar();", "while (next()) {}\nbar();"],
+    ["do foo(); while (next());\nbar();", "do {} while (next());\nbar();"],
+    ["here: foo();\nbar();", "here: {}\nbar();"],
+  ])("leaves an empty body, so the next line stays outside: %j", (code, expected) => {
+    expect(without(code)).toEqual([expected]);
+  });
+
+  it.each([
+    ["{ foo(); bar(); }", "{  bar(); }"],
+    ["if (ok) { foo(); }\nbar();", "if (ok) {  }\nbar();"],
+    ["switch (a) {\n  case 1:\n    foo();\n    bar();\n}", null],
+    ["class A {\n  static {\n    foo();\n    bar();\n  }\n}", null],
+  ])("deletes it from a list of statements: %j", (code, expected) => {
+    expect(without(code)).toEqual([expected ?? code.replace("foo();", "")]);
+  });
+
+  it.each([
+    // Style without semicolons: the ; that guards the next line belongs to foo().
+    ["const a = b\nfoo()\n;[1].map(f)", "const a = b\n;[1].map(f)"],
+    ["const a = b\nfoo();\n(c || d).e()", "const a = b\n;\n(c || d).e()"],
+    ["const a = b\nfoo();\n`x`.trim()", "const a = b\n;\n`x`.trim()"],
+    ["const a = b\nfoo();\n/x/.test(c)", "const a = b\n;\n/x/.test(c)"],
+    ["const a = b\nfoo();\n+c", "const a = b\n;\n+c"],
+    ["const a = b\nfoo(); // note\n(c || d).e()", "const a = b\n; // note\n(c || d).e()"],
+    // A comment is not code that could join the line before.
+    ["const a = b\nfoo();\n/* note */\nc()", "const a = b\n\n/* note */\nc()"],
+  ])("does not join the lines around it: %j", (code, expected) => {
+    expect(without(code)).toEqual([expected]);
   });
 });
 
