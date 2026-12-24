@@ -398,6 +398,46 @@ describe("planted bugs that never ran", () => {
     }
   });
 
+  it("change every line when exactly one never ran, for either cause", () => {
+    // Found by Mutagate on #30: no test had a single bug that never ran.
+    const note = {
+      [TIME_BUDGET_REACHED]: "the time budget ran out (timeBudgetSeconds in the config).",
+      [OVER_MUTANT_CAP]: "over the limit of planted bugs per run (maxMutants in the config).",
+    };
+    for (const [cause, why] of Object.entries(note)) {
+      const d = digestOf(withIgnored([cause], { gaps: [] }));
+      expect(d.notRun).toBe(1);
+      expect(d.notes).toEqual([`1 planted bug never ran: ${why}`]);
+      for (const out of [renderComment(d), renderSummary(d)]) {
+        expect(out).toContain("checked 4 of 5 planted bugs");
+        expect(out).toContain("2 caught, 1 never ran\n");
+        // Nothing after the score: the headline already counts the one that never ran.
+        expect(out).toContain("score 50% of the 4 checked\n");
+        expect(out).toContain("No gaps found among the 4 planted bugs checked. The 1 that");
+      }
+    }
+  });
+
+  it("are explained in the terminal, where a timeout counts as caught", () => {
+    const report = withIgnored([TIME_BUDGET_REACHED], {
+      skipped: { files: [], lines: {}, rejected: {} } as never,
+    });
+    only(report.results).status = "Timeout";
+    report.totals = totalsOf(report.results);
+    const text = terminalSummary(report);
+    expect(text).toContain(
+      "checked 4 of 5 planted bugs on the lines this change touched: 3 caught",
+    );
+    expect(text).toContain(
+      "1 planted bug never ran: the time budget ran out (timeBudgetSeconds in the config).",
+    );
+  });
+
+  it("say so when only one bug was checked", () => {
+    const d = { ...digestOf(withIgnored([TIME_BUDGET_REACHED], { gaps: [] })), scored: 1 };
+    expect(renderComment(d)).toContain("No gaps found among the 1 planted bug checked.");
+  });
+
   it("may include gaps from the last push, so the comment does not suggest they were fixed", () => {
     const previous = renderComment(digestOf(cartReport()));
     const now = (details: string[]): string =>
