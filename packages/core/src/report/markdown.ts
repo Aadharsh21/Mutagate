@@ -7,6 +7,7 @@
  * a code block. The renderers are pure: same digest, same bytes.
  */
 import { z } from "zod";
+import { uncollectedLine } from "../detect/uncollected.js";
 import type { KillTestReject } from "../killtest/loop.js";
 import {
   headlineText,
@@ -246,8 +247,7 @@ export function digestOf(
   if (ktStop && report.gaps.length > 0)
     notes.push(cap(`Generated tests stopped early: ${ktStop}`, 2000));
   notes.push(...neverRanNotes(report.results));
-  for (const u of report.uncollectedTests)
-    notes.push(cap(`Test file that never runs: ${u.file}. ${u.reason}`, 2000));
+  for (const u of report.uncollectedTests) notes.push(cap(uncollectedLine(u), 2000));
   if (report.flakyTests.length)
     notes.push(
       cap(`Flaky tests, never counted as catching a bug: ${report.flakyTests.join("; ")}`, 2000),

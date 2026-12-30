@@ -7,6 +7,13 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- A changed test file is no longer reported as one that "never runs" when another script in
+  package.json runs it, with a second Vitest or Jest config or with another runner such as
+  `node --test`. The report names that script, and says that planted bugs the file would catch
+  are counted as missed, because Mutagate runs only the setup in the `test` script. The JSON
+  report has the script in `uncollectedTests[].runBy`. When a script starts a runner that finds
+  its own files, such as Playwright or Cypress, the report says that script may run the test
+  (`uncollectedTests[].mayBeRunBy`).
 - Mutagate now runs in one package of a monorepo whose tests need something outside that
   package: a runner or dependency installed only at the root (npm, Yarn and hoisted pnpm
   workspaces), a shared `tsconfig.json`, or a relative import of a sibling folder. It used to copy

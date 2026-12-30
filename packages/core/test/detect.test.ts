@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { probeSource } from "../src/detect/unchecked.js";
-import { parseListing, reasonFrom, TEST_FILE_NAME } from "../src/detect/uncollected.js";
+import {
+  findUncollected,
+  otherSetups,
+  parseListing,
+  reasonFrom,
+  TEST_FILE_NAME,
+  uncollectedLine,
+  unlistedSetup,
+} from "../src/detect/uncollected.js";
+import { WorkDir } from "../src/execute/workdir.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
+import { fixtureRepo } from "./helpers/fixture-repo.js";
 
 function target(path: string, code: string): Target {
   const t = targetFile(path, code, [{ start: 1, end: code.split("\n").length }]);
@@ -69,4 +79,96 @@ describe("uncollected helpers", () => {
       "Vitest does not collect it and printed no pattern that explains why.",
     );
   });
+});
+
+describe("otherSetups", () => {
+  const names = (scripts: Record<string, string>): string[] =>
+    otherSetups(scripts, "vitest", []).map((o) => o.script);
+
+  it("skips scripts that use the same setup, and scripts that are not tests", () => {
+    expect(
+      names({
+        test: "vitest run",
+        "test:watch": "vitest",
+        lint: "eslint src/a.test.ts",
+        "test:one": "vitest run src/a.test.ts",
+      }),
+    ).toEqual([]);
+  });
+
+  it("finds another config, another runner and files named in a command", () => {
+    const scripts = {
+      "test:dom": "vitest run --config dom.config.ts",
+      "test:old": "jest",
+      "test:node": "node --test './tests/*.test.mjs'",
+    };
+    expect(names(scripts)).toEqual(Object.keys(scripts));
+    const node = otherSetups(scripts, "vitest", [])[2];
+    const matches = (f: string): boolean =>
+      node !== undefined && "patterns" in node && node.patterns.some((p) => p.test(f));
+    expect(matches("tests/a.test.mjs")).toBe(true);
+    expect(matches("tests/deep/a.test.mjs")).toBe(false);
+  });
+
+  it("takes only whole test file names from a command, and no setup when there are none", () => {
+    expect(names({ "test:lint": "eslint src/a.test.d/index.ts", "test:types": "tsc" })).toEqual([]);
+  });
+});
+
+describe("unlistedSetup", () => {
+  it("finds a script whose runner looks up its own test files", () => {
+    for (const command of [
+      "playwright test --config=e2e/playwright.config.ts",
+      "cross-env CI=1 npx cypress run",
+      "node --import tsx --test",
+      "node --enable-source-maps --test",
+      "mocha",
+    ])
+      expect(unlistedSetup({ test: "vitest run", e2e: command })).toBe("e2e");
+  });
+
+  it("ignores scripts that name their files, install a runner or only mention one", () => {
+    expect(
+      unlistedSetup({
+        test: "vitest run",
+        node: "node --test tests/*.test.mjs",
+        setup: "playwright install",
+        lint: "eslint mocha-setup.js",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("is reported as a test that may run, never as one that never runs", () => {
+    const line = uncollectedLine({ file: "e2e/a.spec.ts", reason: "r", mayBeRunBy: "test:e2e" });
+    expect(line).toContain('The script "test:e2e" starts another test runner that may run it');
+    expect(line).not.toContain("never runs");
+  });
+
+  it("gives the reason when nothing runs the file", () => {
+    expect(uncollectedLine({ file: "a.test.ts", reason: "No pattern matches it." })).toBe(
+      "Test file that never runs: a.test.ts. No pattern matches it.",
+    );
+  });
+});
+
+describe("findUncollected on fixtures/other-test-setups (real vitest runs)", () => {
+  it("names the script for a single missed test, and lists several in path order", async () => {
+    const repo = fixtureRepo("other-test-setups");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const find = async (...files: string[]): Promise<unknown> => {
+        const found = await findUncollected(work, "vitest", files);
+        return "off" in found ? found : found.map((u) => [u.file, u.runBy]);
+      };
+      const node = "tests/node/half.test.js";
+      expect(await find(node)).toEqual([[node, "test:node"]]);
+      expect(await find("tests/orphan.test.js", node)).toEqual([
+        [node, "test:node"],
+        ["tests/orphan.test.js", undefined],
+      ]);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 120_000);
 });

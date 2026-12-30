@@ -214,6 +214,38 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(r.out).toContain("Test file that never runs: src/half-negative.test.js.");
   }, 120_000);
 
+  it("fixtures/other-test-setups does not say a test never runs when another script runs it", async () => {
+    const r = await cli("other-test-setups", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; runBy?: string }[];
+    };
+    // src/half.test.js changed too, but was run. test:node:spec also names tests/node, but later.
+    expect(uncollectedTests.map((u) => [u.file, u.runBy])).toEqual([
+      ["tests/dom/half.test.js", "test:dom"],
+      ["tests/node/half.test.js", "test:node"],
+      ["tests/orphan.test.js", undefined],
+    ]);
+    expect(r.out).toContain(
+      'Test file Mutagate did not run: tests/dom/half.test.js. The script "test:dom" runs it',
+    );
+    expect(r.out.match(/Test file that never runs: \S+/g)).toEqual([
+      "Test file that never runs: tests/orphan.test.js.",
+    ]);
+  }, 120_000);
+
+  it("fixtures/browser-tests says which script may run a Playwright test", async () => {
+    const r = await cli("browser-tests", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; mayBeRunBy?: string }[];
+    };
+    expect(uncollectedTests.map((u) => [u.file, u.mayBeRunBy])).toEqual([
+      ["e2e/half.spec.js", "test:e2e"],
+    ]);
+    expect(r.out).not.toContain("never runs");
+  }, 120_000);
+
   it("fixtures/monorepo-package runs a package whose runner and imports are outside it", async () => {
     const r = await cliIn("packages/cart", "monorepo-package", "--quiet");
     expect(r.err).toBe("");

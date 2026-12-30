@@ -6,7 +6,7 @@
 import type { AiStats } from "../ai/mutants.js";
 import type { UncheckedFile } from "../detect/unchecked.js";
 import type { GapInfo, KillStats, KillTest } from "../killtest/loop.js";
-import type { UncollectedTest } from "../detect/uncollected.js";
+import { uncollectedLine, type UncollectedTest } from "../detect/uncollected.js";
 import {
   NOT_RUN,
   OVER_MUTANT_CAP,
@@ -318,8 +318,7 @@ export function terminalSummary(report: Report): string {
     .map((s) => `${String(t[s])} ${s}`);
   if (other.length) lines.push("", `Not scored: ${other.join(", ")}.`);
   lines.push(...neverRanNotes(report.results));
-  for (const u of report.uncollectedTests)
-    lines.push("", `Test file that never runs: ${u.file}. ${u.reason}`);
+  for (const u of report.uncollectedTests) lines.push("", uncollectedLine(u));
   for (const u of report.uncheckedFiles) {
     if (u.linesRun.length === 0 && byFile.has(u.file)) continue; // said in the gap list
     const bugs = `${String(u.survived)} planted bug${u.survived === 1 ? "" : "s"}`;
