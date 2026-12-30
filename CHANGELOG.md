@@ -14,6 +14,16 @@ versions follow semantic versioning.
   report has the script in `uncollectedTests[].runBy`. When a script starts a runner that finds
   its own files, such as Playwright or Cypress, the report says that script may run the test
   (`uncollectedTests[].mayBeRunBy`).
+- Mutagate now runs in one package of a monorepo whose tests need something outside that
+  package: a runner or dependency installed only at the root (npm, Yarn and hoisted pnpm
+  workspaces), a shared `tsconfig.json`, or a relative import of a sibling folder. It used to copy
+  the package alone, so such runs stopped with "No supported test runner found" or "No tests were
+  found". The files around the package are now copied too and the folders linked. In a monorepo
+  package, the result cache is dropped when any file outside the package changes.
+- When every related test file fails to load, the message says so and names the files, instead of
+  "No tests were found".
+- When the test runner stops without a report, the message names the error it printed. It used to
+  show the last lines of the output, which for Vitest can be the end of a dumped source file.
 - `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the
   budget ends. It was only checked before each one started, so with a slow test suite a planted
   bug that never ends could keep a run going long past the budget: a 25-minute budget became a

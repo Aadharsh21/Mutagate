@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -6,6 +14,7 @@ import { readDiff } from "../src/diff/git.js";
 import {
   baseline,
   classify,
+  errorLines,
   execute,
   runLimits,
   testInvocation,
@@ -46,6 +55,40 @@ describe("testInvocation", () => {
     expect(args({ bail: false, only: "src/a.test.ts" })).toEqual(
       expect.arrayContaining(["--runTestsByPath", "src/a.test.ts"]),
     );
+  });
+});
+
+describe("errorLines", () => {
+  it("names the error, not the source dump Vitest prints after it", () => {
+    const vitest = [
+      "⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯",
+      'Error: Failed to resolve entry for package "@shop/core".',
+      " ❯ packageEntryFailure node_modules/vite/dist/node/chunks/dep.js:1:2",
+      'Error: Failed to resolve entry for package "@shop/core".',
+      "Serialized Error: { code: 'ERR_RESOLVE', pluginCode: 'import { a } from \"a\";",
+      "  expect(a).toBe(1);",
+      "});",
+      "' }",
+    ].join("\n");
+    expect(errorLines(vitest)).toBe('Error: Failed to resolve entry for package "@shop/core".');
+  });
+
+  it("falls back to the end of the output, and cuts very long lines", () => {
+    expect(errorLines("a\nb\nc\n\nd\ne\nf\n")).toBe("b\nc\nd\ne\nf");
+    expect(errorLines("")).toBe("");
+    expect(errorLines(`TypeError: ${"x".repeat(5000)}`).length).toBe(303);
+  });
+
+  it("finds indented errors, and quotes at most three different ones", () => {
+    expect(errorLines("  Error: a \nError: b\nError: b\nError: c\nError: d")).toBe(
+      "Error: a\nError: b\nError: c",
+    );
+  });
+
+  it("cuts a line only when it is longer than 300 characters", () => {
+    const line = `Error: ${"x".repeat(293)}`;
+    expect(errorLines(line)).toBe(line);
+    expect(errorLines(`${line}y`)).toBe(`${line}...`);
   });
 });
 
@@ -232,18 +275,22 @@ describe("the time budget is a hard limit (real vitest runs)", () => {
         const end = start + original.length;
         const endless = { ...m, original, start, end, replacement: "(() => { for (;;); })()" };
         for (let i = 0; i < copies; i++) works.push(WorkDir.create(repo.dir));
+        // One more than can start at once: the last one must not get a budget of its own.
+        const planted = Array.from({ length: copies + 1 }, () => endless);
         // A suite of 60 s would let this planted bug run for 3 minutes, or 6 with two at once.
         const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [] };
         const t0 = performance.now();
-        const results = await execute(works, [endless], new Map([[file.path, code]]), base, {
+        const results = await execute(works, planted, new Map([[file.path, code]]), base, {
           runner: "vitest",
           timeBudgetMs: 6000,
         });
-        expect(performance.now() - t0).toBeLessThan(30_000);
+        const took = performance.now() - t0;
+        expect(took).toBeGreaterThan(5500);
+        expect(took).toBeLessThan(15_000);
         // Nobody knows if the tests catch it, so it is neither caught nor missed.
-        expect(results.map((r) => [r.status, r.detail])).toEqual([
-          ["Ignored", TIME_BUDGET_REACHED],
-        ]);
+        expect(results.map((r) => [r.status, r.detail])).toEqual(
+          planted.map(() => ["Ignored", TIME_BUDGET_REACHED]),
+        );
       } finally {
         for (const w of works) w.dispose();
         repo.dispose();
@@ -314,6 +361,19 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     }
   }, 300_000);
 
+  it("says which error stopped the runner when it wrote no report", async () => {
+    const repo = fixtureRepo("js-simple");
+    writeFileSync(join(repo.dir, "vitest.config.js"), 'throw new Error("DB_URL is not set");\n');
+    const work = WorkDir.create(repo.dir);
+    try {
+      const what = baseline(work, "vitest");
+      await expect(what).rejects.toThrow(/wrote no report[^]*Error: DB_URL is not set/);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 120_000);
+
   it("returns zero related tests, not an error, when only other files have tests", async () => {
     const repo = fixtureRepo("untested-file");
     const work = WorkDir.create(repo.dir);
@@ -348,6 +408,35 @@ describe("withoutReport", () => {
     });
     expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
     expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
+});
+
+describe("WorkDir in a monorepo package", () => {
+  it("copies the package, keeps its neighbours reachable and the original unchanged", () => {
+    const top = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
+    try {
+      for (const d of [".git", "node_modules/dep", "packages/a/src", "packages/b"])
+        mkdirSync(join(top, d), { recursive: true });
+      writeFileSync(join(top, "tsconfig.json"), "{}");
+      writeFileSync(join(top, "packages/a/src/a.js"), "a");
+      writeFileSync(join(top, "packages/b/b.js"), "b");
+      symlinkSync(join(top, "gone"), join(top, "dangling"));
+      const first = WorkDir.create(join(top, "packages/a"));
+      const second = first.copy();
+      for (const w of [first, second]) {
+        expect(readFileSync(join(w.path, "../b/b.js"), "utf8")).toBe("b");
+        expect(existsSync(join(w.path, "../../node_modules/dep"))).toBe(true);
+        expect(existsSync(join(w.path, "../../.git"))).toBe(false);
+        writeFileSync(join(w.path, "src/a.js"), "mutant");
+        writeFileSync(join(w.path, "../../tsconfig.json"), "changed");
+        w.dispose();
+      }
+      expect(readFileSync(join(top, "packages/a/src/a.js"), "utf8")).toBe("a");
+      expect(readFileSync(join(top, "tsconfig.json"), "utf8")).toBe("{}");
+      expect(readFileSync(join(top, "packages/b/b.js"), "utf8")).toBe("b");
+    } finally {
+      rmSync(top, { recursive: true, force: true });
+    }
   });
 });
 
