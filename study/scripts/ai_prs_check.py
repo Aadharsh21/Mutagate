@@ -17,6 +17,7 @@ Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot own|drawn|suite
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import sys
@@ -197,6 +198,9 @@ def main() -> int:
             for m in draw(rep["results"], row["repo"], row["pr"]):
                 print(json.dumps({"repo": row["repo"], "pr": row["pr"], **m["mutant"]}))
             continue
+        # Every step edits the checkout, so two at once would test each other's planted bugs.
+        lock = (a.out / "runs" / slug / "lock").open("w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
         p = Package({**row, "runner": rep["runner"]})
         if a.step == "own":
             own(p, rep["results"], a.out)
@@ -205,6 +209,7 @@ def main() -> int:
         else:
             prove(p, rep["results"], [x for x in proofs if (x["repo"], x["pr"]) == (row["repo"], row["pr"])],
                   a.out, a.bug_runs)
+        lock.close()
     return 0
 
 
