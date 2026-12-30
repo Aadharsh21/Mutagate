@@ -57,10 +57,11 @@ The first rule that fails is the logged reason.
 
 Then, while measuring:
 
-7. `install-failed`, `baseline-failing`, `timeout`, `tool-error`: dependencies install from the
+7. `install-failed`, `baseline-failing`, `tests-not-run`, `timeout`, `tool-error`: dependencies install from the
    lockfile and the related tests pass twice on the untouched pull request. If the tests fail
    without a build, the repository's root `build` script is run once and the baseline tried again.
-   (Phase 0: six repositories needed a build.)
+   (Phase 0: six repositories needed a build.) If the runner collects none of the test files the pull
+   request changed, nothing it says counts as those tests passing: `tests-not-run`.
 8. `little-logic`: Mutagate plants at least 5 bugs. This is decided from the number planted, never
    from how many were caught.
 
@@ -128,3 +129,24 @@ and workflow logs, until the owner decides how projects are told and named.
 ## Change log
 
 - 2026-12-30: first version.
+- 2026-12-30, after checking the first 4 repositories and before measuring any pull request (script
+  fixes, no rule change): (1) the housekeeping filter matched words anywhere in a title, so "let the
+  release job read x" was skipped as a release; it now matches only where the title marks the pull
+  request itself. (2) A commit with no trailers crashed the agent check, which hid pull requests
+  written by people behind `script-error`. Both have tests. The 4 repositories were checked again
+  from the start.
+- 2026-12-30, after the first 2 installs failed and before any pull request was measured (sandbox
+  fix, no rule change): both projects lock a dependency to a GitHub commit, which npm clients
+  download from codeload.github.com. The install filter now allows that host and npm.jsr.io. Both
+  pull requests are measured again.
+- 2026-12-30, after 4 pull requests were tried. **This one was made after seeing a result, so it is
+  spelled out.** One pull request came back as "0 of 14 caught". That number was wrong: the project
+  has a second Vitest config and a `node --test` suite, Mutagate used only the default config, and so
+  the pull request's own tests never ran. Rule 7 asks for passing tests, and tests that did not run
+  have not passed, so the outcome is now named `tests-not-run` and that number is thrown out. The
+  change removes a result that would have made the finding look stronger. The false "never runs"
+  message is a Mutagate bug, fixed in its own pull request.
+- 2026-12-30, same moment (script fixes, no rule change): (1) in a monorepo the script ran Mutagate at
+  the root when only the root depends on the runner, though the package's own test script calls it;
+  it now uses the package that runs the runner. (2) `pnpm` and `yarn` were missing from the path that
+  install scripts see. All repositories were checked again from the start.
