@@ -1,0 +1,334 @@
+[
+ {
+  "repo": "Priyal-2005_MCA-Project-6-Cache-Controller",
+  "std": "2012",
+  "top": "dm_cache",
+  "tbtop": "tb_traffic",
+  "rtl": [
+   "rtl/dm_cache.v"
+  ],
+  "tb": [
+   "tb/tb_traffic.v",
+   "rtl/main_mem.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb",
+   "docs/synthesis"
+  ],
+  "lines": 139,
+  "seconds": 0.02,
+  "commit": "c57d29a6d4734f9006762bcc4ceba2dd4fa2489f"
+ },
+ {
+  "repo": "Sidsolegend_riscv-cpu",
+  "std": "2012",
+  "top": "lcd_hd44780",
+  "tbtop": "tb_lcd",
+  "rtl": [
+   "fpga/lcd_hd44780.v"
+  ],
+  "tb": [
+   "tests/tb_lcd.v"
+  ],
+  "inc": [
+   "fpga",
+   "tests",
+   "common",
+   "fpga/blink",
+   "pipelined",
+   "single_cycle"
+  ],
+  "lines": 176,
+  "seconds": 0.02,
+  "commit": "13175bbd28ae3095dc8f38cd7de1fc45f2de436c"
+ },
+ {
+  "repo": "sathvika-466_synchronous-fifo-verilog",
+  "std": "2012",
+  "top": "synchronous_fifo",
+  "tbtop": "tb_synchronous_fifo",
+  "rtl": [
+   "rtl/synchronous_fifo.v"
+  ],
+  "tb": [
+   "tb/tb_synchronous_fifo.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 68,
+  "seconds": 0.01,
+  "commit": "cfb5633f56a66cc9bdd577fd36a6e16529fcafb3"
+ },
+ {
+  "repo": "sindhelohitaksh_sync-fifo-verilog",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_sync_fifo",
+  "rtl": [
+   "rtl/sync_fifo.v"
+  ],
+  "tb": [
+   "tb/tb_sync_fifo.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 79,
+  "seconds": 0.49,
+  "commit": "910320179f77c9fd10a5a360f47b815938b0eb7d"
+ },
+ {
+  "repo": "pankaj-cod_MCA",
+  "std": "2012",
+  "top": "wb_cache_top",
+  "tbtop": "tb_cache",
+  "rtl": [
+   "rtl/wb_cache_top.v",
+   "rtl/wb_fsm.v",
+   "rtl/valid_ram.v",
+   "rtl/tag_ram.v",
+   "rtl/tag_comparator.v",
+   "rtl/mem_interface.v",
+   "rtl/dirty_ram.v",
+   "rtl/cache_data_ram.v"
+  ],
+  "tb": [
+   "tb/tb_cache.v",
+   "rtl/wt_cache_top.v",
+   "rtl/main_memory.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 425,
+  "seconds": 1.12,
+  "commit": "0cd44fe4222eb2ee7149533683d801b891fac176"
+ },
+ {
+  "repo": "freecores_sha_core",
+  "std": "2012",
+  "top": "sha1",
+  "tbtop": "test_sha",
+  "rtl": [
+   "rtl/sha1.v"
+  ],
+  "tb": [
+   "bench/test_sha1.v"
+  ],
+  "inc": [
+   "bench",
+   "rtl",
+   "src"
+  ],
+  "lines": 570,
+  "seconds": 0.03,
+  "commit": "f90e67a6040d7dd5de54188ed0b8b7ec05d4ac85"
+ },
+ {
+  "repo": "freecores_des",
+  "std": "2012",
+  "top": "des3",
+  "tbtop": "test",
+  "rtl": [
+   "rtl/verilog/area_opt/des3.v",
+   "rtl/verilog/area_opt/key_sel3.v",
+   "rtl/verilog/common/crp.v",
+   "rtl/verilog/common/sbox8.v",
+   "rtl/verilog/common/sbox7.v",
+   "rtl/verilog/common/sbox6.v",
+   "rtl/verilog/common/sbox5.v",
+   "rtl/verilog/common/sbox4.v",
+   "rtl/verilog/common/sbox3.v",
+   "rtl/verilog/common/sbox2.v",
+   "rtl/verilog/common/sbox1.v"
+  ],
+  "tb": [
+   "bench/verilog/des3_test_ao.v"
+  ],
+  "inc": [
+   "bench/verilog",
+   "rtl/verilog/area_opt",
+   "rtl/verilog/common",
+   "rtl/verilog/perf_opt"
+  ],
+  "lines": 1970,
+  "seconds": 0.43,
+  "commit": "6f7865564a0cad10868ccd1d9988043c938fec6b"
+ },
+ {
+  "repo": "navasardyangagik_rtl-design-projects",
+  "std": "2012",
+  "top": "traffic_light_top",
+  "tbtop": "tb",
+  "rtl": [
+   "traffic-light/traffic-light-controller-fsm.sv"
+  ],
+  "tb": [
+   "traffic-light/traffic_light_testbench.sv"
+  ],
+  "inc": [],
+  "lines": 72,
+  "seconds": 0.01,
+  "commit": "db3b9c62e49f35e29fb14a92b6daa7ed0f77e2a1"
+ },
+ {
+  "repo": "freecores_sha3",
+  "std": "2012",
+  "top": "f_permutation",
+  "tbtop": "test_f_permutation",
+  "rtl": [
+   "high_throughput_core/rtl/f_permutation.v",
+   "high_throughput_core/rtl/round2in1.v",
+   "high_throughput_core/rtl/rconst2in1.v"
+  ],
+  "tb": [
+   "high_throughput_core/testbench/test_f_permutation.v"
+  ],
+  "inc": [
+   "high_throughput_core/rtl",
+   "high_throughput_core/testbench",
+   "low_throughput_core/rtl",
+   "low_throughput_core/testbench"
+  ],
+  "lines": 357,
+  "seconds": 0.42,
+  "commit": "c25a5befc75e8f8392fdbff040165428b2f54bfd"
+ },
+ {
+  "repo": "Vidit-guptaa_UART",
+  "std": "2012",
+  "top": "UART_rx",
+  "tbtop": "UART_rx_tb",
+  "rtl": [
+   "RTL/UART_rx.v"
+  ],
+  "tb": [
+   "Testbench/UART_rx_tb.v"
+  ],
+  "inc": [
+   "RTL",
+   "Testbench"
+  ],
+  "lines": 201,
+  "seconds": 0.86,
+  "commit": "3e6cae3fae0d953effe84d7674868eee8a2b435a"
+ },
+ {
+  "repo": "adibis_Interrupt_Controller",
+  "std": "2012",
+  "top": "INTR_CNTRL",
+  "tbtop": "INTR_CNTRL_TB",
+  "rtl": [
+   "src/intrCntrl.v"
+  ],
+  "tb": [
+   "testbench/intrCntrl_tb.v"
+  ],
+  "inc": [
+   "src",
+   "testbench"
+  ],
+  "lines": 395,
+  "seconds": 0.01,
+  "commit": "10dfc1e057d0a5a9307faf8015194e750897469b"
+ },
+ {
+  "repo": "Rishidesu_Synchronous-FIFO-RTL-Verification",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_sync_fifo",
+  "rtl": [
+   "RTL/sync_fifo.v"
+  ],
+  "tb": [
+   "tb/tb_sync_fifo.sv"
+  ],
+  "inc": [
+   "RTL"
+  ],
+  "lines": 38,
+  "seconds": 0.02,
+  "commit": "d611c3234800ac711d0efbf4c5f4a66fbd06cafb"
+ },
+ {
+  "repo": "ivanchen401-alt_parameterized-sync-fifo",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_sync_fifo_rand",
+  "rtl": [
+   "rtl/sync_fifo.sv"
+  ],
+  "tb": [
+   "tb/tb_sync_fifo_rand.sv"
+  ],
+  "inc": [],
+  "lines": 51,
+  "seconds": 0.02,
+  "commit": "00e34a55db6c47000c4fc293f20e9e96a9b7f23c"
+ },
+ {
+  "repo": "pranav2107-ctrl_SPI-IP-Verilog",
+  "std": "2012",
+  "top": "spi_master",
+  "tbtop": "tb_spi",
+  "rtl": [
+   "rtl/spi_master.v"
+  ],
+  "tb": [
+   "tb/tb_spi.v",
+   "rtl/spi_slave.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 146,
+  "seconds": 0.08,
+  "commit": "974483d5aba6f2cd129a5d6b742348eb3eb25120"
+ },
+ {
+  "repo": "tsshachin21-arch_spi-master-slave-verilog",
+  "std": "2012",
+  "top": "spi_master",
+  "tbtop": "spi_tb",
+  "rtl": [
+   "spi_master.v"
+  ],
+  "tb": [
+   "spi_tb.v",
+   "spi_slave.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 75,
+  "seconds": 0.01,
+  "commit": "610f134665ba2cccc10e241d3c82196f532a3d0b"
+ },
+ {
+  "repo": "SatyajitPatra06_UART",
+  "std": "2012",
+  "top": "uart_top",
+  "tbtop": "tb_uart",
+  "rtl": [
+   "rtl/uart_top.v",
+   "rtl/uart_tx.v",
+   "rtl/uart_rx.v",
+   "rtl/uart_baud_gen.v"
+  ],
+  "tb": [
+   "tb/tb_uart.sv"
+  ],
+  "inc": [
+   "rtl"
+  ],
+  "lines": 325,
+  "seconds": 1.18,
+  "commit": "5526a69783a0717b90381ad33120f07f402e3ef7"
+ }
+]
