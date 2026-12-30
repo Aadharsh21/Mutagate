@@ -258,3 +258,7 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   9.3, pull requests ruled out by what the search itself returns (title, description, labels, who
   opened them) do not use up the 30 checks. The search first looks 3 days around, then 10, then 30,
   until it has 30 left.
+- 2026-12-30, during the full run (script fix, no rule change): one install failed because the script
+  read the wanted Node version only at the repository root and in the package, and this project
+  keeps it in a folder between them. It now looks in every folder up to the root, and that pull
+  request is run again in its original place.

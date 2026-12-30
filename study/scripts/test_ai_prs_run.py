@@ -4,7 +4,7 @@ import json
 import tempfile
 import unittest
 
-from ai_prs_run import (HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
+from ai_prs_run import (node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
                         nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
                         size, test_package)
 from ai_prs_check import apply, draw, outcome
@@ -80,6 +80,20 @@ class Packages(unittest.TestCase):
         caught = off | {"results": [{"killedBy": ["tests/a.test.ts > adds"]}, {}]}
         self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", caught))
         self.assertFalse(own_tests_ran(["tests/b.test.ts"], ".", caught))
+
+
+class NodeVersion(unittest.TestCase):
+    def test_reads_the_workspace_root_between_the_repository_and_the_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            pkg = repo / "app" / "client" / "packages" / "one"
+            pkg.mkdir(parents=True)
+            self.assertEqual(node_bin(repo, pkg), "/opt/node22/bin")
+            (repo / "app" / "client" / "package.json").write_text('{"engines": {"node": "^24.14.1"}}')
+            self.assertEqual(node_bin(repo, pkg), "/opt/node24/bin")
+            (repo / "app" / "client" / ".nvmrc").write_text("v22\n")
+            self.assertEqual(node_bin(repo, pkg), "/opt/node22/bin")
+            self.assertEqual(node_bin(repo, repo), "/opt/node22/bin")
 
 
 class HumanSide(unittest.TestCase):

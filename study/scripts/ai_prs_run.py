@@ -305,12 +305,15 @@ def check(out: Path, jobs: int, limit: int) -> None:
 
 
 def node_bin(repo_dir: Path, pkg: Path) -> str:
-    """Node 24 when the project pins it or its engines field needs it, else Node 22."""
-    for name in (".nvmrc", ".node-version"):
-        f = repo_dir / name
-        if f.exists() and (m := re.match(r"v?(\d+)", f.read_text().strip())):
-            return "/opt/node24/bin" if int(m.group(1)) >= 24 else "/opt/node22/bin"
-    for d in (repo_dir, pkg):
+    """Node 24 when the nearest pin asks for it or an engines field needs it, else Node 22. Looks in
+    the package and every folder above it: a workspace root is not always the repository root."""
+    folders = [pkg, *(d for d in pkg.parents if d == repo_dir or repo_dir in d.parents)]
+    for d in folders:
+        for name in (".nvmrc", ".node-version"):
+            f = d / name
+            if f.exists() and (m := re.match(r"v?(\d+)", f.read_text().strip())):
+                return "/opt/node24/bin" if int(m.group(1)) >= 24 else "/opt/node22/bin"
+    for d in folders:
         try:
             engines = json.loads((d / "package.json").read_text()).get("engines", {})
         except (OSError, ValueError):
