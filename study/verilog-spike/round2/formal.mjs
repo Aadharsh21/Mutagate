@@ -1,0 +1,326 @@
+// Exact answers from Yosys and ABC: the shortest input sequence that shows a bug, or a proof that none exists.
+//
+// What a proof here means: the original and the bug start from the same power-up state, any value for
+// a register with no initial value. Reset is held for the first cycles, and every other input is free from
+// the first cycle on. No sequence of any length then makes an output differ, before or after a clock edge.
+//
+// Usually one step of the circuit is one clock cycle. A bug that swaps a clock edge, or that turns
+// combinational code into a latch, needs both halves of the cycle, so those get two steps per cycle:
+// one before the active edge, and one after it with the same inputs.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { YOSYS, sh } from "../scripts/lib.mjs";
+import { PRE, inputs, outputs, merge } from "./sim.mjs";
+const ABC = process.env.YOSYS_ABC ?? "yosys-abc";
+
+/** Gives every register bit without an initial value an input that sets it at power-up. */
+function openPowerUp(mod, order, M, twoPhase) {
+  let next = 2;
+  const see = (b) => typeof b === "number" && b >= next && (next = b + 1);
+  for (const p of Object.values(mod.ports)) p.bits.forEach(see);
+  for (const c of Object.values(mod.cells)) Object.values(c.connections).forEach((x) => x.forEach(see));
+  for (const n of Object.values(mod.netnames)) n.bits.forEach(see);
+  const name = new Map();
+  const init = new Map();
+  for (const [k, n] of Object.entries(mod.netnames).sort((a, b) => a[1].hide_name - b[1].hide_name || a[0].length - b[0].length || (a[0] < b[0] ? -1 : 1))) {
+    const v = n.attributes?.init;
+    n.bits.forEach((b, i) => {
+      if (!name.has(b)) name.set(b, `${n.hide_name ? "hidden:" : ""}${k}[${i}]`);
+      if (typeof v === "string") {
+        const c = v.padStart(n.bits.length, v[0] === "x" ? "x" : "0").at(-1 - i);
+        if (c === "0" || c === "1") init.set(b, c);
+      }
+    });
+  }
+  const need = [];
+  const regs = [];
+  const clk = M.info.clk ? mod.ports[M.info.clk].bits[0] : null;
+  const phase = next++;
+  mod.ports.mg_ph = { direction: "input", bits: [phase] };
+  mod.netnames.mg_ph = { hide_name: 0, bits: [phase], attributes: {} };
+  let latch = false;
+  for (const [k, c] of Object.entries(mod.cells)) {
+    if (!/^\$(dff|ff)$/.test(c.type)) {
+      if (/dff|dlatch|\$sr$|\$mem|_FF_/i.test(c.type)) throw new Error(`register type ${c.type}`);
+      if (Object.entries(c.connections).some(([p, x]) => c.port_directions?.[p] !== "output" && x.includes(clk))) throw new Error("the clock is used as data");
+      continue;
+    }
+    if (c.type === "$ff") latch = true;
+    else {
+      if (c.connections.CLK[0] !== clk) throw new Error("a register on another clock");
+      const active = parseInt(c.parameters.CLK_POLARITY, 2) === M.info.clkPol;
+      if (!twoPhase && !active) throw new Error("NEEDS_TWO_PHASES");
+      if (twoPhase) {
+        const now = c.connections.Q.map((q) => q);
+        c.held = { now, active };
+      }
+    }
+    c.connections.Q = c.connections.Q.map((q, i) => {
+      const reg = { key: name.get(q) ?? `cell:${k}[${i}]`, q, init: init.get(q) ?? "x", cell: c, i };
+      regs.push(reg);
+      if (init.has(q)) return q;
+      const fresh = next++;
+      need.push({ key: reg.key, q, fresh });
+      return fresh;
+    });
+  }
+  if (latch && !twoPhase) throw new Error("NEEDS_TWO_PHASES");
+  for (const [k, c] of Object.entries(mod.cells)) {
+    if (!c.held) continue;
+    const { now, active } = c.held;
+    delete c.held;
+    c.connections.D = c.connections.D.map((d, i) => {
+      const y = next++;
+      mod.cells[`mg_hold_${k}_${i}`] = {
+        hide_name: 0, type: "$_MUX_", parameters: {}, attributes: {},
+        port_directions: { A: "input", B: "input", S: "input", Y: "output" },
+        connections: { A: [active ? d : now[i]], B: [active ? now[i] : d], S: [phase], Y: [y] },
+      };
+      return y;
+    });
+  }
+  const seen = new Map();
+  for (const n of need) {
+    const c = seen.get(n.key) ?? 0;
+    seen.set(n.key, c + 1);
+    if (c) n.key += `#${c}`;
+    if (!order.includes(n.key)) order.push(n.key);
+  }
+  return { mod, need, regs, fresh: () => next++ };
+}
+function closePowerUp({ mod, need, fresh }, order) {
+  // One step of the circuit is one tick of every register, so all of them become plain $ff.
+  for (const c of Object.values(mod.cells))
+    if (c.type === "$dff") {
+      c.type = "$ff";
+      c.parameters = { WIDTH: c.parameters.WIDTH };
+      delete c.connections.CLK;
+      delete c.port_directions.CLK;
+    }
+  const bits = order.map(() => fresh());
+  mod.ports.mg_pu = { direction: "input", bits: bits.length ? bits : [fresh()] };
+  mod.netnames.mg_pu = { hide_name: 0, bits: mod.ports.mg_pu.bits, attributes: {} };
+  if (!need.length) return;
+  const first = fresh();
+  mod.netnames.mg_first = { hide_name: 0, bits: [first], attributes: { init: "1" } };
+  mod.cells.mg_first_ff = {
+    hide_name: 0, type: "$_FF_", parameters: {}, attributes: {},
+    port_directions: { D: "input", Q: "output" },
+    connections: { D: ["0"], Q: [first] },
+  };
+  mod.netnames.mg_late = { hide_name: 0, bits: need.map((n) => n.fresh), attributes: { init: "0".repeat(need.length) } };
+  need.forEach((n, i) => {
+    mod.cells[`mg_mux_${i}`] = {
+      hide_name: 0, type: "$_MUX_", parameters: {}, attributes: {},
+      port_directions: { A: "input", B: "input", S: "input", Y: "output" },
+      connections: { A: [n.fresh], B: [bits[order.indexOf(n.key)]], S: [first], Y: [n.q] },
+    };
+  });
+}
+
+const wordOf = (key) => key.replace(/\[\d+\](#\d+)?$/, "");
+/**
+ * Registers that both sides have, by name. In the shortened circuit the bug side reads the original's copy of
+ * these, and each one gets its own output that is 1 when the two sides would store different values. If no
+ * output can ever be 1, then no register and no design output ever differs: at the first cycle where one
+ * did, the shortened circuit was still exact and its output would have been 1.
+ */
+function commonWords(gold, gate) {
+  const words = (o) => {
+    const out = new Map();
+    for (const r of o.regs) {
+      const w = wordOf(r.key);
+      out.set(w, [...(out.get(w) ?? []), r]);
+    }
+    return out;
+  };
+  const a = words(gold);
+  const b = words(gate);
+  const sig = (l) => l.map((r) => `${r.key}=${r.init}`).sort().join();
+  return [...a.keys()].filter((w) => !w.startsWith("cell:") && b.has(w) && sig(a.get(w)) === sig(b.get(w)));
+}
+function shareRegisters(gold, gate, words, loose) {
+  const byKey = new Map(gate.regs.map((r) => [r.key, r]));
+  const list = gold.regs.filter((r) => words.includes(wordOf(r.key))).map((g) => ({ g, m: byKey.get(g.key), word: wordOf(g.key) }));
+  const port = (o, name, direction, bits) => {
+    o.mod.ports[name] = { direction, bits };
+    o.mod.netnames[name] = { hide_name: 0, bits, attributes: {} };
+  };
+  const D = (r) => r.cell.connections.D[r.i];
+  // Loose: shared registers of 8 bits or more may hold anything at any time. That allows more than the design can
+  // do, so a proof still holds, and slow counters no longer have to be counted through.
+  const width = new Map();
+  for (const x of list) width.set(x.word, (width.get(x.word) ?? 0) + 1);
+  const anything = new Map(list.map((x) => [x.g.q, loose && width.get(x.word) >= 8 ? gold.fresh() : x.g.q]));
+  if (loose) {
+    const read = (bits) => bits.map((b) => anything.get(b) ?? b);
+    for (const c of Object.values(gold.mod.cells))
+      for (const p of Object.keys(c.connections)) if (c.port_directions?.[p] !== "output") c.connections[p] = read(c.connections[p]);
+    for (const [n, p] of Object.entries(gold.mod.ports)) if (p.direction === "output") p.bits = read(p.bits), (gold.mod.netnames[n].bits = p.bits);
+    const free = [...anything].filter(([a, b]) => a !== b).map(([, b]) => b);
+    port(gold, "mg_any", "input", free.length ? free : [gold.fresh()]);
+  }
+  port(gold, "mg_sq", "output", list.map((x) => anything.get(x.g.q)));
+  port(gold, "mg_sd", "output", list.map((x) => D(x.g)));
+  port(gate, "mg_sd", "output", list.map((x) => D(x.m)));
+  // the bug side's own register output goes nowhere; its readers get the original's value
+  const moved = new Map(list.map((x) => [x.m.q, gate.fresh()]));
+  const swap = (bits) => bits.map((b) => moved.get(b) ?? b);
+  for (const c of Object.values(gate.mod.cells))
+    for (const p of Object.keys(c.connections)) if (c.port_directions?.[p] !== "output") c.connections[p] = swap(c.connections[p]);
+  for (const [n, p] of Object.entries(gate.mod.ports)) if (p.direction === "output") p.bits = swap(p.bits), (gate.mod.netnames[n].bits = p.bits);
+  port(gate, "mg_sq", "input", list.map((x) => moved.get(x.m.q)));
+  return { words: list.map((x) => x.word), any: loose ? gold.mod.ports.mg_any.bits.length : 0 };
+}
+
+function wrapper(M, n, twoPhase, shared, any) {
+  const I = inputs(M);
+  const O = outputs(M);
+  const E = M.info.clkPol;
+  const rs = new Map(M.info.resets.map((r) => [r.name, r.active]));
+  const words = [...new Set(shared)];
+  const S = shared.length;
+  const r = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
+  const pins = (x) =>
+    [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(mg_pu)`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
+  return `module mg_top(input mg_clk, input [${Math.max(0, n - 1)}:0] mg_pu${any ? `, input [${any - 1}:0] mg_any` : ""}${I.map((p) => `, input ${r(p)}\\i_${p.name} `).join("")}, output mg_bad${words.length ? `, output [${words.length - 1}:0] mg_word` : ""});
+  reg [2:0] mg_c = 0; reg mg_ph = 0;
+  always @($global_clock) begin mg_ph <= ${twoPhase ? "!mg_ph" : "0"}; if (mg_c != ${PRE}${twoPhase ? " && mg_ph" : ""}) mg_c <= mg_c + 1; end
+${I.map((p) => {
+  const free = rs.has(p.name) ? `mg_c == ${PRE} ? \\i_${p.name} : 1'b${rs.get(p.name)}` : `\\i_${p.name} `;
+  return twoPhase
+    ? `  reg ${r(p)}\\h_${p.name} = 0; wire ${r(p)}\\e_${p.name} = mg_ph ? \\h_${p.name} : (${free}); always @($global_clock) \\h_${p.name} <= \\e_${p.name} ;`
+    : `  wire ${r(p)}\\e_${p.name} = ${free};`;
+}).join("\n")}
+${O.map((p) => `  wire ${r(p)}\\g_${p.name} , \\m_${p.name} ;`).join("\n")}
+${S ? `  wire [${S - 1}:0] mg_q, mg_dg, mg_dm;` : ""}
+  gold_${M.mod} a(${pins("g")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dg)" : ""}${any ? ", .mg_any(mg_any)" : ""});
+  gate_${M.mod} b(${pins("m")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dm)" : ""});
+${words.map((w, k) => `  assign mg_word[${k}] = ${shared.flatMap((x, i) => (x === w ? [`(mg_dg[${i}] != mg_dm[${i}])`] : [])).join(" || ")};`).join("\n")}
+  assign mg_bad = ${O.map((p) => `(\\g_${p.name} != \\m_${p.name} )`).join(" || ") || "1'b0"};
+endmodule
+`;
+}
+
+/** Writes the pair as one circuit whose output is 1 when they differ. */
+export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false } = {}) {
+  const files = ["gold.v", "gate.v"];
+  const params = Object.entries(M.params);
+  const load = (file, top) =>
+    `design -reset; read_verilog ${std === "2005" ? "" : "-sv"} ${inc.map((i) => "-I" + i).join(" ")} ${file} ${others.join(" ")}; ` +
+    params.map(([k, v]) => `chparam -set ${k} ${v} ${top}; `).join("") +
+    `hierarchy -check -top ${top}; proc; flatten; opt_clean; memory_map; opt_clean; async2sync; dffunmap; ` +
+    `setundef -undriven -anyseq; opt_clean; check -assert; write_json ${tag}-${top}.json; `;
+  const a = await sh(YOSYS, ["-p", load(files[0], `gold_${M.mod}`) + load(files[1], `gate_${M.mod}`)], { cwd: w, timeout: 60000 });
+  if (a.code !== 0) return { err: a.timedOut ? "yosys timeout" : (a.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
+  const order = [];
+  const sides = ["gold_", "gate_"].map((x) => {
+    const top = x + M.mod;
+    const j = JSON.parse(readFileSync(join(w, `${tag}-${top}.json`), "utf8"));
+    return { top, j, open: null };
+  });
+  try {
+    for (const s of sides) s.open = openPowerUp(s.j.modules[s.top], order, M, twoPhase);
+  } catch (e) {
+    if (e.message === "NEEDS_TWO_PHASES") return circuit(w, M, others, inc, std, tag, { twoPhase: true, not, loose });
+    return { err: e.message };
+  }
+  const words = not ? commonWords(sides[0].open, sides[1].open).filter((x) => !not.has(x)) : [];
+  const { words: shared, any } = words.length ? shareRegisters(sides[0].open, sides[1].open, words, loose) : { words: [], any: 0 };
+  for (const s of sides) {
+    closePowerUp(s.open, order);
+    s.j.modules = { [s.top]: s.j.modules[s.top] };
+    writeFileSync(join(w, `${tag}-${s.top}.json`), JSON.stringify(s.j));
+  }
+  writeFileSync(join(w, `${tag}-top.v`), wrapper(M, order.length, twoPhase, shared, any));
+  const b = await sh(
+    YOSYS,
+    ["-p", `${sides.map((s) => `read_json ${tag}-${s.top}.json; `).join("")}read_verilog -sv ${tag}-top.v; hierarchy -check -top mg_top; proc; flatten; opt_clean; techmap; opt -full; dffunmap; simplemap; aigmap; opt_clean; write_aiger -zinit -map ${tag}.aim ${tag}.aig`],
+    { cwd: w, timeout: 60000 },
+  );
+  if (b.code !== 0) return { err: (b.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
+  const map = readFileSync(join(w, `${tag}.aim`), "utf8")
+    .split("\n")
+    .map((l) => l.match(/^input (\d+) (\d+) \\?(\S+)/))
+    .filter(Boolean)
+    .map((m) => ({ i: Number(m[1]), bit: Number(m[2]), name: m[3] }));
+  return { map, tag, free: order.length, twoPhase, words: [...new Set(shared)] };
+}
+
+function readCex(w, file, map, M, twoPhase) {
+  const lines = readFileSync(join(w, file), "utf8").split("\n").map((l) => l.trim());
+  const at = lines.findIndex((l) => /^b0/.test(l));
+  const frames = [];
+  for (const l of lines.slice(at + 2)) {
+    if (l === "." || !/^[01x]+$/.test(l)) break;
+    frames.push(l);
+  }
+  const I = inputs(M);
+  const rs = new Map(M.info.resets.map((r) => [r.name, r.active]));
+  return merge(
+    (twoPhase ? frames.filter((_, i) => i % 2 === 0) : frames).map((f, t) => {
+      const v = Object.fromEntries(I.map((p) => [p.name, Array(p.w).fill("0")]));
+      for (const m of map) {
+        const n = m.name.startsWith("i_") ? m.name.slice(2) : null;
+        if (n && v[n]) v[n][v[n].length - 1 - m.bit] = f[m.i] === "1" ? "1" : "0";
+      }
+      return { n: 1, v: Object.fromEntries(I.map((p) => [p.name, rs.has(p.name) && t < PRE ? String(rs.get(p.name)) : v[p.name].join("")])) };
+    }),
+  );
+}
+
+async function abc(w, script, M, c, seconds, out) {
+  const r = await sh(ABC, ["-c", `read_aiger ${c.tag}.aig; ${script}; print_status; write_cex -a ${out}`], { cwd: w, timeout: (seconds + 10) * 1000 });
+  if (/was asserted in frame|asserted in frame/.test(r.out)) {
+    try {
+      return { steps: readCex(w, out, c.map, M, c.twoPhase), ms: r.ms };
+    } catch (e) {
+      return { err: e.message };
+    }
+  }
+  return { proved: /Property proved/.test(r.out), ms: r.ms, note: r.out.trim().split("\n").slice(-3).join(" | ").slice(0, 300) };
+}
+/** Shortest sequence first. */
+export const shortest = (w, M, c, seconds = 10, frames = 400) => abc(w, `bmc3 -F ${frames} -T ${seconds}`, M, c, seconds, `${c.tag}-bmc.cex`);
+/** Any length: a proof or a sequence. */
+export const decide = (w, M, c, seconds = 60) => abc(w, `scorr; dc2; scorr -F 2; dc2; pdr -T ${seconds}`, M, c, seconds + 30, `${c.tag}-pdr.cex`);
+
+/** The same question on the shortened circuit. Answers only "proved" or nothing, never a sequence. */
+export async function decideShared(w, M, others, inc, std, seconds = 60, tag = "s") {
+  const end = performance.now() + seconds * 1000;
+  const not = new Set();
+  const left = () => Math.floor((end - performance.now()) / 1000);
+  const t0 = performance.now();
+  for (let round = 0; round < 40 && left() > 1; round++) {
+    const c = await circuit(w, M, others, inc, std, tag, { not });
+    if (c.err) return { err: c.err };
+    if (!c.words.length) return { note: "no shared registers left" };
+    const failing = (out) => [...out.matchAll(/Output\s+(\d+)\s+(?:of miter "[^"]*" )?was asserted in frame/gi)].map((m) => Number(m[1]));
+    const run = async (script, s) => (await sh(ABC, ["-c", `read_aiger ${tag}.aig; ${script}`], { cwd: w, timeout: (s + 20) * 1000 })).out;
+    let out = await run(`bmc3 -a -F 40 -T ${Math.min(4, left())}`, 5);
+    let bad = failing(out);
+    if (!bad.length) {
+      const all = (text, n) => {
+        const sum = text.match(/Properties:\s+All = (\d+)\. Proved = (\d+)\. Disproved = (\d+)\. Undecided = (\d+)/);
+        return sum && Number(sum[1]) === n + 1 && sum[1] === sum[2];
+      };
+      const proof = (s) => `scorr; dc2; scorr -F 2; dc2; pdr -a -T ${s}`;
+      const l = await circuit(w, M, others, inc, std, tag, { not, loose: true });
+      if (!l.err) {
+        const s = Math.max(1, Math.min(10, left()));
+        out = await run(proof(s), s);
+        if (all(out, l.words.length)) return { proved: true, loose: true, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
+        await circuit(w, M, others, inc, std, tag, { not });
+      }
+      const s = Math.max(1, left());
+      out = await run(proof(s), s);
+      if (all(out, c.words.length)) return { proved: true, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
+      bad = failing(out);
+      if (!bad.length) return { note: "no answer in time", apart: [...not], tail: out.trim().split("\n").at(-1).slice(0, 200) };
+    }
+    const words = bad.filter((i) => i > 0).map((i) => c.words[i - 1]);
+    if (!words.length) return { note: "a design output can differ", apart: [...not] };
+    words.forEach((x) => not.add(x));
+  }
+  return { note: "no answer in time", apart: [...not] };
+}
