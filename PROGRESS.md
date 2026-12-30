@@ -115,6 +115,14 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-30 (say why the runner stopped)
+
+- **Done:** "The test runner wrote no report on unchanged code" now quotes the error lines of the
+  runner's output, not its last five lines. Found in the AI-written pull request pilot, where two
+  projects got only the end of a source dump.
+- **Verified:** a real Vitest run with a config that throws names the error. The new tests failed
+  with the old "last five lines" rule put back.
+
 ### 2026-12-30 (release status in the docs)
 
 - **Done:** the README's Status section said Mutagate was not on npm or the Marketplace and that

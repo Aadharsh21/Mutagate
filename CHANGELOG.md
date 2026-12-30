@@ -5,6 +5,11 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- When the test runner stops without a report, the message names the error it printed. It used to
+  show the last lines of the output, which for Vitest can be the end of a dumped source file.
+
 ## [0.1.3] - 2026-12-24
 
 ### Changed
