@@ -151,6 +151,26 @@ Newest first. One entry per session.
   anything over about 1,600 lines.
 - **Next:** the owner reads ADR 0010. V1 starts after Phase 5b and #39, #40 and #42.
 
+### 2026-12-30 (tests another script runs)
+
+- **Done:** a changed test file that another package.json script runs (second Vitest or Jest config,
+  `node --test`) is no longer listed as one that never runs; the report names the script. Found on
+  a real pull request in the AI-written pull request pilot (`study/ai-prs/protocol.md`).
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The new end-to-end test failed
+  when the script lookup was removed, and the unit test when same-setup scripts were not skipped.
+- **Open questions:** the headline still counts bugs only those other tests would catch as missed.
+  Choosing the setup, or running several, would need a config option.
+
+### 2026-12-30 (packages in a monorepo)
+
+- **Done:** a work directory for one package of a monorepo gets the package's surroundings (files
+  copied, folders linked), the runner is found at or above the package, and the result cache covers
+  files outside the package. Found on real pull requests in the AI-written pull request pilot.
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The three new tests failed when
+  the surroundings and the cache part were removed.
+- **Open questions:** tests that write into a sibling folder now write into the real checkout, as
+  they do when run by hand. Model-written code is still undone only inside the package.
+
 ### 2026-12-30 (say why the runner stopped)
 
 - **Done:** "The test runner wrote no report on unchanged code" now quotes the error lines of the

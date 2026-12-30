@@ -1,0 +1,7 @@
+{
+  "name": "fixture-monorepo-package",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "devDependencies": { "vitest": "5.1.1" }
+}
