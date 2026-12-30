@@ -17,6 +17,9 @@ The builder updates this file at the end of every session. It is the project's m
   (MethodRemoval, RemoveAwait), and `return !(a || b)` is planted once, not twice.
 - **RemoveStatement (2026-12-24):** a removed statement leaves `{}` where it was the whole body of
   an `if`, `else`, loop or label, and `;` where the lines around it would otherwise join.
+- **Time budget (2026-12-30):** it now also stops planted bugs that are still running, after
+  #40's self-run went from a 25-minute budget to a cancelled 45-minute job. Still not covered:
+  the baseline, and a kill test proof that is already under way when the budget ends.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
