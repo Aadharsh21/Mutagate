@@ -8,7 +8,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
-import { existsSync, readFileSync, statfsSync } from "node:fs";
+import { readFileSync, statfsSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
@@ -22,7 +22,12 @@ import {
   type MutantResult,
 } from "./execute/executor.js";
 import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
-import { detectRunner, noRunnerHelp, type PackageJson } from "./execute/runners.js";
+import {
+  detectRunner,
+  installedFolder,
+  noRunnerHelp,
+  type PackageJson,
+} from "./execute/runners.js";
 import { copiesThatFit, dirBytes, WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
@@ -207,9 +212,7 @@ export async function runPipeline(
   } catch {
     pkg = {};
   }
-  const detected = detectRunner(pkg, (kind) =>
-    existsSync(join(root, "node_modules", kind, "package.json")),
-  );
+  const detected = detectRunner(pkg, (kind) => installedFolder(root, kind) !== null);
   const runner = config.runner ?? (detected === "command" ? null : detected);
   // The time budget covers the whole run from here (plan rule 5). Rule mutants may start
   // until 70% of it is gone and AI mutants until 90%, so the later rounds and the kill tests
@@ -271,7 +274,7 @@ export async function runPipeline(
         );
     }
     want = Math.min(want, fit ?? want);
-    while (extra.length + 1 < want) extra.push(WorkDir.create(first.path));
+    while (extra.length + 1 < want) extra.push(first.copy());
     return [first, ...extra.slice(0, Math.max(0, want - 1))];
   };
   const ready = async (): Promise<{

@@ -261,3 +261,16 @@ describe("specifiers", () => {
     ]);
   });
 });
+
+it("in a monorepo package, a change outside the package drops the result", () => {
+  write("packages/a/package.json", '{"name":"a"}');
+  write("packages/a/src/cart.ts", CART);
+  write("packages/a/test/cart.test.ts", "import { over } from '../src/cart.js';\n");
+  write("packages/a/src/util.ts", "export const log = () => undefined;\n");
+  const pkg = (): ResultCache => new ResultCache(join(root, "packages/a"), dir, ENV);
+  const mutated = applyMutant(CART, mutant);
+  pkg().set(killed, mutated);
+  expect(pkg().get(mutant, mutated, NONE)?.status).toBe("Killed");
+  write("src/util.ts", "export const log = () => 1;\n");
+  expect(pkg().get(mutant, mutated, NONE)).toBeNull();
+});

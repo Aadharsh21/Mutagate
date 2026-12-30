@@ -128,6 +128,24 @@ Newest first. One entry per session.
 - **Open questions:** the headline still counts bugs only those other tests would catch as missed.
   Choosing the setup, or running several, would need a config option.
 
+### 2026-12-30 (packages in a monorepo)
+
+- **Done:** a work directory for one package of a monorepo gets the package's surroundings (files
+  copied, folders linked), the runner is found at or above the package, and the result cache covers
+  files outside the package. Found on real pull requests in the AI-written pull request pilot.
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The three new tests failed when
+  the surroundings and the cache part were removed.
+- **Open questions:** tests that write into a sibling folder now write into the real checkout, as
+  they do when run by hand. Model-written code is still undone only inside the package.
+
+### 2026-12-30 (say why the runner stopped)
+
+- **Done:** "The test runner wrote no report on unchanged code" now quotes the error lines of the
+  runner's output, not its last five lines. Found in the AI-written pull request pilot, where two
+  projects got only the end of a source dump.
+- **Verified:** a real Vitest run with a config that throws names the error. The new tests failed
+  with the old "last five lines" rule put back.
+
 ### 2026-12-30 (release status in the docs)
 
 - **Done:** the README's Status section said Mutagate was not on npm or the Marketplace and that
