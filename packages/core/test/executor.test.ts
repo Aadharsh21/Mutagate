@@ -69,6 +69,18 @@ describe("errorLines", () => {
     expect(errorLines("")).toBe("");
     expect(errorLines(`TypeError: ${"x".repeat(5000)}`).length).toBe(303);
   });
+
+  it("finds indented errors, and quotes at most three different ones", () => {
+    expect(errorLines("  Error: a \nError: b\nError: b\nError: c\nError: d")).toBe(
+      "Error: a\nError: b\nError: c",
+    );
+  });
+
+  it("cuts a line only when it is longer than 300 characters", () => {
+    const line = `Error: ${"x".repeat(293)}`;
+    expect(errorLines(line)).toBe(line);
+    expect(errorLines(`${line}y`)).toBe(`${line}...`);
+  });
 });
 
 describe("classify", () => {
