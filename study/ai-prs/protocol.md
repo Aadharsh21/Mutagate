@@ -262,3 +262,6 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   read the wanted Node version only at the repository root and in the package, and this project
   keeps it in a folder between them. It now looks in every folder up to the root, and that pull
   request is run again in its original place.
+- 2026-12-30, during the full run (my mistake, no rule change): I emptied the package caches to free
+  disk space while a project that links to them was being measured, which broke its install. That
+  pull request is run again in its original place.
