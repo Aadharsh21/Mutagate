@@ -686,7 +686,7 @@ Best ways:
 
 Acceptance: a demo repo shows the comment appear, update on a new push, and fail the check when configured. A fork pull request gets a rule-only report with no secret exposure. `npx <package> run` works from a clean machine in under 5 minutes, README to first comment.
 
-Status (2026-12-22): done. v0.1.0 and v0.1.1 published; the comment, gate, `init` and both actions verified live (PRs #8 to #12, `action-smoke.yml`). Left: the Marketplace listing (owner).
+Status (2026-12-22): done. v0.1.0 and v0.1.1 published; the comment, gate, `init` and both actions verified live (PRs #8 to #12, `action-smoke.yml`). The Marketplace listing is live (checked 2026-12-30).
 
 ### Phase 5b: audit follow-ups (before the real-bug number)
 
