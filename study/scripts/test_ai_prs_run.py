@@ -4,8 +4,9 @@ import json
 import tempfile
 import unittest
 
-from ai_prs_run import (HOUSEKEEPING, commit_agent, is_product, is_test_source,
-                        own_tests_ran, parse_commits, shuffled, size, test_package)
+from ai_prs_run import (HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
+                        nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
+                        size, test_package)
 from ai_prs_check import apply, draw, outcome
 from sandbox import allowed, clean_env
 from pathlib import Path
@@ -78,6 +79,55 @@ class Packages(unittest.TestCase):
         caught = off | {"results": [{"killedBy": ["tests/a.test.ts > adds"]}, {}]}
         self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", caught))
         self.assertFalse(own_tests_ran(["tests/b.test.ts"], ".", caught))
+
+
+class HumanSide(unittest.TestCase):
+    def item(self, title="fix the total", body="", who="ann", kind="User", labels=()):
+        return {"title": title, "body": body, "user": {"login": who, "type": kind},
+                "labels": [{"name": x} for x in labels]}
+
+    def test_no_sign_of_ai(self):
+        for item in (self.item(), self.item(body=None), self.item("move the cursor to the end"),
+                     self.item(body="<!-- Say so if you used AI, e.g. Claude -->\nFixes the total.")):
+            self.assertIsNone(ai_sign(item, {"bob"}), item)
+
+    def test_signs_of_ai(self):
+        for item in (self.item(body="Written with Claude"), self.item("codex: fix"),
+                     self.item(body="Made with Cursor"), self.item(body="I used AI for the tests"),
+                     self.item(body="AI-assisted"), self.item(labels=["ai-generated"]),
+                     self.item(who="renovate[bot]", kind="Bot"), self.item(who="Copilot"),
+                     self.item(who="bob")):
+            self.assertIsNotNone(ai_sign(item, {"bob"}), item)
+
+    def test_closest_merge_time_first_then_lower_number(self):
+        items = [{"number": n, "pull_request": {"merged_at": t}} for n, t in
+                 ((9, "2026-08-03T00:00:00Z"), (8, "2026-08-01T00:00:00Z"), (7, "2026-08-02T06:00:00Z"))]
+        self.assertEqual([i["number"] for i in nearest(items, "2026-08-02T00:00:00Z")], [7, 8, 9])
+
+    def test_each_side_has_its_own_folder(self):
+        self.assertNotEqual(checkout({"repo": "o/r", "side": "human"}), checkout({"repo": "o/r", "side": "ai"}))
+        self.assertEqual(checkout({"repo": "o/r"}), checkout({"repo": "o/r", "side": "ai"}))
+
+    def test_the_script_that_runs_most_of_the_pull_requests_own_tests(self):
+        report = {"uncollectedTests": [{"file": "a.test.ts", "runBy": "test:dom"}, {"file": "b.test.ts", "runBy": "test:api"},
+                                       {"file": "c.test.ts", "runBy": "test:api"}, {"file": "x.test.ts", "runBy": "test:old"},
+                                       {"file": "d.test.ts", "mayBeRunBy": "e2e"}]}
+        mine = [f"p/{n}.test.ts" for n in "abcd"]
+        self.assertEqual(other_script(mine, "p", report), "test:api")
+        self.assertEqual(other_script(mine[:2], "p", report), "test:api")
+        self.assertIsNone(other_script(["p/d.test.ts"], "p", report))
+        self.assertIsNone(other_script(mine, "q", report))
+
+    def test_never_writes_through_a_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "real").mkdir(parents=True)
+            (root / "link").symlink_to(tmp)
+            (root / "f").symlink_to("/etc/hostname")
+            self.assertEqual(real_file(root / "real" / "a", root), root / "real" / "a")
+            for bad in (root / "link" / "a", root / "f"):
+                with self.assertRaises(p0.Outcome):
+                    real_file(bad, root)
 
 
 class Checks(unittest.TestCase):

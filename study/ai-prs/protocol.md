@@ -194,7 +194,7 @@ interval will be roughly 15 points either way, so only a large difference can be
    `harmless`, `low-value` or `unclear`. Misses from both sides are mixed, with the project, number
    and side left out. The code itself can still give these away, and the judge is Claude.
 2. **By running:** 3 misses per pull request, drawn with `random.Random("20261230:prove:" + repository +
-   ":" + number)`, get a hand-written test as in section 5, whatever their label. This gives the share
+":" + number)`, get a hand-written test as in section 5, whatever their label. This gives the share
    of misses that hold up, per side. The rest are false positives and the rate is published.
 3. **The best 10:** each test passes on the original and fails on the planted bug 3 times each.
 
@@ -254,3 +254,7 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
 - 2026-12-30, checking the misses: in the pilot every miss is judged by hand, not only the 10 drawn
   per pull request, because the draw held too few to estimate a share of harmless ones. Both
   numbers are reported.
+- 2026-12-30, while writing the script for section 9 and before any search for it (clarification): in
+  9.3, pull requests ruled out by what the search itself returns (title, description, labels, who
+  opened them) do not use up the 30 checks. The search first looks 3 days around, then 10, then 30,
+  until it has 30 left.

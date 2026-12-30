@@ -60,13 +60,13 @@ def outcome(report: dict) -> tuple[set[str], set[str], int]:
 class Package:
     def __init__(self, row: dict) -> None:
         self.row = row
-        self.dir = run.WORK / row["repo"].replace("/", "__") / row["package"]
+        self.dir = run.checkout(row) / row["package"]
         self.node = f"/opt/{row['node']}/bin"
         self.runner = row["runner"]
 
     def elsewhere(self) -> list[Package]:
         """The other packages whose Vitest or Jest tests the pull request changed."""
-        repo = run.WORK / self.row["repo"].replace("/", "__")
+        repo = run.checkout(self.row)
         found: dict[Path, list[str]] = {}
         for t in self.row["tests"]:
             d = run.test_package(repo, t)
@@ -99,7 +99,7 @@ class Package:
         return (*outcome(json.loads(out.read_text())), secs)
 
     def with_bug(self, m: dict, fn):  # noqa: ANN001, ANN201
-        f = self.dir / m["file"]
+        f = run.real_file(self.dir / m["file"], self.dir)
         original = f.read_bytes()
         try:
             f.write_bytes(apply(original.decode(), m).encode())
@@ -157,7 +157,7 @@ def prove(p: Package, results: list[dict], proofs: list[dict], out: Path) -> Non
         target = p.dir / proof["file"]
         if target.exists():
             raise ValueError(f"{proof['file']} already exists")
-        target.write_text(proof["code"])
+        run.real_file(target, p.dir).write_text(proof["code"])
         target.chmod(0o644)
         try:
             good = [p.test(proof["file"], 180) for _ in range(3)]

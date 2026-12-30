@@ -5,12 +5,14 @@
   search   find AI-marked pull requests per repository, in the shuffled order (step 2)
   check    apply eligibility rules 1 to 6 and pick one pull request per repository
   measure  install, run Mutagate and record the result (rules 7 and 8, section 4)
+  pairs    the full run (section 9): measure each AI-written pull request and, when that works, find
+           and measure one with no sign of AI from the same project
 
 Every step appends to files under --out and continues where it stopped. --out must be outside this
 public repository (protocol section 7). Needs root, `gh` with GitHub search, and the `study` user;
 see sandbox.py.
 
-Usage: python3 -I study/scripts/ai_prs_run.py --out /srv/study/out frame|search|check|measure ...
+Usage: python3 -I study/scripts/ai_prs_run.py --out /srv/study/out frame|search|check|measure|pairs ...
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -44,6 +47,17 @@ AGENT_APPS = "(author:app/copilot-swe-agent OR author:app/devin-ai-integration O
              " OR author:app/google-labs-jules OR author:app/claude)"
 AGENT_TEXT = '("Generated with Claude Code" OR "Co-authored-by: Claude" OR "Made with Cursor"' \
              ' OR "Co-authored-by: Cursor" OR "chatgpt.com/codex") in:body'
+# Labels that say an AI wrote the pull request (section 9.2). GitHub ignores case here.
+AI_LABELS = ("ai-generated", "ai generated", "generated-by-ai", "ai-authored", "agent-generated")
+AGENT_LABEL = "(" + " OR ".join(f'label:"{x}"' for x in AI_LABELS) + ")"
+# Any of these in the title, description or labels rules a pull request out as human-written.
+AI_SIGN = re.compile(
+    r"\bclaude\b|\bcodex\b|\bcopilot\b|\bcursor (agent|ai|bot)\b|cursor\.(com|sh)|\bwith cursor\b"
+    r"|\bdevin\b|\bjules\b|\bgemini\b|\bwindsurf\b|\baider\b|\bopencode\b|\bchatgpt\b|\bgpt-?\d"
+    r"|\b(ai|llm|agent)[- ]?(generated|assisted|written|authored)\b"
+    r"|\b(with|using|by|used) (an? |the help of )?(ai|llm)s?\b", re.I)
+HUMAN_DAYS = (3, 10, 30)
+HUMAN_CHECKED, HUMAN_MEASURED = 30, 3
 
 # Only where the title says the pull request itself is housekeeping: "fix(sync): lost edits" and
 # "fix the release job" are ordinary work.
@@ -157,11 +171,13 @@ def search(out: Path, want: int) -> None:
         if marked >= want:
             break
         found: dict[int, dict] = {}
-        for clause in (AGENT_APPS, AGENT_TEXT):
+        for clause in (AGENT_APPS, AGENT_TEXT, AGENT_LABEL):
             for i in gh_search("issues", f"repo:{repo['repo']} is:pr is:merged merged:{WINDOW} {clause}"):
                 found[i["number"]] = {"pr": i["number"], "title": i["title"],
                                       "opened_by": i["user"]["login"],
-                                      "merged_at": i["pull_request"]["merged_at"]}
+                                      "merged_at": i["pull_request"]["merged_at"],
+                                      "ai_label": any(x["name"].lower() in AI_LABELS
+                                                      for x in i["labels"])}
         append(out / "search.jsonl", {**repo, "prs": [found[n] for n in sorted(found)]})
         marked += bool(found)
         print(repo["repo"], len(found), f"({marked} marked)", flush=True)
@@ -175,6 +191,11 @@ def clone(repo: str, dest: Path) -> None:
                 "-q", f"https://github.com/{repo}.git", str(dest)], dest.parent, 1500, net=True)
     if r.returncode != 0:
         raise p0.Outcome("clone-failed", r.stdout[-300:])
+
+
+def checkout(row: dict) -> Path:
+    """Each pull request has its own folder: repository code has run in a used one."""
+    return WORK / (row["repo"].replace("/", "__") + ("__human" if row.get("side") == "human" else ""))
 
 
 def eligibility(repo_dir: Path, pr: dict) -> dict:
@@ -198,10 +219,13 @@ def eligibility(repo_dir: Path, pr: dict) -> dict:
     copilot_pr = pr["opened_by"].lower().startswith("copilot")
     agents = [commit_agent(c[0], c[1], copilot_pr) for c in commits]
     marked = [a for a in agents if a]
-    if len(marked) * 2 <= len(commits):
+    if pr.get("side") == "human":
+        if marked:
+            raise p0.Outcome("ai-sign", f"{len(marked)} of {len(commits)} commits")
+    elif len(marked) * 2 <= len(commits) and not pr.get("ai_label"):
         raise p0.Outcome("not-mostly-agent", f"{len(marked)} of {len(commits)} commits")
     facts = {"head": head, "base": base, "commits": len(commits), "agent_commits": len(marked),
-             "agent": max(sorted(set(marked)), key=marked.count)}
+             "agent": max(sorted(set(marked)), key=marked.count) if marked else None}
     diff = p0.git(["diff", "--unified=0", "--no-color", "--find-renames", base, head], repo_dir)
     ranges = p0.parse_added_ranges(diff)
     if not any(is_test_source(f) for f in ranges):
@@ -309,11 +333,35 @@ def own_tests_ran(tests: list[str], package: str, report: dict) -> bool:
     return report["detectors"]["uncollectedTests"] == "on" and any(t not in missed for t in mine)
 
 
+def other_script(tests: list[str], package: str, report: dict) -> str | None:
+    """The script that runs most of the pull request's own tests, when Mutagate's setup ran none."""
+    prefix = "" if package == "." else package + "/"
+    mine = {t.removeprefix(prefix) for t in tests if t.startswith(prefix)}
+    votes = [u["runBy"] for u in report["uncollectedTests"] if u.get("runBy") and u["file"] in mine]
+    return max(sorted(set(votes)), key=votes.count) if votes else None
+
+
+def real_file(path: Path, inside_of: Path) -> Path:
+    """`path`, unless repository code turned it or a folder above it into a link that leads out.
+    This script writes as root into folders the study user owns."""
+    if path.is_symlink() or not path.resolve().is_relative_to(inside_of.resolve()):
+        raise p0.Outcome("tool-error", f"{path} is a link")
+    return path
+
+
+def use_script(package_json: Path, script: str) -> None:
+    """Put `script` in the place of `test`, the only setup Mutagate runs. A script that names its
+    files for another runner ends as tests-not-run again."""
+    data = json.loads(package_json.read_text())
+    data["scripts"]["test"] = data["scripts"][script]
+    package_json.write_text(json.dumps(data, indent=2))
+
+
 def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     slug = f"{row['repo'].replace('/', '__')}__{row['pr']}"
     logs = out / "runs" / (slug + tag)
     logs.mkdir(parents=True, exist_ok=True)
-    dest = WORK / row["repo"].replace("/", "__")
+    dest = checkout(row)
     if not dest.exists():
         clone(row["repo"], dest)
         eligibility(dest, row)
@@ -369,7 +417,7 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     if not report.exists():
         return {**res, "outcome": "baseline-failing" if code == 3 else "tool-error",
                 "detail": text[-900:]}
-    shutil.copytree(report_dir, logs / "report", dirs_exist_ok=True)
+    shutil.copytree(report_dir, logs / "report", dirs_exist_ok=True, symlinks=True)
     rep = json.loads(report.read_text())
     counts: dict[str, int] = {}
     for m in rep["results"]:
@@ -377,7 +425,11 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     planted = sum(counts.values()) - counts.get("CompileError", 0)
     if not own_tests_ran(row["tests"], row["package"], rep):
         # Rule 7 needs passing tests. Mutagate looked with the wrong runner or config, so its
-        # numbers say nothing about this pull request.
+        # numbers say nothing about this pull request. Section 9.4: use the script that runs them.
+        script = other_script(row["tests"], row["package"], rep) if "setup" not in row else None
+        if script:
+            use_script(real_file(pkg / "package.json", dest), script)
+            return measure_one(out, {**row, "setup": script}, cli, tag)
         return {**res, "counts": counts, "outcome": "tests-not-run",
                 "detail": f"{rep['detectors']['uncollectedTests']}; {rep['uncollectedTests']}"[:900]}
     res |= {"counts": counts, "planted": planted,
@@ -405,16 +457,134 @@ def measure(out: Path, want: int, cli: Path, only: str | None, tag: str) -> None
         print(json.dumps({k: res.get(k) for k in ("repo", "pr", "outcome", "counts", "total_s", "detail")}), flush=True)
 
 
+def ai_sign(item: dict, ai_openers: set[str]) -> str | None:
+    """Why a search result cannot count as human-written, from what the search returns."""
+    who = item["user"]["login"]
+    if item["user"]["type"] == "Bot" or who.lower().startswith("copilot") or who.endswith("[bot]"):
+        return "opened by a bot"
+    if who in ai_openers:
+        return "its author also opened AI-marked pull requests here"
+    # Templates explain their AI policy in comments that nobody sees.
+    body = re.sub(r"<!--.*?-->", "", item["body"] or "", flags=re.S)
+    m = AI_SIGN.search("\n".join([item["title"], body, *(x["name"] for x in item["labels"])]))
+    return f"says {m.group(0)!r}" if m else None
+
+
+def nearest(items: list[dict], when: str) -> list[dict]:
+    """Closest merge time first, then the lower number (section 9.3)."""
+    t = datetime.fromisoformat(when)
+    return sorted(items, key=lambda i: (abs(datetime.fromisoformat(i["pull_request"]["merged_at"]) - t),
+                                        i["number"]))
+
+
+def human_candidates(out: Path, row: dict) -> list[dict]:
+    """Up to 30 pull requests with no sign of AI in what the search returns, closest first."""
+    found = next(r for r in read_jsonl(out / "search.jsonl") if r["repo"] == row["repo"])["prs"]
+    openers = {p["opened_by"] for p in found}
+    day = datetime.fromisoformat(row["merged_at"])
+    for days in HUMAN_DAYS:
+        a, b = (day + timedelta(d) for d in (-days, days))
+        items = gh_search("issues", f"repo:{row['repo']} is:pr is:merged merged:{a:%Y-%m-%d}..{b:%Y-%m-%d}")
+        signs = {i["number"]: ai_sign(i, openers) for i in items}
+        clean = [i for i in nearest(items, row["merged_at"]) if signs[i["number"]] is None]
+        if len(clean) >= HUMAN_CHECKED:
+            break
+    append(out / "screened.jsonl", {"repo": row["repo"], "days": days, "found": len(items),
+                                    "clean": len(clean), "signs": {n: x for n, x in signs.items() if x}})
+    return [{"repo": row["repo"], "stars": row["stars"], "side": "human", "pr": i["number"],
+             "title": i["title"], "opened_by": i["user"]["login"],
+             "merged_at": i["pull_request"]["merged_at"]} for i in clean[:HUMAN_CHECKED]]
+
+
+def record(out: Path, row: dict, cli: Path) -> dict:
+    """Measure one pull request, unless it has been measured already."""
+    for r in read_jsonl(out / "measured.jsonl"):
+        if (r["repo"], r["pr"]) == (row["repo"], row["pr"]):
+            return r
+    row = {k: v for k, v in row.items() if k != "outcome"}
+    dest = checkout(row)
+    if dest.exists() and dest.stat().st_uid != 0:  # repository code ran in it, in a run that was stopped
+        shutil.rmtree(dest)
+    try:
+        res = measure_one(out, row, cli, "")
+    except p0.Outcome as o:
+        res = {**row, "outcome": o.outcome, "detail": o.detail}
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:
+        res = {**row, "outcome": "script-error", "detail": f"{type(e).__name__}: {e}"[-600:]}
+    append(out / "measured.jsonl", res)
+    print(json.dumps({k: res.get(k) for k in ("repo", "pr", "side", "outcome", "setup", "counts",
+                                              "total_s", "detail")}), flush=True)
+    return res
+
+
+def human_side(out: Path, ai: dict, cli: Path) -> bool:
+    """Find and measure the human-written pull request of a project (section 9.3)."""
+    name = out / "human.jsonl"
+    log = [r for r in read_jsonl(name) if r["repo"] == ai["repo"]]
+    if log and log[-1]["outcome"] == "none-left":
+        return False
+    tried = 0
+    for r in log:
+        if r["outcome"] == "eligible":
+            tried += 1
+            if record(out, r, cli)["outcome"] == "measured":
+                return True
+    dest = checkout({"repo": ai["repo"], "side": "human"})
+    seen = {r["pr"] for r in log}
+    fresh = False
+    for pr in human_candidates(out, ai):
+        if tried == HUMAN_MEASURED:
+            break
+        if pr["pr"] in seen:
+            continue
+        try:
+            if not fresh:  # repository code has run in a used folder: never reuse it
+                clone(ai["repo"], dest)
+                fresh = True
+            entry = {**pr, "outcome": "eligible", **eligibility(dest, pr)}
+        except p0.Outcome as o:
+            entry = {**pr, "outcome": o.outcome, "detail": o.detail}
+        except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:
+            entry = {**pr, "outcome": "script-error", "detail": f"{type(e).__name__}: {e}"[-400:]}
+        append(name, entry)
+        if entry["outcome"] != "eligible":
+            continue
+        tried += 1
+        if record(out, entry, cli)["outcome"] == "measured":
+            return True
+        fresh = False
+    append(name, {"repo": ai["repo"], "pr": None, "outcome": "none-left"})
+    shutil.rmtree(dest, ignore_errors=True)
+    return False
+
+
+def pairs(out: Path, want: int, cli: Path, keep: bool) -> None:
+    have = 0
+    for row in read_jsonl(out / "checked.jsonl"):
+        if row["outcome"] != "eligible":
+            continue
+        if have >= want:
+            break
+        row = {**row, "side": "ai"}
+        ai = record(out, row, cli)
+        if ai["outcome"] == "measured":
+            have += human_side(out, ai, cli)
+        elif not keep:
+            shutil.rmtree(checkout(row), ignore_errors=True)
+        print(f"-- {row['repo']}: {have} pairs", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("step", choices=["frame", "search", "check", "measure"])
+    ap.add_argument("step", choices=["frame", "search", "check", "measure", "pairs"])
     ap.add_argument("--want", type=int, default=5, help="search: marked repositories; measure: results")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--limit", type=int, default=1000)
     ap.add_argument("--cli", type=Path, default=Path("/opt/mutagate/node_modules/mutagate-cli/dist/main.js"))
     ap.add_argument("--only", help="measure: this repository again")
     ap.add_argument("--tag", default="", help="measure: suffix for a repeated run")
+    ap.add_argument("--keep", action="store_true", help="pairs: keep checkouts that gave no result")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     if a.out.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
@@ -425,6 +595,8 @@ def main() -> int:
         search(a.out, a.want)
     elif a.step == "check":
         check(a.out, a.jobs, a.limit)
+    elif a.step == "pairs":
+        pairs(a.out, a.want, a.cli, a.keep)
     else:
         measure(a.out, a.want, a.cli, a.only, a.tag)
     return 0
