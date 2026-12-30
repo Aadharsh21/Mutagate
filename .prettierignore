@@ -11,3 +11,5 @@ site/dist
 site/src/data
 site/dist-artifact
 eval/set/
+# Throwaway trial with recorded data, kept as it ran.
+study/verilog-spike/

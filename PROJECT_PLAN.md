@@ -11,7 +11,7 @@ This file is the single source of truth for the project. It is written so a pers
 2. The GitHub Action runs as a step inside the user's existing test job, after their own install and build (section 6.8). Phase 0 lost most attempts to the environment, not to the tool, and the user's CI already has a working one.
 3. The headline real-bug number moves before the launch post and uses containerized JavaScript and TypeScript bug-fix tasks (SWE-rebench V2), which removes the build problem (section 15.2).
 4. Agent integration moves up to right after the release: agents write the pull requests this tool is for.
-5. React component proofs come before a second language, because most Phase 0 gaps sat in UI code. The second language is picked from AIDev's measured language mix (Python is the likely pick); Java and the dashboard move to "later".
+5. React component proofs come before a second language, because most Phase 0 gaps sat in UI code. The second language is picked from AIDev's measured language mix (Python was the likely pick; the owner chose Verilog on 2026-12-30, ADR 0011); Java and the dashboard move to "later".
 6. The plan now matches the code (types, validator, reachability, config), says plainly that v0.1 runs tests without a container, defines what success means (section 1), and records the npm name problem and two new competitors.
 
 **What v5 changed (2026-12-22).** Phases 0 to 5 are done: v0.1.1 is on npm (trusted publishing, provenance) and the Action is public at `Aadharsh21/Mutagate@v0`. A full audit on 2026-12-22 (`docs/audit-2026-12-22.md`) found the work below, now Phase 5b, ahead of the real-bug number:
@@ -763,13 +763,13 @@ Sizing from Phase 0: 16 of the 59 eligible pull requests that still existed were
 
 Acceptance: one command rebuilds every table and figure from raw data, and the write-up includes a limits section.
 
-### Phase 10: second language
+### Phase 10: Verilog
 
-**Goal:** the same experience in the next most common language of agent pull requests.
+**Goal:** a pull request on a plain Verilog project gets the same comment, with a proven testbench for each missed bug and no API key.
 
-Pick it from data: count AIDev pull requests by repository language first. Studies of AIDev report TypeScript as the most common language across agents and focus on TypeScript, Python, Go and C#; Java does not appear in that list, so Python is the likely pick. Tasks: rule operators via tree-sitter, the runner's structured output (pytest JUnit XML), compile or import checks, kill tests in the repository's test style.
+The full plan, with its own phases V0 to V7, gates and evidence, is `docs/plans/verilog.md`. The owner chose Verilog over Python on 2026-12-30 (ADR 0011). This replaces picking the language from AIDev's language mix: Verilog reaches fewer people, but its tests can be proven without a model, and a trial on five projects already works (`study/verilog-spike/`).
 
-Acceptance: a Python (or chosen-language) `fixtures/simple` and `fixtures/flaky-tests` pass the same end-to-end checks as the JS fixtures.
+Acceptance: the gates in `docs/plans/verilog.md`.
 
 ### Later (pick by demand)
 
@@ -799,7 +799,7 @@ Effort, as planning guesses for one person part-time, with actuals so far:
 | 7 Agent integration | 1 week | |
 | 8 React proofs | 2 weeks | |
 | 9 Study | 3 weeks | |
-| 10 Second language | 2 to 3 weeks | |
+| 10 Verilog | not estimated, see `docs/plans/verilog.md` | V0 done 2026-12-30 |
 
 Phases 1 to 3 went much faster than guessed because an AI agent built them against fixtures. Expect real repositories (Phase 4) to be slower than fixtures: that is where most unknowns are.
 

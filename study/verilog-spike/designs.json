@@ -1,0 +1,8 @@
+[
+ {"name":"jamieiles/uart","dir":"jamieiles_uart","rtl":["baud_rate_gen.v","transmitter.v","receiver.v"],"extra":[],"tb":["testbench.v"],"inc":["."]},
+ {"name":"nandland/spi-master","dir":"nandland_spi-master","rtl":["Verilog/source/SPI_Master.v"],"extra":[],"tb":["Verilog/sim/SPI_Master_TB.sv"],"inc":[]},
+ {"name":"ben-marshall/uart (rx)","dir":"ben-marshall_uart","rtl":["rtl/uart_rx.v"],"extra":[],"tb":["test/tb_rx.v"],"inc":[]},
+ {"name":"ben-marshall/uart (tx)","dir":"ben-marshall_uart","rtl":["rtl/uart_tx.v"],"extra":[],"tb":["test/tb_tx.v"],"inc":[]},
+ {"name":"freecores/i2c","dir":"freecores_i2c","rtl":["rtl/verilog/i2c_master_top.v","rtl/verilog/i2c_master_byte_ctrl.v","rtl/verilog/i2c_master_bit_ctrl.v"],"extra":[],"tb":["bench/verilog/tst_bench_top.v","bench/verilog/wb_master_model.v","bench/verilog/i2c_slave_model.v"],"inc":["rtl/verilog"]},
+ {"name":"secworks/siphash (core)","dir":"secworks_siphash","rtl":["src/rtl/siphash_core.v"],"extra":[],"tb":["src/tb/tb_siphash_core.v"],"inc":[]}
+]
