@@ -15,6 +15,8 @@ versions follow semantic versioning.
   package, the result cache is dropped when any file outside the package changes.
 - When every related test file fails to load, the message says so and names the files, instead of
   "No tests were found".
+- When the test runner stops without a report, the message names the error it printed. It used to
+  show the last lines of the output, which for Vitest can be the end of a dumped source file.
 - `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the
   budget ends. It was only checked before each one started, so with a slow test suite a planted
   bug that never ends could keep a run going long past the budget: a 25-minute budget became a

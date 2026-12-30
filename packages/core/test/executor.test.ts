@@ -14,6 +14,7 @@ import { readDiff } from "../src/diff/git.js";
 import {
   baseline,
   classify,
+  errorLines,
   execute,
   runLimits,
   testInvocation,
@@ -54,6 +55,40 @@ describe("testInvocation", () => {
     expect(args({ bail: false, only: "src/a.test.ts" })).toEqual(
       expect.arrayContaining(["--runTestsByPath", "src/a.test.ts"]),
     );
+  });
+});
+
+describe("errorLines", () => {
+  it("names the error, not the source dump Vitest prints after it", () => {
+    const vitest = [
+      "⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯",
+      'Error: Failed to resolve entry for package "@shop/core".',
+      " ❯ packageEntryFailure node_modules/vite/dist/node/chunks/dep.js:1:2",
+      'Error: Failed to resolve entry for package "@shop/core".',
+      "Serialized Error: { code: 'ERR_RESOLVE', pluginCode: 'import { a } from \"a\";",
+      "  expect(a).toBe(1);",
+      "});",
+      "' }",
+    ].join("\n");
+    expect(errorLines(vitest)).toBe('Error: Failed to resolve entry for package "@shop/core".');
+  });
+
+  it("falls back to the end of the output, and cuts very long lines", () => {
+    expect(errorLines("a\nb\nc\n\nd\ne\nf\n")).toBe("b\nc\nd\ne\nf");
+    expect(errorLines("")).toBe("");
+    expect(errorLines(`TypeError: ${"x".repeat(5000)}`).length).toBe(303);
+  });
+
+  it("finds indented errors, and quotes at most three different ones", () => {
+    expect(errorLines("  Error: a \nError: b\nError: b\nError: c\nError: d")).toBe(
+      "Error: a\nError: b\nError: c",
+    );
+  });
+
+  it("cuts a line only when it is longer than 300 characters", () => {
+    const line = `Error: ${"x".repeat(293)}`;
+    expect(errorLines(line)).toBe(line);
+    expect(errorLines(`${line}y`)).toBe(`${line}...`);
   });
 });
 
@@ -321,6 +356,19 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
       repo.dispose();
     }
   }, 300_000);
+
+  it("says which error stopped the runner when it wrote no report", async () => {
+    const repo = fixtureRepo("js-simple");
+    writeFileSync(join(repo.dir, "vitest.config.js"), 'throw new Error("DB_URL is not set");\n');
+    const work = WorkDir.create(repo.dir);
+    try {
+      const what = baseline(work, "vitest");
+      await expect(what).rejects.toThrow(/wrote no report[^]*Error: DB_URL is not set/);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 120_000);
 
   it("returns zero related tests, not an error, when only other files have tests", async () => {
     const repo = fixtureRepo("untested-file");

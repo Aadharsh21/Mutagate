@@ -167,6 +167,18 @@ export async function runTests(
 }
 
 /**
+ * The lines of a runner's output that say what went wrong. The end of the output is often no help:
+ * Vitest closes an unhandled error with a dump of the source file that caused it.
+ */
+export function errorLines(output: string): string {
+  const lines = output.split("\n").map((l) => l.trim());
+  const named = lines.filter((l) => /^(?:[A-Za-z]*Error\b.*?:|error\b:?)\s*\S/.test(l));
+  const picked =
+    named.length > 0 ? [...new Set(named)].slice(0, 3) : lines.filter(Boolean).slice(-5);
+  return picked.map((l) => (l.length > 300 ? `${l.slice(0, 300)}...` : l)).join("\n");
+}
+
+/**
  * Run the tests twice on unchanged code. With `related` (the changed source files), only
  * the tests related to them run: the only ones a mutant will ever run, so the only ones
  * whose flakiness matters (Phase 4: openclaw/clawhub spent 130 s of a 6-minute run on two
@@ -237,8 +249,7 @@ export async function baseline(
     if (!outcome.reported)
       throw new BaselineError(
         "The test runner wrote no report on unchanged code.",
-        (run.stderr || run.stdout).trim().split("\n").slice(-5).join("\n") ||
-          "It exited without output.",
+        errorLines(run.stderr || run.stdout) || "It exited without output.",
         `Run ${runner} yourself in the repository and fix what it reports.`,
       );
   }
