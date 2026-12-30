@@ -26,12 +26,16 @@ afterAll(() => {
   for (const c of cleanups) c();
 });
 
-async function cli(fixture: string, ...args: string[]): Promise<Run> {
+const cli = (fixture: string, ...args: string[]): Promise<Run> => cliIn(".", fixture, ...args);
+
+/** Run Mutagate in one folder of the fixture, as a user does in a monorepo's package. */
+async function cliIn(folder: string, fixture: string, ...args: string[]): Promise<Run> {
   const repo = fixtureRepo(fixture);
   cleanups.push(repo.dispose);
+  const dir = join(repo.dir, folder);
   const out: string[] = [];
   const err: string[] = [];
-  const code = await main(["run", "--cwd", repo.dir, "--base", "main", ...args], {
+  const code = await main(["run", "--cwd", dir, "--base", "main", ...args], {
     out: (s) => out.push(s),
     err: (s) => err.push(s),
   });
@@ -39,11 +43,12 @@ async function cli(fixture: string, ...args: string[]): Promise<Run> {
     code,
     out: out.join("\n"),
     err: err.join("\n"),
-    dir: repo.dir,
+    dir,
     report: () =>
-      JSON.parse(
-        readFileSync(join(repo.dir, ".mutagate", "mutagate-report.json"), "utf8"),
-      ) as Record<string, unknown>,
+      JSON.parse(readFileSync(join(dir, ".mutagate", "mutagate-report.json"), "utf8")) as Record<
+        string,
+        unknown
+      >,
   };
 }
 
@@ -207,6 +212,48 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     ]);
     expect(report.detectors.uncollectedTests).toBe("on");
     expect(r.out).toContain("Test file that never runs: src/half-negative.test.js.");
+  }, 120_000);
+
+  it("fixtures/other-test-setups does not say a test never runs when another script runs it", async () => {
+    const r = await cli("other-test-setups", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; runBy?: string }[];
+    };
+    // src/half.test.js changed too, but was run. test:node:spec also names tests/node, but later.
+    expect(uncollectedTests.map((u) => [u.file, u.runBy])).toEqual([
+      ["tests/dom/half.test.js", "test:dom"],
+      ["tests/node/half.test.js", "test:node"],
+      ["tests/orphan.test.js", undefined],
+    ]);
+    expect(r.out).toContain(
+      'Test file Mutagate did not run: tests/dom/half.test.js. The script "test:dom" runs it',
+    );
+    expect(r.out.match(/Test file that never runs: \S+/g)).toEqual([
+      "Test file that never runs: tests/orphan.test.js.",
+    ]);
+  }, 120_000);
+
+  it("fixtures/browser-tests says which script may run a Playwright test", async () => {
+    const r = await cli("browser-tests", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; mayBeRunBy?: string }[];
+    };
+    expect(uncollectedTests.map((u) => [u.file, u.mayBeRunBy])).toEqual([
+      ["e2e/half.spec.js", "test:e2e"],
+    ]);
+    expect(r.out).not.toContain("never runs");
+  }, 120_000);
+
+  it("fixtures/monorepo-package runs a package whose runner and imports are outside it", async () => {
+    const r = await cliIn("packages/cart", "monorepo-package", "--quiet");
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    const { results } = r.report() as { results: R[] };
+    const missed = results.filter((x) => x.status !== "Killed");
+    expect(results.length).toBeGreaterThan(2);
+    expect(missed.map((x) => [x.status, x.mutant.replacement])).toEqual([["Survived", ">="]]);
   }, 120_000);
 
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {

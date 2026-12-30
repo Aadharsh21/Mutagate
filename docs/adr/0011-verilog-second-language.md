@@ -17,5 +17,5 @@ testbenches missed 130, and 91 of those got a proven test without any model.
 
 **Consequences.** Fewer possible users, in exchange for something few tools offer them: a proven
 testbench on every pull request. Axiom is close, for cocotb projects only, so the claim is limited to
-plain Verilog testbenches. If phase V6 proves under 40% of the missed bugs that are not harmless,
-Verilog ships as a gap finder only, or stops.
+plain Verilog testbenches. If phase V6 does not prove half of the missed bugs that are not
+harmless, after at most one rerun, Verilog is not released.

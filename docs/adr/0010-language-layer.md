@@ -1,6 +1,6 @@
 # 0010. A small language layer
 
-Date: 2026-12-30. Status: proposed.
+Date: 2026-12-30. Status: accepted by the owner, 2026-12-30.
 
 **Context.** Thirteen source files import a JavaScript parser or compiler, about a third of `core`
 and `cli`, and the executor accepts only Vitest and Jest. Verilog (ADR 0011) needs its own version of

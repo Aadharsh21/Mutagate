@@ -113,9 +113,11 @@ The builder updates this file at the end of every session. It is the project's m
 - [ ] Phase 8: React component proofs
 - [ ] Phase 9: agent pull request study
 - [ ] Phase 10: Verilog (`docs/plans/verilog.md`)
-  - [ ] V0: plan, ADRs 0010 and 0011, and the trial in the repository. Gate: the replay passes
-        (it does) and the owner accepts ADR 0010.
-  - [ ] V1: the language layer. Waits for Phase 5b and for #39, #40 and #42.
+  - [x] V0: plan, ADRs 0010 and 0011, and the trial in the repository. Gate: the replay passes
+        and the owner accepted ADR 0010 (2026-12-30).
+  - [ ] V0b: early usefulness check. 5 real changes, then 3 Verilog people say if they would merge
+        the tests. V1 does not start until it passes.
+  - [ ] V1: the language layer. Also waits for Phase 5b. #39, #40 and #42 are merged.
   - [ ] V2: read Verilog
   - [ ] V3: run testbenches
   - [ ] V4: search and prove
@@ -126,6 +128,16 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-30 (Verilog plan, ADR 0010 accepted)
+
+- **Done:** the owner accepted ADR 0010, which closes V0. The Verilog plan now opens with 39 of 69
+  (57%), the result without the two testbenches that only print, and has an early usefulness check
+  (V0b) before V1. No product code changed.
+- **Verified:** counted from `study/verilog-spike/results/bugs.json`: 69 missed, 8 harmless and 39
+  proven in the four testbenches that check their results; 16 of those 39 tests are over 60 lines.
+- **Not verified:** the replay was not run again; its result is in the entry below.
+- **Next:** V0b.1, the rule for choosing 5 real Verilog changes.
 
 ### 2026-12-30 (Verilog plan, V0)
 
@@ -138,6 +150,53 @@ Newest first. One entry per session.
 - **Not verified:** the engine on real pull requests, on designs with more than one clock, or on
   anything over about 1,600 lines.
 - **Next:** the owner reads ADR 0010. V1 starts after Phase 5b and #39, #40 and #42.
+
+### 2026-12-30 (full run on AI-written pull requests, under way)
+
+- **Done:** the owner chose 20 AI-written and 20 human pull requests from the same projects. Its
+  rules (protocol section 9) and the comparison script were committed before any result. PRs #39,
+  #40, #41 and #43 are merged; the run uses them. Four gaps the self-run proved on #39 have tests
+  now (`packages/core/test/detect.test.ts`, `fixtures/other-test-setups`).
+- **Verified:** each of the four tests fails with its planted bug in place.
+- **Next:** finish the run, check the misses, then the owner decides what may name projects.
+- **Open questions:** a `test` script that calls another script with `--config` (`pnpm test:node &&
+pnpm test:edge`) makes Mutagate start the runner without that config, and the first run fails.
+
+### 2026-12-30 (pilot on AI-written pull requests)
+
+- **Done:** protocol (`study/ai-prs/protocol.md`), a sandbox for outside code
+  (`study/scripts/sandbox.py`), and scripts that find, check and measure AI-written pull requests
+  and check every miss. The pilot ran 11 pull requests and measured 6. Results name real projects,
+  so they are with the owner and not in this public repository.
+- **Tool bugs found:** #39 (a test another script runs), #40 (packages inside a monorepo), #41 (the
+  message when the runner writes no report). The pilot used 0.1.3 plus #39 and #40.
+- **Verified:** the study tests pass (`npm run test:study`). Every miss counted as real has a
+  hand-written test that passed 3 of 3 times on the original code and failed on the planted bug.
+- **Next:** the owner decides on the full run. Before it, Mutagate should let a project choose which
+  test script or config it uses; 4 of the 5 pull requests that could not be measured needed that or
+  a setup step.
+- **Open questions:** no human-written pull requests were measured, so nothing here says AI-written
+  tests are worse than human ones.
+
+### 2026-12-30 (tests another script runs)
+
+- **Done:** a changed test file that another package.json script runs (second Vitest or Jest config,
+  `node --test`) is no longer listed as one that never runs; the report names the script. Found on
+  a real pull request in the AI-written pull request pilot (`study/ai-prs/protocol.md`).
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The new end-to-end test failed
+  when the script lookup was removed, and the unit test when same-setup scripts were not skipped.
+- **Open questions:** the headline still counts bugs only those other tests would catch as missed.
+  Choosing the setup, or running several, would need a config option.
+
+### 2026-12-30 (packages in a monorepo)
+
+- **Done:** a work directory for one package of a monorepo gets the package's surroundings (files
+  copied, folders linked), the runner is found at or above the package, and the result cache covers
+  files outside the package. Found on real pull requests in the AI-written pull request pilot.
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The three new tests failed when
+  the surroundings and the cache part were removed.
+- **Open questions:** tests that write into a sibling folder now write into the real checkout, as
+  they do when run by hand. Model-written code is still undone only inside the package.
 
 ### 2026-12-30 (say why the runner stopped)
 

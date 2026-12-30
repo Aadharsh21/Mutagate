@@ -128,12 +128,27 @@ export function repoScriptHints(root: string, kind: "vitest" | "jest"): ScriptHi
 }
 
 /**
+ * Where a package is installed for code in `root`: the nearest node_modules at or above it, as
+ * Node looks it up. In a workspace the runner is often installed only at the top.
+ */
+export function installedFolder(root: string, name: string): string | null {
+  for (let d = root; ; d = dirname(d)) {
+    const at = join(d, "node_modules", name);
+    if (existsSync(join(at, "package.json"))) return at;
+    if (dirname(d) === d) return null;
+  }
+}
+
+/**
  * How to start a runner from the repository's own install: Node on the package's bin
  * script. Starting `node_modules/.bin/<name>` directly fails on Windows, where it is a
  * .cmd file that Node will not spawn without a shell.
  */
 export function runnerCommand(root: string, kind: Exclude<RunnerKind, "command">): Invocation {
-  const pkgFile = join(root, "node_modules", kind, "package.json");
+  const pkgFile = join(
+    installedFolder(root, kind) ?? join(root, "node_modules", kind),
+    "package.json",
+  );
   try {
     const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as {
       bin?: string | Record<string, string>;
@@ -152,10 +167,12 @@ export function runnerMajor(
   root: string,
   kind: Exclude<RunnerKind, "command">,
 ): number | undefined {
+  const folder = installedFolder(root, kind);
+  if (folder === null) return undefined;
   try {
-    const { version } = JSON.parse(
-      readFileSync(join(root, "node_modules", kind, "package.json"), "utf8"),
-    ) as { version?: unknown };
+    const { version } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as {
+      version?: unknown;
+    };
     const m = typeof version === "string" ? /^(\d+)\./.exec(version) : null;
     return m ? Number(m[1]) : undefined;
   } catch {

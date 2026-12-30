@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -267,18 +275,22 @@ describe("the time budget is a hard limit (real vitest runs)", () => {
         const end = start + original.length;
         const endless = { ...m, original, start, end, replacement: "(() => { for (;;); })()" };
         for (let i = 0; i < copies; i++) works.push(WorkDir.create(repo.dir));
+        // One more than can start at once: the last one must not get a budget of its own.
+        const planted = Array.from({ length: copies + 1 }, () => endless);
         // A suite of 60 s would let this planted bug run for 3 minutes, or 6 with two at once.
         const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [] };
         const t0 = performance.now();
-        const results = await execute(works, [endless], new Map([[file.path, code]]), base, {
+        const results = await execute(works, planted, new Map([[file.path, code]]), base, {
           runner: "vitest",
           timeBudgetMs: 6000,
         });
-        expect(performance.now() - t0).toBeLessThan(30_000);
+        const took = performance.now() - t0;
+        expect(took).toBeGreaterThan(5500);
+        expect(took).toBeLessThan(15_000);
         // Nobody knows if the tests catch it, so it is neither caught nor missed.
-        expect(results.map((r) => [r.status, r.detail])).toEqual([
-          ["Ignored", TIME_BUDGET_REACHED],
-        ]);
+        expect(results.map((r) => [r.status, r.detail])).toEqual(
+          planted.map(() => ["Ignored", TIME_BUDGET_REACHED]),
+        );
       } finally {
         for (const w of works) w.dispose();
         repo.dispose();
@@ -396,6 +408,36 @@ describe("withoutReport", () => {
     });
     expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
     expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
+});
+
+describe("WorkDir in a monorepo package", () => {
+  it("copies the package, keeps its neighbours reachable and the original unchanged", () => {
+    const top = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
+    try {
+      for (const d of [".git", "node_modules/dep", "packages/a/src", "packages/b"])
+        mkdirSync(join(top, d), { recursive: true });
+      writeFileSync(join(top, "tsconfig.json"), "{}");
+      writeFileSync(join(top, "packages/a/src/a.js"), "a");
+      writeFileSync(join(top, "packages/b/b.js"), "b");
+      symlinkSync(join(top, "gone"), join(top, "dangling"));
+      const first = WorkDir.create(join(top, "packages/a"));
+      const second = first.copy();
+      for (const w of [first, second]) {
+        expect(readFileSync(join(w.path, "../b/b.js"), "utf8")).toBe("b");
+        expect(existsSync(join(w.path, "../../node_modules/dep"))).toBe(true);
+        expect(existsSync(join(w.path, "../../.git"))).toBe(false);
+        expect(readFileSync(join(w.path, "../../tsconfig.json"), "utf8")).toBe("{}");
+        writeFileSync(join(w.path, "src/a.js"), "mutant");
+        writeFileSync(join(w.path, "../../tsconfig.json"), "changed");
+        w.dispose();
+      }
+      expect(readFileSync(join(top, "packages/a/src/a.js"), "utf8")).toBe("a");
+      expect(readFileSync(join(top, "tsconfig.json"), "utf8")).toBe("{}");
+      expect(readFileSync(join(top, "packages/b/b.js"), "utf8")).toBe("b");
+    } finally {
+      rmSync(top, { recursive: true, force: true });
+    }
   });
 });
 
