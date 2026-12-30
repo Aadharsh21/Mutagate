@@ -39,10 +39,10 @@ export type UncollectedTest = {
 /** What the report says about one changed test file the runner did not collect. */
 export function uncollectedLine(u: UncollectedTest): string {
   if (u.mayBeRunBy !== undefined)
-    return `Test file Mutagate did not run: ${u.file}. The script "${u.mayBeRunBy}" starts another test runner that may run it; Mutagate uses only the "test" script. Planted bugs that file would catch are counted as missed here.`;
+    return `Test file Mutagate did not run: ${u.file}. The script "${u.mayBeRunBy}" starts another test runner that may run it, and Mutagate did not start that one. Planted bugs that file would catch are counted as missed here.`;
   return u.runBy === undefined
     ? `Test file that never runs: ${u.file}. ${u.reason}`
-    : `Test file Mutagate did not run: ${u.file}. The script "${u.runBy}" runs it with another setup; Mutagate uses only the one in the "test" script. Planted bugs that file would catch are counted as missed here.`;
+    : `Test file Mutagate did not run: ${u.file}. The script "${u.runBy}" runs it, but with a different setup from the one Mutagate used. Planted bugs that file would catch are counted as missed here.`;
 }
 
 /** A file named like a test, not a helper or fixture that sits in a test folder. */
