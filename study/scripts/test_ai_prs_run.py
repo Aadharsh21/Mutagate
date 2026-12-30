@@ -8,6 +8,7 @@ from ai_prs_run import (HOUSEKEEPING, ai_sign, checkout, commit_agent, is_produc
                         nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
                         size, test_package)
 from ai_prs_check import apply, draw, outcome
+from ai_prs_report import interval, pairs, share, sign_flip, summary
 from sandbox import allowed, clean_env
 from pathlib import Path
 
@@ -128,6 +129,32 @@ class HumanSide(unittest.TestCase):
             for bad in (root / "link" / "a", root / "f"):
                 with self.assertRaises(p0.Outcome):
                     real_file(bad, root)
+
+
+class Comparison(unittest.TestCase):
+    def row(self, side, caught, missed, repo="o/r", pr=1):
+        return {"repo": repo, "pr": pr, "side": side, "outcome": "measured",
+                "counts": {"Killed": caught, "Survived": missed, "CompileError": 9}}
+
+    def test_share_missed(self):
+        counts = {"Killed": 5, "Timeout": 1, "Survived": 3, "NoCoverage": 1, "CompileError": 7, "Ignored": 2}
+        self.assertEqual(share({"counts": counts}), 0.4)
+        self.assertEqual(share({"counts": counts}, elsewhere=2), 0.2)
+
+    def test_only_projects_with_both_sides_are_compared(self):
+        rows = [self.row("ai", 5, 5), self.row("human", 8, 2, pr=2), self.row("ai", 1, 9, repo="o/alone")]
+        got = pairs(rows, {("o/r", 1): 1})
+        self.assertEqual([r["repo"] for r in got], ["o/r"])
+        self.assertAlmostEqual(got[0]["difference"], 0.4 - 0.2)
+
+    def test_the_test_and_the_interval(self):
+        self.assertEqual(sign_flip([1.0, 1.0, 1.0]), 0.25)  # 2 of 8 sign patterns are as extreme
+        self.assertEqual(sign_flip([0.0, 0.0]), 1.0)
+        lo, hi = interval([0.1, 0.2, 0.3, 0.4])
+        self.assertTrue(0.1 <= lo < 0.25 < hi <= 0.4)
+        self.assertEqual((lo, hi), interval([0.1, 0.2, 0.3, 0.4]))
+        same = summary([{"ai": 0.5, "human": h, "difference": 0.5 - h} for h in (0.1, 0.9, 0.5, 0.5)])
+        self.assertFalse(same["a_difference_is_shown"])
 
 
 class Checks(unittest.TestCase):
