@@ -7,6 +7,13 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- A changed test file is no longer reported as one that "never runs" when another script in
+  package.json runs it, with a second Vitest or Jest config or with another runner such as
+  `node --test`. The report names that script, and says that planted bugs the file would catch
+  are counted as missed, because Mutagate runs only the setup in the `test` script. The JSON
+  report has the script in `uncollectedTests[].runBy`. When a script starts a runner that finds
+  its own files, such as Playwright or Cypress, the report says that script may run the test
+  (`uncollectedTests[].mayBeRunBy`).
 - `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the
   budget ends. It was only checked before each one started, so with a slow test suite a planted
   bug that never ends could keep a run going long past the budget: a 25-minute budget became a
