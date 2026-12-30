@@ -112,11 +112,32 @@ The builder updates this file at the end of every session. It is the project's m
 - [ ] Phase 7: agent integration
 - [ ] Phase 8: React component proofs
 - [ ] Phase 9: agent pull request study
-- [ ] Phase 10: second language
+- [ ] Phase 10: Verilog (`docs/plans/verilog.md`)
+  - [ ] V0: plan, ADRs 0010 and 0011, and the trial in the repository. Gate: the replay passes
+        (it does) and the owner accepts ADR 0010.
+  - [ ] V1: the language layer. Waits for Phase 5b and for #39, #40 and #42.
+  - [ ] V2: read Verilog
+  - [ ] V3: run testbenches
+  - [ ] V4: search and prove
+  - [ ] V5: Yosys proofs
+  - [ ] V6: real pull requests
+  - [ ] V7: release 0.2.0
 
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-30 (Verilog plan, V0)
+
+- **Done:** Verilog is the second language (owner's decision, ADR 0011). Added its plan
+  (`docs/plans/verilog.md`), ADR 0010 for the language layer (proposed), and the trial behind them
+  (`study/verilog-spike/`). Compared the closest tools and found the first Yosys version that gets
+  the SipHash bug right (research log Q21, Q22). No product code changed.
+- **Verified:** `./fetch-designs.sh && node replay.mjs` in `study/verilog-spike`: "91 of 91 tests
+  re-proved, 0 problems". With `--testbench`, all 240 recorded testbench outcomes matched too.
+- **Not verified:** the engine on real pull requests, on designs with more than one clock, or on
+  anything over about 1,600 lines.
+- **Next:** the owner reads ADR 0010. V1 starts after Phase 5b and #39, #40 and #42.
 
 ### 2026-12-30 (say why the runner stopped)
 
