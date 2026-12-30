@@ -5,6 +5,14 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the
+  budget ends. It was only checked before each one started, so with a slow test suite a planted
+  bug that never ends could keep a run going long past the budget: a 25-minute budget became a
+  45-minute job that was cancelled without a report. A planted bug that is cut off counts as not
+  run, like those the budget never reached.
+
 ## [0.1.3] - 2026-12-24
 
 ### Changed
