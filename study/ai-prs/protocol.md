@@ -276,3 +276,9 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   "lockfile had changes" because the script used the newest Bun for every project. It now uses the
   version in `packageManager`, and `npm ci` when a project has an npm lockfile beside a Bun one and
   pins no Bun version. The pull requests that failed this way are measured again, in their place.
+- 2026-12-30, during the full run (script fixes, no rule change): two of my checks of the misses had
+  run at once in the same checkout, and one left its planted bug behind. Checks now take a lock per
+  checkout. The three affected projects were checked again, two of them also measured again from
+  scratch, with the same counts. The whole-suite check now also passes on the `NODE_OPTIONS` that
+  a project's test script sets; without it one suite ran 0 tests, which is now reported as "does
+  not run here" and not as a miss.
