@@ -151,6 +151,17 @@ Newest first. One entry per session.
   anything over about 1,600 lines.
 - **Next:** the owner reads ADR 0010. V1 starts after Phase 5b and #39, #40 and #42.
 
+### 2026-12-30 (Vitest configs that move the root)
+
+- **Done:** Mutagate finds the related tests when a Vitest config sets `root` to a subfolder. It
+  passed file names relative to the package, which Vitest reads from its own root. It found no test,
+  said no test file imports the changed file, and counted all 32 planted bugs as missed on a pull
+  request in the full run. No other pull request measured so far has zero related tests.
+- **Verified:** the new test in `executor.test.ts` failed before the fix (0 tests found, 2 expected)
+  and passes with it.
+- **Not verified:** Vitest projects (workspaces) where each project has its own root.
+- **Next:** the owner merges it; it belongs in 0.1.4.
+
 ### 2026-12-30 (full run on AI-written pull requests, under way)
 
 - **Done:** the owner chose 20 AI-written and 20 human pull requests from the same projects. Its

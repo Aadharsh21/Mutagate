@@ -17,6 +17,7 @@ import {
   errorLines,
   execute,
   runLimits,
+  runTests,
   testInvocation,
   TIME_BUDGET_REACHED,
   withoutReport,
@@ -355,6 +356,26 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
       const b = await baseline(work, "vitest", undefined, ["src/cart.js"]);
       expect(b.tests).toBe(2);
       expect(b.flaky).toEqual([]);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 300_000);
+
+  it("finds the related tests when the Vitest config moves its root to a folder", async () => {
+    // Vitest reads the file names of `vitest related` from its own root, not from where it starts.
+    const repo = fixtureRepo("js-simple");
+    writeFileSync(join(repo.dir, "vitest.config.js"), 'export default { root: "src" };\n');
+    const work = WorkDir.create(repo.dir);
+    try {
+      const b = await baseline(work, "vitest", undefined, ["src/cart.js"]);
+      expect(b.tests).toBe(2);
+      const only = await runTests(work, "vitest", 7, {
+        only: "src/cart.test.js",
+        bail: false,
+        timeoutMs: 60_000,
+      });
+      expect(only.outcome.total).toBe(2);
     } finally {
       work.dispose();
       repo.dispose();
