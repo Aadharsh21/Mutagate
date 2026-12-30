@@ -106,6 +106,10 @@ describe("otherSetups", () => {
     expect(matches("tests/a.test.mjs")).toBe(true);
     expect(matches("tests/deep/a.test.mjs")).toBe(false);
   });
+
+  it("takes only whole test file names from a command, and no setup when there are none", () => {
+    expect(names({ "test:lint": "eslint src/a.test.d/index.ts", "test:types": "tsc" })).toEqual([]);
+  });
 });
 
 describe("unlistedSetup", () => {
@@ -134,5 +138,11 @@ describe("unlistedSetup", () => {
     const line = uncollectedLine({ file: "e2e/a.spec.ts", reason: "r", mayBeRunBy: "test:e2e" });
     expect(line).toContain('The script "test:e2e" starts another test runner that may run it');
     expect(line).not.toContain("never runs");
+  });
+
+  it("gives the reason when nothing runs the file", () => {
+    expect(uncollectedLine({ file: "a.test.ts", reason: "No pattern matches it." })).toBe(
+      "Test file that never runs: a.test.ts. No pattern matches it.",
+    );
   });
 });
