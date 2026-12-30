@@ -4,7 +4,7 @@ import json
 import tempfile
 import unittest
 
-from ai_prs_run import (node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
+from ai_prs_run import (install_command, pinned_bun, node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
                         nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
                         size, test_package)
 from ai_prs_check import apply, draw, outcome
@@ -98,6 +98,28 @@ class NodeVersion(unittest.TestCase):
             (repo / "app" / "client" / ".nvmrc").write_text("v22\n")
             self.assertEqual(node_bin(repo, pkg), "/opt/node22/bin")
             self.assertEqual(node_bin(repo, repo), "/opt/node22/bin")
+
+
+class BunProjects(unittest.TestCase):
+    def test_uses_the_bun_the_project_pins(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "bun.lock").write_text("{}")
+            (repo / "package-lock.json").write_text("{}")
+            (repo / "package.json").write_text('{"packageManager": "bun@1.3.14"}')
+            self.assertEqual(pinned_bun(repo), "1.3.14")
+            self.assertEqual(install_command(repo)[0][0], "bun")
+            (repo / "package.json").write_text('{"packageManager": "bun@../../x"}')
+            self.assertIsNone(pinned_bun(repo))
+
+    def test_prefers_npm_when_both_lockfiles_exist_and_bun_is_not_pinned(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "package.json").write_text("{}")
+            (repo / "bun.lock").write_text("{}")
+            self.assertEqual(install_command(repo)[0][0], "bun")
+            (repo / "package-lock.json").write_text("{}")
+            self.assertEqual(install_command(repo)[0][:2], ["npm", "ci"])
 
 
 class HumanSide(unittest.TestCase):

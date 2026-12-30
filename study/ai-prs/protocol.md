@@ -272,3 +272,7 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   request is measured again with the fix, and so is everything after it. Every earlier measured
   pull request ran at least 3 related tests, so the bug touched no other result. The script now
   treats a run that found no related test as `tests-not-run`.
+- 2026-12-30, during the full run (script fix, no rule change): installs of Bun projects failed with
+  "lockfile had changes" because the script used the newest Bun for every project. It now uses the
+  version in `packageManager`, and `npm ci` when a project has an npm lockfile beside a Bun one and
+  pins no Bun version. The pull requests that failed this way are measured again, in their place.
