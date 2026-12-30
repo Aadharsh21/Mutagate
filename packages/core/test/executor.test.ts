@@ -275,18 +275,22 @@ describe("the time budget is a hard limit (real vitest runs)", () => {
         const end = start + original.length;
         const endless = { ...m, original, start, end, replacement: "(() => { for (;;); })()" };
         for (let i = 0; i < copies; i++) works.push(WorkDir.create(repo.dir));
+        // One more than can start at once: the last one must not get a budget of its own.
+        const planted = Array.from({ length: copies + 1 }, () => endless);
         // A suite of 60 s would let this planted bug run for 3 minutes, or 6 with two at once.
         const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [] };
         const t0 = performance.now();
-        const results = await execute(works, [endless], new Map([[file.path, code]]), base, {
+        const results = await execute(works, planted, new Map([[file.path, code]]), base, {
           runner: "vitest",
           timeBudgetMs: 6000,
         });
-        expect(performance.now() - t0).toBeLessThan(30_000);
+        const took = performance.now() - t0;
+        expect(took).toBeGreaterThan(5500);
+        expect(took).toBeLessThan(15_000);
         // Nobody knows if the tests catch it, so it is neither caught nor missed.
-        expect(results.map((r) => [r.status, r.detail])).toEqual([
-          ["Ignored", TIME_BUDGET_REACHED],
-        ]);
+        expect(results.map((r) => [r.status, r.detail])).toEqual(
+          planted.map(() => ["Ignored", TIME_BUDGET_REACHED]),
+        );
       } finally {
         for (const w of works) w.dispose();
         repo.dispose();
