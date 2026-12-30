@@ -5,9 +5,9 @@ The builder updates this file at the end of every session. It is the project's m
 ## Current state
 
 - **Phase:** 5b, audit follow-ups (plan v5, `docs/audit-2026-12-22.md`). Phases 0 to 5 are done:
-  v0.1.2 on npm (`mutagate-cli`) since 2026-12-24, the Action at `Aadharsh21/Mutagate@v0`.
-  0.1.3 (#30, #31, #32) is tagged once its release PR merges. Next after 5b: Phase 6, the
-  real-bug number.
+  v0.1.3 (#30, #31, #32) on npm (`mutagate-cli`) since 2026-12-25, the Action at
+  `Aadharsh21/Mutagate@v0` (same commit) and listed on the GitHub Marketplace. Next after 5b:
+  Phase 6, the real-bug number.
 - **Last session:** 2026-12-22, session 8 (continued): merged #20 (rule operators v2), #22
   (dependencies), #23 (result cache), #24 (parallel runs share the cores), #25 (coverage
   floor); #26 (line comments) open.
@@ -20,7 +20,7 @@ The builder updates this file at the end of every session. It is the project's m
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
-- **Owner actions open:** decide PR #11 (README); Marketplace listing;
+- **Owner actions open:** decide PR #11 (README);
   deprecate the `0.0.0-stage` placeholder on npm; remove the attribution footer that the
   session's GitHub access adds to pull request descriptions (#6 onward).
 - **History:** Actions was blocked by billing from 2026-12-04 until the owner made the
@@ -29,7 +29,7 @@ The builder updates this file at the end of every session. It is the project's m
 
 ### Phase 5b checklist (plan section 10)
 
-- [ ] A. Ship and docs: 0.1.2 released 2026-12-24; README (#11); [x] fresh-clone `npm run check`.
+- [ ] A. Ship and docs: 0.1.2 released 2026-12-24, 0.1.3 on 2026-12-25; README (#11); [x] fresh-clone `npm run check`.
 - [x] B. Workflow hardening: actions pinned to commit hashes, Dependabot, step output instead
       of `GITHUB_ENV`, no persisted credentials, `v0` moved through the API, no cache in the
       release job. `zizmor --offline`: no errors or warnings left.
@@ -103,8 +103,8 @@ The builder updates this file at the end of every session. It is the project's m
   - [x] Published Action checked from outside (`action-smoke.yml`): `npx mutagate-cli@0 init`
         and `uses: Aadharsh21/Mutagate@v0` on a repository built from `js-simple` found the
         `src/cart.js:2` gap and uploaded the report. Runs again after every release.
-  - [ ] Owner, earlier list: the first npm publish (`NPM_TOKEN`, then trusted publishing),
-        push `v0.1.0`, Marketplace listing.
+  - [x] Owner, earlier list: the first npm publish (`NPM_TOKEN`, then trusted publishing),
+        push `v0.1.0`, Marketplace listing (seen live 2026-12-30).
 - [ ] Phase 6: the real-bug number, launch post
 - [ ] Phase 7: agent integration
 - [ ] Phase 8: React component proofs
@@ -114,6 +114,17 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-30 (release status in the docs)
+
+- **Done:** the README's Status section said Mutagate was not on npm or the Marketplace and that
+  its commands did not work. It now names v0.1.3 and links both. This file and the plan agree.
+- **Verified:** npm `latest` is 0.1.3; `v0` and `v0.1.3` are the same commit; the Marketplace page
+  shows v0.1.3 by Aadharsh21. `npx mutagate-cli init` and `run` from npm, on a repository built
+  from `js-simple`: "2 of 3 planted bugs caught", exit 0. The smoke test after the release passed
+  on Linux and Windows.
+- **Not verified:** the published Action on macOS for 0.1.3. GitHub never gave that job a runner
+  (run 51773817616), so the run shows as failed.
 
 ### 2026-12-24 (gate on incomplete runs)
 
