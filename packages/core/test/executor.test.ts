@@ -17,6 +17,7 @@ import {
   execute,
   runLimits,
   testInvocation,
+  TIME_BUDGET_REACHED,
   withoutReport,
   type Baseline,
   type MutantResult,
@@ -218,6 +219,46 @@ describe("parallel execution on fixtures/twenty-lines (real vitest runs)", () =>
       repo.dispose();
     }
   }, 600_000);
+});
+
+describe("the time budget is a hard limit (real vitest runs)", () => {
+  it.each([1, 2])(
+    "stops a planted bug that never ends when the budget is spent, with %i work directories",
+    async (copies) => {
+      const repo = fixtureRepo("js-simple");
+      const works: WorkDir[] = [];
+      try {
+        const [file] = await readDiff(repo.dir, "main");
+        if (!file) throw new Error("no diff");
+        const code = readFileSync(join(repo.dir, file.path), "utf8");
+        const t = targetFile(file.path, code, file.ranges);
+        if (isFileSkip(t)) throw new Error(t.reason);
+        const [m] = ruleMutants(t);
+        if (!m) throw new Error("no mutant");
+        const original = "total > limit";
+        const start = code.indexOf(original);
+        const end = start + original.length;
+        const endless = { ...m, original, start, end, replacement: "(() => { for (;;); })()" };
+        for (let i = 0; i < copies; i++) works.push(WorkDir.create(repo.dir));
+        // A suite of 60 s would let this planted bug run for 3 minutes, or 6 with two at once.
+        const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [] };
+        const t0 = performance.now();
+        const results = await execute(works, [endless], new Map([[file.path, code]]), base, {
+          runner: "vitest",
+          timeBudgetMs: 6000,
+        });
+        expect(performance.now() - t0).toBeLessThan(30_000);
+        // Nobody knows if the tests catch it, so it is neither caught nor missed.
+        expect(results.map((r) => [r.status, r.detail])).toEqual([
+          ["Ignored", TIME_BUDGET_REACHED],
+        ]);
+      } finally {
+        for (const w of works) w.dispose();
+        repo.dispose();
+      }
+    },
+    60_000,
+  );
 });
 
 describe("a file no test imports (real vitest runs)", () => {

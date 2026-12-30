@@ -15,6 +15,11 @@ versions follow semantic versioning.
   package, the result cache is dropped when any file outside the package changes.
 - When every related test file fails to load, the message says so and names the files, instead of
   "No tests were found".
+- `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the
+  budget ends. It was only checked before each one started, so with a slow test suite a planted
+  bug that never ends could keep a run going long past the budget: a 25-minute budget became a
+  45-minute job that was cancelled without a report. A planted bug that is cut off counts as not
+  run, like those the budget never reached.
 
 ## [0.1.3] - 2026-12-24
 
