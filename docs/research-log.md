@@ -389,3 +389,30 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   documented error for create is 422 "Validation failed, or the endpoint has been spammed".
 - Resolving a review thread is not in the REST API, so a fixed gap's comment is edited instead
   (ADR 0009).
+
+## Q21. Tools close to Mutagate for Verilog (2026-12-30)
+
+- **Axiom** (meetbhadra701-cloud/Axiom, Apache 2.0). Cloned at `2ea0144`, 2026-12-27, and read its
+  README. The closest tool: plants bugs, proves harmless ones with Yosys, needs no API key, and
+  prints a short input sequence for each miss. It runs cocotb tests only and says it cannot judge
+  "testbenches written in Verilog alone". No mention of pull requests or changed lines in its docs.
+- **MCY** (YosysHQ/mcy). From its docs (yosyshq.readthedocs.io, application note 400): the user
+  writes the configuration, the simulation script and the equivalence test. It does not write tests.
+- **uvm-testbench-generator-agent** (Ana2601): a model writes the testbench, scored with planted
+  bugs. **caelum-rtl-mutator** (sohamm-khadse): a benchmark for generated assertions.
+- A search for a Verilog tool limited to a pull request's changed lines found none. That is not proof
+  that none exists.
+- **MutantGate** (luckystore1/mutantgate, MIT), not Verilog: StrykerJS on a pull request's changed
+  lines, with a gate, an Action and an MCP server. Nearly the same name as Mutagate and a similar
+  pitch. Its README hands survivors to an agent.
+
+## Q22. Which Yosys version gets the harmless proof right? (2026-12-30)
+
+- Case: `siphash_core.v` line 363 in secworks/siphash at `5e83b29`, with `siphash_word1_we = 0`
+  removed. Simulation shows a different output, so the bug is real.
+- `equiv_make`, `equiv_simple -undef`, `equiv_induct -undef`, `equiv_status`, run with
+  `yowasp-yosys` from PyPI. 0.33, 0.53, 0.62, 0.64, 0.65 and 0.66: "Equivalence successfully
+  proven!", which is wrong. 0.67 and 0.72: 1 of 933 cells unproven, which is right.
+- Ubuntu 24.04 installs 0.33. The change in 0.67 that fixed it was not looked up.
+- All 14 harmless proofs of the trial were rechecked on 0.72 only: 13 held and this one did not. So
+  0.72 stays the minimum until they are rechecked on 0.67.
