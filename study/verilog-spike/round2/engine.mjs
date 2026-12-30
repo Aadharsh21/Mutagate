@@ -45,7 +45,10 @@ export async function structure(d, w) {
         params = Object.fromEntries(Object.entries(used).filter(([k, v]) => def[k] !== v));
       }
       try {
-        const i = await info(w, d.rtl, d.inc, x.mod, params, d.std === "2005" ? "" : "-sv");
+        const sv = d.std === "2005" ? "" : "-sv";
+        let i = await info(w, d.rtl, d.inc, x.mod, params, sv);
+        // a module whose only storage is a memory has its clock on the memory
+        if (!i.clk) i = await info(w, d.rtl, d.inc, x.mod, params, sv, true);
         if (!i.clk) Object.assign(i, { clk: null, clkPol: 1, resets: [] });
         const M = { file, mod: x.mod, start: x.start, end: x.end, all: modulesIn(code).map((m) => m.mod), params, info: i };
         M.seen = await capture(d, M, code, w);
@@ -121,7 +124,7 @@ export function randomSteps(M, seed, N, lens = [64, 256, 1024, 4096, 16384, 6553
   for (let e = 0; total < N; e++) {
     const L = lens[e % lens.length];
     const special = R() < 0.5;
-    const rate = R() < 0.5 ? 0.0005 : 0; // half of the episodes run through without a reset
+    const rate = pick([0, 0.0005, 0.01]); // some episodes run through without a reset, some hit it often
     if (rs.size && R() < 0.5) out.push({ n: 1, v: { ...cur, ...resets(M, true) } }), total++;
     const holds = [1, 2, 8, 64, 1024, 5000].filter((h) => h <= L);
     const hold = Object.fromEntries(I.map((p) => [p.name, pick(holds)]));
@@ -223,13 +226,21 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
   R.simMs = Math.round(performance.now() - t0);
 
   const c = await circuit(w, M, others, d.inc, d.std);
+  let unknown = false; // the solver found a sequence that only works from one particular power-up state
+  /** The same search, counting only differences a simulator would show too. */
+  const solveKnown = async (S, s) => {
+    const k = await circuit(w, S.M, others, d.inc, d.std, "k", { known: true });
+    if (k.err) return;
+    const x = await shortest(w, S.M, k, Math.min(8, s));
+    const y = x.steps ? x : s > 8 ? await decide(w, S.M, k, s) : x;
+    if (y.steps && !(await seen("solver", S, y.steps))) R.notes.push("solver sequence shows nothing in simulation, known values only");
+  };
   if (c.err) R.notes.push("circuit: " + c.err);
   else {
     const x = await shortest(w, M, c, 8);
     if (x.steps) {
-      const before = found.length;
-      await seen("solver", plain, x.steps);
-      if (found.length === before) R.notes.push("solver sequence shows nothing in simulation");
+      unknown = !(await seen("solver", plain, x.steps));
+      if (unknown) await solveKnown(plain, found.length ? 8 : 30);
     } else if (x.err) R.notes.push("solver: " + x.err);
   }
   const ask = async (S, circ, dir, s) => {
@@ -239,14 +250,16 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     const z = await decide(dir, S.M, circ, s);
     if (z.proved) return { proved: true, how: "direct", ms: Math.round(z.ms) };
     if (z.steps) {
-      const before = found.length;
-      await seen("solver", S, z.steps);
-      if (found.length === before) R.notes.push("solver sequence shows nothing in simulation");
+      if (!(await seen("solver", S, z.steps))) {
+        R.notes.push("solver sequence shows nothing in simulation");
+        if (!unknown) await solveKnown(S, 30);
+        unknown = true;
+      }
     } else R.notes.push(`direct proof: ${z.err ?? z.note}`);
     return {};
   };
   let proof = null;
-  if (!found.length && !c.err) {
+  if (!found.length && !c.err && !unknown) {
     const p = await ask(plain, c, w, seconds);
     if (p.proved) proof = p;
   }
@@ -279,7 +292,7 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     const long = saved(M, seqDir, "long", () => randomSteps(M, 21, 1200000, [65536, 4096, 524288]));
     await seen("random, long", plain, long.steps, long.f, 120000);
   }
-  if (!found.length && !proof && !c.err) {
+  if (!found.length && !proof && !c.err && !unknown) {
     const p = await ask(plain, c, w, seconds * 2);
     if (p.proved) proof = p;
   }
@@ -315,5 +328,6 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     return { ...R, outcome: "undecided", ms: Math.round(performance.now() - t0) };
   }
   if (proof) return { ...R, outcome: "harmless", proof, ms: Math.round(performance.now() - t0) };
+  if (unknown) R.notes.push("only differs from some power-up states, where the original's own output is unknown");
   return { ...R, outcome: "undecided", ms: Math.round(performance.now() - t0) };
 }

@@ -173,7 +173,20 @@ function shareRegisters(gold, gate, words, loose) {
   return { words: list.map((x) => x.word), any: loose ? gold.mod.ports.mg_any.bits.length : 0 };
 }
 
-function wrapper(M, n, twoPhase, shared, any) {
+/**
+ * A simulator starts a register with no initial value as unknown, and a difference only counts once the
+ * original's output is known. Close to that: run both sides from an all 0 and an all 1 power-up. The original's
+ * output counts as known when its two runs agree. Good for finding sequences, not used for proofs.
+ */
+const twice = (M, O, r, pins, n) =>
+  `${O.map((p) => `  wire ${r(p)}\\g1_${p.name} , \\m1_${p.name} , \\g0_${p.name} , \\m0_${p.name} ;`).join("\n")}
+  gold_${M.mod} a0(${pins("g0", `{${n}{1'b0}}`)});
+  gold_${M.mod} a1(${pins("g1", `{${n}{1'b1}}`)});
+  gate_${M.mod} b0(${pins("m0", `{${n}{1'b0}}`)});
+  gate_${M.mod} b1(${pins("m1", `{${n}{1'b1}}`)});
+  assign mg_bad = ${O.map((p) => `(\\g0_${p.name} == \\g1_${p.name} && (\\m0_${p.name} != \\g0_${p.name} || \\m1_${p.name} != \\g0_${p.name} ))`).join(" || ") || "1'b0"};`;
+
+function wrapper(M, n, twoPhase, shared, any, known) {
   const I = inputs(M);
   const O = outputs(M);
   const E = M.info.clkPol;
@@ -181,8 +194,8 @@ function wrapper(M, n, twoPhase, shared, any) {
   const words = [...new Set(shared)];
   const S = shared.length;
   const r = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
-  const pins = (x) =>
-    [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(mg_pu)`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
+  const pins = (x, pu = "mg_pu") =>
+    [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(${pu})`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
   return `module mg_top(input mg_clk, input [${Math.max(0, n - 1)}:0] mg_pu${any ? `, input [${any - 1}:0] mg_any` : ""}${I.map((p) => `, input ${r(p)}\\i_${p.name} `).join("")}, output mg_bad${words.length ? `, output [${words.length - 1}:0] mg_word` : ""});
   reg [2:0] mg_c = 0; reg mg_ph = 0;
   always @($global_clock) begin mg_ph <= ${twoPhase ? "!mg_ph" : "0"}; if (mg_c != ${PRE}${twoPhase ? " && mg_ph" : ""}) mg_c <= mg_c + 1; end
@@ -197,13 +210,13 @@ ${S ? `  wire [${S - 1}:0] mg_q, mg_dg, mg_dm;` : ""}
   gold_${M.mod} a(${pins("g")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dg)" : ""}${any ? ", .mg_any(mg_any)" : ""});
   gate_${M.mod} b(${pins("m")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dm)" : ""});
 ${words.map((w, k) => `  assign mg_word[${k}] = ${shared.flatMap((x, i) => (x === w ? [`(mg_dg[${i}] != mg_dm[${i}])`] : [])).join(" || ")};`).join("\n")}
-  assign mg_bad = ${O.map((p) => `(\\g_${p.name} != \\m_${p.name} )`).join(" || ") || "1'b0"};
+${known ? twice(M, O, r, pins, Math.max(1, n)) : `  assign mg_bad = ${O.map((p) => `(\\g_${p.name} != \\m_${p.name} )`).join(" || ") || "1'b0"};`}
 endmodule
 `;
 }
 
 /** Writes the pair as one circuit whose output is 1 when they differ. */
-export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false } = {}) {
+export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false, known = false } = {}) {
   const files = ["gold.v", "gate.v"];
   const params = Object.entries(M.params);
   const load = (file, top) =>
@@ -222,7 +235,7 @@ export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = fa
   try {
     for (const s of sides) s.open = openPowerUp(s.j.modules[s.top], order, M, twoPhase);
   } catch (e) {
-    if (e.message === "NEEDS_TWO_PHASES") return circuit(w, M, others, inc, std, tag, { twoPhase: true, not, loose });
+    if (e.message === "NEEDS_TWO_PHASES") return circuit(w, M, others, inc, std, tag, { twoPhase: true, not, loose, known });
     return { err: e.message };
   }
   const words = not ? commonWords(sides[0].open, sides[1].open).filter((x) => !not.has(x)) : [];
@@ -232,7 +245,7 @@ export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = fa
     s.j.modules = { [s.top]: s.j.modules[s.top] };
     writeFileSync(join(w, `${tag}-${s.top}.json`), JSON.stringify(s.j));
   }
-  writeFileSync(join(w, `${tag}-top.v`), wrapper(M, order.length, twoPhase, shared, any));
+  writeFileSync(join(w, `${tag}-top.v`), wrapper(M, order.length, twoPhase, shared, any, known));
   const b = await sh(
     YOSYS,
     ["-p", `${sides.map((s) => `read_json ${tag}-${s.top}.json; `).join("")}read_verilog -sv ${tag}-top.v; hierarchy -check -top mg_top; proc; flatten; opt_clean; techmap; opt -full; dffunmap; simplemap; aigmap; opt_clean; write_aiger -zinit -map ${tag}.aim ${tag}.aig`],

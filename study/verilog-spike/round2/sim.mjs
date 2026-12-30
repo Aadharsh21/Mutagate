@@ -141,6 +141,7 @@ export function merge(steps) {
 /** Fewer steps, then fewer changed inputs, then fewer cycles, with the bug still visible. */
 export async function shrink(sim, M, steps, d, budgetMs = 12000) {
   const end = performance.now() + budgetMs;
+  const over = () => performance.now() > end; // building a candidate is slow too when there are many steps
   const I = inputs(M);
   const rs = new Map(M.info.resets.map((r) => [r.name, r]));
   const rest = (p) => (rs.has(p.name) ? String(1 - rs.get(p.name).active) : "0".repeat(p.w));
@@ -164,7 +165,7 @@ export async function shrink(sim, M, steps, d, budgetMs = 12000) {
     if (now === before) break;
     before = now;
     for (let size = Math.ceil(best.length / 2); size >= 1; size = size === 1 ? 0 : Math.ceil(size / 2))
-      for (let at = best.length - size; at >= head; at -= size) {
+      for (let at = best.length - size; at >= head && !over(); at -= size) {
         if (at >= best.length) continue;
         if (await attempt([...best.slice(0, at), ...best.slice(at + size)])) continue;
         // a slow design may need the time but not the changes: hold the inputs still for as long
@@ -173,16 +174,16 @@ export async function shrink(sim, M, steps, d, budgetMs = 12000) {
         const calm = Object.fromEntries(Object.entries(best[at - 1].v).map(([k, v]) => [k, rs.has(k) ? String(1 - rs.get(k).active) : v]));
         if (!(await attempt([...best.slice(0, at), { n, v: calm }, ...best.slice(at + size)]))) await attempt([...best.slice(0, at), { n, v: best[at].v }, ...best.slice(at + size)]);
       }
-    for (const p of I) await attempt(best.map((s, i) => (rs.has(p.name) && i < head ? s : { n: s.n, v: { ...s.v, [p.name]: rest(p) } })));
-    for (let i = best.length - 1; i > 0; i--)
+    for (const p of I) if (!over()) await attempt(best.map((s, i) => (rs.has(p.name) && i < head ? s : { n: s.n, v: { ...s.v, [p.name]: rest(p) } })));
+    for (let i = best.length - 1; i > 0 && !over(); i--)
       for (const p of I) {
-        if (i >= best.length || best[i].v[p.name] === best[i - 1].v[p.name]) continue;
+        if (over() || i >= best.length || best[i].v[p.name] === best[i - 1].v[p.name]) continue;
         const from = best[i].v[p.name];
         // undo one change until the input next changes
         let on = true;
         await attempt(best.map((s, k) => (k < i || !(on &&= s.v[p.name] === from) ? s : { n: s.n, v: { ...s.v, [p.name]: best[i - 1].v[p.name] } })));
       }
-    for (let i = 0; i < best.length; i++) {
+    for (let i = 0; i < best.length && !over(); i++) {
       if (best[i].n > 1) await attempt(best.map((s, k) => (k === i ? { ...s, n: i < head ? PRE : 1 } : s)));
       for (let g = 0; g < 6 && i < best.length && best[i].n > (i < head ? PRE : 1); g++)
         if (!(await attempt(best.map((s, k) => (k === i ? { ...s, n: Math.max(i < head ? PRE : 1, s.n >> 1) } : s))))) break;

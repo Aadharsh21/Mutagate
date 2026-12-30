@@ -129,7 +129,7 @@ const NAMES = {
 };
 export const verdict = (base, run) => NAMES[compare(base, run)];
 // ---- structure: ports, clock, reset, straight from the netlist
-export async function info(dir, files, inc, mod, params, sv = "-sv") {
+export async function info(dir, files, inc, mod, params, sv = "-sv", memories = false) {
   const j = join(dir, `info-${mod}.json`);
   const set = Object.entries(params)
     .map(([k, v]) => `-chparam ${k} ${v}`)
@@ -139,7 +139,7 @@ export async function info(dir, files, inc, mod, params, sv = "-sv") {
     [
       "-q",
       "-p",
-      `read_verilog ${sv} ${inc.map((i) => "-I" + i).join(" ")} ${files.join(" ")}; hierarchy -top ${mod} ${set}; proc; flatten; opt; opt_dff; opt; write_json ${j}`,
+      `read_verilog ${sv} ${inc.map((i) => "-I" + i).join(" ")} ${files.join(" ")}; hierarchy -top ${mod} ${set}; proc; flatten; opt; ${memories ? "memory_map; opt; " : ""}opt_dff; opt; write_json ${j}`,
     ],
     { cwd: dir },
   );
