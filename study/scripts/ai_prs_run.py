@@ -180,7 +180,7 @@ def eligibility(repo_dir: Path, pr: dict) -> dict:
     n = pr["pr"]
     if HOUSEKEEPING.search(pr["title"]):
         raise p0.Outcome("housekeeping", pr["title"])
-    r = p0.run(["git", "fetch", "-q", "--filter=tree:0", "origin",
+    r = p0.run(["git", "fetch", "-q", "--no-recurse-submodules", "--filter=tree:0", "origin",
                 f"refs/pull/{n}/head:refs/mutagate/pr{n}"], repo_dir, 600, net=True)
     if r.returncode != 0:
         raise p0.Outcome("head-or-base-missing", r.stdout[-300:])

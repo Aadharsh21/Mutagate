@@ -150,3 +150,8 @@ and workflow logs, until the owner decides how projects are told and named.
   the root when only the root depends on the runner, though the package's own test script calls it;
   it now uses the package that runs the runner. (2) `pnpm` and `yarn` were missing from the path that
   install scripts see. All repositories were checked again from the start.
+- 2026-12-30, after the first 4 eligible pull requests were tried on 0.1.3 and none gave a valid
+  result (tool fixes, no rule change): one stopped on "never runs" (above), two because Mutagate
+  copied a monorepo package without what is around it, and one because the project's tests need a
+  config file its setup step creates. The two Mutagate bugs are fixed in pull requests #39 and #40.
+  Every pull request in the table is measured from the start with 0.1.3 plus those two fixes.
