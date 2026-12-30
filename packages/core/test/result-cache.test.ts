@@ -262,7 +262,7 @@ describe("specifiers", () => {
   });
 });
 
-it("in a monorepo package, a change outside the package drops the result", () => {
+it("in a monorepo package, a change outside the package drops the result, unless it is prose", () => {
   write("packages/a/package.json", '{"name":"a"}');
   write("packages/a/src/cart.ts", CART);
   write("packages/a/test/cart.test.ts", "import { over } from '../src/cart.js';\n");
@@ -270,6 +270,9 @@ it("in a monorepo package, a change outside the package drops the result", () =>
   const pkg = (): ResultCache => new ResultCache(join(root, "packages/a"), dir, ENV);
   const mutated = applyMutant(CART, mutant);
   pkg().set(killed, mutated);
+  write("docs/notes.md", "one\n");
+  pkg().set(killed, mutated);
+  write("docs/notes.md", "two\n");
   expect(pkg().get(mutant, mutated, NONE)?.status).toBe("Killed");
   write("src/util.ts", "export const log = () => 1;\n");
   expect(pkg().get(mutant, mutated, NONE)).toBeNull();
