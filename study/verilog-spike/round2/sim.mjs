@@ -3,12 +3,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sh } from "../scripts/lib.mjs";
 
-// A bidirectional port counts as both: an input with its own on switch, and an output to compare.
-const TWO_WAY = "mg_on_";
-export const inputs = (M) => [
-  ...M.info.ports.filter((p) => p.dir !== "output" && p.name !== M.info.clk),
-  ...M.info.ports.filter((p) => p.dir === "inout").map((p) => ({ name: TWO_WAY + p.name, dir: "switch", w: 1 })),
-];
+// A bidirectional port counts as both an input and an output to compare. Its input value is driven weakly, the way a
+// pull-up resistor does it, so the module's own value wins on every bit that it drives.
+export const inputs = (M) => M.info.ports.filter((p) => p.dir !== "output" && p.name !== M.info.clk);
 export const outputs = (M) => M.info.ports.filter((p) => p.dir !== "input");
 export const PRE = 3; // cycles in reset at the start of every sequence
 const range = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
@@ -71,7 +68,7 @@ module mg_harness;
 ${I.map((p) => `  wire ${range(p)}\\mg_i_${p.name} ;`).join("\n")}
   ${I.length ? `assign {${I.map((p) => `\\mg_i_${p.name} `).join(",")}} = mg_v;` : ""}
 ${O.map((p) => `  wire ${range(p)}\\mg_g_${p.name} , \\mg_m_${p.name} ;`).join("\n")}
-${O.filter((p) => p.dir === "inout").map((p) => ["g", "m"].map((x) => `  assign \\mg_${x}_${p.name} = \\mg_i_${TWO_WAY}${p.name} ? \\mg_i_${p.name} : {${p.w}{1'bz}};`).join("\n")).join("\n")}
+${O.filter((p) => p.dir === "inout").map((p) => ["g", "m"].map((x) => `  assign (pull1, pull0) \\mg_${x}_${p.name} = \\mg_i_${p.name} ;`).join("\n")).join("\n")}
   gold_${M.mod} ${overrides(M)}mg_a(${pins("mg_g_")});
   gate_${M.mod} ${overrides(M)}mg_b(${pins("mg_m_")});
   initial begin
@@ -215,8 +212,7 @@ export function writeTest(M, steps, d) {
   const taken = new Set([M.info.clk, M.mod, ...I.map((p) => p.name), ...O.map((p) => p.name)]);
   const free = (n) => { while (taken.has(n)) n += "_"; return n; };
   const [tick, dut] = [free("tick"), free("dut")];
-  const both = O.filter((p) => p.dir === "inout");
-  const pins = new Map(both.flatMap((p) => [[p.name, free(`${p.name}_in`)], [TWO_WAY + p.name, free(`${p.name}_drive`)]]));
+  const pins = new Map(O.filter((p) => p.dir === "inout").map((p) => [p.name, free(`${p.name}_in`)]));
   const pin = (p) => pins.get(p.name) ?? p.name;
   const body = [];
   let prev = {};
@@ -232,7 +228,7 @@ export function writeTest(M, steps, d) {
 \`timescale 1ns/1ns
 module kill_tb;
 ${M.info.clk ? `  reg ${M.info.clk} = ${1 - E};\n` : ""}${I.map((p) => `  reg ${range(p)}${pin(p)};`).join("\n")}
-${O.map((p) => `  wire ${range(p)}${p.name}${p.dir === "inout" ? ` = ${pins.get(TWO_WAY + p.name)} ? ${pins.get(p.name)} : {${p.w}{1'bz}}` : ""};`).join("\n")}
+${O.map((p) => (p.dir === "inout" ? `  wire ${range(p)}${p.name};\n  assign (pull1, pull0) ${p.name} = ${pins.get(p.name)}; // weak, so the module wins when it drives` : `  wire ${range(p)}${p.name};`)).join("\n")}
   ${M.mod} ${overrides(M, ", ")}${dut}(${[...(M.info.clk ? [M.info.clk] : []), ...[...I.filter((p) => p.dir === "input"), ...O].map((p) => p.name)].map((n) => `.${n}(${n})`).join(", ")});
   task ${tick}(input integer n);
     ${M.info.clk ? `repeat (n) begin #4 ${M.info.clk} = ${E}; #5 ${M.info.clk} = ${1 - E}; #1; end` : "#(10 * n);"}

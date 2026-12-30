@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node -e '
-for (const s of ["a", "b", "c"]) for (const d of JSON.parse(require("fs").readFileSync(`heldout-${s}.json`, "utf8")))
+for (const s of ["a", "b", "c", "d"]) for (const d of JSON.parse(require("fs").readFileSync(`heldout-${s}.json`, "utf8")))
   console.log(d.repo, d.repo.replace("_", "/"), d.commit);' |
 while read -r dir repo commit; do
   [ -e "../designs/$dir" ] || git clone -q "https://github.com/$repo.git" "../designs/$dir"

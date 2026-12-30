@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const set = process.argv[2];
 const work = join(WORK, `round2-${set}`);
 const designs = JSON.parse(readFileSync(set === "tuning" ? join(here, "../designs.json") : join(here, `${set}.json`), "utf8"));
-const rows = readFileSync(join(work, "results.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.outcome === "proven" && r.design.includes(process.env.ONLY ?? ""));
+const rows = readFileSync(join(work, "results.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.outcome === "proven" && new RegExp(process.env.ONLY ?? "").test(r.design));
 const count = { asked: 0, wrong: 0, "no circuit": 0 };
 let i = 0;
 await Promise.all(

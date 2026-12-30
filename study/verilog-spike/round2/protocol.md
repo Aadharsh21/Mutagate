@@ -64,3 +64,13 @@ So set B can no longer say how the final engine does. **Held-out C** is the next
 order, out of the 27 that passed the same rules and were not used in A or B. It is run once, with the old engine
 and with the final one. The engine is not changed after that run. If something is then found to be wrong, it is
 reported and the affected answers count as undecided.
+
+## Changes made after held-out set C, before set D
+
+Set C was run with the engine of commit `db780b9`. 22 of its 25 undecided bugs were in modules with a bidirectional
+port, which the solver refused. The final engine splits such a port into the value from outside and the value on
+the pin. The outside value is free on every cycle and is driven weakly in simulation, like a pull-up resistor, so the module wins on
+every bit that it drives. Modules with any other kind of driver are still refused.
+
+**Held-out D** is every project left, 15 of them. It is run once, with the old engine and the final one. Nothing
+is left to measure on after that, so work on the engine stops there, whatever the result.

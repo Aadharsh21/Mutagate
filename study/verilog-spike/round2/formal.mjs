@@ -13,6 +13,71 @@ import { YOSYS, sh } from "../scripts/lib.mjs";
 import { PRE, inputs, outputs, merge } from "./sim.mjs";
 const ABC = process.env.YOSYS_ABC ?? "yosys-abc";
 
+/**
+ * Splits every bidirectional port into an input, the value from outside, and an output, the value on the pin: the
+ * module's own value while it drives and the outside value while it does not. The outside value is free on every
+ * cycle, so a side that stops driving, or drives something else, shows on the pin for some outside value.
+ * Anything other than a plain three-state driver is refused.
+ */
+const FROM = "mg_x_";
+function splitPins(mod, M) {
+  const two = M.info.ports.filter((p) => p.dir === "inout");
+  if (!two.length) return;
+  let next = 2;
+  const see = (b) => typeof b === "number" && b >= next && (next = b + 1);
+  for (const p of Object.values(mod.ports)) p.bits.forEach(see);
+  for (const c of Object.values(mod.cells)) Object.values(c.connections).forEach((x) => x.forEach(see));
+  for (const n of Object.values(mod.netnames)) n.bits.forEach(see);
+  const cell = (type, connections) => {
+    mod.cells[`mg_pin_${next}`] = {
+      hide_name: 0, type, parameters: {}, attributes: {},
+      port_directions: Object.fromEntries(Object.keys(connections).map((k) => [k, k === "Y" ? "output" : "input"])),
+      connections: Object.fromEntries(Object.entries(connections).map(([k, v]) => [k, [v]])),
+    };
+  };
+  const drivers = new Map();
+  for (const [k, c] of Object.entries(mod.cells))
+    for (const [p, x] of Object.entries(c.connections))
+      if (c.port_directions?.[p] === "output") x.forEach((b, i) => drivers.set(b, [...(drivers.get(b) ?? []), { k, c, p, i }]));
+  const elsewhere = new Map();
+  for (const p of Object.values(mod.ports)) for (const b of p.bits) elsewhere.set(b, (elsewhere.get(b) ?? 0) + 1);
+  const port = (name, direction, bits) => {
+    mod.ports[name] = { direction, bits };
+    mod.netnames[name] = { hide_name: 0, bits, attributes: {} };
+  };
+  const gone = new Set();
+  for (const { name } of two) {
+    const from = [];
+    const pin = mod.ports[name].bits;
+    for (const b of pin) {
+      const d = drivers.get(b) ?? [];
+      if (typeof b !== "number" || elsewhere.get(b) !== 1 || d.length > 1) throw new Error("bidirectional port with an unusual driver");
+      const outside = next++;
+      from.push(outside);
+      if (!d.length) {
+        cell("$_BUF_", { A: outside, Y: b });
+        next++;
+      } else if (d[0].c.type === "$tribuf") {
+        const { k, c, i } = d[0];
+        gone.add(k);
+        cell("$_MUX_", { A: outside, B: c.connections.A[i], S: c.connections.EN[0], Y: b });
+        next++;
+      }
+    }
+    delete mod.ports[name];
+    delete mod.netnames[name];
+    port(FROM + name, "input", from);
+    port(name, "output", pin);
+  }
+  for (const k of gone) {
+    const pins = mod.cells[k].connections.Y;
+    if (!pins.every((b) => two.length && Object.values(mod.cells).some((c) => c.type === "$_MUX_" && c.connections.Y[0] === b))) throw new Error("bidirectional port with an unusual driver");
+    delete mod.cells[k];
+  }
+  for (const c of Object.values(mod.cells))
+    if (c.type === "$tribuf" || Object.values(c.connections).some((x) => x.includes("z"))) throw new Error("a value of z inside the design");
+}
+
 /** Gives every register bit without an initial value an input that sets it at power-up. */
 function openPowerUp(mod, order, M, twoPhase) {
   let next = 2;
@@ -253,7 +318,7 @@ function wrapper(M, n, twoPhase, shared, any, known, mem) {
   const S = shared.length;
   const r = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
   const pins = (x, pu = "mg_pu") =>
-    [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(${pu})`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
+    [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(${pu})`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.dir === "inout" ? FROM : ""}${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
   return `module mg_top(input mg_clk, input [${Math.max(0, n - 1)}:0] mg_pu${any ? `, input [${any - 1}:0] mg_any` : ""}${mem ? `, input [${mem.read - 1}:0] mg_mr` : ""}${I.map((p) => `, input ${r(p)}\\i_${p.name} `).join("")}, output mg_bad${outs ? `, output [${outs - 1}:0] mg_word` : ""});
   reg [2:0] mg_c = 0; reg mg_ph = 0;
   always @($global_clock) begin mg_ph <= ${twoPhase ? "!mg_ph" : "0"}; if (mg_c != ${PRE}${twoPhase ? " && mg_ph" : ""}) mg_c <= mg_c + 1; end
@@ -277,13 +342,12 @@ endmodule
 /** Writes the pair as one circuit whose output is 1 when they differ. */
 export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false, known = false, cut = false } = {}) {
   const files = ["gold.v", "gate.v"];
-  // Yosys would leave a bidirectional port out of the comparison, so a proof could be wrong.
-  if (M.info.ports.some((p) => p.dir === "inout")) return { err: "bidirectional port, simulation only" };
+  const twoWay = M.info.ports.some((p) => p.dir === "inout");
   const params = Object.entries(M.params);
   const load = (file, top) =>
     `design -reset; read_verilog ${std === "2005" ? "" : "-sv"} ${inc.map((i) => "-I" + i).join(" ")} ${file} ${others.join(" ")}; ` +
     params.map(([k, v]) => `chparam -set ${k} ${v} ${top}; `).join("") +
-    `hierarchy -check -top ${top}; proc; flatten; opt_clean; ${cut ? "memory_collect" : "memory_map"}; opt_clean; async2sync; dffunmap; ` +
+    `hierarchy -check -top ${top}; proc; flatten; opt_clean; ${twoWay ? "tribuf; opt_clean; " : ""}${cut ? "memory_collect" : "memory_map"}; opt_clean; async2sync; dffunmap; ` +
     `setundef -undriven -anyseq; opt_clean; check -assert; write_json ${tag}-${top}.json; `;
   const a = await sh(YOSYS, ["-p", load(files[0], `gold_${M.mod}`) + load(files[1], `gate_${M.mod}`)], { cwd: w, timeout: 60000 });
   if (a.code !== 0) return { err: a.timedOut ? "yosys timeout" : (a.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
@@ -295,6 +359,7 @@ export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = fa
   });
   let mem = null;
   try {
+    for (const s of sides) splitPins(s.j.modules[s.top], M);
     if (cut) mem = cutMemories(...sides.map((s) => s.j.modules[s.top]), M.info.clk);
     for (const s of sides) s.open = openPowerUp(s.j.modules[s.top], order, M, twoPhase);
   } catch (e) {

@@ -64,7 +64,7 @@ export async function structure(d, w) {
 /** Records what the project's own testbench drives into the module, one entry per clock cycle. */
 async function capture(d, M, code, w) {
   const I = inputs(M);
-  if (!M.info.clk || !I.length || I.some((p) => p.dir === "switch")) return [];
+  if (!M.info.clk || !I.length) return [];
   const probe = join(w, basename(M.file));
   const list = `{${I.map((p) => `\\${p.name} `).join(",")}}`;
   writeFileSync(
