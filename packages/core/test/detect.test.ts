@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { probeSource } from "../src/detect/unchecked.js";
 import {
+  findUncollected,
   otherSetups,
   parseListing,
   reasonFrom,
@@ -8,7 +9,9 @@ import {
   uncollectedLine,
   unlistedSetup,
 } from "../src/detect/uncollected.js";
+import { WorkDir } from "../src/execute/workdir.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
+import { fixtureRepo } from "./helpers/fixture-repo.js";
 
 function target(path: string, code: string): Target {
   const t = targetFile(path, code, [{ start: 1, end: code.split("\n").length }]);
@@ -146,4 +149,26 @@ describe("unlistedSetup", () => {
       "Test file that never runs: a.test.ts. No pattern matches it.",
     );
   });
+});
+
+describe("findUncollected on fixtures/other-test-setups (real vitest runs)", () => {
+  it("names the script for a single missed test, and lists several in path order", async () => {
+    const repo = fixtureRepo("other-test-setups");
+    const work = WorkDir.create(repo.dir);
+    try {
+      const find = async (...files: string[]): Promise<unknown> => {
+        const found = await findUncollected(work, "vitest", files);
+        return "off" in found ? found : found.map((u) => [u.file, u.runBy]);
+      };
+      const node = "tests/node/half.test.js";
+      expect(await find(node)).toEqual([[node, "test:node"]]);
+      expect(await find("tests/orphan.test.js", node)).toEqual([
+        [node, "test:node"],
+        ["tests/orphan.test.js", undefined],
+      ]);
+    } finally {
+      work.dispose();
+      repo.dispose();
+    }
+  }, 120_000);
 });
