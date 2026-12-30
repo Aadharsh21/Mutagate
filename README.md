@@ -115,9 +115,10 @@ survivors. As of the last check (`docs/research-log.md`), neither writes or prov
 
 ## Status
 
-**v0.1 in preparation.** Not on npm or the GitHub Marketplace yet, so the commands and the
-`uses:` line above do not work outside this repository until the first release. The engine works
-end to end on Linux, macOS and Windows. Progress: [`PROGRESS.md`](PROGRESS.md). Design:
+**v0.1.3, early.** On npm as [`mutagate-cli`](https://www.npmjs.com/package/mutagate-cli) and on the
+[GitHub Marketplace](https://github.com/marketplace/actions/mutagate), so the commands and the
+`uses:` line above work in any repository within the limits above. The engine works end to end on
+Linux, macOS and Windows. Progress: [`PROGRESS.md`](PROGRESS.md). Design:
 [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
 
 ## Prior art
