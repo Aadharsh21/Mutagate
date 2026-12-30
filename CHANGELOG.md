@@ -7,6 +7,14 @@ versions follow semantic versioning.
 
 ### Fixed
 
+- Mutagate now runs in one package of a monorepo whose tests need something outside that
+  package: a runner or dependency installed only at the root (npm, Yarn and hoisted pnpm
+  workspaces), a shared `tsconfig.json`, or a relative import of a sibling folder. It used to copy
+  the package alone, so such runs stopped with "No supported test runner found" or "No tests were
+  found". The files around the package are now copied too and the folders linked. In a monorepo
+  package, the result cache is dropped when any file outside the package changes.
+- When every related test file fails to load, the message says so and names the files, instead of
+  "No tests were found".
 - When the test runner stops without a report, the message names the error it printed. It used to
   show the last lines of the output, which for Vitest can be the end of a dumped source file.
 - `timeBudgetSeconds` now also stops planted bugs that are still running when their share of the

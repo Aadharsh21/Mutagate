@@ -5,6 +5,8 @@
  * - the environment: Mutagate's version, the runner, Node's major version, the run options,
  *   every file that is not JavaScript or TypeScript code (lockfiles, package.json, snapshots,
  *   JSON fixtures; prose such as Markdown is left out) and every runner or build config;
+ *   when Mutagate runs in one package of a monorepo, also every file outside that package,
+ *   because the package's tests can load them;
  * - the mutated file and the mutant itself;
  * - for a Killed mutant: the code its file imports and the code its killing test files
  *   import, followed through relative imports;
@@ -31,6 +33,7 @@ import { dirname, join, posix, relative, sep } from "node:path";
 import { z } from "zod";
 import type { Mutant } from "../mutants/types.js";
 import type { MutantResult, MutantStatus } from "./executor.js";
+import { checkoutRoot } from "./workdir.js";
 
 const CACHE_VERSION = 1;
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
@@ -72,6 +75,8 @@ export type CacheStats = { hits: number; stored: number };
 
 export class ResultCache {
   private readonly files: string[];
+  /** Files of the same checkout outside `root`, as "../" paths. */
+  private readonly outside: string[];
   private readonly hashes = new Map<string, string | null>();
   private readonly imports = new Map<string, { deps: string[]; open: boolean }>();
   private envHash: string | undefined;
@@ -89,6 +94,13 @@ export class ResultCache {
     private readonly env: Record<string, unknown>,
   ) {
     this.files = listFiles(root);
+    const top = checkoutRoot(root);
+    this.outside =
+      top === root
+        ? []
+        : listFiles(top)
+            .map((f) => relative(root, join(top, f)).split(sep).join("/"))
+            .filter((f) => f.startsWith("../") && !PROSE.test(f));
   }
 
   /** The cached result for a mutant, or null when there is none or it no longer holds. */
@@ -160,7 +172,7 @@ export class ResultCache {
         JSON.stringify({
           env: this.env,
           node: process.versions.node.split(".")[0],
-          files: files.map((f) => [f, this.hash(f)]),
+          files: [...files, ...this.outside].map((f) => [f, this.hash(f)]),
         }),
       );
     }
