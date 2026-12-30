@@ -427,6 +427,7 @@ describe("WorkDir in a monorepo package", () => {
         expect(readFileSync(join(w.path, "../b/b.js"), "utf8")).toBe("b");
         expect(existsSync(join(w.path, "../../node_modules/dep"))).toBe(true);
         expect(existsSync(join(w.path, "../../.git"))).toBe(false);
+        expect(readFileSync(join(w.path, "../../tsconfig.json"), "utf8")).toBe("{}");
         writeFileSync(join(w.path, "src/a.js"), "mutant");
         writeFileSync(join(w.path, "../../tsconfig.json"), "changed");
         w.dispose();
