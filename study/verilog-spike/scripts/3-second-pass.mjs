@@ -1,0 +1,320 @@
+import {
+  DESIGNS,
+  WORK,
+  YOSYS,
+  sh,
+  mutantsOf,
+  sample,
+  verdict,
+  applyMutant,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  join,
+  basename,
+} from "./lib.mjs";
+const only = null; // every design
+const ds = JSON.parse(readFileSync(join(WORK, "structure.json"), "utf8")).filter(
+  (d) => !only || d.name.includes(only),
+);
+const mulberry = (a) => () => {
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const rename = (code, mod, to) => code.replace(new RegExp(`(^|\\n)(\\s*module\\s+)${mod}\\b`), `$1$2${to}`);
+function harness(M, memfile, N) {
+  // gold and gate side by side on one stimulus; reports the first cycle the outputs differ
+  const I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk),
+    O = M.info.ports.filter((p) => p.dir === "output");
+  const W = Math.max(
+    1,
+    I.reduce((a, p) => a + p.w, 0),
+  );
+  const par = Object.keys(M.params).length
+    ? `#(${Object.entries(M.params)
+        .map(([k, v]) => `.${k}(${v})`)
+        .join(",")}) `
+    : "";
+  const E = M.info.clkPol;
+  return `\`default_nettype wire
+module hx; reg mg_clk=${1 - E}; reg [${W - 1}:0] mg_v; reg [${W - 1}:0] mg_mem [0:${N - 1}]; integer mg_t; reg mg_stop=0;
+${I.map((p) => `  wire [${p.w - 1}:0] \\${p.name} ;`).join("\n")}
+${I.length ? `  assign {${I.map((p) => `\\${p.name} `).join(",")}} = mg_v;` : ""}
+${O.map((p) => `  wire [${p.w - 1}:0] \\g_${p.name} , \\m_${p.name} ;`).join("\n")}
+  gold_m ${par}a(.${M.info.clk}(mg_clk)${I.map((p) => `,.${p.name}(\\${p.name} )`).join("")}${O.map((p) => `,.${p.name}(\\g_${p.name} )`).join("")});
+  gate_m ${par}b(.${M.info.clk}(mg_clk)${I.map((p) => `,.${p.name}(\\${p.name} )`).join("")}${O.map((p) => `,.${p.name}(\\m_${p.name} )`).join("")});
+  initial begin $readmemh("${memfile}", mg_mem);
+    for (mg_t=0; mg_t<${N} && !mg_stop; mg_t=mg_t+1) begin mg_v = mg_mem[mg_t]; #4;
+${O.map((p) => `      if ((^\\g_${p.name} ) !== 1'bx && \\g_${p.name} !== \\m_${p.name} ) begin $display("DIFF ${p.name} %0d %b %b", mg_t, \\g_${p.name} , \\m_${p.name} ); mg_stop=1; end`).join("\n")}
+      #1 mg_clk=${E}; #5 mg_clk=${1 - E}; end
+    if (!mg_stop) $display("SAME"); $finish; end
+endmodule\n`;
+}
+const pack = (I, vals) => {
+  if (!I.length) return "0";
+  let b = I.map((p) => vals[p.name].padStart(p.w, "0").slice(-p.w)).join("");
+  b = b.padStart(Math.ceil(b.length / 4) * 4, "0");
+  let h = "";
+  for (let i = 0; i < b.length; i += 4) h += parseInt(b.slice(i, i + 4), 2).toString(16);
+  return h;
+};
+const zero = (p) => "0".repeat(p.w),
+  rval = (M, on) =>
+    Object.fromEntries(M.info.resets.map((r) => [r.name, String(on ? r.active : 1 - r.active)]));
+const PRE = 3;
+function prologue(M) {
+  const I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk);
+  const z = Object.fromEntries(I.map((p) => [p.name, zero(p)]));
+  return M.info.resets.length ? Array.from({ length: PRE }, () => ({ ...z, ...rval(M, true) })) : [];
+}
+function randomStim(M, seed, N, lens = [64, 256, 1024, 4096, 16384, 65536]) {
+  // episodes of very different speeds, so slow serial ports get exercised too
+  const R = mulberry(seed),
+    I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk),
+    rs = new Set(M.info.resets.map((r) => r.name));
+  const out = [...prologue(M)];
+  const bits = (w, q) => Array.from({ length: w }, () => (R() < q ? "1" : "0")).join("");
+  let e = 0;
+  let cur = Object.fromEntries(I.map((p) => [p.name, zero(p)]));
+  while (out.length < N) {
+    const L = lens[e++ % lens.length];
+    if (M.info.resets.length && R() < 0.5) out.push({ ...cur, ...rval(M, true) });
+    const hold = Object.fromEntries(
+        I.map((p) => [
+          p.name,
+          [1, 2, 8, 64, 1024, 5000].filter((h) => h <= L)[
+            Math.floor(R() * [1, 2, 8, 64, 1024, 5000].filter((h) => h <= L).length)
+          ],
+        ]),
+      ),
+      q = Object.fromEntries(I.map((p) => [p.name, p.w > 1 ? 0.5 : [0.1, 0.5, 0.9][Math.floor(R() * 3)]]));
+    for (let i = 0; i < L && out.length < N; i++) {
+      for (const p of I)
+        if (!rs.has(p.name) && R() < 1 / hold[p.name]) cur = { ...cur, [p.name]: bits(p.w, q[p.name]) };
+      Object.assign((cur = cur), {});
+      out.push({ ...cur, ...rval(M, R() < 0.0005) });
+    }
+  }
+  return out.slice(0, N);
+}
+async function judge(w, M, others, inc, stim, tag, timeout = 20000) {
+  // one simulation
+  const I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk);
+  writeFileSync(join(w, `${tag}.hex`), stim.map((v) => pack(I, v)).join("\n") + "\n");
+  writeFileSync(join(w, `${tag}.v`), harness(M, `${tag}.hex`, stim.length));
+  const c = await sh(
+    "iverilog",
+    [
+      "-g2012",
+      ...inc.map((i) => "-I" + i),
+      "-s",
+      "hx",
+      "-o",
+      `${tag}.vvp`,
+      "gold.v",
+      "gate.v",
+      ...others,
+      `${tag}.v`,
+    ],
+    { cwd: w },
+  );
+  if (c.code !== 0) return { err: c.out.slice(0, 300) };
+  const r = await sh("vvp", ["-n", `${tag}.vvp`, "-none"], { cwd: w, timeout });
+  if (r.timedOut) return { err: "sim timeout" };
+  const d = r.out.match(/^DIFF (\S+) (\d+) ([01xz]+) ([01xz]+)/m);
+  return d ? { port: d[1], t: Number(d[2]), want: d[3], got: d[4] } : { same: true };
+}
+const changes = (M, s) => {
+  let n = 0;
+  for (let i = 1; i < s.length; i++) for (const k in s[i]) if (s[i][k] !== s[i - 1][k]) n++;
+  return n;
+};
+async function shrink(w, M, others, inc, stim, d, budget = 40) {
+  // fewer input changes, same bug still visible
+  let s = stim.slice(0, d.t + 1),
+    best = d;
+  const t0 = performance.now();
+  const ok = async (c) => {
+    if (budget-- <= 0 || performance.now() - t0 > 25000) return false;
+    const r = await judge(w, M, others, inc, c, "shr");
+    if (r.t !== undefined) {
+      s = c.slice(0, r.t + 1);
+      best = r;
+      return true;
+    }
+    return false;
+  };
+  const pre = prologue(M); // cut the front off, keeping the reset
+  for (let cut = Math.floor(s.length / 2); cut >= 16; cut = Math.floor(cut / 2)) {
+    while (s.length - pre.length > cut && (await ok([...pre, ...s.slice(pre.length + cut)])));
+    if (budget <= 0) break;
+  }
+  const I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk);
+  for (const p of I) {
+    const c = s.map((v, i) =>
+      i < pre.length
+        ? v
+        : { ...v, [p.name]: M.info.resets.some((r) => r.name === p.name) ? rval(M, false)[p.name] : zero(p) },
+    );
+    if (s.some((v, i) => v[p.name] !== c[i][p.name])) await ok(c);
+  }
+  return { s, d: best };
+}
+function killTb(M, mod, s, d) {
+  const I = M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk),
+    O = M.info.ports.filter((p) => p.dir === "output"),
+    E = M.info.clkPol;
+  const par = Object.entries(M.params)
+    .map(([k, v]) => `.${k}(${v})`)
+    .join(", ");
+  let body = "",
+    prev = null,
+    run = 0;
+  const flush = () => {
+    if (run) {
+      body += `    tick(${run});\n`;
+      run = 0;
+    }
+  };
+  s.forEach((v, i) => {
+    const ch = I.filter((p) => !prev || prev[p.name] !== v[p.name]);
+    if (ch.length) {
+      flush();
+      body += "    " + ch.map((p) => `${p.name} = ${p.w}'b${v[p.name]};`).join(" ") + "\n";
+    }
+    prev = v;
+    if (i < s.length - 1) run++;
+  });
+  flush();
+  const p = O.find((o) => o.name === d.port);
+  return `// Generated test. Before the last clock edge, ${d.port} must be ${d.want}.\n\`default_nettype wire\nmodule kill_tb;\n  reg ${M.info.clk} = ${1 - E};\n${I.map((p) => `  reg ${p.w > 1 ? `[${p.w - 1}:0] ` : ""}${p.name};`).join("\n")}\n${O.map((p) => `  wire ${p.w > 1 ? `[${p.w - 1}:0] ` : ""}${p.name};`).join("\n")}\n  ${mod} ${par ? `#(${par}) ` : ""}dut(.${M.info.clk}(${M.info.clk})${[...I, ...O].map((p) => `, .${p.name}(${p.name})`).join("")});\n  task tick(input integer n); repeat (n) begin #5 ${M.info.clk} = ${E}; #5 ${M.info.clk} = ${1 - E}; end endtask\n  initial begin\n${body}    #4 if (${d.port} !== ${p.w}'b${d.want}) begin $display("FAIL: ${d.port} = %b, expected ${d.want}", ${d.port}); $fatal(1); end\n    $display("PASS"); $finish;\n  end\nendmodule\n`;
+}
+async function prove(w, M, mod, file, others, inc, tb, code, mut) {
+  writeFileSync(join(w, "kill_tb.v"), tb);
+  const sim = async (src) => {
+    writeFileSync(join(w, "dut.v"), src);
+    const c = await sh(
+      "iverilog",
+      [
+        "-g2012",
+        ...inc.map((i) => "-I" + i),
+        "-s",
+        "kill_tb",
+        "-o",
+        "k.vvp",
+        "dut.v",
+        ...others,
+        "kill_tb.v",
+      ],
+      { cwd: w },
+    );
+    if (c.code !== 0) return "compile " + c.out.slice(0, 200);
+    const r = await sh("vvp", ["-n", "k.vvp"], { cwd: w, timeout: 20000 });
+    return r.code === 0 && /^PASS$/m.test(r.out) ? "pass" : /^FAIL: /m.test(r.out) ? "assert" : "other";
+  };
+  const o = [await sim(code), await sim(code), await sim(code)],
+    g = await sim(mut);
+  return { ok: o.every((x) => x === "pass") && g === "assert", o, g };
+}
+
+const first = JSON.parse(readFileSync(join(WORK, "results.json"), "utf8"));
+const todo = first.filter((r) => r.verdict === "UNDECIDED" || /syntax error/.test(r.eqCheck ?? ""));
+const out = [];
+let nx = 0;
+const T0 = performance.now();
+const work = async (id) => {
+  for (let i = nx++; i < todo.length; i = nx++) {
+    const R = todo[i],
+      d = ds.find((x) => x.name === R.design),
+      M0 = d.modules.find((x) => x.mod === R.mod),
+      m = R.m,
+      root = join(DESIGNS, d.dir),
+      rtl = d.rtl.map((f) => join(root, f)),
+      inc = d.inc.map((x) => join(root, x)),
+      others = rtl.filter((f) => f !== m.file);
+    const w = join(WORK, "second-pass", String(id));
+    mkdirSync(w, { recursive: true });
+    const code = readFileSync(m.file, "utf8"),
+      mut = applyMutant(code, m);
+    writeFileSync(join(w, "gold.v"), rename(code, M0.mod, "gold_m"));
+    writeFileSync(join(w, "gate.v"), rename(mut, M0.mod, "gate_m"));
+    const P = {
+      design: R.design,
+      mod: R.mod,
+      line: R.line,
+      op: R.op,
+      from: R.from,
+      to: R.to,
+      was: R.verdict,
+      tb: R.tb,
+    };
+    const finish = async (M, s, dd, how) => {
+      const tb = killTb(M, M.mod, s, dd);
+      const p = await prove(w, M, M.mod, m.file, others, inc, tb, code, mut);
+      if (p.ok) {
+        P.verdict = "PROVEN GAP";
+        P.how = how;
+        P.cycles = s.length;
+        P.changes = changes(M, s);
+        P.test = tb;
+        return true;
+      }
+      P.last = JSON.stringify(p);
+      return false;
+    };
+    if (R.verdict === "HARMLESS") {
+      const j = await judge(w, M0, others, inc, randomStim(M0, 13, 20000), "r", 60000);
+      P.verdict = "HARMLESS";
+      P.check = j.t !== undefined ? "DISAGREES" : (j.err ?? "agrees");
+      out.push(P);
+      continue;
+    }
+    // 1: same settings, ten times longer
+    let done = false;
+    {
+      const st = randomStim(M0, 21, 1200000, [65536, 4096, 524288]);
+      const j = await judge(w, M0, others, inc, st, "r", 120000);
+      if (j.err) P.err1 = j.err;
+      if (j.t !== undefined) {
+        const k = await shrink(w, M0, others, inc, st, j, 60);
+        done = await finish(M0, k.s, k.d, "longer simulation");
+      }
+    }
+    // 2: shrink big number parameters (clock speed and the like) so slow behaviour happens in few cycles
+    if (!done && R.op !== "EdgeSwap") {
+      const src = code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
+      const big = [...src.matchAll(/\bparameter\s+(?:\[[^\]]*\]\s*)?(\w+)\s*=\s*([\d_]+)/g)]
+        .map((x) => [x[1], Number(M0.params[x[1]] ?? x[2].replace(/_/g, ""))])
+        .filter((x) => x[1] >= 1000)
+        .sort((a, b) => b[1] - a[1]);
+      if (big.length) {
+        const [k, v] = big[0];
+        for (const div of [500, 50]) {
+          if (done) break;
+          const M = { ...M0, params: { ...M0.params, [k]: String(Math.round(v / div)) } };
+          const st = randomStim(M, 31, 120000);
+          const j = await judge(w, M, others, inc, st, "r", 60000);
+          P.param = `${k}=${M.params[k]}`;
+          if (j.t !== undefined) {
+            const q = await shrink(w, M, others, inc, st, j, 60);
+            done = await finish(M, q.s, q.d, "faster settings " + P.param);
+          }
+        }
+      }
+    }
+    if (!done) P.verdict = "UNDECIDED";
+    out.push(P);
+  }
+};
+await Promise.all([work(0), work(1)]);
+writeFileSync(join(WORK, "results-second-pass.json"), JSON.stringify(out));
+const v = {};
+for (const r of out) {
+  const k = `${r.design} | was ${r.was} | now ${r.verdict}${r.how ? " by " + r.how.replace(/=.*/, "") : ""}${r.check ? " check " + r.check : ""}`;
+  v[k] = (v[k] ?? 0) + 1;
+}
+console.log(v, Math.round((performance.now() - T0) / 1000) + "s");
