@@ -110,6 +110,17 @@ describe("otherSetups", () => {
     expect(matches("tests/deep/a.test.mjs")).toBe(false);
   });
 
+  it.each([
+    ['node tests/a"b.test.js', 'tests/a"b.test.js', "tests/ab.test.js"],
+    [`node --test "tests/it's.test.js"`, "tests/it's.test.js", "tests/its.test.js"],
+    ["node --test ../b.test.js", "../b.test.js", ".b.test.js"],
+    ["node --test ./b.test.js", "b.test.js", "./b.test.js"],
+  ])("reads the file name in %s as written, apart from quotes around it", (command, yes, no) => {
+    const [setup] = otherSetups({ "test:unit": command }, "vitest", []);
+    if (!setup || !("patterns" in setup)) throw new Error("no file names were read");
+    expect(setup.patterns.map((p) => [p.test(yes), p.test(no)])).toEqual([[true, false]]);
+  });
+
   it("takes only whole test file names from a command, and no setup when there are none", () => {
     expect(names({ "test:lint": "eslint src/a.test.d/index.ts", "test:types": "tsc" })).toEqual([]);
   });
