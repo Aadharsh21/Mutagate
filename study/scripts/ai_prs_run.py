@@ -333,6 +333,9 @@ def own_tests_ran(tests: list[str], package: str, report: dict) -> bool:
     caught_by = {name.split(" > ")[0] for r in report.get("results", []) for name in r.get("killedBy", [])}
     if caught_by & set(mine):
         return True
+    ran = [r for r in report.get("results", []) if r.get("status") != "CompileError"]
+    if ran and all(r.get("detail") == "no test file imports this file" for r in ran):
+        return False  # collected, but the runner found no test for the changed files
     return report["detectors"]["uncollectedTests"] == "on" and any(t not in missed for t in mine)
 
 

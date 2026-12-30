@@ -265,3 +265,10 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
 - 2026-12-30, during the full run (my mistake, no rule change): I emptied the package caches to free
   disk space while a project that links to them was being measured, which broke its install. That
   pull request is run again in its original place.
+- 2026-12-30, during the full run (tool fix and script fix, no rule change). **Made after seeing a
+  result.** One human-written pull request counted all 32 planted bugs as missed. Mutagate had run
+  no test at all: the project's Vitest config moves its root to a subfolder, and Mutagate named the
+  changed files relative to the package. That is a Mutagate bug, fixed in pull request #46. The pull
+  request is measured again with the fix, and so is everything after it. Every earlier measured
+  pull request ran at least 3 related tests, so the bug touched no other result. The script now
+  treats a run that found no related test as `tests-not-run`.

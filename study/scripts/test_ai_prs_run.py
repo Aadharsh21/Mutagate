@@ -80,6 +80,10 @@ class Packages(unittest.TestCase):
         caught = off | {"results": [{"killedBy": ["tests/a.test.ts > adds"]}, {}]}
         self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", caught))
         self.assertFalse(own_tests_ran(["tests/b.test.ts"], ".", caught))
+        on = {"uncollectedTests": [], "detectors": {"uncollectedTests": "on"}}
+        none = {"status": "NoCoverage", "detail": "no test file imports this file"}
+        self.assertFalse(own_tests_ran(["tests/a.test.ts"], ".", on | {"results": [none, {"status": "CompileError"}]}))
+        self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", on | {"results": [none, {"status": "Survived"}]}))
 
 
 class NodeVersion(unittest.TestCase):
