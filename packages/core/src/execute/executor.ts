@@ -78,7 +78,7 @@ export class BaselineError extends Error {
 
 export type ExecOptions = {
   runner: Exclude<RunnerKind, "command">;
-  /** Stop scheduling new mutants after this long, counted from the first mutant. */
+  /** No mutant starts or keeps running after this long, counted from the first mutant. */
   timeBudgetMs: number;
   /** Cores the parallel runs share; default os.availableParallelism(). */
   cores?: number;
@@ -106,7 +106,7 @@ export function withoutReport(
 /** NoCoverage details: no test was selected for the file, or the tests never reach the line. */
 export const NO_TESTS = "no test file imports this file";
 export const NOT_RUN = "no test runs this line";
-/** Details of valid mutants that never ran, so nobody knows whether the tests catch them. */
+/** Details of valid mutants without a result, so nobody knows whether the tests catch them. */
 export const TIME_BUDGET_REACHED = "time budget reached";
 export const OVER_MUTANT_CAP = "over the mutant cap";
 
@@ -321,6 +321,8 @@ export function runLimits(
  * mutants run in parallel, one per directory (plan 6.6); results keep the input order. A
  * parallel run is slower per mutant than the baseline, so every Timeout from a parallel run
  * is run again alone before it counts: a busy machine must never pass as a caught bug.
+ * The time budget also stops the mutants still running when it ends. On PR #40's self-run,
+ * with a suite of 2 minutes, two planted bugs that never end ran for 24 minutes each.
  */
 export async function execute(
   work: WorkDir | WorkDir[],
@@ -340,6 +342,13 @@ export async function execute(
   let n = 2;
   let next = 0;
   let done = 0;
+  const timeLeft = (): number => opts.timeBudgetMs - (performance.now() - started);
+  const outOfTime = (m: Mutant): MutantResult => ({
+    mutant: m,
+    status: "Ignored",
+    durationMs: 0,
+    detail: TIME_BUDGET_REACHED,
+  });
   const mutated = (m: Mutant): string => applyMutant(sources.get(m.file) ?? "", m);
   const runOne = async (
     w: WorkDir,
@@ -348,9 +357,19 @@ export async function execute(
   ): Promise<MutantResult> => {
     const original = sources.get(m.file);
     if (original === undefined) throw new Error(`no source for ${m.file}`);
+    const left = timeLeft();
+    if (left <= 0) return outOfTime(m);
+    const timeoutMs = Math.min(limits.timeoutMs, left);
     const { run, outcome } = await w.withFile(m.file, original, applyMutant(original, m), () =>
-      runTests(w, opts.runner, n++, { related: m.file, bail: flaky.size === 0, ...limits }),
+      runTests(w, opts.runner, n++, {
+        related: m.file,
+        bail: flaky.size === 0,
+        ...limits,
+        timeoutMs,
+      }),
     );
+    // Cut short by the budget, not by its own limit: it might have ended in time.
+    if (run.timedOut && timeoutMs < limits.timeoutMs) return outOfTime(m);
     const c = classify(run, outcome, flaky);
     const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
     if (c.killedBy) result.killedBy = c.killedBy;
@@ -368,8 +387,8 @@ export async function execute(
       const hit = opts.cache?.get(m, mutated(m), flaky);
       const result: MutantResult = hit
         ? hit
-        : performance.now() - started > opts.timeBudgetMs
-          ? { mutant: m, status: "Ignored", durationMs: 0, detail: TIME_BUDGET_REACHED }
+        : timeLeft() <= 0
+          ? outOfTime(m)
           : noTests.has(m.file)
             ? {
                 mutant: m,
