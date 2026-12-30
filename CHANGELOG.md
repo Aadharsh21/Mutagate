@@ -5,6 +5,14 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- A changed test file is no longer reported as one that "never runs" when another script in
+  package.json runs it, with a second Vitest or Jest config or with another runner such as
+  `node --test`. The report names that script, and says that planted bugs the file would catch
+  are counted as missed, because Mutagate runs only the setup in the `test` script. The JSON
+  report has the script in `uncollectedTests[].runBy`.
+
 ## [0.1.3] - 2026-12-24
 
 ### Changed

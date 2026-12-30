@@ -115,6 +115,16 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-30 (tests another script runs)
+
+- **Done:** a changed test file that another package.json script runs (second Vitest or Jest config,
+  `node --test`) is no longer listed as one that never runs; the report names the script. Found on
+  a real pull request in the AI-written pull request pilot (`study/ai-prs/protocol.md`).
+- **Verified:** format, lint, type-check and 480 Vitest tests pass. The new end-to-end test failed
+  when the script lookup was removed, and the unit test when same-setup scripts were not skipped.
+- **Open questions:** the headline still counts bugs only those other tests would catch as missed.
+  Choosing the setup, or running several, would need a config option.
+
 ### 2026-12-24 (gate on incomplete runs)
 
 - **Done:** `gate.failUnder` counts planted bugs that never ran (time budget or `maxMutants`) as

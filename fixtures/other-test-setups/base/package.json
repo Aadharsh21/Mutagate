@@ -1,0 +1,11 @@
+{
+  "name": "fixture-other-test-setups",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:dom": "vitest run --config vitest.dom.config.js",
+    "test:node": "node --test ./tests/node/*.test.js"
+  },
+  "devDependencies": { "vitest": "5.1.1" }
+}

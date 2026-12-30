@@ -209,6 +209,25 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(r.out).toContain("Test file that never runs: src/half-negative.test.js.");
   }, 120_000);
 
+  it("fixtures/other-test-setups does not say a test never runs when another script runs it", async () => {
+    const r = await cli("other-test-setups", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; runBy?: string }[];
+    };
+    expect(uncollectedTests.map((u) => [u.file, u.runBy])).toEqual([
+      ["tests/dom/half.test.js", "test:dom"],
+      ["tests/node/half.test.js", "test:node"],
+      ["tests/orphan.test.js", undefined],
+    ]);
+    expect(r.out).toContain(
+      'Test file Mutagate did not run: tests/dom/half.test.js. The script "test:dom" runs it',
+    );
+    expect(r.out.match(/Test file that never runs: \S+/g)).toEqual([
+      "Test file that never runs: tests/orphan.test.js.",
+    ]);
+  }, 120_000);
+
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
     const r = await cli("asserts-a-copy", "--quiet");
     expect(r.code).toBe(0);

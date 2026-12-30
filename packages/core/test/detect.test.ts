@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { probeSource } from "../src/detect/unchecked.js";
-import { parseListing, reasonFrom, TEST_FILE_NAME } from "../src/detect/uncollected.js";
+import {
+  otherSetups,
+  parseListing,
+  reasonFrom,
+  TEST_FILE_NAME,
+} from "../src/detect/uncollected.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
 
 function target(path: string, code: string): Target {
@@ -68,5 +73,35 @@ describe("uncollected helpers", () => {
     expect(reasonFrom("crashed", "vitest")).toBe(
       "Vitest does not collect it and printed no pattern that explains why.",
     );
+  });
+});
+
+describe("otherSetups", () => {
+  const names = (scripts: Record<string, string>): string[] =>
+    otherSetups(scripts, "vitest", []).map((o) => o.script);
+
+  it("skips scripts that use the same setup, and scripts that are not tests", () => {
+    expect(
+      names({
+        test: "vitest run",
+        "test:watch": "vitest",
+        lint: "eslint src/a.test.ts",
+        "test:one": "vitest run src/a.test.ts",
+      }),
+    ).toEqual([]);
+  });
+
+  it("finds another config, another runner and files named in a command", () => {
+    const scripts = {
+      "test:dom": "vitest run --config dom.config.ts",
+      "test:old": "jest",
+      "test:node": "node --test './tests/*.test.mjs'",
+    };
+    expect(names(scripts)).toEqual(Object.keys(scripts));
+    const node = otherSetups(scripts, "vitest", [])[2];
+    const matches = (f: string): boolean =>
+      node !== undefined && "patterns" in node && node.patterns.some((p) => p.test(f));
+    expect(matches("tests/a.test.mjs")).toBe(true);
+    expect(matches("tests/deep/a.test.mjs")).toBe(false);
   });
 });
