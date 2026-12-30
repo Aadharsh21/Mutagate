@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the planted bugs a run missed (study/ai-prs/protocol.md section 5).
 
+  own    run the pull request's own changed tests that sit in other packages on every miss
   suite  draw up to 10 misses per pull request and run the package's whole test suite on each
   prove  run hand-written tests: each must pass 3 of 3 times on the original code and fail, with a
          failed assertion and not a load error, on the planted bug it is for
@@ -8,13 +9,14 @@
 `prove` reads --proofs, a JSON list of {"repo", "mutant", "file", "code"}: `file` is where the test
 goes inside the package. It must not exist yet, and it is removed afterwards.
 
-Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot suite|prove [--proofs f.json] [--only repo]
+Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot own|suite|prove [--proofs f.json] [--only repo]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -62,9 +64,27 @@ class Package:
         self.node = f"/opt/{row['node']}/bin"
         self.runner = row["runner"]
 
+    def elsewhere(self) -> list[Package]:
+        """The other packages whose Vitest or Jest tests the pull request changed."""
+        repo = run.WORK / self.row["repo"].replace("/", "__")
+        found: dict[Path, list[str]] = {}
+        for t in self.row["tests"]:
+            d = run.test_package(repo, t)
+            if d is not None and d != self.dir and run.p0.TEST_NAME.search(t):
+                found.setdefault(d, []).append(str((repo / t).relative_to(d)))
+        out = []
+        for d, files in found.items():
+            p = Package(self.row)
+            p.dir, p.files = d, files
+            data = json.loads((d / "package.json").read_text())
+            text = json.dumps([data.get("scripts", {}).get("test"), data.get("devDependencies", {})])
+            p.runner = "vitest" if "vitest" in text else "jest"
+            out.append(p)
+        return out
+
     def test(self, only: str | None, timeout: float) -> tuple[set[str], set[str], int, float] | None:
         """One run of the suite (or one file). None when it hit the time limit."""
-        out = run.HOME / "tmp" / "check.json"
+        out = run.HOME / "tmp" / f"check-{os.getpid()}.json"  # one per process
         out.unlink(missing_ok=True)
         if self.runner == "vitest":
             args = ["run", *([only] if only else []), "--reporter=json", f"--outputFile={out}"]
@@ -86,6 +106,24 @@ class Package:
             return fn()
         finally:
             f.write_bytes(original)
+
+
+def own(p: Package, results: list[dict], out: Path) -> None:
+    missed = [r["mutant"] for r in results if r["status"] in ("Survived", "NoCoverage")]
+    for other in p.elsewhere():
+        for f in other.files:
+            clean = other.test(f, 300)
+            usable = bool(clean and clean[2] > 0 and not clean[0] and not clean[1])
+            print(p.row["repo"], f, "passes" if usable else f"cannot run here: {clean}"[:300], flush=True)
+            entry = {"repo": p.row["repo"], "pr": p.row["pr"], "test": f, "usable": usable}
+            if not usable:
+                run.append(out / "own.jsonl", entry)
+                continue
+            for m in missed:
+                got = p.with_bug(m, lambda: other.test(f, 300))  # noqa: B023 - called at once
+                caught = got is None or bool(got[0] | got[1])
+                run.append(out / "own.jsonl", {**entry, "mutant": m["id"], "caught": caught})
+                print(" ", m["id"], "caught" if caught else "missed", flush=True)
 
 
 def suite(p: Package, results: list[dict], out: Path) -> None:
@@ -139,7 +177,7 @@ def prove(p: Package, results: list[dict], proofs: list[dict], out: Path) -> Non
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("step", choices=["suite", "prove"])
+    ap.add_argument("step", choices=["own", "suite", "prove"])
     ap.add_argument("--proofs", type=Path)
     ap.add_argument("--only")
     a = ap.parse_args()
@@ -150,7 +188,9 @@ def main() -> int:
         slug = f"{row['repo'].replace('/', '__')}__{row['pr']}"
         rep = json.loads((a.out / "runs" / slug / "report" / "mutagate-report.json").read_text())
         p = Package({**row, "runner": rep["runner"]})
-        if a.step == "suite":
+        if a.step == "own":
+            own(p, rep["results"], a.out)
+        elif a.step == "suite":
             suite(p, rep["results"], a.out)
         else:
             prove(p, rep["results"], [x for x in proofs if x["repo"] == row["repo"]], a.out)

@@ -115,6 +115,22 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-30 (pilot on AI-written pull requests)
+
+- **Done:** protocol (`study/ai-prs/protocol.md`), a sandbox for outside code
+  (`study/scripts/sandbox.py`), and scripts that find, check and measure AI-written pull requests
+  and check every miss. The pilot ran 11 pull requests and measured 6. Results name real projects,
+  so they are with the owner and not in this public repository.
+- **Tool bugs found:** #39 (a test another script runs), #40 (packages inside a monorepo), #41 (the
+  message when the runner writes no report). The pilot used 0.1.3 plus #39 and #40.
+- **Verified:** the study tests pass (`npm run test:study`). Every miss counted as real has a
+  hand-written test that passed 3 of 3 times on the original code and failed on the planted bug.
+- **Next:** the owner decides on the full run. Before it, Mutagate should let a project choose which
+  test script or config it uses; 4 of the 5 pull requests that could not be measured needed that or
+  a setup step.
+- **Open questions:** no human-written pull requests were measured, so nothing here says AI-written
+  tests are worse than human ones.
+
 ### 2026-12-24 (gate on incomplete runs)
 
 - **Done:** `gate.failUnder` counts planted bugs that never ran (time budget or `maxMutants`) as

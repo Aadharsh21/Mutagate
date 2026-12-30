@@ -147,6 +147,9 @@ def run(cmd: list[str], cwd: Path, timeout: float, *, home: Path, net: str = "no
     if net not in ("none", "packages"):
         raise ValueError(f"unknown network mode {net}")
     extra = dict(env or {})
+    # Offline, pnpm would try to download the version package.json pins, and fail. A file and not
+    # a variable, because Turborepo passes only the variables a project lists.
+    (home / ".npmrc").write_text(f"manage-package-manager-versions={'true' if net == 'packages' else 'false'}\n")
     egress = None
     sock = "-"
     if net == "packages":

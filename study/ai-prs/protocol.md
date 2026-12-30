@@ -85,8 +85,9 @@ dropped. A failure caused by our sandbox is marked `environment`.
 ## 5. Checking the misses
 
 Mutagate runs only the tests that import the changed code. A reader will ask whether other tests
-would have caught the bug, and whether the planted bug matters. So, for each pull request, up to
-10 missed bugs are drawn with `random.Random("20261230:check:" + repository)` and each one is
+would have caught the bug, and whether the planted bug matters. So the pull request's own changed
+unit tests in **other** packages run against every missed bug (`caught-in-another-package`). Then,
+for each pull request, up to 10 missed bugs are drawn with `random.Random("20261230:check:" + repository)` and each one is
 checked two ways:
 
 1. **The package's whole test suite** runs against the planted bug, if it takes under 10 minutes and
@@ -165,3 +166,18 @@ and workflow logs, until the owner decides how projects are told and named.
   one native module (Electron, canvas) that downloads from a host the filter refuses. When an install
   fails, it is now repeated without install scripts, as in Phase 0; the tests then decide whether the
   missing module matters. The three pull requests are measured again, in their original place.
+- 2026-12-30, while checking the misses. **Made after seeing a result.** A hand-written test had
+  "demonstrated" a miss that the pull request's own test, in another package of the same monorepo,
+  does catch. Mutagate runs one package at a time and cannot see that. Section 5 now runs the pull
+  request's changed tests in other packages first. This can only lower the number of misses.
+- 2026-12-30, during the measured run (sandbox fix, no rule change): one project's build failed
+  offline because pnpm tried to download the version the project pins. That was my setup, so the
+  pull request was run again in its original place. A later pull request had been measured by then,
+  so the pilot has 6 results and not 5. Both are reported.
+- 2026-12-30, same pull request. **Made after seeing a result.** All 13 planted bugs were caught, but
+  `tests-not-run` rejected it because its old Vitest version cannot list test files. The pull
+  request's own test file is named in the report as the one that caught them, so it did run. The
+  check now accepts that as proof. The change adds a result that makes the finding look weaker.
+- 2026-12-30, checking the misses: in the pilot every miss is judged by hand, not only the 10 drawn
+  per pull request, because the draw held too few to estimate a share of harmless ones. Both
+  numbers are reported.

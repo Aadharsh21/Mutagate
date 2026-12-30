@@ -28,6 +28,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import phase0_run as p0  # noqa: E402
+
+p0.bun_path = lambda: "bun"  # the sandbox's own; the one on root's path is not readable inside
 import sandbox  # noqa: E402
 
 SEED = 20261230
@@ -296,10 +298,14 @@ def node_bin(repo_dir: Path, pkg: Path) -> str:
 
 
 def own_tests_ran(tests: list[str], package: str, report: dict) -> bool:
-    """Whether Mutagate's runner collects at least one test file the pull request changed."""
+    """Whether at least one test file the pull request changed ran: the runner collects it, or it
+    caught a planted bug (Vitest before 2.1 cannot list its files, so the first is unknown there)."""
     prefix = "" if package == "." else package + "/"
     missed = {u["file"] for u in report["uncollectedTests"]}
     mine = [t.removeprefix(prefix) for t in tests if t.startswith(prefix) and p0.TEST_NAME.search(t)]
+    caught_by = {name.split(" > ")[0] for r in report.get("results", []) for name in r.get("killedBy", [])}
+    if caught_by & set(mine):
+        return True
     return report["detectors"]["uncollectedTests"] == "on" and any(t not in missed for t in mine)
 
 

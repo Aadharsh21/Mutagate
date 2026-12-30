@@ -75,6 +75,9 @@ class Packages(unittest.TestCase):
         self.assertFalse(own_tests_ran(["other/b.test.ts"], "p", text))
         off = {"uncollectedTests": [], "detectors": {"uncollectedTests": "off: could not list"}}
         self.assertFalse(own_tests_ran(["tests/a.test.ts"], ".", off))
+        caught = off | {"results": [{"killedBy": ["tests/a.test.ts > adds"]}, {}]}
+        self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", caught))
+        self.assertFalse(own_tests_ran(["tests/b.test.ts"], ".", caught))
 
 
 class Checks(unittest.TestCase):
