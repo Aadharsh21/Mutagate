@@ -6,8 +6,8 @@ how many repositories pass the star filter, and checked the search syntax on vit
 after this commit go in the change log at the bottom, with the reason. A rule never changes
 because of a result.
 
-This file covers the pilot (5 pull requests). The full study gets its own dated section, written
-after the owner has seen the pilot.
+Sections 1 to 8 were written for the pilot (5 pull requests). Section 9 covers the full run and was
+written after the owner had seen the pilot.
 
 ## 1. The question, and what an answer does not say
 
@@ -126,6 +126,79 @@ and workflow logs, until the owner decides how projects are told and named.
 - Pull requests that ship with no test change are excluded, so this says nothing about them.
 - Only projects whose tests install and pass in a locked-down Linux container.
 - One pull request per repository describes projects, not the average AI pull request.
+
+## 9. The full run (written 2026-12-30, after the pilot and before any search for it)
+
+The owner chose 20 AI-written and 20 human-written pull requests from the same projects. The pilot's
+AI results were known when this was written; no human-written pull request had been looked at.
+Sections 1 to 8 hold unless this section says otherwise.
+
+### 9.1 The question
+
+In the same project, do the tests miss a larger share of planted bugs in AI-written pull requests
+than in those with no sign of AI? Any answer is reported, including "no difference" and "the
+AI-written ones did better".
+
+### 9.2 AI-written side
+
+The walk of section 2 continues in the same shuffled order. The pilot's 14 eligible pull requests keep
+their places and are all measured again. One addition for projects not searched yet: a pull request
+also counts as marked when it has a label that says an AI wrote it (`ai-generated`, `ai generated`,
+`generated-by-ai`, `ai-authored`, `agent-generated`, any case). Such a label replaces rule 3. Labels
+that only name a product, such as `claude`, do not count: they often mark the topic.
+
+### 9.3 Human-written side
+
+Only for a project whose AI-written pull request was measured.
+
+1. **Candidates:** pull requests merged up to 30 days before or after the AI-written one, closest
+   first (ties: lower number first). At most 30 are checked.
+2. **Rules:** all of section 3, except that rule 3 becomes `ai-sign`. It is skipped if any commit
+   carries an agent's identity; if a bot opened it; if its title, description or labels name a coding
+   agent or say AI was used; or if the person who opened it also opened an AI-marked pull request in
+   the same project in the six months.
+3. The first that passes and can be measured is used. At most 3 are measured per project.
+
+"Human-written" is short for "with no sign of AI". Some will be AI-written without saying so. That
+makes the two groups look more alike than they are, so a "no difference" result is weak evidence.
+
+### 9.4 Which tests run
+
+Mutagate runs one test setup. If none of the pull request's own tests ran, and Mutagate's report names
+a Vitest or Jest script in the same package that runs them, that script is put in the place of `test`
+and the pull request is measured again. If several do, the one that runs most of them, then the first
+by name. The same rule applies to both sides.
+
+### 9.5 Stopping
+
+Stop at 20 projects with both sides measured, or when 250 projects with a marked pull request have been
+walked, or after 24 hours of compute. Projects with one side only are listed and not compared.
+
+### 9.6 The number that decides
+
+For each pull request, the **share missed** is missed / (caught + missed): no test ran the line, or
+the tests that ran it still passed. Timeouts count as caught. Bugs caught by the pull request's own
+tests in other packages count as caught. No hand judgement enters this number.
+
+The result is the mean over projects of (AI share missed - human share missed), with a 95% interval
+from 10,000 bootstrap draws of projects (`random.Random(20261230)`), and a two-sided sign-flip test.
+A difference is claimed only if the interval excludes 0. It is also given without the 14 pilot
+projects. Everything else (pooled shares, by agent, by size) is description, not a finding.
+
+**What 20 pairs can show.** The six pilot shares ran from 0% to 77%. With a spread like that the
+interval will be roughly 15 points either way, so only a large difference can be seen.
+
+### 9.7 Checking the misses
+
+1. **By reading, blind:** every miss is judged from the code and the planted bug as `noticeable`,
+   `harmless`, `low-value` or `unclear`. Misses from both sides are mixed, with the project, number
+   and side left out. The code itself can still give these away, and the judge is Claude.
+2. **By running:** 3 misses per pull request, drawn with `random.Random("20261230:prove:" + repository +
+   ":" + number)`, get a hand-written test as in section 5, whatever their label. This gives the share
+   of misses that hold up, per side. The rest are false positives and the rate is published.
+3. **The best 10:** each test passes on the original and fails on the planted bug 3 times each.
+
+The section 5 whole-suite check runs on the drawn misses where the suite allows it.
 
 ## Change log
 
