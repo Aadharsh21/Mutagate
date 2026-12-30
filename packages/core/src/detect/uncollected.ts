@@ -32,10 +32,14 @@ export type UncollectedTest = {
   reason: string;
   /** The package.json script that does run this file, with another config or another runner. */
   runBy?: string;
+  /** A script that starts a runner Mutagate cannot ask for its files, so it may run this one. */
+  mayBeRunBy?: string;
 };
 
 /** What the report says about one changed test file the runner did not collect. */
 export function uncollectedLine(u: UncollectedTest): string {
+  if (u.mayBeRunBy !== undefined)
+    return `Test file Mutagate did not run: ${u.file}. The script "${u.mayBeRunBy}" starts another test runner that may run it; Mutagate uses only the "test" script. Planted bugs that file would catch are counted as missed here.`;
   return u.runBy === undefined
     ? `Test file that never runs: ${u.file}. ${u.reason}`
     : `Test file Mutagate did not run: ${u.file}. The script "${u.runBy}" runs it with another setup; Mutagate uses only the one in the "test" script. Planted bugs that file would catch are counted as missed here.`;
@@ -129,6 +133,17 @@ export function otherSetups(
   return out;
 }
 
+/** Runners that find their own test files, from a config Mutagate does not read. */
+const OTHER_RUNNER =
+  /(?:^|[\s/])(?:playwright test|cypress run|mocha|ava|bun test|node (?:\S+ )*--test|tsx (?:\S+ )*--test)(?=\s|$)/;
+
+/** The first script that starts such a runner without naming test files. */
+export function unlistedSetup(scripts: Record<string, string>): string | undefined {
+  return Object.keys(scripts).find(
+    (s) => OTHER_RUNNER.test(scripts[s] ?? "") && !/\.(?:test|spec)\./.test(scripts[s] ?? ""),
+  );
+}
+
 function packageScripts(root: string): Record<string, string> {
   try {
     const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
@@ -174,7 +189,8 @@ export async function findUncollected(
     return { off: `${runner} could not list its test files (exit ${String(exitCode)})` };
   const missed = tests.filter((f) => !collected.has(f)).sort();
   const runBy = new Map<string, string>();
-  for (const setup of otherSetups(packageScripts(work.path), runner, hints.args)) {
+  const scripts = packageScripts(work.path);
+  for (const setup of otherSetups(scripts, runner, hints.args)) {
     const left = missed.filter((f) => !runBy.has(f));
     if (left.length === 0) break;
     const files = "patterns" in setup ? null : (await collect(work, setup.kind, setup.hints)).files;
@@ -182,6 +198,7 @@ export async function findUncollected(
       if ("patterns" in setup ? setup.patterns.some((p) => p.test(f)) : files?.has(f))
         runBy.set(f, setup.script);
   }
+  const maybe = unlistedSetup(scripts);
   const out: UncollectedTest[] = [];
   for (const file of missed) {
     const script = runBy.get(file);
@@ -192,7 +209,15 @@ export async function findUncollected(
       env,
     });
     const reason = reasonFrom(`${r.stdout}\n${r.stderr}`, runner);
-    out.push({ file, reason, ...(script === undefined ? {} : { runBy: script }) });
+    out.push({
+      file,
+      reason,
+      ...(script !== undefined
+        ? { runBy: script }
+        : maybe !== undefined
+          ? { mayBeRunBy: maybe }
+          : {}),
+    });
   }
   return out;
 }

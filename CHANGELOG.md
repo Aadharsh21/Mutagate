@@ -11,7 +11,9 @@ versions follow semantic versioning.
   package.json runs it, with a second Vitest or Jest config or with another runner such as
   `node --test`. The report names that script, and says that planted bugs the file would catch
   are counted as missed, because Mutagate runs only the setup in the `test` script. The JSON
-  report has the script in `uncollectedTests[].runBy`.
+  report has the script in `uncollectedTests[].runBy`. When a script starts a runner that finds
+  its own files, such as Playwright or Cypress, the report says that script may run the test
+  (`uncollectedTests[].mayBeRunBy`).
 
 ## [0.1.3] - 2026-12-24
 

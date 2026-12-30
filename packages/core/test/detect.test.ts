@@ -5,6 +5,8 @@ import {
   parseListing,
   reasonFrom,
   TEST_FILE_NAME,
+  uncollectedLine,
+  unlistedSetup,
 } from "../src/detect/uncollected.js";
 import { isFileSkip, targetFile, type Target } from "../src/target/targeter.js";
 
@@ -103,5 +105,34 @@ describe("otherSetups", () => {
       node !== undefined && "patterns" in node && node.patterns.some((p) => p.test(f));
     expect(matches("tests/a.test.mjs")).toBe(true);
     expect(matches("tests/deep/a.test.mjs")).toBe(false);
+  });
+});
+
+describe("unlistedSetup", () => {
+  it("finds a script whose runner looks up its own test files", () => {
+    for (const command of [
+      "playwright test --config=e2e/playwright.config.ts",
+      "cross-env CI=1 npx cypress run",
+      "node --import tsx --test",
+      "mocha",
+    ])
+      expect(unlistedSetup({ test: "vitest run", e2e: command })).toBe("e2e");
+  });
+
+  it("ignores scripts that name their files, install a runner or only mention one", () => {
+    expect(
+      unlistedSetup({
+        test: "vitest run",
+        node: "node --test tests/*.test.mjs",
+        setup: "playwright install",
+        lint: "eslint mocha-setup.js",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("is reported as a test that may run, never as one that never runs", () => {
+    const line = uncollectedLine({ file: "e2e/a.spec.ts", reason: "r", mayBeRunBy: "test:e2e" });
+    expect(line).toContain('The script "test:e2e" starts another test runner that may run it');
+    expect(line).not.toContain("never runs");
   });
 });

@@ -1,0 +1,10 @@
+{
+  "name": "fixture-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:e2e": "playwright test --config=e2e/playwright.config.js"
+  },
+  "devDependencies": { "vitest": "5.1.1" }
+}

@@ -228,6 +228,18 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     ]);
   }, 120_000);
 
+  it("fixtures/browser-tests says which script may run a Playwright test", async () => {
+    const r = await cli("browser-tests", "--quiet");
+    expect(r.code).toBe(0);
+    const { uncollectedTests } = r.report() as {
+      uncollectedTests: { file: string; mayBeRunBy?: string }[];
+    };
+    expect(uncollectedTests.map((u) => [u.file, u.mayBeRunBy])).toEqual([
+      ["e2e/half.spec.js", "test:e2e"],
+    ]);
+    expect(r.out).not.toContain("never runs");
+  }, 120_000);
+
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
     const r = await cli("asserts-a-copy", "--quiet");
     expect(r.code).toBe(0);
