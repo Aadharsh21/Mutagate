@@ -2,11 +2,11 @@
 
 Dec 30, 2026 · Aadharsh Arunn
 
-Mutagate should learn Verilog next: on five open source hardware projects, a throwaway trial turned 91 of 130 missed bugs into proven tests with no AI key. This plan takes that trial to a release in eight gated phases.
+Mutagate should learn Verilog next: on five open source hardware projects, a throwaway trial wrote proven tests with no AI key. Where the project's own testbench checks its results, that worked for 39 of 69 missed bugs (57%). Counting two testbenches that only print values, it was 91 of 130 (70%). This plan first asks whether anyone would merge such tests, then takes the trial to a release in eight gated phases.
 
 ## Start here
 
-**Status:** approved by the owner on 30 December 2026, and V0 is in the repository. Its gate waits for the owner to accept ADR 0010. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
+**Status:** approved by the owner on 30 December 2026, and V0 is done: the replay passes and the owner accepted ADR 0010 the same day. Next is the early check (V0b), which decides whether V1 starts. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
 
 If you are an agent building this:
 
@@ -69,6 +69,16 @@ The trial planted 240 bugs, 40 in each of six testbenches from five projects. Th
 
 These are gaps in tests, not bugs in the projects. The SPI and UART transmitter testbenches only print values and check nothing, so they account for 61 of the 130 misses.
 
+**Quote the 57% first.** A testbench that checks nothing misses every bug that does not hang it, so those two make the total look better than it is. Split by kind of testbench:
+
+| Testbenches                   | Missed | Harmless | Proven | Proven, of all missed | Proven, of missed and not harmless |
+| ----------------------------- | ------ | -------- | ------ | --------------------- | ---------------------------------- |
+| Four that check their results | 69     | 8        | 39     | 57%                   | 64%                                |
+| Two that only print           | 61     | 5        | 52     | 85%                   | 93%                                |
+| All six                       | 130    | 13       | 91     | 70%                   | 78%                                |
+
+The gate of V6 leaves harmless bugs out, so compare it with the 64%, not the 57%.
+
 ### What the trial taught us
 
 - **Exit codes say nothing.** Icarus exits 0 after a testbench prints FAIL. Exit codes alone would have caught 0 of 240.
@@ -87,7 +97,7 @@ These are gaps in tests, not bugs in the projects. The SPI and UART transmitter 
 - Bugs were sampled from whole files, not from the changed lines of a pull request.
 - Each module was tested alone, with inputs its surrounding design might never send.
 - Every design had one clock. The largest was the I2C controller, about 1,600 lines.
-- Nobody has judged whether the tests are useful. They do hold up: on a fresh download, a separate script proved all 91 again and matched the testbench outcome of all 240 bugs.
+- Nobody has judged whether the tests are useful. That is what the early check (V0b) is for. The tests do hold up: on a fresh download, a separate script proved all 91 again and matched the testbench outcome of all 240 bugs.
 - cocotb, UVM and SVUnit projects were left out before the trial began, as was PicoRV32, which needs a RISC-V compiler.
 
 ## Decisions
@@ -430,11 +440,12 @@ Use `runLimits()` for the project's testbench, as today. Give the harmless proof
 
 ## Work plan
 
-Eight phases, each ending in a gate the owner signs off. V0 is done, apart from its gate. V1 waits until Phase 5b is closed and pull requests #39, #40 and #42 are merged or closed, because they edit files that V1 moves. Nothing here blocks Phase 6.
+Eight phases, plus an early check (V0b) before the first big one, each ending in a gate the owner signs off. V0 is done. V1 waits until V0b passes and Phase 5b is closed. It also waits until pull requests #39, #40 and #42 are merged or closed, because they edit files that V1 moves. Nothing here blocks Phase 6.
 
 | Phase | Result                                   | Gate                                                                                                                                            | If the gate fails                                          |
 | ----- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | V0    | Plan, ADRs and the trial are in the repo | `node replay.mjs` prints `91 of 91 tests re-proved, 0 problems`, and the owner accepts ADR 0010                                                 | Stop. Nothing else starts                                  |
+| V0b   | Verilog people have judged real tests    | 5 real changes tried, and at least 2 of 3 Verilog people would merge the tests they were shown                                                  | V1 does not start. Fix test length first, then ask again   |
 | V1    | A language layer, JavaScript unchanged   | The full suite passes, and reports on every fixture match the ones saved before the split                                                       | Undo the last step and split it smaller                    |
 | V2    | Verilog is read and bugs are planted     | All 226 recorded bugs that are not clock edge swaps are generated again, and every one compiles                                                 | Fix the parser use before going on                         |
 | V3    | Testbenches run and get a verdict        | The recorded testbench outcome is matched for all 240 bugs                                                                                      | Fix the verdict rules, never the recorded list             |
@@ -443,13 +454,25 @@ Eight phases, each ending in a gate the owner signs off. V0 is done, apart from 
 | V6    | It works on real pull requests           | 10 pull requests, no crash, half of the missed bugs that are not harmless get a proven test, and the owner agrees with 8 of 10 sampled findings | Under 40% proven: release as a gap finder only, or stop    |
 | V7    | Release 0.2.0                            | A stranger sets it up on a fresh Verilog repo in five minutes                                                                                   | Fix setup before announcing                                |
 
-The thresholds for V4 to V7 are proposals. Change them before a phase starts, never after seeing its results.
+The thresholds for V0b and V4 to V7 are proposals. Change them before a phase starts, never after seeing its results.
 
 ### V0: set up
 
 - [x] **V0.1** Save this plan as `docs/plans/verilog.md`. Write ADR 0010 (language layer) as proposed and ADR 0011 (Verilog takes Phase 10) as accepted. Point Phase 10 of `PROJECT_PLAN.md` here and add the phases to `PROGRESS.md`.
 - [x] **V0.2** Add the trial bundle as `study/verilog-spike/`. Ignore `designs/`, `work/` and `node_modules/` in git, and leave the folder out of ESLint. Run the replay and paste its output.
 - [x] **V0.3** Log the tool comparison in `docs/research-log.md`. Find the first Yosys release that gets the SipHash bug right (`siphash_core.v` line 363).
+
+### V0b: early usefulness check
+
+The main risk is that nobody wants the tests, so it is tested before V1 reworks 13 JavaScript files. No product code is written here.
+
+- [ ] **V0b.1** Write the rule for choosing 5 real Verilog changes (pull requests or commits) before looking at any result. Take them from public projects outside the trial, with a plain testbench that checks its results and runs in Icarus.
+- [ ] **V0b.2** Copy the trial scripts into `study/verilog-early-check/` and make the copy plant bugs only on changed lines. The trial picked bugs from whole files. Leave `study/verilog-spike/` as it ran.
+- [ ] **V0b.3** Run all 5. Record every outcome in `study/findings/`: missed, proven, harmless and undecided bugs, the length of each test, and every setup failure.
+- [ ] **V0b.4** The owner shows the tests to 3 people who write Verilog and asks one question about each: would you merge this, and if not, why? Pick the tests by a rule written before the run, not by which look best. Nothing is posted on anyone's repository.
+- [ ] **V0b.5** Write down the answers and the decision. If length is the reason they say no, do the shrinking work (V4.5) on the copied scripts and ask again before V1.
+
+This does not replace V6, which runs the finished tool on 10 pull requests.
 
 ### V1: split out the language layer
 
@@ -548,20 +571,20 @@ Write these from scratch. Do not copy code from the five trial projects: `jamiei
 
 ## Risks and weak spots
 
-The biggest risk is usefulness, not feasibility: a proven test that nobody would merge is worth little.
+The biggest risk is usefulness, not feasibility: a proven test that nobody would merge is worth little. The early check (V0b) tests this before any product code is written.
 
-| Risk                                         | What we know                                            | What to do                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Tests are too long to merge                  | 30 of 91 were over 60 lines, the longest 13,131         | V4.5, then show only short ones in the comment                                               |
-| Tests use inputs the real design never sends | Every module was tested alone                           | Say so beside each test. Later, record which input patterns the project's own testbench uses |
-| The slow designs stay weak                   | UART receiver: 7 of 13 undecided. SipHash core: 4 of 10 | Accept it for 0.2.0 and report them as suspected                                             |
-| A harmless proof is wrong                    | It happened once in 14                                  | Version check, simulation veto, regression test                                              |
-| The verdict misreads a testbench             | Fail words are a guess, tried on six testbenches        | `failPattern` and `passPattern`, and show the line that decided it                           |
-| Big designs are too slow                     | Nothing over about 1,600 lines was tried                | Only the changed module is searched. Time budget applies                                     |
-| Two parsers disagree                         | tree-sitter plants the bug, Icarus and Yosys read it    | A bug that does not compile is reported, never dropped                                       |
-| Axiom adds plain testbenches                 | It is active and close                                  | Recheck in V7.2. Changed lines and test files are still ours                                 |
-| The split breaks JavaScript                  | 13 files move                                           | Golden reports first, small pull requests                                                    |
-| Licence confusion                            | Generated tests contain only port names and values      | Keep third-party code out of the repo                                                        |
+| Risk                                         | What we know                                                                                      | What to do                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Tests are too long to merge                  | 30 of 91 were over 60 lines, the longest 13,131. Where the testbench checks its results: 16 of 39 | V0b asks people early. V4.5, then show only short ones in the comment                        |
+| Tests use inputs the real design never sends | Every module was tested alone                                                                     | Say so beside each test. Later, record which input patterns the project's own testbench uses |
+| The slow designs stay weak                   | UART receiver: 7 of 13 undecided. SipHash core: 4 of 10                                           | Accept it for 0.2.0 and report them as suspected                                             |
+| A harmless proof is wrong                    | It happened once in 14                                                                            | Version check, simulation veto, regression test                                              |
+| The verdict misreads a testbench             | Fail words are a guess, tried on six testbenches                                                  | `failPattern` and `passPattern`, and show the line that decided it                           |
+| Big designs are too slow                     | Nothing over about 1,600 lines was tried                                                          | Only the changed module is searched. Time budget applies                                     |
+| Two parsers disagree                         | tree-sitter plants the bug, Icarus and Yosys read it                                              | A bug that does not compile is reported, never dropped                                       |
+| Axiom adds plain testbenches                 | It is active and close                                                                            | Recheck in V7.2. Changed lines and test files are still ours                                 |
+| The split breaks JavaScript                  | 13 files move                                                                                     | Golden reports first, small pull requests                                                    |
+| Licence confusion                            | Generated tests contain only port names and values                                                | Keep third-party code out of the repo                                                        |
 
 ### The 26 undecided bugs
 
@@ -620,6 +643,8 @@ Settled on 30 December 2026:
 
 - Verilog replaces Python in Phase 10.
 - V0 comes first. V1 waits for the end of Phase 5b and for pull requests #39, #40 and #42.
+- ADR 0010 is accepted: one tool, with a small language layer that both languages share.
+- An early usefulness check (V0b) comes before V1, and the 57% is quoted before the 70%.
 - Verilog gets its own launch post, and Phase 6 does not wait for it.
 
 Still open, and neither blocks V0 or V1:
