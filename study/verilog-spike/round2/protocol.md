@@ -45,3 +45,22 @@ Testbenches that only print are counted apart, as in the first trial.
 - The proof rules above are not loosened to raise a score.
 - Projects or bugs are not dropped after their results are seen. If one has to go because a tool cannot
   read it, the write-up says so.
+
+## Changes made after held-out set B, before set C
+
+Set B was run with the engine of commit `dd11d0d`. Reading its results showed one mistake and one weakness:
+
+- Bidirectional (`inout`) ports were left out of every comparison. One project has one
+  (`adibis_Interrupt_Controller`), and the 9 harmless answers there were not valid under the rules above.
+  They count as undecided in the set B score. The engine now drives and compares these ports in simulation,
+  and never gives a harmless answer for a module that has one.
+- Designs with a large memory were too slow to prove. The prover now first tries a circuit without the memories, in
+  which both sides must use every memory in the same way.
+
+Two smaller changes: a harmless answer now needs the full 120,000 cycle simulation to finish (before, a timeout was not checked),
+and long sequences are first cut to their end.
+
+So set B can no longer say how the final engine does. **Held-out C** is the next 12 projects in the same
+order, out of the 27 that passed the same rules and were not used in A or B. It is run once, with the old engine
+and with the final one. The engine is not changed after that run. If something is then found to be wrong, it is
+reported and the affected answers count as undecided.

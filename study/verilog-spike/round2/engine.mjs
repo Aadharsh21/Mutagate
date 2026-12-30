@@ -64,7 +64,7 @@ export async function structure(d, w) {
 /** Records what the project's own testbench drives into the module, one entry per clock cycle. */
 async function capture(d, M, code, w) {
   const I = inputs(M);
-  if (!M.info.clk || !I.length) return [];
+  if (!M.info.clk || !I.length || I.some((p) => p.dir === "switch")) return [];
   const probe = join(w, basename(M.file));
   const list = `{${I.map((p) => `\\${p.name} `).join(",")}}`;
   writeFileSync(
@@ -196,10 +196,12 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
   const sim = await pair(w, M, others, d.inc, d.std);
   if (sim.err) return { outcome: "undecided", notes: ["side by side build: " + sim.err] };
   const found = [];
+  let quiet = false; // a full 120,000 cycles were simulated without a difference
   const t0 = performance.now();
   const seen = async (how, S, steps, file, timeout) => {
     const r = file ? await S.sim.file(file, timeout) : await S.sim.run(steps, timeout);
     if (r.err) R.notes.push(`${how}: ${r.err}`);
+    if (r.same >= 120000 && S === plain) quiet = true;
     if (r.t === undefined) return false;
     found.push({ how, S, steps: cut(steps, r.t), d: r });
     return true;
@@ -226,6 +228,7 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
   R.simMs = Math.round(performance.now() - t0);
 
   const c = await circuit(w, M, others, d.inc, d.std);
+  let huge = false; // the solver was stopped before it could even simplify the circuit
   let unknown = false; // the solver found a sequence that only works from one particular power-up state
   /** The same search, counting only differences a simulator would show too. */
   const solveKnown = async (S, s) => {
@@ -235,6 +238,7 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     const y = x.steps ? x : s > 8 ? await decide(w, S.M, k, s) : x;
     if (y.steps && !(await seen("solver", S, y.steps))) R.notes.push("solver sequence shows nothing in simulation, known values only");
   };
+  const tooBig = c.err === "yosys timeout";
   if (c.err) R.notes.push("circuit: " + c.err);
   else {
     const x = await shortest(w, M, c, 8);
@@ -245,8 +249,10 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
   }
   const ask = async (S, circ, dir, s) => {
     const y = await decideShared(dir, S.M, others, d.inc, d.std, s);
-    if (y.proved) return { proved: true, how: y.loose ? "shared, loose" : "shared", ms: Math.round(y.ms) };
+    if (/^=+ ABC/.test(y.tail ?? "")) huge = true;
+    if (y.proved) return { proved: true, how: `shared${y.loose ? ", loose" : ""}${y.cut ? ", memories apart" : ""}`, ms: Math.round(y.ms) };
     R.notes.push(`shared proof: ${y.err ?? `${y.note} ${y.tail ?? ""}`}`);
+    if (circ.err) return {}; // too big as a whole, only the shortened circuits could be tried
     const z = await decide(dir, S.M, circ, s);
     if (z.proved) return { proved: true, how: "direct", ms: Math.round(z.ms) };
     if (z.steps) {
@@ -259,7 +265,7 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     return {};
   };
   let proof = null;
-  if (!found.length && !c.err && !unknown) {
+  if (!found.length && (!c.err || tooBig) && !unknown) {
     const p = await ask(plain, c, w, seconds);
     if (p.proved) proof = p;
   }
@@ -292,7 +298,7 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     const long = saved(M, seqDir, "long", () => randomSteps(M, 21, 1200000, [65536, 4096, 524288]));
     await seen("random, long", plain, long.steps, long.f, 120000);
   }
-  if (!found.length && !proof && !c.err && !unknown) {
+  if (!found.length && !proof && !c.err && !unknown && !huge) {
     const p = await ask(plain, c, w, seconds * 2);
     if (p.proved) proof = p;
   }
@@ -327,7 +333,13 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
     }
     return { ...R, outcome: "undecided", ms: Math.round(performance.now() - t0) };
   }
-  if (proof) return { ...R, outcome: "harmless", proof, ms: Math.round(performance.now() - t0) };
+  if (proof && !quiet) {
+    // a big or busy design can be slow to simulate, so the check a proof depends on gets more time
+    const more = saved(M, seqDir, "more", () => randomSteps(M, 12, 120000));
+    if (await seen("random", plain, more.steps, more.f, 300000)) return { ...R, outcome: "undecided", notes: [...R.notes, "a proof and a simulation disagree"], ms: Math.round(performance.now() - t0) };
+  }
+  if (proof && !quiet) R.notes.push("proved harmless, but the simulation check did not finish");
+  if (proof && quiet) return { ...R, outcome: "harmless", proof, ms: Math.round(performance.now() - t0) };
   if (unknown) R.notes.push("only differs from some power-up states, where the original's own output is unknown");
   return { ...R, outcome: "undecided", ms: Math.round(performance.now() - t0) };
 }

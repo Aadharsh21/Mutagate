@@ -3,8 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { sh } from "../scripts/lib.mjs";
 
-export const inputs = (M) => M.info.ports.filter((p) => p.dir === "input" && p.name !== M.info.clk);
-export const outputs = (M) => M.info.ports.filter((p) => p.dir === "output");
+// A bidirectional port counts as both: an input with its own on switch, and an output to compare.
+const TWO_WAY = "mg_on_";
+export const inputs = (M) => [
+  ...M.info.ports.filter((p) => p.dir !== "output" && p.name !== M.info.clk),
+  ...M.info.ports.filter((p) => p.dir === "inout").map((p) => ({ name: TWO_WAY + p.name, dir: "switch", w: 1 })),
+];
+export const outputs = (M) => M.info.ports.filter((p) => p.dir !== "input");
 export const PRE = 3; // cycles in reset at the start of every sequence
 const range = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
 const overrides = (M, sep = ",") =>
@@ -49,7 +54,7 @@ function harness(M) {
   const pins = (pre) =>
     [
       ...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []),
-      ...I.map((p) => `.\\${p.name} (\\mg_i_${p.name} )`),
+      ...I.filter((p) => p.dir === "input").map((p) => `.\\${p.name} (\\mg_i_${p.name} )`),
       ...O.map((p) => `.\\${p.name} (\\${pre}${p.name} )`),
     ].join(", ");
   const compare = (phase) =>
@@ -66,6 +71,7 @@ module mg_harness;
 ${I.map((p) => `  wire ${range(p)}\\mg_i_${p.name} ;`).join("\n")}
   ${I.length ? `assign {${I.map((p) => `\\mg_i_${p.name} `).join(",")}} = mg_v;` : ""}
 ${O.map((p) => `  wire ${range(p)}\\mg_g_${p.name} , \\mg_m_${p.name} ;`).join("\n")}
+${O.filter((p) => p.dir === "inout").map((p) => ["g", "m"].map((x) => `  assign \\mg_${x}_${p.name} = \\mg_i_${TWO_WAY}${p.name} ? \\mg_i_${p.name} : {${p.w}{1'bz}};`).join("\n")).join("\n")}
   gold_${M.mod} ${overrides(M)}mg_a(${pins("mg_g_")});
   gate_${M.mod} ${overrides(M)}mg_b(${pins("mg_m_")});
   initial begin
@@ -160,6 +166,8 @@ export async function shrink(sim, M, steps, d, budgetMs = 12000) {
     diff = r;
     return true;
   };
+  // the end of a long sequence is often enough, and short sequences are cheap to try
+  for (let n = 16; n < best.length - head; n *= 4) if (await attempt([...best.slice(0, head), ...best.slice(-n)])) break;
   for (let round = 0, before = ""; round < 6 && performance.now() < end; round++) {
     const now = JSON.stringify(best);
     if (now === before) break;
@@ -207,11 +215,14 @@ export function writeTest(M, steps, d) {
   const taken = new Set([M.info.clk, M.mod, ...I.map((p) => p.name), ...O.map((p) => p.name)]);
   const free = (n) => { while (taken.has(n)) n += "_"; return n; };
   const [tick, dut] = [free("tick"), free("dut")];
+  const both = O.filter((p) => p.dir === "inout");
+  const pins = new Map(both.flatMap((p) => [[p.name, free(`${p.name}_in`)], [TWO_WAY + p.name, free(`${p.name}_drive`)]]));
+  const pin = (p) => pins.get(p.name) ?? p.name;
   const body = [];
   let prev = {};
   steps.forEach((s, i) => {
     const last = i === steps.length - 1;
-    const set = I.filter((p) => prev[p.name] !== s.v[p.name]).map((p) => `${p.name} = ${literal(p, s.v[p.name])};`);
+    const set = I.filter((p) => prev[p.name] !== s.v[p.name]).map((p) => `${pin(p)} = ${literal(p, s.v[p.name])};`);
     const n = last ? s.n - 1 : s.n;
     body.push(`    ${[...set, ...(n ? [`${tick}(${n});`] : [])].join(" ")}`);
     prev = s.v;
@@ -220,9 +231,9 @@ export function writeTest(M, steps, d) {
   return `// ${when}, ${d.port} must be ${want}.
 \`timescale 1ns/1ns
 module kill_tb;
-${M.info.clk ? `  reg ${M.info.clk} = ${1 - E};\n` : ""}${I.map((p) => `  reg ${range(p)}${p.name};`).join("\n")}
-${O.map((p) => `  wire ${range(p)}${p.name};`).join("\n")}
-  ${M.mod} ${overrides(M, ", ")}${dut}(${[...(M.info.clk ? [M.info.clk] : []), ...[...I, ...O].map((p) => p.name)].map((n) => `.${n}(${n})`).join(", ")});
+${M.info.clk ? `  reg ${M.info.clk} = ${1 - E};\n` : ""}${I.map((p) => `  reg ${range(p)}${pin(p)};`).join("\n")}
+${O.map((p) => `  wire ${range(p)}${p.name}${p.dir === "inout" ? ` = ${pins.get(TWO_WAY + p.name)} ? ${pins.get(p.name)} : {${p.w}{1'bz}}` : ""};`).join("\n")}
+  ${M.mod} ${overrides(M, ", ")}${dut}(${[...(M.info.clk ? [M.info.clk] : []), ...[...I.filter((p) => p.dir === "input"), ...O].map((p) => p.name)].map((n) => `.${n}(${n})`).join(", ")});
   task ${tick}(input integer n);
     ${M.info.clk ? `repeat (n) begin #4 ${M.info.clk} = ${E}; #5 ${M.info.clk} = ${1 - E}; #1; end` : "#(10 * n);"}
   endtask

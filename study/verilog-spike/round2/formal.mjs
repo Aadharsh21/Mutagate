@@ -174,6 +174,63 @@ function shareRegisters(gold, gate, words, loose) {
 }
 
 /**
+ * Takes the memories out of both sides. Every read port becomes an input that both sides share and that may hold
+ * anything at any time. In exchange, each memory gets an output that is 1 when the two sides read from different
+ * places or write differently. If that can never happen, both memories always hold the same, so equal reads
+ * are what the real design has, and a proof still holds. Answers nothing about bugs in the memory itself.
+ */
+function cutMemories(gold, gate, clk) {
+  const find = (mod) => new Map(Object.entries(mod.cells).filter(([, c]) => /^\$mem/.test(c.type)).map(([k, c]) => [c.parameters.MEMID, [k, c]]));
+  const count = (mod) => Object.values(mod.cells).filter((c) => /^\$mem/.test(c.type)).length;
+  const a = find(gold);
+  const b = find(gate);
+  if (!a.size) throw new Error("no memories");
+  if (a.size !== count(gold) || b.size !== count(gate) || a.size !== b.size) throw new Error("memories do not match");
+  const C = clk ? gold.ports[clk].bits[0] : null;
+  const C2 = clk ? gate.ports[clk].bits[0] : null;
+  const list = [];
+  const out = [[], []];
+  const read = [[], []];
+  for (const [id, [k, g]] of a) {
+    const [k2, m] = b.get(id) ?? [];
+    if (!m || g.type !== "$mem_v2" || m.type !== "$mem_v2") throw new Error("memories do not match");
+    const p = (c) => JSON.stringify(Object.entries(c.parameters).sort());
+    if (p(g) !== p(m)) throw new Error("memories do not match");
+    if (/1/.test(g.parameters.RD_CLK_ENABLE) || /0/.test(g.parameters.WR_CLK_ENABLE.slice(-parseInt(g.parameters.WR_PORTS, 2) || -1)) && parseInt(g.parameters.WR_PORTS, 2)) throw new Error("memory ports of another kind");
+    if (g.connections.WR_CLK.some((x) => x !== C) || m.connections.WR_CLK.some((x) => x !== C2)) throw new Error("a memory on another clock");
+    const at = out[0].length;
+    const n = (x) => g.connections[x].length;
+    [g, m].forEach((c, i) => {
+      out[i].push(...c.connections.RD_ADDR, ...c.connections.RD_EN, ...c.connections.WR_EN, ...c.connections.WR_ADDR, ...c.connections.WR_DATA);
+      read[i].push(...c.connections.RD_DATA);
+    });
+    list.push({ id, at, read: n("RD_ADDR") + n("RD_EN"), en: n("WR_EN"), addr: n("WR_ADDR"), ports: parseInt(g.parameters.WR_PORTS, 2) });
+    delete gold.cells[k];
+    delete gate.cells[k2];
+  }
+  [gold, gate].forEach((mod, i) => {
+    mod.ports.mg_mo = { direction: "output", bits: out[i] };
+    mod.ports.mg_mr = { direction: "input", bits: read[i] };
+    for (const x of ["mg_mo", "mg_mr"]) mod.netnames[x] = { hide_name: 0, bits: mod.ports[x].bits, attributes: {} };
+  });
+  return { list, out: out[0].length, read: read[0].length };
+}
+/** 1 when the two sides use this memory differently. Address and data of a write that is off do not count. */
+function differs(m) {
+  const all = [];
+  if (m.read) all.push(`mg_mg[${m.at} +: ${m.read}] != mg_mm[${m.at} +: ${m.read}]`);
+  const en = m.at + m.read;
+  if (m.en) {
+    const w = m.en / m.ports;
+    const aw = m.addr / m.ports;
+    all.push(`mg_mg[${en} +: ${m.en}] != mg_mm[${en} +: ${m.en}]`);
+    all.push(`((mg_mg[${en + m.en + m.addr} +: ${m.en}] ^ mg_mm[${en + m.en + m.addr} +: ${m.en}]) & mg_mg[${en} +: ${m.en}]) != 0`);
+    for (let i = 0; i < m.ports; i++) all.push(`(|mg_mg[${en + i * w} +: ${w}] && mg_mg[${en + m.en + i * aw} +: ${aw}] != mg_mm[${en + m.en + i * aw} +: ${aw}])`);
+  }
+  return all.join(" || ") || "1'b0";
+}
+
+/**
  * A simulator starts a register with no initial value as unknown, and a difference only counts once the
  * original's output is known. Close to that: run both sides from an all 0 and an all 1 power-up. The original's
  * output counts as known when its two runs agree. Good for finding sequences, not used for proofs.
@@ -186,17 +243,18 @@ const twice = (M, O, r, pins, n) =>
   gate_${M.mod} b1(${pins("m1", `{${n}{1'b1}}`)});
   assign mg_bad = ${O.map((p) => `(\\g0_${p.name} == \\g1_${p.name} && (\\m0_${p.name} != \\g0_${p.name} || \\m1_${p.name} != \\g0_${p.name} ))`).join(" || ") || "1'b0"};`;
 
-function wrapper(M, n, twoPhase, shared, any, known) {
+function wrapper(M, n, twoPhase, shared, any, known, mem) {
   const I = inputs(M);
   const O = outputs(M);
   const E = M.info.clkPol;
   const rs = new Map(M.info.resets.map((r) => [r.name, r.active]));
   const words = [...new Set(shared)];
+  const outs = words.length + (mem?.list.length ?? 0);
   const S = shared.length;
   const r = (p) => (p.w > 1 ? `[${p.w - 1}:0] ` : "");
   const pins = (x, pu = "mg_pu") =>
     [...(M.info.clk ? [`.\\${M.info.clk} (mg_clk)`] : []), `.mg_pu(${pu})`, `.mg_ph(mg_ph)`, ...I.map((p) => `.\\${p.name} (\\e_${p.name} )`), ...O.map((p) => `.\\${p.name} (\\${x}_${p.name} )`)].join(", ");
-  return `module mg_top(input mg_clk, input [${Math.max(0, n - 1)}:0] mg_pu${any ? `, input [${any - 1}:0] mg_any` : ""}${I.map((p) => `, input ${r(p)}\\i_${p.name} `).join("")}, output mg_bad${words.length ? `, output [${words.length - 1}:0] mg_word` : ""});
+  return `module mg_top(input mg_clk, input [${Math.max(0, n - 1)}:0] mg_pu${any ? `, input [${any - 1}:0] mg_any` : ""}${mem ? `, input [${mem.read - 1}:0] mg_mr` : ""}${I.map((p) => `, input ${r(p)}\\i_${p.name} `).join("")}, output mg_bad${outs ? `, output [${outs - 1}:0] mg_word` : ""});
   reg [2:0] mg_c = 0; reg mg_ph = 0;
   always @($global_clock) begin mg_ph <= ${twoPhase ? "!mg_ph" : "0"}; if (mg_c != ${PRE}${twoPhase ? " && mg_ph" : ""}) mg_c <= mg_c + 1; end
 ${I.map((p) => {
@@ -206,23 +264,26 @@ ${I.map((p) => {
     : `  wire ${r(p)}\\e_${p.name} = ${free};`;
 }).join("\n")}
 ${O.map((p) => `  wire ${r(p)}\\g_${p.name} , \\m_${p.name} ;`).join("\n")}
-${S ? `  wire [${S - 1}:0] mg_q, mg_dg, mg_dm;` : ""}
-  gold_${M.mod} a(${pins("g")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dg)" : ""}${any ? ", .mg_any(mg_any)" : ""});
-  gate_${M.mod} b(${pins("m")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dm)" : ""});
+${S ? `  wire [${S - 1}:0] mg_q, mg_dg, mg_dm;` : ""}${mem ? `  wire [${mem.out - 1}:0] mg_mg, mg_mm;` : ""}
+  gold_${M.mod} a(${pins("g")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dg)" : ""}${any ? ", .mg_any(mg_any)" : ""}${mem ? ", .mg_mr(mg_mr), .mg_mo(mg_mg)" : ""});
+  gate_${M.mod} b(${pins("m")}${S ? ", .mg_sq(mg_q), .mg_sd(mg_dm)" : ""}${mem ? ", .mg_mr(mg_mr), .mg_mo(mg_mm)" : ""});
 ${words.map((w, k) => `  assign mg_word[${k}] = ${shared.flatMap((x, i) => (x === w ? [`(mg_dg[${i}] != mg_dm[${i}])`] : [])).join(" || ")};`).join("\n")}
+${(mem?.list ?? []).map((m, k) => `  assign mg_word[${words.length + k}] = ${differs(m)};`).join("\n")}
 ${known ? twice(M, O, r, pins, Math.max(1, n)) : `  assign mg_bad = ${O.map((p) => `(\\g_${p.name} != \\m_${p.name} )`).join(" || ") || "1'b0"};`}
 endmodule
 `;
 }
 
 /** Writes the pair as one circuit whose output is 1 when they differ. */
-export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false, known = false } = {}) {
+export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = false, not = null, loose = false, known = false, cut = false } = {}) {
   const files = ["gold.v", "gate.v"];
+  // Yosys would leave a bidirectional port out of the comparison, so a proof could be wrong.
+  if (M.info.ports.some((p) => p.dir === "inout")) return { err: "bidirectional port, simulation only" };
   const params = Object.entries(M.params);
   const load = (file, top) =>
     `design -reset; read_verilog ${std === "2005" ? "" : "-sv"} ${inc.map((i) => "-I" + i).join(" ")} ${file} ${others.join(" ")}; ` +
     params.map(([k, v]) => `chparam -set ${k} ${v} ${top}; `).join("") +
-    `hierarchy -check -top ${top}; proc; flatten; opt_clean; memory_map; opt_clean; async2sync; dffunmap; ` +
+    `hierarchy -check -top ${top}; proc; flatten; opt_clean; ${cut ? "memory_collect" : "memory_map"}; opt_clean; async2sync; dffunmap; ` +
     `setundef -undriven -anyseq; opt_clean; check -assert; write_json ${tag}-${top}.json; `;
   const a = await sh(YOSYS, ["-p", load(files[0], `gold_${M.mod}`) + load(files[1], `gate_${M.mod}`)], { cwd: w, timeout: 60000 });
   if (a.code !== 0) return { err: a.timedOut ? "yosys timeout" : (a.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
@@ -232,10 +293,12 @@ export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = fa
     const j = JSON.parse(readFileSync(join(w, `${tag}-${top}.json`), "utf8"));
     return { top, j, open: null };
   });
+  let mem = null;
   try {
+    if (cut) mem = cutMemories(...sides.map((s) => s.j.modules[s.top]), M.info.clk);
     for (const s of sides) s.open = openPowerUp(s.j.modules[s.top], order, M, twoPhase);
   } catch (e) {
-    if (e.message === "NEEDS_TWO_PHASES") return circuit(w, M, others, inc, std, tag, { twoPhase: true, not, loose, known });
+    if (e.message === "NEEDS_TWO_PHASES") return circuit(w, M, others, inc, std, tag, { twoPhase: true, not, loose, known, cut });
     return { err: e.message };
   }
   const words = not ? commonWords(sides[0].open, sides[1].open).filter((x) => !not.has(x)) : [];
@@ -245,19 +308,19 @@ export async function circuit(w, M, others, inc, std, tag = "f", { twoPhase = fa
     s.j.modules = { [s.top]: s.j.modules[s.top] };
     writeFileSync(join(w, `${tag}-${s.top}.json`), JSON.stringify(s.j));
   }
-  writeFileSync(join(w, `${tag}-top.v`), wrapper(M, order.length, twoPhase, shared, any, known));
+  writeFileSync(join(w, `${tag}-top.v`), wrapper(M, order.length, twoPhase, shared, any, known, mem));
   const b = await sh(
     YOSYS,
     ["-p", `${sides.map((s) => `read_json ${tag}-${s.top}.json; `).join("")}read_verilog -sv ${tag}-top.v; hierarchy -check -top mg_top; proc; flatten; opt_clean; techmap; opt -full; dffunmap; simplemap; aigmap; opt_clean; write_aiger -zinit -map ${tag}.aim ${tag}.aig`],
     { cwd: w, timeout: 60000 },
   );
-  if (b.code !== 0) return { err: (b.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
+  if (b.code !== 0) return { err: b.timedOut ? "yosys timeout" : (b.out.match(/ERROR.*/)?.[0] ?? "yosys failed").slice(0, 200) };
   const map = readFileSync(join(w, `${tag}.aim`), "utf8")
     .split("\n")
     .map((l) => l.match(/^input (\d+) (\d+) \\?(\S+)/))
     .filter(Boolean)
     .map((m) => ({ i: Number(m[1]), bit: Number(m[2]), name: m[3] }));
-  return { map, tag, free: order.length, twoPhase, words: [...new Set(shared)] };
+  return { map, tag, free: order.length, twoPhase, words: [...new Set(shared), ...(mem?.list ?? []).map((m) => `mem:${m.id}`)] };
 }
 
 function readCex(w, file, map, M, twoPhase) {
@@ -307,12 +370,16 @@ export async function decide(w, M, c, seconds = 60) {
 
 /** The same question on the shortened circuit. Answers only "proved" or nothing, never a sequence. */
 export async function decideShared(w, M, others, inc, std, seconds = 60, tag = "s") {
+  const x = await shortened(w, M, others, inc, std, seconds, tag, true); // without its memories first: far smaller
+  return x.proved ? x : shortened(w, M, others, inc, std, seconds, tag, false);
+}
+async function shortened(w, M, others, inc, std, seconds, tag, cut) {
   const end = performance.now() + seconds * 1000;
   const not = new Set();
   const left = () => Math.floor((end - performance.now()) / 1000);
   const t0 = performance.now();
   for (let round = 0; round < 40 && left() > 1; round++) {
-    const c = await circuit(w, M, others, inc, std, tag, { not });
+    const c = await circuit(w, M, others, inc, std, tag, { not, cut });
     if (c.err) return { err: c.err };
     if (!c.words.length) return { note: "no shared registers left" };
     const failing = (out) => [...out.matchAll(/Output\s+(\d+)\s+(?:of miter "[^"]*" )?was asserted in frame/gi)].map((m) => Number(m[1]));
@@ -325,20 +392,21 @@ export async function decideShared(w, M, others, inc, std, seconds = 60, tag = "
         return sum && Number(sum[1]) === n + 1 && sum[1] === sum[2];
       };
       const proof = (s) => `scorr; dc2; scorr -F 2; dc2; pdr -a -T ${s}`;
-      const l = await circuit(w, M, others, inc, std, tag, { not, loose: true });
+      const l = await circuit(w, M, others, inc, std, tag, { not, loose: true, cut });
       if (!l.err) {
         const s = Math.max(1, Math.min(10, left()));
         out = await run(proof(s), s);
-        if (all(out, l.words.length)) return { proved: true, loose: true, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
-        await circuit(w, M, others, inc, std, tag, { not });
+        if (all(out, l.words.length)) return { proved: true, cut, loose: true, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
+        await circuit(w, M, others, inc, std, tag, { not, cut });
       }
       const s = Math.max(1, left());
       out = await run(proof(s), s);
-      if (all(out, c.words.length)) return { proved: true, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
+      if (all(out, c.words.length)) return { proved: true, cut, ms: performance.now() - t0, apart: [...not], rounds: round + 1 };
       bad = failing(out);
       if (!bad.length) return { note: "no answer in time", apart: [...not], tail: out.trim().split("\n").at(-1).slice(0, 200) };
     }
     const words = bad.filter((i) => i > 0).map((i) => c.words[i - 1]);
+    if (words.some((x) => x.startsWith("mem:"))) return { note: "the memories can be used differently", apart: [...not] };
     if (!words.length) return { note: "a design output can differ", apart: [...not] };
     words.forEach((x) => not.add(x));
   }

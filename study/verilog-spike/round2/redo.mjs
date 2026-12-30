@@ -7,6 +7,7 @@ const rows = readFileSync(join(work, "results.jsonl"), "utf8").split("\n").filte
 await Promise.all(rows.map(async (r) => {
   const raw = designs.find((d) => (d.name ?? d.repo) === r.design), root = join(DESIGNS, raw.dir ?? raw.repo), dir = join(work, r.design.replace(/\W+/g, "_"));
   const M = JSON.parse(readFileSync(join(dir, "structure.json"))).find((m) => m.file === join(root, r.file) && m.mod === r.module), w = join(dir, "bugs", `redo-${r.id}`);
+  if (M.info.ports.some((p) => p.dir === "inout")) M.seen = []; // recorded before two-way ports were supported
   mkdirSync(w, { recursive: true });
   const p = (l) => l.map((f) => join(root, f));
   const x = await settle({ d: { std: raw.std ?? "2012", rtl: p(raw.rtl), inc: p(raw.inc) }, M, bug: r, w, seqDir: join(dir, "seq") });

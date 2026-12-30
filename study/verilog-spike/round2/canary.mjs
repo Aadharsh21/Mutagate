@@ -11,11 +11,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const set = process.argv[2];
 const work = join(WORK, `round2-${set}`);
 const designs = JSON.parse(readFileSync(set === "tuning" ? join(here, "../designs.json") : join(here, `${set}.json`), "utf8"));
-const rows = readFileSync(join(work, "results.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.outcome === "proven");
+const rows = readFileSync(join(work, "results.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.outcome === "proven" && r.design.includes(process.env.ONLY ?? ""));
 const count = { asked: 0, wrong: 0, "no circuit": 0 };
 let i = 0;
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: Number(process.env.JOBS ?? 4) }, async () => {
     while (i < rows.length) {
       const r = rows[i++];
       const raw = designs.find((d) => (d.name ?? d.repo) === r.design);
@@ -27,10 +27,10 @@ await Promise.all(
       const inc = raw.inc.map((f) => join(root, f));
       const std = raw.std ?? "2012";
       const c = await circuit(w, M, others, inc, std, "canary");
-      if (c.err) { count["no circuit"]++; continue; }
+      if (c.err && c.err !== "yosys timeout") { count["no circuit"]++; continue; }
       count.asked++;
       const a = await decideShared(w, M, others, inc, std, 10, "canary-s");
-      const b = await decide(w, M, c, 10);
+      const b = c.err ? {} : await decide(w, M, c, 10);
       if (a.proved || b.proved) { count.wrong++; console.log("WRONG", r.design, r.file, r.line, r.operator, r.id, a.proved ? "shared" : "direct"); }
     }
   }),
