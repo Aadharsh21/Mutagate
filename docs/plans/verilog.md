@@ -133,7 +133,7 @@ The honest claim is therefore: **a proven testbench on every pull request, for p
 
 Thirteen files import a JavaScript parser or compiler. They hold 2,863 of the 8,576 source lines in `core` and `cli`, about a third. All paths below are under `packages/core/src/` unless they say otherwise.
 
-Three pull requests are not merged yet and change files in this section: #39, #40 and #42. Between them they edit `executor.ts`, `runners.ts`, `workdir.ts`, `result-cache.ts`, `uncollected.ts` and `pipeline.ts`. Recount the tables below once they land.
+The tables below were counted before three pull requests merged on 30 December 2026: #39, #40 and #42. Between them they edited `executor.ts`, `runners.ts`, `workdir.ts`, `result-cache.ts`, `uncollected.ts` and `pipeline.ts`. Recount the tables before V1 starts.
 
 ### Tied to JavaScript syntax
 
@@ -440,7 +440,7 @@ Use `runLimits()` for the project's testbench, as today. Give the harmless proof
 
 ## Work plan
 
-Eight phases, plus an early check (V0b) before the first big one, each ending in a gate the owner signs off. V0 is done. V1 waits until V0b passes and Phase 5b is closed. It also waits until pull requests #39, #40 and #42 are merged or closed, because they edit files that V1 moves. Nothing here blocks Phase 6.
+Eight phases, plus an early check (V0b) before the first big one, each ending in a gate the owner signs off. V0 is done. V1 waits until V0b passes and Phase 5b is closed. Pull requests #39, #40 and #42, which edit files that V1 moves, are merged. Nothing here blocks Phase 6.
 
 | Phase | Result                                   | Gate                                                                                                                                            | If the gate fails                                                                                       |
 | ----- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
