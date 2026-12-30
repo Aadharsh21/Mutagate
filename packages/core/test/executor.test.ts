@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -307,6 +315,35 @@ describe("withoutReport", () => {
     });
     expect(withoutReport(none, run("Segmentation fault")).reported).toBe(false);
     expect(withoutReport(none, run("No test files found", true)).reported).toBe(false);
+  });
+});
+
+describe("WorkDir in a monorepo package", () => {
+  it("copies the package, keeps its neighbours reachable and the original unchanged", () => {
+    const top = mkdtempSync(join(tmpdir(), "mutagate-mono-"));
+    try {
+      for (const d of [".git", "node_modules/dep", "packages/a/src", "packages/b"])
+        mkdirSync(join(top, d), { recursive: true });
+      writeFileSync(join(top, "tsconfig.json"), "{}");
+      writeFileSync(join(top, "packages/a/src/a.js"), "a");
+      writeFileSync(join(top, "packages/b/b.js"), "b");
+      symlinkSync(join(top, "gone"), join(top, "dangling"));
+      const first = WorkDir.create(join(top, "packages/a"));
+      const second = first.copy();
+      for (const w of [first, second]) {
+        expect(readFileSync(join(w.path, "../b/b.js"), "utf8")).toBe("b");
+        expect(existsSync(join(w.path, "../../node_modules/dep"))).toBe(true);
+        expect(existsSync(join(w.path, "../../.git"))).toBe(false);
+        writeFileSync(join(w.path, "src/a.js"), "mutant");
+        writeFileSync(join(w.path, "../../tsconfig.json"), "changed");
+        w.dispose();
+      }
+      expect(readFileSync(join(top, "packages/a/src/a.js"), "utf8")).toBe("a");
+      expect(readFileSync(join(top, "tsconfig.json"), "utf8")).toBe("{}");
+      expect(readFileSync(join(top, "packages/b/b.js"), "utf8")).toBe("b");
+    } finally {
+      rmSync(top, { recursive: true, force: true });
+    }
   });
 });
 

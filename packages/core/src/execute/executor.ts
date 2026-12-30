@@ -243,7 +243,7 @@ export async function baseline(
       );
   }
   const [a, b] = runs.map((r) => r.outcome) as [TestOutcome, TestOutcome];
-  if (a.total === 0 && b.total === 0)
+  if (a.total === 0 && b.total === 0 && a.suiteErrors + b.suiteErrors === 0)
     throw new BaselineError(
       "No tests were found.",
       `${runner} ran but collected zero tests.`,

@@ -26,12 +26,16 @@ afterAll(() => {
   for (const c of cleanups) c();
 });
 
-async function cli(fixture: string, ...args: string[]): Promise<Run> {
+const cli = (fixture: string, ...args: string[]): Promise<Run> => cliIn(".", fixture, ...args);
+
+/** Run Mutagate in one folder of the fixture, as a user does in a monorepo's package. */
+async function cliIn(folder: string, fixture: string, ...args: string[]): Promise<Run> {
   const repo = fixtureRepo(fixture);
   cleanups.push(repo.dispose);
+  const dir = join(repo.dir, folder);
   const out: string[] = [];
   const err: string[] = [];
-  const code = await main(["run", "--cwd", repo.dir, "--base", "main", ...args], {
+  const code = await main(["run", "--cwd", dir, "--base", "main", ...args], {
     out: (s) => out.push(s),
     err: (s) => err.push(s),
   });
@@ -39,11 +43,12 @@ async function cli(fixture: string, ...args: string[]): Promise<Run> {
     code,
     out: out.join("\n"),
     err: err.join("\n"),
-    dir: repo.dir,
+    dir,
     report: () =>
-      JSON.parse(
-        readFileSync(join(repo.dir, ".mutagate", "mutagate-report.json"), "utf8"),
-      ) as Record<string, unknown>,
+      JSON.parse(readFileSync(join(dir, ".mutagate", "mutagate-report.json"), "utf8")) as Record<
+        string,
+        unknown
+      >,
   };
 }
 
@@ -207,6 +212,16 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     ]);
     expect(report.detectors.uncollectedTests).toBe("on");
     expect(r.out).toContain("Test file that never runs: src/half-negative.test.js.");
+  }, 120_000);
+
+  it("fixtures/monorepo-package runs a package whose runner and imports are outside it", async () => {
+    const r = await cliIn("packages/cart", "monorepo-package", "--quiet");
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    const { results } = r.report() as { results: R[] };
+    const missed = results.filter((x) => x.status !== "Killed");
+    expect(results.length).toBeGreaterThan(2);
+    expect(missed.map((x) => [x.status, x.mutant.replacement])).toEqual([["Survived", ">="]]);
   }, 120_000);
 
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
