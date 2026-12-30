@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Check the planted bugs a run missed (study/ai-prs/protocol.md section 5).
+
+  suite  draw up to 10 misses per pull request and run the package's whole test suite on each
+  prove  run hand-written tests: each must pass 3 of 3 times on the original code and fail, with a
+         failed assertion and not a load error, on the planted bug it is for
+
+`prove` reads --proofs, a JSON list of {"repo", "mutant", "file", "code"}: `file` is where the test
+goes inside the package. It must not exist yet, and it is removed afterwards.
+
+Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot suite|prove [--proofs f.json] [--only repo]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_prs_run as run  # noqa: E402
+import sandbox  # noqa: E402
+
+SAMPLE = 10
+SUITE_LIMIT_S = 600
+
+
+def draw(results: list[dict], repo: str) -> list[dict]:
+    """Up to 10 missed planted bugs, the same ones every time."""
+    missed = sorted((r for r in results if r["status"] in ("Survived", "NoCoverage")),
+                    key=lambda r: r["mutant"]["id"])
+    return run.shuffled(missed, f"{run.SEED}:check:{repo}")[:SAMPLE]
+
+
+def apply(source: str, m: dict) -> str:
+    """The file with the planted bug. Offsets are UTF-16 units, as JavaScript counts them."""
+    raw = source.encode("utf-16-le")
+    a, b = m["start"] * 2, m["end"] * 2
+    if raw[a:b].decode("utf-16-le") != m["original"]:
+        raise ValueError(f"{m['file']}: text at the planted bug is not what the report says")
+    return (raw[:a] + m["replacement"].encode("utf-16-le") + raw[b:]).decode("utf-16-le")
+
+
+def outcome(report: dict) -> tuple[set[str], set[str], int]:
+    """(failed tests, test files that failed to load, number of tests) from a JSON report."""
+    failed, broken, total = set(), set(), 0
+    for f in report.get("testResults", []):
+        tests = f.get("assertionResults", [])
+        total += len(tests)
+        bad = [f"{f['name']} > {t.get('fullName')}" for t in tests if t["status"] == "failed"]
+        failed.update(bad)
+        if f.get("status") == "failed" and not bad:
+            broken.add(f["name"])
+    return failed, broken, total
+
+
+class Package:
+    def __init__(self, row: dict) -> None:
+        self.row = row
+        self.dir = run.WORK / row["repo"].replace("/", "__") / row["package"]
+        self.node = f"/opt/{row['node']}/bin"
+        self.runner = row["runner"]
+
+    def test(self, only: str | None, timeout: float) -> tuple[set[str], set[str], int, float] | None:
+        """One run of the suite (or one file). None when it hit the time limit."""
+        out = run.HOME / "tmp" / "check.json"
+        out.unlink(missing_ok=True)
+        if self.runner == "vitest":
+            args = ["run", *([only] if only else []), "--reporter=json", f"--outputFile={out}"]
+        else:
+            args = ["--ci", "--json", f"--outputFile={out}", *(["--runTestsByPath", only] if only else [])]
+        code, text, secs = sandbox.run(["npx", "--no-install", self.runner, *args], self.dir,
+                                       timeout, home=run.HOME, node_bin=self.node)
+        if code is None:
+            return None
+        if not out.exists():
+            raise RuntimeError(f"{self.row['repo']}: no test report\n{text[-1500:]}")
+        return (*outcome(json.loads(out.read_text())), secs)
+
+    def with_bug(self, m: dict, fn):  # noqa: ANN001, ANN201
+        f = self.dir / m["file"]
+        original = f.read_bytes()
+        try:
+            f.write_bytes(apply(original.decode(), m).encode())
+            return fn()
+        finally:
+            f.write_bytes(original)
+
+
+def suite(p: Package, results: list[dict], out: Path) -> None:
+    drawn = draw(results, p.row["repo"])
+    base = [p.test(None, SUITE_LIMIT_S) for _ in range(2)]
+    note = None
+    if None in base:
+        note = "suite over 10 minutes"
+    known = set().union(*(b[0] | b[1] for b in base if b))
+    first = base[0]
+    print(p.row["repo"], "suite:", note or f"{first[2]} tests, {len(known)} already failing, {first[3]:.0f} s", flush=True)
+    for r in drawn:
+        m = r["mutant"]
+        entry = {"repo": p.row["repo"], "pr": p.row["pr"], "mutant": m["id"], "file": m["file"],
+                 "line": m["location"]["start"]["line"], "status": r["status"],
+                 "change": f"{m['original']} -> {m['replacement']}"}
+        if note:
+            entry["suite"] = note
+        else:
+            got = p.with_bug(m, lambda: p.test(None, 2 * SUITE_LIMIT_S))
+            new = sorted((got[0] | got[1]) - known) if got else ["(suite never finished)"]
+            entry |= {"suite": "caught-by-full-suite" if new else "missed", "caught_by": new[:3],
+                      "suite_tests": first[2], "already_failing": len(known)}
+        run.append(out / "suite.jsonl", entry)
+        print(" ", m["id"], entry["suite"], entry.get("caught_by", ""), flush=True)
+
+
+def prove(p: Package, results: list[dict], proofs: list[dict], out: Path) -> None:
+    by_id = {r["mutant"]["id"]: r["mutant"] for r in results}
+    for proof in proofs:
+        target = p.dir / proof["file"]
+        if target.exists():
+            raise ValueError(f"{proof['file']} already exists")
+        target.write_text(proof["code"])
+        target.chmod(0o644)
+        try:
+            good = [p.test(proof["file"], 180) for _ in range(3)]
+            passes = all(g and not g[0] and not g[1] and g[2] > 0 for g in good)
+            bad = p.with_bug(by_id[proof["mutant"]], lambda: p.test(proof["file"], 180))
+            fails = bool(bad and bad[0] and not bad[1])
+        finally:
+            target.unlink()
+        entry = {"repo": p.row["repo"], "mutant": proof["mutant"], "passes_on_original": passes,
+                 "fails_on_bug": fails, "demonstrated": passes and fails, "code": proof["code"]}
+        run.append(out / "proofs.jsonl", entry)
+        print(p.row["repo"], proof["mutant"], "demonstrated" if passes and fails else
+              f"no: original {[(sorted(g[0]), sorted(g[1]), g[2]) if g else None for g in good]}, "
+              f"bug {bad[:3] if bad else None}", flush=True)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("step", choices=["suite", "prove"])
+    ap.add_argument("--proofs", type=Path)
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    proofs = json.loads(a.proofs.read_text()) if a.proofs else []
+    for row in run.read_jsonl(a.out / "measured.jsonl"):
+        if row["outcome"] != "measured" or (a.only and row["repo"] != a.only):
+            continue
+        slug = f"{row['repo'].replace('/', '__')}__{row['pr']}"
+        rep = json.loads((a.out / "runs" / slug / "report" / "mutagate-report.json").read_text())
+        p = Package({**row, "runner": rep["runner"]})
+        if a.step == "suite":
+            suite(p, rep["results"], a.out)
+        else:
+            prove(p, rep["results"], [x for x in proofs if x["repo"] == row["repo"]], a.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -131,8 +131,12 @@ def clean_env(home: Path, node_bin: str, extra: dict[str, str]) -> dict[str, str
             "HUSKY": "0", "SSL_CERT_FILE": ca, "NODE_EXTRA_CA_CERTS": ca,
             "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0", "COREPACK_ENABLE_AUTO_PIN": "0",
             "COREPACK_NPM_REGISTRY": "https://registry.npmjs.org",
+            # A lockfile can name a registry mirror the filter refuses. The packages are the same:
+            # npm still checks each one against the lockfile's integrity hash.
+            "npm_config_replace_registry_host": "always",
             "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1", "PUPPETEER_SKIP_DOWNLOAD": "1",
-            "CYPRESS_INSTALL_BINARY": "0", "NX_DAEMON": "false", "NX_NO_CLOUD": "true",
+            "CYPRESS_INSTALL_BINARY": "0",
+            "ELECTRON_SKIP_BINARY_DOWNLOAD": "1", "NX_DAEMON": "false", "NX_NO_CLOUD": "true",
             "TURBO_TELEMETRY_DISABLED": "1", "DO_NOT_TRACK": "1", **extra}
 
 

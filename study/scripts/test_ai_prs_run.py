@@ -6,6 +6,7 @@ import unittest
 
 from ai_prs_run import (HOUSEKEEPING, commit_agent, is_product, is_test_source,
                         own_tests_ran, parse_commits, shuffled, size, test_package)
+from ai_prs_check import apply, draw, outcome
 from sandbox import allowed, clean_env
 from pathlib import Path
 
@@ -67,11 +68,35 @@ class Packages(unittest.TestCase):
             self.assertEqual(test_package(root, "apps/b/src/x.ts"), root)
 
     def test_own_tests_ran(self):
-        text = "Test file that never runs: tests/a.test.ts. Vitest does not collect it. x\n"
+        text = {"uncollectedTests": [{"file": "tests/a.test.ts"}], "detectors": {"uncollectedTests": "on"}}
         self.assertFalse(own_tests_ran(["tests/a.test.ts"], ".", text))
         self.assertTrue(own_tests_ran(["tests/a.test.ts", "tests/b.test.ts"], ".", text))
         self.assertFalse(own_tests_ran(["p/tests/a.test.ts"], "p", text))
         self.assertFalse(own_tests_ran(["other/b.test.ts"], "p", text))
+        off = {"uncollectedTests": [], "detectors": {"uncollectedTests": "off: could not list"}}
+        self.assertFalse(own_tests_ran(["tests/a.test.ts"], ".", off))
+
+
+class Checks(unittest.TestCase):
+    def test_apply_counts_utf16_units_and_refuses_the_wrong_text(self):
+        m = {"file": "a", "start": 5, "end": 6, "original": ">", "replacement": ">="}
+        self.assertEqual(apply("\U0001F600 a > b", m), "\U0001F600 a >= b")
+        with self.assertRaises(ValueError):
+            apply("other text", m)
+
+    def test_a_file_that_fails_to_load_is_not_a_failed_test(self):
+        report = {"testResults": [
+            {"name": "a", "status": "failed", "assertionResults": []},
+            {"name": "b", "status": "failed", "assertionResults": [
+                {"fullName": "t", "status": "failed"}, {"fullName": "u", "status": "passed"}]}]}
+        self.assertEqual(outcome(report), ({"b > t"}, {"a"}, 2))
+
+    def test_draw_takes_only_misses_and_repeats(self):
+        rows = [{"status": s, "mutant": {"id": f"{s}{i}"}} for i in range(20) for s in ("Killed", "Survived")]
+        got = draw(rows, "o/r")
+        self.assertEqual(len(got), 10)
+        self.assertEqual({r["status"] for r in got}, {"Survived"})
+        self.assertEqual(got, draw(list(reversed(rows)), "o/r"))
 
 
 class Order(unittest.TestCase):

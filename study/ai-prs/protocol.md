@@ -155,3 +155,13 @@ and workflow logs, until the owner decides how projects are told and named.
   copied a monorepo package without what is around it, and one because the project's tests need a
   config file its setup step creates. The two Mutagate bugs are fixed in pull requests #39 and #40.
   Every pull request in the table is measured from the start with 0.1.3 plus those two fixes.
+- 2026-12-30, during the measured run (script fix, no rule change): the check for `tests-not-run`
+  read Mutagate's terminal text, which #39 had just reworded, so the "0 of 14" pull request above
+  slipped back in as measured. The check now reads the JSON report, and the row is corrected.
+- 2026-12-30, during the measured run (sandbox fix, no rule change): one project's lockfile names a
+  registry mirror the install filter refuses, and npm retried without end. npm now fetches those
+  packages from registry.npmjs.org and still checks them against the lockfile's integrity hashes.
+- 2026-12-30, during the measured run (sandbox fix, no rule change): three installs in a row failed on
+  one native module (Electron, canvas) that downloads from a host the filter refuses. When an install
+  fails, it is now repeated without install scripts, as in Phase 0; the tests then decide whether the
+  missing module matters. The three pull requests are measured again, in their original place.

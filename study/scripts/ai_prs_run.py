@@ -295,12 +295,12 @@ def node_bin(repo_dir: Path, pkg: Path) -> str:
     return "/opt/node22/bin"
 
 
-def own_tests_ran(tests: list[str], package: str, terminal: str) -> bool:
+def own_tests_ran(tests: list[str], package: str, report: dict) -> bool:
     """Whether Mutagate's runner collects at least one test file the pull request changed."""
     prefix = "" if package == "." else package + "/"
-    missed = set(re.findall(r"^Test file that never runs: (.+?)\. (?:Vitest|Jest) ", terminal, re.M))
+    missed = {u["file"] for u in report["uncollectedTests"]}
     mine = [t.removeprefix(prefix) for t in tests if t.startswith(prefix) and p0.TEST_NAME.search(t)]
-    return any(t not in missed for t in mine)
+    return report["detectors"]["uncollectedTests"] == "on" and any(t not in missed for t in mine)
 
 
 def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
@@ -329,6 +329,12 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     if not marker.exists():
         code, text, secs = sandbox.run(install, root, left(1500), home=HOME, net="packages",
                                        node_bin=nb, log_to=logs / "install.log")
+        if code:  # often one native module whose prebuilt file is on a host the filter refuses
+            res["install_scripts"] = "off, they failed"
+            code, text, more = sandbox.run(p0.package_manager(root)[0], root, left(1500), home=HOME,
+                                           net="packages", node_bin=nb,
+                                           log_to=logs / "install-no-scripts.log")
+            secs += more
         res["install_s"] = round(secs)
         if code != 0:
             return {**res, "outcome": "install-failed" if code else "timeout", "detail": text[-600:]}
@@ -363,10 +369,11 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     for m in rep["results"]:
         counts[m["status"]] = counts.get(m["status"], 0) + 1
     planted = sum(counts.values()) - counts.get("CompileError", 0)
-    if not own_tests_ran(row["tests"], row["package"], text):
+    if not own_tests_ran(row["tests"], row["package"], rep):
         # Rule 7 needs passing tests. Mutagate looked with the wrong runner or config, so its
         # numbers say nothing about this pull request.
-        return {**res, "counts": counts, "outcome": "tests-not-run", "detail": text[-900:]}
+        return {**res, "counts": counts, "outcome": "tests-not-run",
+                "detail": f"{rep['detectors']['uncollectedTests']}; {rep['uncollectedTests']}"[:900]}
     res |= {"counts": counts, "planted": planted,
             "outcome": "measured" if planted >= MIN_PLANTED else "little-logic",
             "total_s": round(time.monotonic() - start)}
