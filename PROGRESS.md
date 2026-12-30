@@ -127,7 +127,7 @@ Newest first. One entry per session.
 - **Verified:** each of the four tests fails with its planted bug in place.
 - **Next:** finish the run, check the misses, then the owner decides what may name projects.
 - **Open questions:** a `test` script that calls another script with `--config` (`pnpm test:node &&
-  pnpm test:edge`) makes Mutagate start the runner without that config, and the first run fails.
+pnpm test:edge`) makes Mutagate start the runner without that config, and the first run fails.
 
 ### 2026-12-30 (pilot on AI-written pull requests)
 
