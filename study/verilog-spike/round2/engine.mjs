@@ -235,14 +235,14 @@ export async function settle({ d, M, bug, w, seqDir, seconds = 60 }) {
   const ask = async (S, circ, dir, s) => {
     const y = await decideShared(dir, S.M, others, d.inc, d.std, s);
     if (y.proved) return { proved: true, how: y.loose ? "shared, loose" : "shared", ms: Math.round(y.ms) };
-    if (y.err) R.notes.push("proof: " + y.err);
+    R.notes.push(`shared proof: ${y.err ?? `${y.note} ${y.tail ?? ""}`}`);
     const z = await decide(dir, S.M, circ, s);
     if (z.proved) return { proved: true, how: "direct", ms: Math.round(z.ms) };
     if (z.steps) {
       const before = found.length;
       await seen("solver", S, z.steps);
       if (found.length === before) R.notes.push("solver sequence shows nothing in simulation");
-    }
+    } else R.notes.push(`direct proof: ${z.err ?? z.note}`);
     return {};
   };
   let proof = null;

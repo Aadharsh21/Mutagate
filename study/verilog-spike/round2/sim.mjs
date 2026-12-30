@@ -164,8 +164,15 @@ export async function shrink(sim, M, steps, d, budgetMs = 12000) {
     if (now === before) break;
     before = now;
     for (let size = Math.ceil(best.length / 2); size >= 1; size = size === 1 ? 0 : Math.ceil(size / 2))
-      for (let at = best.length - size; at >= head; at -= size)
-        if (at < best.length) await attempt([...best.slice(0, at), ...best.slice(at + size)]);
+      for (let at = best.length - size; at >= head; at -= size) {
+        if (at >= best.length) continue;
+        if (await attempt([...best.slice(0, at), ...best.slice(at + size)])) continue;
+        // a slow design may need the time but not the changes: hold the inputs still for as long
+        if (at === 0 || size === 1) continue;
+        const n = best.slice(at, at + size).reduce((a, s) => a + s.n, 0);
+        const calm = Object.fromEntries(Object.entries(best[at - 1].v).map(([k, v]) => [k, rs.has(k) ? String(1 - rs.get(k).active) : v]));
+        if (!(await attempt([...best.slice(0, at), { n, v: calm }, ...best.slice(at + size)]))) await attempt([...best.slice(0, at), { n, v: best[at].v }, ...best.slice(at + size)]);
+      }
     for (const p of I) await attempt(best.map((s, i) => (rs.has(p.name) && i < head ? s : { n: s.n, v: { ...s.v, [p.name]: rest(p) } })));
     for (let i = best.length - 1; i > 0; i--)
       for (const p of I) {
@@ -196,13 +203,16 @@ export function writeTest(M, steps, d) {
   const E = M.info.clkPol;
   const out = O.find((o) => o.name === d.port);
   const want = literal(out, d.want);
+  const taken = new Set([M.info.clk, M.mod, ...I.map((p) => p.name), ...O.map((p) => p.name)]);
+  const free = (n) => { while (taken.has(n)) n += "_"; return n; };
+  const [tick, dut] = [free("tick"), free("dut")];
   const body = [];
   let prev = {};
   steps.forEach((s, i) => {
     const last = i === steps.length - 1;
     const set = I.filter((p) => prev[p.name] !== s.v[p.name]).map((p) => `${p.name} = ${literal(p, s.v[p.name])};`);
     const n = last ? s.n - 1 : s.n;
-    body.push(`    ${[...set, ...(n ? [`tick(${n});`] : [])].join(" ")}`);
+    body.push(`    ${[...set, ...(n ? [`${tick}(${n});`] : [])].join(" ")}`);
     prev = s.v;
   });
   const when = d.phase && M.info.clk ? `Just after the next ${E ? "rising" : "falling"} clock edge` : "After these inputs";
@@ -211,8 +221,8 @@ export function writeTest(M, steps, d) {
 module kill_tb;
 ${M.info.clk ? `  reg ${M.info.clk} = ${1 - E};\n` : ""}${I.map((p) => `  reg ${range(p)}${p.name};`).join("\n")}
 ${O.map((p) => `  wire ${range(p)}${p.name};`).join("\n")}
-  ${M.mod} ${overrides(M, ", ")}dut(${[...(M.info.clk ? [M.info.clk] : []), ...[...I, ...O].map((p) => p.name)].map((n) => `.${n}(${n})`).join(", ")});
-  task tick(input integer n);
+  ${M.mod} ${overrides(M, ", ")}${dut}(${[...(M.info.clk ? [M.info.clk] : []), ...[...I, ...O].map((p) => p.name)].map((n) => `.${n}(${n})`).join(", ")});
+  task ${tick}(input integer n);
     ${M.info.clk ? `repeat (n) begin #4 ${M.info.clk} = ${E}; #5 ${M.info.clk} = ${1 - E}; #1; end` : "#(10 * n);"}
   endtask
   initial begin

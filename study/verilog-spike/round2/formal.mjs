@@ -283,7 +283,14 @@ async function abc(w, script, M, c, seconds, out) {
 /** Shortest sequence first. */
 export const shortest = (w, M, c, seconds = 10, frames = 400) => abc(w, `bmc3 -F ${frames} -T ${seconds}`, M, c, seconds, `${c.tag}-bmc.cex`);
 /** Any length: a proof or a sequence. */
-export const decide = (w, M, c, seconds = 60) => abc(w, `scorr; dc2; scorr -F 2; dc2; pdr -T ${seconds}`, M, c, seconds + 30, `${c.tag}-pdr.cex`);
+export async function decide(w, M, c, seconds = 60) {
+  const simplify = "scorr; dc2; scorr -F 2; dc2";
+  const r = await abc(w, `${simplify}; pdr -T ${seconds}`, M, c, seconds + 30, `${c.tag}-pdr.cex`);
+  if (r.steps || r.proved || r.err) return r;
+  // Plain pdr says "undecided" when the simplification alone settled it; with -a it counts those as proved.
+  const t = await sh(ABC, ["-c", `read_aiger ${c.tag}.aig; ${simplify}; pdr -a -T 5`], { cwd: w, timeout: 40000 });
+  return /Properties:\s+All = 1\. Proved = 1\. Disproved = 0\. Undecided = 0/.test(t.out) ? { proved: true, ms: r.ms + t.ms } : r;
+}
 
 /** The same question on the shortened circuit. Answers only "proved" or nothing, never a sequence. */
 export async function decideShared(w, M, others, inc, std, seconds = 60, tag = "s") {
