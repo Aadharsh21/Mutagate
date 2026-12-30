@@ -7,7 +7,7 @@ import unittest
 from ai_prs_run import (install_command, pinned_bun, node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
                         nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
                         size, test_package)
-from ai_prs_check import apply, draw, outcome
+from ai_prs_check import apply, draw, node_options, outcome
 from ai_prs_report import interval, pairs, share, sign_flip, summary
 from sandbox import allowed, clean_env
 from pathlib import Path
@@ -198,6 +198,16 @@ class Comparison(unittest.TestCase):
 
 
 class Checks(unittest.TestCase):
+    def test_runs_the_suite_with_the_node_options_of_the_test_script(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "package.json"
+            for script, want in (
+                ("NODE_OPTIONS=--experimental-vm-modules jest --coverage", "--experimental-vm-modules"),
+                ("cross-env NODE_OPTIONS='--a --b' jest", "--a --b"),
+                ("jest", None)):
+                f.write_text(json.dumps({"scripts": {"test": script}}))
+                self.assertEqual(node_options(Path(d)).get("NODE_OPTIONS"), want)
+
     def test_apply_counts_utf16_units_and_refuses_the_wrong_text(self):
         m = {"file": "a", "start": 5, "end": 6, "original": ">", "replacement": ">="}
         self.assertEqual(apply("\U0001F600 a > b", m), "\U0001F600 a >= b")
