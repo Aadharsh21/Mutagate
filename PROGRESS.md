@@ -118,6 +118,17 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-30 (full run on AI-written pull requests, under way)
+
+- **Done:** the owner chose 20 AI-written and 20 human pull requests from the same projects. Its
+  rules (protocol section 9) and the comparison script were committed before any result. PRs #39,
+  #40, #41 and #43 are merged; the run uses them. Four gaps the self-run proved on #39 have tests
+  now (`packages/core/test/detect.test.ts`, `fixtures/other-test-setups`).
+- **Verified:** each of the four tests fails with its planted bug in place.
+- **Next:** finish the run, check the misses, then the owner decides what may name projects.
+- **Open questions:** a `test` script that calls another script with `--config` (`pnpm test:node &&
+  pnpm test:edge`) makes Mutagate start the runner without that config, and the first run fails.
+
 ### 2026-12-30 (pilot on AI-written pull requests)
 
 - **Done:** protocol (`study/ai-prs/protocol.md`), a sandbox for outside code
