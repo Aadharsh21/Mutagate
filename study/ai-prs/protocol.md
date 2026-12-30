@@ -1,0 +1,130 @@
+# Protocol: what do the tests on merged AI-written pull requests miss?
+
+Written 2026-12-30, before any repository or pull request was chosen or run. Before writing it,
+the builder looked only at how many pull requests GitHub search returns for each agent marker and
+how many repositories pass the star filter, and checked the search syntax on vitejs/vite. Changes
+after this commit go in the change log at the bottom, with the reason. A rule never changes
+because of a result.
+
+This file covers the pilot (5 pull requests). The full study gets its own dated section, written
+after the owner has seen the pilot.
+
+## 1. The question, and what an answer does not say
+
+On the lines a merged, AI-written pull request changed, how many small planted bugs do the tests
+that import that code fail to notice?
+
+A missed planted bug means "these tests would not notice this change". It does **not** mean the
+pull request is broken, that a real bug exists, or that people would have written better tests:
+the pilot has no comparison group. Results never use those words.
+
+## 2. Where pull requests come from
+
+AIDev, the dataset Phase 0 used, ends on 2026-03-31, so it holds none of the last six months.
+The source is GitHub search instead.
+
+1. **Repositories:** GitHub repository search for `stars:>=10000`, `pushed:>=2026-12-01`, not
+   archived, not a fork, primary language TypeScript or JavaScript (the languages Mutagate
+   supports). Sort by name, then shuffle with Python's `random.Random(20261230)`.
+2. **Pull requests:** walk that list in order. In each repository, search for pull requests merged
+   from 2026-06-30 to 2026-12-29 that either were opened by a coding agent's GitHub app (Copilot,
+   Devin, Cursor, Jules, Claude) or name an agent in the description ("Generated with Claude Code",
+   "Co-authored-by: Claude" and the equivalents for Cursor and Codex). Sort by number, shuffle with
+   `random.Random("20261230:" + repository)`, and take the first that passes section 3.
+   At most 10 pull requests are checked per repository.
+3. **One pull request per repository**, so no project or its habits dominate. If the chosen one
+   cannot be measured, that is recorded and the walk moves to the next repository.
+
+## 3. Eligibility, in this order
+
+The first rule that fails is the logged reason.
+
+1. `housekeeping`: the title does not mark it as a backport, cherry-pick, revert, release, version
+   bump or sync.
+2. `head-or-base-missing`: `refs/pull/<n>/head` can be fetched and a base found as in Phase 0
+   (`find_base` in `study/scripts/phase0_run.py`).
+3. `not-mostly-agent`: **more than half** of its non-merge commits carry an agent's identity, as
+   author, committer or `Co-authored-by` trailer, matched on the agents' own email addresses or
+   GitHub app names. A Copilot trailer counts only when Copilot opened the pull request, because
+   GitHub also adds it when a person accepts a review suggestion.
+4. `no-test-change`: it adds or changes at least one JS or TS test file.
+5. `no-product-code`, `too-small`, `too-large`: it changes 10 to 400 lines of product source. Tests,
+   generated and vendored files, type declarations, config files, and folders for scripts, tools,
+   docs, examples, benchmarks and CI do not count. (Phase 0: two of 16 pull requests were only
+   tooling and gave 242 meaningless survivors. The 400-line cap is Phase 0's.)
+6. `unsupported-runner`: the changed package uses Vitest or Jest. If changed source spans several
+   packages, the one with the most changed source lines is measured and the others are named.
+
+Then, while measuring:
+
+7. `install-failed`, `baseline-failing`, `timeout`, `tool-error`: dependencies install from the
+   lockfile and the related tests pass twice on the untouched pull request. If the tests fail
+   without a build, the repository's root `build` script is run once and the baseline tried again.
+   (Phase 0: six repositories needed a build.)
+8. `little-logic`: Mutagate plants at least 5 bugs. This is decided from the number planted, never
+   from how many were caught.
+
+A pull request that fails because of a Mutagate bug is run again after the fix. It is never
+dropped. A failure caused by our sandbox is marked `environment`.
+
+## 4. Measurement
+
+- **Version under test:** the pull request's head commit, against its merge base.
+- **Tool:** `mutagate-cli` 0.1.3 from npm, or a named commit if a bug had to be fixed. Every pull
+  request in the reported table is measured with the same version.
+- **Settings:** every planted bug runs (`--max-mutants 1000`, time budget 40 minutes), no result
+  cache, everything else at its default. Any that still never ran are reported.
+- **AI off.** Rule-based planted bugs only: they are the same on every run and nobody can say a
+  model chose them. So there are no generated tests in the pilot, and every gap is "suspected" in
+  Mutagate's terms. Turning AI on needs an API key where the study runs; that is the owner's call.
+- **Isolation:** repository code runs as an unprivileged user with an allowlisted environment.
+  Installs reach only the package registries and nodejs.org. Tests run with no network at all.
+- **Limit:** 60 minutes per pull request, install to report.
+
+## 5. Checking the misses
+
+Mutagate runs only the tests that import the changed code. A reader will ask whether other tests
+would have caught the bug, and whether the planted bug matters. So, for each pull request, up to
+10 missed bugs are drawn with `random.Random("20261230:check:" + repository)` and each one is
+checked two ways:
+
+1. **The package's whole test suite** runs against the planted bug, if it takes under 10 minutes and
+   passes on the untouched code. A bug it catches is reported as `caught-by-full-suite`.
+2. **A test is written to catch it.** If it passes 3 of 3 times on the original and fails on the
+   planted bug, the miss is `demonstrated`: the behavior changed and an ordinary test can see it.
+   Otherwise it gets one label with a reason: `equivalent` (no input can tell the two apart),
+   `low-value` (log text, tuning constants, unreachable branches) or `hard` (needs a rendered UI,
+   database, network or similar). These tests are written by the builder (Claude), not by Mutagate,
+   and the results say so.
+
+Phase 0's labels were opinions, and its two raters agreed on "real gap or not" for only 5 of 8.
+`demonstrated` replaces the opinion with a test run wherever one is possible.
+
+## 6. What is reported
+
+Per pull request: planted, caught, missed by a test that ran, never reached by any test, never
+ran, timeouts (counted as caught, shown separately), the section 5 checks, minutes and cost. The
+pilot is too small for a rate, so no percentage across pull requests is quoted from it. Its
+purpose is the pass rate at each step, the time per pull request, and the bugs in Mutagate.
+
+Every pull request looked at is logged with its outcome.
+
+**Stop** when 5 pull requests are measured, or 60 repositories with at least one AI-marked pull
+request have been walked, or 12 hours of compute have been used. Report the number reached.
+
+## 7. Naming projects
+
+This repository is public. Results that name a project stay out of it, including branches, issues
+and workflow logs, until the owner decides how projects are told and named.
+
+## 8. Known limits
+
+- Popular projects only, and only agents that leave a mark. Unmarked AI code is invisible here.
+- More than half of the commits being an agent's does not mean no person edited the code.
+- Pull requests that ship with no test change are excluded, so this says nothing about them.
+- Only projects whose tests install and pass in a locked-down Linux container.
+- One pull request per repository describes projects, not the average AI pull request.
+
+## Change log
+
+- 2026-12-30: first version.

@@ -759,6 +759,8 @@ Acceptance: `fixtures/react-badge` (a status badge like the devteam case) gets a
 
 Sizing from Phase 0: 16 of the 59 eligible pull requests that still existed were analyzed (27%), under a deliberately locked-down, offline sandbox. Filter out ineligible pull requests from metadata first (no source change, too large, no tests), run in a CI-like environment (network during install, install scripts, a setup step), pilot 30 to measure the real rate, then size the sample from it.
 
+**Started early (owner, 2026-12-30):** a 5-pull-request pilot, before Phase 6. AIDev ends on 2026-03-31 and the owner asked for the last six months, so pull requests come from GitHub search instead. Rules: `study/ai-prs/protocol.md`.
+
 Acceptance: one command rebuilds every table and figure from raw data, and the write-up includes a limits section.
 
 ### Phase 10: second language
