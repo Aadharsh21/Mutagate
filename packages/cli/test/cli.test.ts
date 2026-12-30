@@ -215,6 +215,7 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     const { uncollectedTests } = r.report() as {
       uncollectedTests: { file: string; runBy?: string }[];
     };
+    // src/half.test.js changed too, but was run. test:node:spec also names tests/node, but later.
     expect(uncollectedTests.map((u) => [u.file, u.runBy])).toEqual([
       ["tests/dom/half.test.js", "test:dom"],
       ["tests/node/half.test.js", "test:node"],

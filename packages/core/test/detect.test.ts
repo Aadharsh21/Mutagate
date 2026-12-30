@@ -118,6 +118,7 @@ describe("unlistedSetup", () => {
       "playwright test --config=e2e/playwright.config.ts",
       "cross-env CI=1 npx cypress run",
       "node --import tsx --test",
+      "node --enable-source-maps --test",
       "mocha",
     ])
       expect(unlistedSetup({ test: "vitest run", e2e: command })).toBe("e2e");
