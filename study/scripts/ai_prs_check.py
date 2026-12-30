@@ -2,14 +2,16 @@
 """Check the planted bugs a run missed (study/ai-prs/protocol.md section 5).
 
   own    run the pull request's own changed tests that sit in other packages on every miss
-  suite  draw up to 10 misses per pull request and run the package's whole test suite on each
+  drawn  print the misses per pull request that get a hand-written test (section 9.7)
+  suite  run the package's whole test suite on each of those
   prove  run hand-written tests: each must pass 3 of 3 times on the original code and fail, with a
-         failed assertion and not a load error, on the planted bug it is for
+         failed assertion and not a load error, on the planted bug it is for (--bug-runs times)
 
-`prove` reads --proofs, a JSON list of {"repo", "mutant", "file", "code"}: `file` is where the test
+`prove` reads --proofs, a JSON list of {"repo", "pr", "mutant", "file", "code"}: `file` is where the test
 goes inside the package. It must not exist yet, and it is removed afterwards.
 
-Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot own|suite|prove [--proofs f.json] [--only repo]
+Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot own|drawn|suite|prove
+         [--proofs f.json] [--bug-runs 3] [--only repo]
 """
 
 from __future__ import annotations
@@ -24,15 +26,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_prs_run as run  # noqa: E402
 import sandbox  # noqa: E402
 
-SAMPLE = 10
+SAMPLE = 3
 SUITE_LIMIT_S = 600
 
 
-def draw(results: list[dict], repo: str) -> list[dict]:
-    """Up to 10 missed planted bugs, the same ones every time."""
+def draw(results: list[dict], repo: str, pr: int) -> list[dict]:
+    """Up to 3 missed planted bugs, the same ones every time."""
     missed = sorted((r for r in results if r["status"] in ("Survived", "NoCoverage")),
                     key=lambda r: r["mutant"]["id"])
-    return run.shuffled(missed, f"{run.SEED}:check:{repo}")[:SAMPLE]
+    return run.shuffled(missed, f"{run.SEED}:prove:{repo}:{pr}")[:SAMPLE]
 
 
 def apply(source: str, m: dict) -> str:
@@ -127,7 +129,7 @@ def own(p: Package, results: list[dict], out: Path) -> None:
 
 
 def suite(p: Package, results: list[dict], out: Path) -> None:
-    drawn = draw(results, p.row["repo"])
+    drawn = draw(results, p.row["repo"], p.row["pr"])
     base = [p.test(None, SUITE_LIMIT_S) for _ in range(2)]
     note = None
     if None in base:
@@ -151,7 +153,8 @@ def suite(p: Package, results: list[dict], out: Path) -> None:
         print(" ", m["id"], entry["suite"], entry.get("caught_by", ""), flush=True)
 
 
-def prove(p: Package, results: list[dict], proofs: list[dict], out: Path) -> None:
+def prove(p: Package, results: list[dict], proofs: list[dict], out: Path,
+          bug_runs: int) -> None:
     by_id = {r["mutant"]["id"]: r["mutant"] for r in results}
     for proof in proofs:
         target = p.dir / proof["file"]
@@ -162,23 +165,26 @@ def prove(p: Package, results: list[dict], proofs: list[dict], out: Path) -> Non
         try:
             good = [p.test(proof["file"], 180) for _ in range(3)]
             passes = all(g and not g[0] and not g[1] and g[2] > 0 for g in good)
-            bad = p.with_bug(by_id[proof["mutant"]], lambda: p.test(proof["file"], 180))
-            fails = bool(bad and bad[0] and not bad[1])
+            bad = p.with_bug(by_id[proof["mutant"]],
+                             lambda: [p.test(proof["file"], 180) for _ in range(bug_runs)])  # noqa: B023
+            fails = all(b and b[0] and not b[1] for b in bad)
         finally:
             target.unlink()
-        entry = {"repo": p.row["repo"], "mutant": proof["mutant"], "passes_on_original": passes,
+        entry = {"repo": p.row["repo"], "pr": p.row["pr"], "mutant": proof["mutant"],
+                 "bug_runs": bug_runs, "passes_on_original": passes,
                  "fails_on_bug": fails, "demonstrated": passes and fails, "code": proof["code"]}
         run.append(out / "proofs.jsonl", entry)
         print(p.row["repo"], proof["mutant"], "demonstrated" if passes and fails else
               f"no: original {[(sorted(g[0]), sorted(g[1]), g[2]) if g else None for g in good]}, "
-              f"bug {bad[:3] if bad else None}", flush=True)
+              f"bug {[b[:3] if b else None for b in bad]}", flush=True)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("step", choices=["own", "suite", "prove"])
+    ap.add_argument("step", choices=["own", "drawn", "suite", "prove"])
     ap.add_argument("--proofs", type=Path)
+    ap.add_argument("--bug-runs", type=int, default=1)
     ap.add_argument("--only")
     a = ap.parse_args()
     proofs = json.loads(a.proofs.read_text()) if a.proofs else []
@@ -187,13 +193,18 @@ def main() -> int:
             continue
         slug = f"{row['repo'].replace('/', '__')}__{row['pr']}"
         rep = json.loads((a.out / "runs" / slug / "report" / "mutagate-report.json").read_text())
+        if a.step == "drawn":
+            for m in draw(rep["results"], row["repo"], row["pr"]):
+                print(json.dumps({"repo": row["repo"], "pr": row["pr"], **m["mutant"]}))
+            continue
         p = Package({**row, "runner": rep["runner"]})
         if a.step == "own":
             own(p, rep["results"], a.out)
         elif a.step == "suite":
             suite(p, rep["results"], a.out)
         else:
-            prove(p, rep["results"], [x for x in proofs if x["repo"] == row["repo"]], a.out)
+            prove(p, rep["results"], [x for x in proofs if (x["repo"], x["pr"]) == (row["repo"], row["pr"])],
+                  a.out, a.bug_runs)
     return 0
 
 

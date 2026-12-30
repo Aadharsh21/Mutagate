@@ -173,10 +173,11 @@ class Checks(unittest.TestCase):
 
     def test_draw_takes_only_misses_and_repeats(self):
         rows = [{"status": s, "mutant": {"id": f"{s}{i}"}} for i in range(20) for s in ("Killed", "Survived")]
-        got = draw(rows, "o/r")
-        self.assertEqual(len(got), 10)
+        got = draw(rows, "o/r", 1)
+        self.assertEqual(len(got), 3)
         self.assertEqual({r["status"] for r in got}, {"Survived"})
-        self.assertEqual(got, draw(list(reversed(rows)), "o/r"))
+        self.assertEqual(got, draw(list(reversed(rows)), "o/r", 1))
+        self.assertNotEqual(got, draw(rows, "o/r", 2))
 
 
 class Order(unittest.TestCase):
