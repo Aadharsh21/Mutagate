@@ -1,0 +1,3227 @@
+[
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "321633b655a0",
+  "file": "core/udiv.v",
+  "line": 43,
+  "operator": "DropAssign",
+  "original": "rem <= {(W+2){1'b0}}",
+  "replacement": "",
+  "start": 1849,
+  "end": 1869,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "f7d42d1eb1a4",
+  "file": "core/udiv.v",
+  "line": 43,
+  "module": "udiv",
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 1859,
+  "end": 1860,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 12027,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "7dadd30f6a05",
+  "file": "core/udiv.v",
+  "line": 43,
+  "module": "udiv",
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 1860,
+  "end": 1861,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 12010,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "1a97aee53b29",
+  "file": "core/udiv.v",
+  "line": 43,
+  "module": "udiv",
+  "operator": "DropAssign",
+  "original": "q <= {W{1'b0}}",
+  "replacement": "",
+  "start": 1871,
+  "end": 1885,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 19969,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "e459c2467c6d",
+  "file": "core/udiv.v",
+  "line": 43,
+  "operator": "DropAssign",
+  "original": "cnt <= (W/2) - 1",
+  "replacement": "",
+  "start": 1887,
+  "end": 1903,
+  "testbenches": {
+   "tb_mathops": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "67f748532031",
+  "file": "core/udiv.v",
+  "line": 43,
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 1897,
+  "end": 1898,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "ab1db095147f",
+  "file": "core/udiv.v",
+  "line": 43,
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 1900,
+  "end": 1901,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "4c0bcb50d1dd",
+  "file": "core/udiv.v",
+  "line": 43,
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 1902,
+  "end": 1903,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "56a08e24daee",
+  "file": "core/udiv.v",
+  "line": 48,
+  "operator": "DropAssign",
+  "original": "q    <= {q[W-3:0], qd}",
+  "replacement": "",
+  "start": 2044,
+  "end": 2066,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "f8b5db82a67f",
+  "file": "core/udiv.v",
+  "line": 48,
+  "module": "udiv",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 2056,
+  "end": 2057,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 11968,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "4786671df22f",
+  "file": "core/udiv.v",
+  "line": 48,
+  "module": "udiv",
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 2057,
+  "end": 2058,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 13603,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "17436f5e4aad",
+  "file": "core/udiv.v",
+  "line": 48,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 2059,
+  "end": 2060,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "4a5fa1c4b538",
+  "file": "core/udiv.v",
+  "line": 49,
+  "operator": "DropAssign",
+  "original": "ncur <= {ncur[W-3:0], 2'b00}",
+  "replacement": "",
+  "start": 2084,
+  "end": 2112,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "54a35a45c5d2",
+  "file": "core/udiv.v",
+  "line": 49,
+  "module": "udiv",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 2099,
+  "end": 2100,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 12073,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "7937eecf5449",
+  "file": "core/udiv.v",
+  "line": 49,
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 2100,
+  "end": 2101,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "26f65744f24b",
+  "file": "core/udiv.v",
+  "line": 49,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 2102,
+  "end": 2103,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "20b87159a367",
+  "file": "core/udiv.v",
+  "line": 51,
+  "operator": "DropAssign",
+  "original": "quo <= {q[W-3:0], qd}",
+  "replacement": "",
+  "start": 2170,
+  "end": 2191,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "62e9e57acf12",
+  "file": "core/udiv.v",
+  "line": 51,
+  "module": "udiv",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 2181,
+  "end": 2182,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 12406,
+  "notes": []
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "3b212774d126",
+  "file": "core/udiv.v",
+  "line": 51,
+  "module": "udiv",
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 2182,
+  "end": 2183,
+  "testbenches": {
+   "tb_mathops": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 24,
+  "steps": 2,
+  "cycles": 28,
+  "ms": 9682,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, quo is 48'he1e1c8d95ba0.\n`timescale 1ns/1ns\nmodule udiv_line51_tb;\n  reg clk = 0;\n  reg resetn;\n  reg start;\n  reg [47:0] num;\n  reg [47:0] den;\n  wire busy;\n  wire done;\n  wire [47:0] quo;\n  wire [47:0] rem_out;\n  udiv dut(.clk(clk), .resetn(resetn), .start(start), .num(num), .den(den), .busy(busy), .done(done), .quo(quo), .rem_out(rem_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    resetn = 0; start = 0; num = 48'h0; den = 48'h0; tick(3);\n    resetn = 1; start = 1; num = 48'he1e1c8d95ba0; den = 48'h1; tick(24);\n    #4 clk = 1; #1;\n    if (quo !== 48'he1e1c8d95ba0) begin $display(\"FAIL: quo = %b, expected 111000011110000111001000110110010101101110100000\", quo); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "id": "2b91c414ccf1",
+  "file": "core/udiv.v",
+  "line": 51,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 2184,
+  "end": 2185,
+  "testbenches": {
+   "tb_mathops": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "5c9440ce6d49",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 257,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 10522,
+  "end": 10524,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "af046822e66d",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 266,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 10888,
+  "end": 10890,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "e35bb866a836",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 269,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 11046,
+  "end": 11048,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "f8042a166c6e",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 270,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 11099,
+  "end": 11101,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "16df07a1aebb",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 271,
+  "module": "ControlPath",
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 11153,
+  "end": 11155,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 32,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 2351,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, io_ctl_alu_sel is 4'd9.\n`timescale 1ns/1ns\nmodule ControlPath_line271_tb;\n  reg clk;\n  reg rst;\n  reg [1:0] io_dmem_addr_offset;\n  reg [31:0] io_dat_inst;\n  reg io_dat_br_eq;\n  reg io_dat_br_lt;\n  reg io_dat_br_ltu;\n  wire io_dmem_op;\n  wire [3:0] io_dmem_mask;\n  wire io_ctl_stall;\n  wire [2:0] io_ctl_pc_sel;\n  wire [2:0] io_ctl_imm_sel;\n  wire io_ctl_op1_sel;\n  wire io_ctl_op2_sel;\n  wire [3:0] io_ctl_alu_sel;\n  wire io_ctl_mem_signed;\n  wire [1:0] io_ctl_wb_sel;\n  wire io_ctl_rf_wen;\n  ControlPath dut(.clk(clk), .rst(rst), .io_dmem_addr_offset(io_dmem_addr_offset), .io_dat_inst(io_dat_inst), .io_dat_br_eq(io_dat_br_eq), .io_dat_br_lt(io_dat_br_lt), .io_dat_br_ltu(io_dat_br_ltu), .io_dmem_op(io_dmem_op), .io_dmem_mask(io_dmem_mask), .io_ctl_stall(io_ctl_stall), .io_ctl_pc_sel(io_ctl_pc_sel), .io_ctl_imm_sel(io_ctl_imm_sel), .io_ctl_op1_sel(io_ctl_op1_sel), .io_ctl_op2_sel(io_ctl_op2_sel), .io_ctl_alu_sel(io_ctl_alu_sel), .io_ctl_mem_signed(io_ctl_mem_signed), .io_ctl_wb_sel(io_ctl_wb_sel), .io_ctl_rf_wen(io_ctl_rf_wen));\n  task tick(input integer n);\n    #(10 * n);\n  endtask\n  initial begin\n    clk = 0; rst = 0; io_dmem_addr_offset = 2'd0; io_dat_inst = 32'hb4b53b93; io_dat_br_eq = 0; io_dat_br_lt = 0; io_dat_br_ltu = 0;\n    #3;\n    if (io_ctl_alu_sel !== 4'd9) begin $display(\"FAIL: io_ctl_alu_sel = %b, expected 1001\", io_ctl_alu_sel); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "f70185a3a19e",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 283,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 11430,
+  "end": 11432,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "34b4fafa022a",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 284,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 11488,
+  "end": 11490,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "6b11b073a371",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 284,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 11504,
+  "end": 11506,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "bbd9f2cef1e3",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 284,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 11528,
+  "end": 11530,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "296e01aa6871",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 289,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 11975,
+  "end": 11977,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "e9eabcfa02c8",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 290,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 12038,
+  "end": 12040,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "3948b5d89327",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 291,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 12185,
+  "end": 12187,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "f5fba9b684f5",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 295,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 12265,
+  "end": 12267,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "739178e461f4",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v",
+  "line": 295,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 12279,
+  "end": 12281,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "8d6e77d922f4",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 187,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 4775,
+  "end": 4777,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "7857c142fc65",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 187,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 4792,
+  "end": 4794,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "7b54c8d02914",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 187,
+  "module": "DataPath",
+  "operator": "NumericOffByOne",
+  "original": "15",
+  "replacement": "16",
+  "start": 4846,
+  "end": 4848,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 41,
+  "steps": 4,
+  "cycles": 6,
+  "ms": 24312,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, io_dmem_addr is 32'hffff966a.\n`timescale 1ns/1ns\nmodule DataPath_line187_tb;\n  reg clk = 0;\n  reg rst;\n  reg io_interrupt;\n  reg [3:0] io_hart_id;\n  reg [31:0] io_reset_vector;\n  reg [31:0] io_imem_rdata;\n  reg [3:0] io_dmem_mask;\n  reg [31:0] io_dmem_rdata;\n  reg io_ctl_stall;\n  reg [2:0] io_ctl_pc_sel;\n  reg [2:0] io_ctl_imm_sel;\n  reg io_ctl_op1_sel;\n  reg io_ctl_op2_sel;\n  reg [3:0] io_ctl_alu_sel;\n  reg io_ctl_mem_signed;\n  reg [1:0] io_ctl_wb_sel;\n  reg io_ctl_rf_wen;\n  wire [31:0] io_imem_addr;\n  wire [31:0] io_dmem_addr;\n  wire [31:0] io_dmem_wdata;\n  wire [31:0] io_dat_inst;\n  wire io_dat_br_eq;\n  wire io_dat_br_lt;\n  wire io_dat_br_ltu;\n  DataPath dut(.clk(clk), .rst(rst), .io_interrupt(io_interrupt), .io_hart_id(io_hart_id), .io_reset_vector(io_reset_vector), .io_imem_rdata(io_imem_rdata), .io_dmem_mask(io_dmem_mask), .io_dmem_rdata(io_dmem_rdata), .io_ctl_stall(io_ctl_stall), .io_ctl_pc_sel(io_ctl_pc_sel), .io_ctl_imm_sel(io_ctl_imm_sel), .io_ctl_op1_sel(io_ctl_op1_sel), .io_ctl_op2_sel(io_ctl_op2_sel), .io_ctl_alu_sel(io_ctl_alu_sel), .io_ctl_mem_signed(io_ctl_mem_signed), .io_ctl_wb_sel(io_ctl_wb_sel), .io_ctl_rf_wen(io_ctl_rf_wen), .io_imem_addr(io_imem_addr), .io_dmem_addr(io_dmem_addr), .io_dmem_wdata(io_dmem_wdata), .io_dat_inst(io_dat_inst), .io_dat_br_eq(io_dat_br_eq), .io_dat_br_lt(io_dat_br_lt), .io_dat_br_ltu(io_dat_br_ltu));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst = 1; io_interrupt = 0; io_hart_id = 4'd0; io_reset_vector = 32'h0; io_imem_rdata = 32'h0; io_dmem_mask = 4'd0; io_dmem_rdata = 32'h0; io_ctl_stall = 0; io_ctl_pc_sel = 3'd0; io_ctl_imm_sel = 3'd0; io_ctl_op1_sel = 0; io_ctl_op2_sel = 0; io_ctl_alu_sel = 4'd0; io_ctl_mem_signed = 0; io_ctl_wb_sel = 2'd0; io_ctl_rf_wen = 0; tick(3);\n    io_imem_rdata = 32'hf508ce05; io_ctl_wb_sel = 2'd1; io_ctl_rf_wen = 1; tick(1);\n    io_imem_rdata = 32'ha9d449b6; io_dmem_mask = 4'd3; io_dmem_rdata = 32'h1390966a; io_ctl_mem_signed = 1; tick(1);\n    io_imem_rdata = 32'h1b3e28e8; io_dmem_mask = 4'd0; io_dmem_rdata = 32'h0; io_ctl_wb_sel = 2'd0;\n    #3;\n    if (io_dmem_addr !== 32'hffff966a) begin $display(\"FAIL: io_dmem_addr = %b, expected 11111111111111111001011001101010\", io_dmem_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "882c043afb26",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 188,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 4878,
+  "end": 4880,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "012ed77ae0d0",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 188,
+  "module": "DataPath",
+  "operator": "NumericOffByOne",
+  "original": "16",
+  "replacement": "17",
+  "start": 4911,
+  "end": 4913,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 88394,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "eeb696378171",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 188,
+  "operator": "NumericOffByOne",
+  "original": "31",
+  "replacement": "32",
+  "start": 4928,
+  "end": 4930,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "22752be61ff3",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 189,
+  "module": "DataPath",
+  "operator": "NumericOffByOne",
+  "original": "24",
+  "replacement": "25",
+  "start": 5015,
+  "end": 5017,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 86565,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "453a367f9607",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 189,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 5055,
+  "end": 5056,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "56f89470d957",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 190,
+  "module": "DataPath",
+  "operator": "NumericOffByOne",
+  "original": "15",
+  "replacement": "16",
+  "start": 5155,
+  "end": 5157,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 3,
+  "cycles": 5,
+  "ms": 33076,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, io_dmem_addr is 32'hfffffd65.\n`timescale 1ns/1ns\nmodule DataPath_line190_tb;\n  reg clk = 0;\n  reg rst;\n  reg io_interrupt;\n  reg [3:0] io_hart_id;\n  reg [31:0] io_reset_vector;\n  reg [31:0] io_imem_rdata;\n  reg [3:0] io_dmem_mask;\n  reg [31:0] io_dmem_rdata;\n  reg io_ctl_stall;\n  reg [2:0] io_ctl_pc_sel;\n  reg [2:0] io_ctl_imm_sel;\n  reg io_ctl_op1_sel;\n  reg io_ctl_op2_sel;\n  reg [3:0] io_ctl_alu_sel;\n  reg io_ctl_mem_signed;\n  reg [1:0] io_ctl_wb_sel;\n  reg io_ctl_rf_wen;\n  wire [31:0] io_imem_addr;\n  wire [31:0] io_dmem_addr;\n  wire [31:0] io_dmem_wdata;\n  wire [31:0] io_dat_inst;\n  wire io_dat_br_eq;\n  wire io_dat_br_lt;\n  wire io_dat_br_ltu;\n  DataPath dut(.clk(clk), .rst(rst), .io_interrupt(io_interrupt), .io_hart_id(io_hart_id), .io_reset_vector(io_reset_vector), .io_imem_rdata(io_imem_rdata), .io_dmem_mask(io_dmem_mask), .io_dmem_rdata(io_dmem_rdata), .io_ctl_stall(io_ctl_stall), .io_ctl_pc_sel(io_ctl_pc_sel), .io_ctl_imm_sel(io_ctl_imm_sel), .io_ctl_op1_sel(io_ctl_op1_sel), .io_ctl_op2_sel(io_ctl_op2_sel), .io_ctl_alu_sel(io_ctl_alu_sel), .io_ctl_mem_signed(io_ctl_mem_signed), .io_ctl_wb_sel(io_ctl_wb_sel), .io_ctl_rf_wen(io_ctl_rf_wen), .io_imem_addr(io_imem_addr), .io_dmem_addr(io_dmem_addr), .io_dmem_wdata(io_dmem_wdata), .io_dat_inst(io_dat_inst), .io_dat_br_eq(io_dat_br_eq), .io_dat_br_lt(io_dat_br_lt), .io_dat_br_ltu(io_dat_br_ltu));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst = 1; io_interrupt = 0; io_hart_id = 4'd0; io_reset_vector = 32'h0; io_imem_rdata = 32'h0; io_dmem_mask = 4'd0; io_dmem_rdata = 32'h0; io_ctl_stall = 0; io_ctl_pc_sel = 3'd0; io_ctl_imm_sel = 3'd0; io_ctl_op1_sel = 0; io_ctl_op2_sel = 0; io_ctl_alu_sel = 4'd0; io_ctl_mem_signed = 0; io_ctl_wb_sel = 2'd0; io_ctl_rf_wen = 0; tick(3);\n    rst = 0; io_imem_rdata = 32'h8005a1d9; io_dmem_mask = 4'd2; io_dmem_rdata = 32'h1390966a; io_ctl_op2_sel = 1; io_ctl_mem_signed = 1; io_ctl_wb_sel = 2'd1; io_ctl_rf_wen = 1; tick(1);\n    io_imem_rdata = 32'hdcf1ed8e; io_dmem_mask = 4'd0; io_dmem_rdata = 32'h0; io_ctl_wb_sel = 2'd0;\n    #3;\n    if (io_dmem_addr !== 32'hfffffd65) begin $display(\"FAIL: io_dmem_addr = %b, expected 11111111111111111111110101100101\", io_dmem_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "cb59aa64c718",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 192,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5308,
+  "end": 5310,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "1731f398a126",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 192,
+  "module": "DataPath",
+  "operator": "NumericOffByOne",
+  "original": "24",
+  "replacement": "25",
+  "start": 5324,
+  "end": 5326,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 87422,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "4b04a93370c7",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 192,
+  "operator": "NumericOffByOne",
+  "original": "31",
+  "replacement": "32",
+  "start": 5362,
+  "end": 5364,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "97fbe6b4b934",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 192,
+  "operator": "NumericOffByOne",
+  "original": "24",
+  "replacement": "25",
+  "start": 5365,
+  "end": 5367,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "f020532c5901",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 193,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 5377,
+  "end": 5378,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "785ded4b3750",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 193,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5413,
+  "end": 5415,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "932d7e4d3e85",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 193,
+  "operator": "NumericOffByOne",
+  "original": "15",
+  "replacement": "16",
+  "start": 5451,
+  "end": 5453,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "86934cfe34d9",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 194,
+  "operator": "NumericOffByOne",
+  "original": "31",
+  "replacement": "32",
+  "start": 5539,
+  "end": 5541,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "ed18e8c0e94d",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 194,
+  "operator": "NumericOffByOne",
+  "original": "16",
+  "replacement": "17",
+  "start": 5542,
+  "end": 5544,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "3d866e4d5ec7",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 195,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5590,
+  "end": 5592,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "010aac76939d",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 195,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 5631,
+  "end": 5632,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "c9f4b3fba891",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 196,
+  "operator": "NumericOffByOne",
+  "original": "15",
+  "replacement": "16",
+  "start": 5716,
+  "end": 5718,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "36e61d8c7d4c",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 197,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 5749,
+  "end": 5751,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "3ae486739962",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 197,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5766,
+  "end": 5768,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "c33e0aebfce4",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 198,
+  "module": "DataPath",
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 5838,
+  "end": 5840,
+  "testbenches": {
+   "TB_Core": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 3,
+  "cycles": 5,
+  "ms": 20216,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, io_dmem_wdata is 32'h0.\n`timescale 1ns/1ns\nmodule DataPath_line198_tb;\n  reg clk = 0;\n  reg rst;\n  reg io_interrupt;\n  reg [3:0] io_hart_id;\n  reg [31:0] io_reset_vector;\n  reg [31:0] io_imem_rdata;\n  reg [3:0] io_dmem_mask;\n  reg [31:0] io_dmem_rdata;\n  reg io_ctl_stall;\n  reg [2:0] io_ctl_pc_sel;\n  reg [2:0] io_ctl_imm_sel;\n  reg io_ctl_op1_sel;\n  reg io_ctl_op2_sel;\n  reg [3:0] io_ctl_alu_sel;\n  reg io_ctl_mem_signed;\n  reg [1:0] io_ctl_wb_sel;\n  reg io_ctl_rf_wen;\n  wire [31:0] io_imem_addr;\n  wire [31:0] io_dmem_addr;\n  wire [31:0] io_dmem_wdata;\n  wire [31:0] io_dat_inst;\n  wire io_dat_br_eq;\n  wire io_dat_br_lt;\n  wire io_dat_br_ltu;\n  DataPath dut(.clk(clk), .rst(rst), .io_interrupt(io_interrupt), .io_hart_id(io_hart_id), .io_reset_vector(io_reset_vector), .io_imem_rdata(io_imem_rdata), .io_dmem_mask(io_dmem_mask), .io_dmem_rdata(io_dmem_rdata), .io_ctl_stall(io_ctl_stall), .io_ctl_pc_sel(io_ctl_pc_sel), .io_ctl_imm_sel(io_ctl_imm_sel), .io_ctl_op1_sel(io_ctl_op1_sel), .io_ctl_op2_sel(io_ctl_op2_sel), .io_ctl_alu_sel(io_ctl_alu_sel), .io_ctl_mem_signed(io_ctl_mem_signed), .io_ctl_wb_sel(io_ctl_wb_sel), .io_ctl_rf_wen(io_ctl_rf_wen), .io_imem_addr(io_imem_addr), .io_dmem_addr(io_dmem_addr), .io_dmem_wdata(io_dmem_wdata), .io_dat_inst(io_dat_inst), .io_dat_br_eq(io_dat_br_eq), .io_dat_br_lt(io_dat_br_lt), .io_dat_br_ltu(io_dat_br_ltu));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst = 1; io_interrupt = 0; io_hart_id = 4'd0; io_reset_vector = 32'h0; io_imem_rdata = 32'h0; io_dmem_mask = 4'd0; io_dmem_rdata = 32'h0; io_ctl_stall = 0; io_ctl_pc_sel = 3'd0; io_ctl_imm_sel = 3'd0; io_ctl_op1_sel = 0; io_ctl_op2_sel = 0; io_ctl_alu_sel = 4'd0; io_ctl_mem_signed = 0; io_ctl_wb_sel = 2'd0; io_ctl_rf_wen = 1; tick(3);\n    io_imem_rdata = 32'h2c567b7a; io_dmem_rdata = 32'h997a97e8; io_ctl_wb_sel = 2'd1; tick(1);\n    io_imem_rdata = 32'haf635608; io_dmem_rdata = 32'h0; io_ctl_alu_sel = 4'd11; io_ctl_wb_sel = 2'd0;\n    #3;\n    if (io_dmem_wdata !== 32'h0) begin $display(\"FAIL: io_dmem_wdata = %b, expected 00000000000000000000000000000000\", io_dmem_wdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "059850c19e6f",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 198,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5855,
+  "end": 5857,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "id": "8dfe325b8730",
+  "file": "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+  "line": 207,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 6079,
+  "end": 6081,
+  "testbenches": {
+   "TB_Core": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "ce6e7ad1a995",
+  "file": "_chatgpt35/t1/RAM.v",
+  "line": 14,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 346,
+  "end": 347,
+  "testbenches": {
+   "tb_RAM": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "0bc46ef8eff4",
+  "file": "_chatgpt35/t1/RAM.v",
+  "line": 15,
+  "module": "RAM",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 383,
+  "end": 384,
+  "testbenches": {
+   "tb_RAM": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 23,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 1262,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, read_data is 8'h0.\n`timescale 1ns/1ns\nmodule RAM_line15_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg write_en;\n  reg [3:0] write_addr;\n  reg [7:0] write_data;\n  reg read_en;\n  reg [3:0] read_addr;\n  wire [7:0] read_data;\n  RAM dut(.clk(clk), .rst_n(rst_n), .write_en(write_en), .write_addr(write_addr), .write_data(write_data), .read_en(read_en), .read_addr(read_addr), .read_data(read_data));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; write_en = 0; write_addr = 4'd0; write_data = 8'h0; read_en = 1; read_addr = 4'd0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (read_data !== 8'h0) begin $display(\"FAIL: read_data = %b, expected 00000000\", read_data); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "20559dbae549",
+  "file": "_chatgpt35/t1/RAM.v",
+  "line": 26,
+  "module": "RAM",
+  "operator": "DropAssign",
+  "original": "read_data <= 0",
+  "replacement": "",
+  "start": 598,
+  "end": 612,
+  "testbenches": {
+   "tb_RAM": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 486,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, read_data is 8'h0.\n`timescale 1ns/1ns\nmodule RAM_line26_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg write_en;\n  reg [3:0] write_addr;\n  reg [7:0] write_data;\n  reg read_en;\n  reg [3:0] read_addr;\n  wire [7:0] read_data;\n  RAM dut(.clk(clk), .rst_n(rst_n), .write_en(write_en), .write_addr(write_addr), .write_data(write_data), .read_en(read_en), .read_addr(read_addr), .read_data(read_data));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; write_en = 0; write_addr = 4'd0; write_data = 8'h0; read_en = 0; read_addr = 4'd0;\n    #3;\n    if (read_data !== 8'h0) begin $display(\"FAIL: read_data = %b, expected 00000000\", read_data); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "3a9761eda95b",
+  "file": "_chatgpt35/t1/counter_12.v",
+  "line": 14,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 290,
+  "end": 291,
+  "testbenches": {
+   "counter_12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "e51af3212cd4",
+  "file": "_chatgpt35/t1/edge_detect.v",
+  "line": 14,
+  "module": "edge_detect",
+  "operator": "DropAssign",
+  "original": "a_prev <= 1'b0",
+  "replacement": "",
+  "start": 232,
+  "end": 246,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 693,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, rise is 1.\n`timescale 1ns/1ns\nmodule edge_detect_line14_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg a;\n  wire rise;\n  wire down;\n  edge_detect dut(.clk(clk), .rst_n(rst_n), .a(a), .rise(rise), .down(down));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; a = 0; tick(3);\n    rst_n = 1; a = 1;\n    #4 clk = 1; #1;\n    if (rise !== 1) begin $display(\"FAIL: rise = %b, expected 1\", rise); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "8fc6753bf7cf",
+  "file": "_chatgpt35/t1/edge_detect.v",
+  "line": 17,
+  "module": "edge_detect",
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 283,
+  "end": 285,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 565,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, rise is 0.\n`timescale 1ns/1ns\nmodule edge_detect_line17_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg a;\n  wire rise;\n  wire down;\n  edge_detect dut(.clk(clk), .rst_n(rst_n), .a(a), .rise(rise), .down(down));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; a = 0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (rise !== 0) begin $display(\"FAIL: rise = %b, expected 0\", rise); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "78fda8bda417",
+  "file": "_chatgpt35/t1/edge_detect.v",
+  "line": 19,
+  "module": "edge_detect",
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 367,
+  "end": 369,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 716,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, down is 0.\n`timescale 1ns/1ns\nmodule edge_detect_line19_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg a;\n  wire rise;\n  wire down;\n  edge_detect dut(.clk(clk), .rst_n(rst_n), .a(a), .rise(rise), .down(down));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; a = 0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (down !== 0) begin $display(\"FAIL: down = %b, expected 0\", down); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "39b5413d82bb",
+  "file": "_chatgpt35/t1/edge_detect.v",
+  "line": 22,
+  "module": "edge_detect",
+  "operator": "DropAssign",
+  "original": "rise <= 1'b0",
+  "replacement": "",
+  "start": 423,
+  "end": 435,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 5,
+  "ms": 1234,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, rise is 0.\n`timescale 1ns/1ns\nmodule edge_detect_line22_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg a;\n  wire rise;\n  wire down;\n  edge_detect dut(.clk(clk), .rst_n(rst_n), .a(a), .rise(rise), .down(down));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; a = 1; tick(3);\n    rst_n = 1; tick(1);\n    #4 clk = 1; #1;\n    if (rise !== 0) begin $display(\"FAIL: rise = %b, expected 0\", rise); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "cd3a2a304e33",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 19,
+  "module": "multi_16bit",
+  "operator": "DropAssign",
+  "original": "done_r <= 1'b0",
+  "replacement": "",
+  "start": 334,
+  "end": 348,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 21,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 174,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, done is 0.\n`timescale 1ns/1ns\nmodule multi_16bit_line19_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 0; ain = 16'h0; bin = 16'h0;\n    #3;\n    if (done !== 0) begin $display(\"FAIL: done = %b, expected 0\", done); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "e987bed41231",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 25,
+  "module": "multi_16bit",
+  "operator": "ConditionalBoundary",
+  "original": "<",
+  "replacement": "<=",
+  "start": 459,
+  "end": 460,
+  "testbenches": {
+   "tb_multi_16bit": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 9352,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "394816cbff3a",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 26,
+  "module": "multi_16bit",
+  "operator": "DropAssign",
+  "original": "i <= i + 1",
+  "replacement": "",
+  "start": 473,
+  "end": 483,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 6,
+  "ms": 1114,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, yout is 32'hc4d1.\n`timescale 1ns/1ns\nmodule multi_16bit_line26_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 1; ain = 16'h0; bin = 16'h0; tick(3);\n    rst_n = 1; ain = 16'h73d7; bin = 16'hc4d1; tick(2);\n    #4 clk = 1; #1;\n    if (yout !== 32'hc4d1) begin $display(\"FAIL: yout = %b, expected 00000000000000001100010011010001\", yout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "22211e7be910",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 26,
+  "module": "multi_16bit",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 482,
+  "end": 483,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 6,
+  "ms": 1057,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, yout is 32'hc4d1.\n`timescale 1ns/1ns\nmodule multi_16bit_line26_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 1; ain = 16'h0; bin = 16'h0; tick(3);\n    rst_n = 1; ain = 16'h73d7; bin = 16'hc4d1; tick(2);\n    #4 clk = 1; #1;\n    if (yout !== 32'hc4d1) begin $display(\"FAIL: yout = %b, expected 00000000000000001100010011010001\", yout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "5c4d9c58549e",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 30,
+  "module": "multi_16bit",
+  "operator": "NumericOffByOne",
+  "original": "16",
+  "replacement": "17",
+  "start": 549,
+  "end": 551,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 20,
+  "ms": 627,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, done is 1.\n`timescale 1ns/1ns\nmodule multi_16bit_line30_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 0; ain = 16'h0; bin = 16'h0; tick(3);\n    rst_n = 1; start = 1; tick(16);\n    #4 clk = 1; #1;\n    if (done !== 1) begin $display(\"FAIL: done = %b, expected 1\", done); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "f9de407e1905",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 48,
+  "module": "multi_16bit",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 940,
+  "end": 941,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 8,
+  "ms": 1000,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, yout is 32'h2b014.\n`timescale 1ns/1ns\nmodule multi_16bit_line48_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 0; ain = 16'h0; bin = 16'h0; tick(3);\n    rst_n = 1; start = 1; ain = 16'h82cf; bin = 16'h624c; tick(4);\n    #4 clk = 1; #1;\n    if (yout !== 32'h2b014) begin $display(\"FAIL: yout = %b, expected 00000000000000101011000000010100\", yout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "5b4676debf33",
+  "file": "_chatgpt35/t1/multi_16bit.v",
+  "line": 49,
+  "module": "multi_16bit",
+  "operator": "DropAssign",
+  "original": "yout_r <= yout_r + (breg << (i-1))",
+  "replacement": "",
+  "start": 965,
+  "end": 999,
+  "testbenches": {
+   "tb_multi_16bit": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 6,
+  "ms": 1086,
+  "notes": [
+   "circuit: ERROR: Found 96 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, yout is 32'hc4d1.\n`timescale 1ns/1ns\nmodule multi_16bit_line49_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg start;\n  reg [15:0] ain;\n  reg [15:0] bin;\n  wire [31:0] yout;\n  wire done;\n  multi_16bit dut(.clk(clk), .rst_n(rst_n), .start(start), .ain(ain), .bin(bin), .yout(yout), .done(done));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; start = 1; ain = 16'h0; bin = 16'h0; tick(3);\n    rst_n = 1; ain = 16'h73d7; bin = 16'hc4d1; tick(2);\n    #4 clk = 1; #1;\n    if (yout !== 32'hc4d1) begin $display(\"FAIL: yout = %b, expected 00000000000000001100010011010001\", yout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "724ab42dd5a4",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 17,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 327,
+  "end": 328,
+  "testbenches": {
+   "tb_multi_pipe": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "6935b99625f8",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 25,
+  "module": "multi_pipe_8bit",
+  "operator": "DropAssign",
+  "original": "mul_a_reg <= 8'b0",
+  "replacement": "",
+  "start": 462,
+  "end": 479,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 27857,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "7dcd8c0b14af",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 40,
+  "module": "multi_pipe_8bit",
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 766,
+  "end": 767,
+  "testbenches": {
+   "tb_multi_pipe": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 1221,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, mul_out is 16'h0.\n`timescale 1ns/1ns\nmodule multi_pipe_8bit_line40_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg mul_en_in;\n  reg [7:0] mul_a;\n  reg [7:0] mul_b;\n  wire mul_en_out;\n  wire [15:0] mul_out;\n  multi_pipe_8bit dut(.clk(clk), .rst_n(rst_n), .mul_en_in(mul_en_in), .mul_a(mul_a), .mul_b(mul_b), .mul_en_out(mul_en_out), .mul_out(mul_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; mul_en_in = 1; mul_a = 8'h0; mul_b = 8'h0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (mul_out !== 16'h0) begin $display(\"FAIL: mul_out = %b, expected 0000000000000000\", mul_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "08f79fba01fe",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 41,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 799,
+  "end": 800,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 25747,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "ee24ca4b8c80",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 41,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "8",
+  "replacement": "9",
+  "start": 806,
+  "end": 807,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 24978,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "763d373447b5",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 45,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "8",
+  "replacement": "9",
+  "start": 909,
+  "end": 910,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 19707,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "60851302676f",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 45,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 918,
+  "end": 919,
+  "testbenches": {
+   "tb_multi_pipe": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "b646efca1383",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 45,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 920,
+  "end": 921,
+  "testbenches": {
+   "tb_multi_pipe": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 20964,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "2bff1d0a2004",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 46,
+  "module": "multi_pipe_8bit",
+  "operator": "DropAssign",
+  "original": "sum[i] <= sum[i] + temp[2*i+:16]",
+  "replacement": "",
+  "start": 931,
+  "end": 963,
+  "testbenches": {
+   "tb_multi_pipe": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 15422,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "182351664479",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 46,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 955,
+  "end": 956,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 21690,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "a18799a0c855",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 54,
+  "module": "multi_pipe_8bit",
+  "operator": "NumericOffByOne",
+  "original": "7",
+  "replacement": "8",
+  "start": 1105,
+  "end": 1106,
+  "testbenches": {
+   "tb_multi_pipe": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 22,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 928,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, mul_out is 16'h0.\n`timescale 1ns/1ns\nmodule multi_pipe_8bit_line54_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg mul_en_in;\n  reg [7:0] mul_a;\n  reg [7:0] mul_b;\n  wire mul_en_out;\n  wire [15:0] mul_out;\n  multi_pipe_8bit dut(.clk(clk), .rst_n(rst_n), .mul_en_in(mul_en_in), .mul_a(mul_a), .mul_b(mul_b), .mul_en_out(mul_en_out), .mul_out(mul_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; mul_en_in = 1; mul_a = 8'h0; mul_b = 8'h0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (mul_out !== 16'h0) begin $display(\"FAIL: mul_out = %b, expected 0000000000000000\", mul_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "3976b3141b22",
+  "file": "_chatgpt35/t1/multi_pipe_8bit.v",
+  "line": 59,
+  "module": "multi_pipe_8bit",
+  "operator": "DropAssign",
+  "original": "mul_out <= mul_out_reg",
+  "replacement": "",
+  "start": 1186,
+  "end": 1208,
+  "testbenches": {
+   "tb_multi_pipe": "missed-output-changed"
+  },
+  "testbench": "missed-output-changed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 24001,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "d3e34b1be49f",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 14,
+  "module": "parallel2serial",
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 252,
+  "end": 254,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 5,
+  "ms": 593,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, valid_out is 0.\n`timescale 1ns/1ns\nmodule parallel2serial_line14_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg [3:0] d;\n  wire valid_out;\n  wire dout;\n  parallel2serial dut(.clk(clk), .rst_n(rst_n), .d(d), .valid_out(valid_out), .dout(dout));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; d = 4'd0; tick(3);\n    rst_n = 1; tick(1);\n    #4 clk = 1; #1;\n    if (valid_out !== 0) begin $display(\"FAIL: valid_out = %b, expected 0\", valid_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "f4b4e30b9e81",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 15,
+  "module": "parallel2serial",
+  "operator": "DropAssign",
+  "original": "cnt <= 3'b0",
+  "replacement": "",
+  "start": 268,
+  "end": 279,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 8,
+  "ms": 588,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, valid_out is 1.\n`timescale 1ns/1ns\nmodule parallel2serial_line15_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg [3:0] d;\n  wire valid_out;\n  wire dout;\n  parallel2serial dut(.clk(clk), .rst_n(rst_n), .d(d), .valid_out(valid_out), .dout(dout));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; d = 4'd0; tick(3);\n    rst_n = 1; tick(4);\n    #4 clk = 1; #1;\n    if (valid_out !== 1) begin $display(\"FAIL: valid_out = %b, expected 1\", valid_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "2425f03853a6",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 17,
+  "module": "parallel2serial",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 309,
+  "end": 310,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1563,
+  "notes": []
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "22287f2ab595",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 22,
+  "module": "parallel2serial",
+  "operator": "DropAssign",
+  "original": "data <= 4'b0",
+  "replacement": "",
+  "start": 390,
+  "end": 402,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1296,
+  "notes": []
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "71c4db54b03b",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 26,
+  "module": "parallel2serial",
+  "operator": "DropAssign",
+  "original": "data <= {data[2:0], 1'b0}",
+  "replacement": "",
+  "start": 462,
+  "end": 487,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 979,
+  "notes": []
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "8b282c16488c",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 26,
+  "module": "parallel2serial",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 478,
+  "end": 479,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1407,
+  "notes": []
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "e42b035efe3e",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 31,
+  "module": "parallel2serial",
+  "operator": "DropAssign",
+  "original": "valid_out <= 1'b0",
+  "replacement": "",
+  "start": 567,
+  "end": 584,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 19,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 284,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, valid_out is 0.\n`timescale 1ns/1ns\nmodule parallel2serial_line31_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg [3:0] d;\n  wire valid_out;\n  wire dout;\n  parallel2serial dut(.clk(clk), .rst_n(rst_n), .d(d), .valid_out(valid_out), .dout(dout));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; d = 4'd8;\n    #3;\n    if (valid_out !== 0) begin $display(\"FAIL: valid_out = %b, expected 0\", valid_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "607635ca6de5",
+  "file": "_chatgpt35/t1/parallel2serial.v",
+  "line": 35,
+  "module": "parallel2serial",
+  "operator": "DropAssign",
+  "original": "valid_out <= 1'b0",
+  "replacement": "",
+  "start": 652,
+  "end": 669,
+  "testbenches": {
+   "parallel2serial_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 20,
+  "steps": 2,
+  "cycles": 5,
+  "ms": 660,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, valid_out is 0.\n`timescale 1ns/1ns\nmodule parallel2serial_line35_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg [3:0] d;\n  wire valid_out;\n  wire dout;\n  parallel2serial dut(.clk(clk), .rst_n(rst_n), .d(d), .valid_out(valid_out), .dout(dout));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; d = 4'd0; tick(3);\n    rst_n = 1; tick(1);\n    #4 clk = 1; #1;\n    if (valid_out !== 0) begin $display(\"FAIL: valid_out = %b, expected 0\", valid_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "c9d3cd26cdb7",
+  "file": "_chatgpt35/t1/width_8to16.v",
+  "line": 14,
+  "module": "width_8to16",
+  "operator": "DropAssign",
+  "original": "data_lock <= 8'h0",
+  "replacement": "",
+  "start": 268,
+  "end": 285,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 21,
+  "steps": 2,
+  "cycles": 5,
+  "ms": 692,
+  "notes": [
+   "circuit: ERROR: Found 16 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, data_out is 16'h0.\n`timescale 1ns/1ns\nmodule width_8to16_line14_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg valid_in;\n  reg [7:0] data_in;\n  wire valid_out;\n  wire [15:0] data_out;\n  width_8to16 dut(.clk(clk), .rst_n(rst_n), .valid_in(valid_in), .data_in(data_in), .valid_out(valid_out), .data_out(data_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; valid_in = 0; data_in = 8'h0; tick(3);\n    rst_n = 1; valid_in = 1; tick(1);\n    #4 clk = 1; #1;\n    if (data_out !== 16'h0) begin $display(\"FAIL: data_out = %b, expected 0000000000000000\", data_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "b08d928b6563",
+  "file": "_chatgpt35/t1/width_8to16.v",
+  "line": 29,
+  "module": "width_8to16",
+  "operator": "DropAssign",
+  "original": "valid_out <= 1'b1",
+  "replacement": "",
+  "start": 596,
+  "end": 613,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 21,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 634,
+  "notes": [
+   "circuit: ERROR: Found 16 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, valid_out is 1.\n`timescale 1ns/1ns\nmodule width_8to16_line29_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg valid_in;\n  reg [7:0] data_in;\n  wire valid_out;\n  wire [15:0] data_out;\n  width_8to16 dut(.clk(clk), .rst_n(rst_n), .valid_in(valid_in), .data_in(data_in), .valid_out(valid_out), .data_out(data_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; valid_in = 1; data_in = 8'h0; tick(3);\n    rst_n = 1;\n    #4 clk = 1; #1;\n    if (valid_out !== 1) begin $display(\"FAIL: valid_out = %b, expected 1\", valid_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "9d7c6ccdb792",
+  "file": "_chatgpt35/t1/width_8to16.v",
+  "line": 39,
+  "module": "width_8to16",
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 806,
+  "end": 807,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 21,
+  "steps": 2,
+  "cycles": 5,
+  "ms": 1059,
+  "notes": [
+   "circuit: ERROR: Found 16 problems in 'check -assert'."
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, data_out is 16'ha.\n`timescale 1ns/1ns\nmodule width_8to16_line39_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg valid_in;\n  reg [7:0] data_in;\n  wire valid_out;\n  wire [15:0] data_out;\n  width_8to16 dut(.clk(clk), .rst_n(rst_n), .valid_in(valid_in), .data_in(data_in), .valid_out(valid_out), .data_out(data_out));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; valid_in = 1; data_in = 8'h0; tick(3);\n    rst_n = 1; data_in = 8'ha; tick(1);\n    #4 clk = 1; #1;\n    if (data_out !== 16'ha) begin $display(\"FAIL: data_out = %b, expected 0000000000001010\", data_out); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "df077b973cd3",
+  "file": "_chatgpt35/t1/width_8to16.v",
+  "line": 40,
+  "module": "width_8to16",
+  "operator": "DropAssign",
+  "original": "data_out <= 16'h0",
+  "replacement": "",
+  "start": 826,
+  "end": 843,
+  "testbenches": {
+   "testbench": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 8712,
+  "notes": [
+   "circuit: ERROR: Found 16 problems in 'check -assert'."
+  ]
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "id": "60cd737ca382",
+  "file": "freq_div/verified_freq_div.v",
+  "line": 13,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 253,
+  "end": 254,
+  "testbenches": {
+   "test": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "12922013705a",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 71,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "dm_sync <= 2'b00",
+  "replacement": "",
+  "start": 2613,
+  "end": 2629,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 2,
+  "ms": 2825,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, reg_rdata is 32'h6.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line71_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd1; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(1);\n    reg_addr = 2'd0;\n    #3;\n    if (reg_rdata !== 32'h6) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000000000000110\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "b449abc42350",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 73,
+  "operator": "DropAssign",
+  "original": "dp_sync <= {dp_sync[0], usb_dp_i}",
+  "replacement": "",
+  "start": 2666,
+  "end": 2699,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "7842760473f2",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 74,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 2733,
+  "end": 2734,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "e707300af2cd",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 204,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "ms_cnt       <= 11'd0",
+  "replacement": "",
+  "start": 7746,
+  "end": 7767,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 2381,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, reg_rdata is 32'h0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line204_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    reg_addr = 2'd1;\n    #3;\n    if (reg_rdata !== 32'h0) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000000000000000\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "dfed9dab8c2a",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 206,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "ctrl_reset   <= 1'b0",
+  "replacement": "",
+  "start": 7815,
+  "end": 7835,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 6485,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, reg_rdata is 32'h7.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line206_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2;\n    #4 clk = 1; #1;\n    if (reg_rdata !== 32'h7) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000000000000111\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "4b566693390e",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 208,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "ctrl_root_fs <= 1'b1",
+  "replacement": "",
+  "start": 7883,
+  "end": 7903,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 6,
+  "ms": 4679,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, usb_dp_o is 0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line208_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; tick(2);\n    #4 clk = 1; #1;\n    if (usb_dp_o !== 0) begin $display(\"FAIL: usb_dp_o = %b, expected 0\", usb_dp_o); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "963cfd0ce828",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 222,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "pre_active   <= 1'b0",
+  "replacement": "",
+  "start": 8371,
+  "end": 8391,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 19762,
+  "notes": []
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "667725b93a30",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 250,
+  "operator": "BitwiseSwap",
+  "original": "^",
+  "replacement": "&",
+  "start": 9317,
+  "end": 9318,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "6c88d0a2e719",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 252,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 9385,
+  "end": 9386,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "e32d92423cce",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 254,
+  "operator": "DropAssign",
+  "original": "rx_pid_nib <= (sreg[7:4] == ~sreg[3:0]) ? sreg[3:0] : 4'h0",
+  "replacement": "",
+  "start": 9453,
+  "end": 9511,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "f8b628c7421b",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 254,
+  "operator": "NumericOffByOne",
+  "original": "4",
+  "replacement": "5",
+  "start": 9475,
+  "end": 9476,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "5ff9409af2d1",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 254,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 9478,
+  "end": 9480,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "804e1a5d75e7",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 262,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "ms_cnt <= ms_cnt + 11'd1",
+  "replacement": "",
+  "start": 9759,
+  "end": 9783,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 40,
+  "steps": 7,
+  "cycles": 50353,
+  "ms": 23121,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, reg_rdata is 32'h430.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line262_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(13);\n    rst_n = 1; tick(6);\n    reg_we = 1; reg_wdata = 32'hdeadbeef; tick(48024);\n    usb_dp_i = 1; reg_we = 0; reg_wdata = 32'h6; dma_rdata = 8'hde; tick(2302);\n    reg_we = 1; reg_wdata = 32'hc310002d; tick(6);\n    reg_we = 0; tick(1);\n    reg_we = 1; reg_addr = 2'd1; reg_wdata = 32'h1000680;\n    #3;\n    if (reg_rdata !== 32'h430) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000010000110000\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "ccdddd53fcce",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 263,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 9824,
+  "end": 9825,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "5b01ab484b69",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 264,
+  "operator": "DropAssign",
+  "original": "sof_pending <= 1'b1",
+  "replacement": "",
+  "start": 9861,
+  "end": 9880,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "a39a2dd6c563",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 269,
+  "operator": "DropAssign",
+  "original": "us_presc <= us_presc + 6'd1",
+  "replacement": "",
+  "start": 10022,
+  "end": 10049,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "addf73bba9d3",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 287,
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 10854,
+  "end": 10855,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "afe6872e921f",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 300,
+  "module": "usb_sie_phy",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 11292,
+  "end": 11293,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 4,
+  "ms": 3742,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, dma_addr is 13'h1000.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line300_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd1; reg_wdata = 32'h1000;\n    #4 clk = 1; #1;\n    if (dma_addr !== 13'h1000) begin $display(\"FAIL: dma_addr = %b, expected 1000000000000\", dma_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "939d432bea48",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 300,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 11294,
+  "end": 11295,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "bc74972b9c17",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 304,
+  "operator": "DropAssign",
+  "original": "xfer_fs     <= reg_wdata[1]",
+  "replacement": "",
+  "start": 11476,
+  "end": 11503,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "57479ac9d2a4",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 306,
+  "module": "usb_sie_phy",
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 11641,
+  "end": 11642,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 157,
+  "ms": 18368,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, reg_rdata is 32'h777.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line306_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; reg_wdata = 32'h43; tick(153);\n    #4 clk = 1; #1;\n    if (reg_rdata !== 32'h777) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000011101110111\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "46ea5185d0da",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 352,
+  "module": "usb_sie_phy",
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 13647,
+  "end": 13648,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 6,
+  "ms": 4758,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, usb_dm_o is 1.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line352_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; tick(2);\n    #4 clk = 1; #1;\n    if (usb_dm_o !== 1) begin $display(\"FAIL: usb_dm_o = %b, expected 1\", usb_dm_o); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "909c318c54d7",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 353,
+  "operator": "DropAssign",
+  "original": "wait_cnt <= wait_cnt + 7'd1",
+  "replacement": "",
+  "start": 13695,
+  "end": 13722,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "d5a74bb35295",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 353,
+  "module": "usb_sie_phy",
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 13716,
+  "end": 13717,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 2,
+  "cycles": 95,
+  "ms": 12250,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, usb_dp_o is 0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line353_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; reg_wdata = 32'h5d312c5d; tick(91);\n    #4 clk = 1; #1;\n    if (usb_dp_o !== 0) begin $display(\"FAIL: usb_dp_o = %b, expected 0\", usb_dp_o); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "f81c48327779",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 362,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "crc16_en             <= 1'b0",
+  "replacement": "",
+  "start": 14206,
+  "end": 14234,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 421090,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 46. Proved = 45. Disproved = 0. Undecided = 1.   Time =    45.03 sec",
+   "direct proof: Property UNDECIDED.  Time =    60.10 sec | Status = -1  Frames = 127   Cex is not defined. | Counter-example is not available.",
+   "shared proof: no answer in time Properties:  All = 46. Proved = 45. Disproved = 0. Undecided = 1.   Time =   106.06 sec",
+   "direct proof: Property UNDECIDED.  Time =   120.23 sec | Status = -1  Frames = 178   Cex is not defined. | Counter-example is not available."
+  ]
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "ceea38b7086d",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 379,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 15317,
+  "end": 15318,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "6e2abb72d0f7",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 397,
+  "module": "usb_sie_phy",
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 16133,
+  "end": 16134,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 37,
+  "steps": 4,
+  "cycles": 678,
+  "ms": 15042,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, usb_dp_o is 0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line397_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; tick(32);\n    reg_addr = 2'd0; dma_rdata = 8'hcc; tick(428);\n    dma_rdata = 8'hbf; tick(214);\n    #4 clk = 1; #1;\n    if (usb_dp_o !== 0) begin $display(\"FAIL: usb_dp_o = %b, expected 0\", usb_dp_o); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "6bf2059f81ec",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 406,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 16718,
+  "end": 16719,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "988c95316336",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 432,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "tx_crc_mode <= 1'b0",
+  "replacement": "",
+  "start": 18387,
+  "end": 18406,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 419420,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 44. Proved = 36. Disproved = 0. Undecided = 8.   Time =    12.04 sec",
+   "direct proof: Property UNDECIDED.  Time =    60.07 sec | Status = -1  Frames = 127   Cex is not defined. | Counter-example is not available.",
+   "shared proof: no answer in time Properties:  All = 44. Proved = 36. Disproved = 0. Undecided = 8.   Time =    71.05 sec",
+   "direct proof: Property UNDECIDED.  Time =   120.22 sec | Status = -1  Frames = 167   Cex is not defined. | Counter-example is not available."
+  ]
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "59e8ce466eb3",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 456,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 19514,
+  "end": 19515,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "504618c5a95d",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 465,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 19884,
+  "end": 19885,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "ebb9e4fd9063",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 495,
+  "operator": "DropAssign",
+  "original": "stat_busy <= 1'b0",
+  "replacement": "",
+  "start": 21205,
+  "end": 21222,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "0854055d6816",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 503,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "bit_cnt    <= 3'd5",
+  "replacement": "",
+  "start": 21643,
+  "end": 21661,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 43,
+  "steps": 10,
+  "cycles": 160,
+  "ms": 356667,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 39. Proved = 16. Disproved = 0. Undecided = 23.   Time =     1.02 sec",
+   "direct proof: Property UNDECIDED.  Time =    60.09 sec | Status = -1  Frames = 116   Cex is not defined. | Counter-example is not available.",
+   "shared proof: no answer in time Properties:  All = 39. Proved = 16. Disproved = 0. Undecided = 23.   Time =    62.07 sec"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, dma_wdata is 8'h0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line503_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; reg_wdata = 32'h2; tick(142);\n    usb_dm_i = 1; reg_addr = 2'd0; reg_wdata = 32'h4; tick(1);\n    usb_dp_i = 1; usb_dm_i = 0; reg_sel = 0; reg_wdata = 32'h0; tick(1);\n    reg_sel = 1; reg_wdata = 32'h4; tick(1);\n    usb_dp_i = 0; usb_dm_i = 1; tick(3);\n    usb_dm_i = 0; reg_wdata = 32'h0; tick(1);\n    usb_dp_i = 1; tick(2);\n    usb_dp_i = 0; reg_wdata = 32'h4; tick(1);\n    usb_dp_i = 1; reg_wdata = 32'h0; tick(4);\n    #4 clk = 1; #1;\n    if (dma_wdata !== 8'h0) begin $display(\"FAIL: dma_wdata = %b, expected 00000000\", dma_wdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "6cecd899c86a",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 517,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "rx_last_jk <= 1'b0",
+  "replacement": "",
+  "start": 22263,
+  "end": 22281,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 41,
+  "steps": 8,
+  "cycles": 163,
+  "ms": 140895,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 41. Proved = 16. Disproved = 0. Undecided = 25.   Time =     1.02 sec"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, dma_wdata is 8'h0.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line517_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; reg_wdata = 32'h2; tick(145);\n    usb_dm_i = 1; reg_addr = 2'd0; reg_wdata = 32'h4; tick(2);\n    reg_wdata = 32'h0; tick(1);\n    usb_dm_i = 0; reg_wdata = 32'h4; tick(1);\n    usb_dm_i = 1; reg_wdata = 32'h0; tick(3);\n    usb_dm_i = 0; reg_wdata = 32'h4; tick(1);\n    usb_dp_i = 1; reg_wdata = 32'h0; tick(6);\n    #4 clk = 1; #1;\n    if (dma_wdata !== 8'h0) begin $display(\"FAIL: dma_wdata = %b, expected 00000000\", dma_wdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "8f8da99b782b",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 534,
+  "operator": "DropAssign",
+  "original": "bit_tmr    <= 5'd1",
+  "replacement": "",
+  "start": 23004,
+  "end": 23022,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "006809f97275",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 561,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 24211,
+  "end": 24213,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "fa0ca28cb91f",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 582,
+  "operator": "DropAssign",
+  "original": "stat_res <= RES_STALL",
+  "replacement": "",
+  "start": 25269,
+  "end": 25290,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "3ca003fd3b2d",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 584,
+  "operator": "DropAssign",
+  "original": "phase <= PH_ACK",
+  "replacement": "",
+  "start": 25498,
+  "end": 25513,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "0b8da5fac73d",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 587,
+  "module": "usb_sie_phy",
+  "operator": "DropAssign",
+  "original": "stat_res <= RES_PID_ERR",
+  "replacement": "",
+  "start": 25703,
+  "end": 25726,
+  "testbenches": {
+   "tb_phy_sie": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 45,
+  "steps": 12,
+  "cycles": 166,
+  "ms": 39406,
+  "notes": [
+   "shared proof: a design output can differ "
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, reg_rdata is 32'h7eb.\n`timescale 1ns/1ns\nmodule usb_sie_phy_line587_tb;\n  reg clk = 0;\n  reg rst_n;\n  reg usb_dp_i;\n  reg usb_dm_i;\n  reg reg_sel;\n  reg reg_we;\n  reg [1:0] reg_addr;\n  reg [31:0] reg_wdata;\n  reg [7:0] dma_rdata;\n  reg dma_ack;\n  wire usb_dp_o;\n  wire usb_dm_o;\n  wire usb_oe;\n  wire [31:0] reg_rdata;\n  wire dma_req;\n  wire dma_we;\n  wire [12:0] dma_addr;\n  wire [7:0] dma_wdata;\n  wire dev_attached;\n  wire dev_fs;\n  usb_sie_phy dut(.clk(clk), .rst_n(rst_n), .usb_dp_i(usb_dp_i), .usb_dm_i(usb_dm_i), .reg_sel(reg_sel), .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .dma_rdata(dma_rdata), .dma_ack(dma_ack), .usb_dp_o(usb_dp_o), .usb_dm_o(usb_dm_o), .usb_oe(usb_oe), .reg_rdata(reg_rdata), .dma_req(dma_req), .dma_we(dma_we), .dma_addr(dma_addr), .dma_wdata(dma_wdata), .dev_attached(dev_attached), .dev_fs(dev_fs));\n  task tick(input integer n);\n    repeat (n) begin #4 clk = 1; #5 clk = 0; #1; end\n  endtask\n  initial begin\n    rst_n = 0; usb_dp_i = 0; usb_dm_i = 0; reg_sel = 0; reg_we = 0; reg_addr = 2'd0; reg_wdata = 32'h0; dma_rdata = 8'h0; dma_ack = 0; tick(3);\n    rst_n = 1; reg_sel = 1; reg_we = 1; reg_addr = 2'd2; reg_wdata = 32'h2; tick(148);\n    usb_dp_i = 1; reg_addr = 2'd0; reg_wdata = 32'h0; tick(2);\n    reg_wdata = 32'h4; tick(2);\n    usb_dp_i = 0; reg_wdata = 32'h0; tick(1);\n    usb_dm_i = 1; tick(1);\n    usb_dm_i = 0; tick(1);\n    usb_dm_i = 1; reg_wdata = 32'h4; tick(2);\n    usb_dp_i = 1; reg_wdata = 32'h0; tick(1);\n    usb_dp_i = 0; reg_wdata = 32'h4; tick(1);\n    reg_we = 0; reg_wdata = 32'h0; tick(1);\n    usb_dm_i = 0; tick(2);\n    #4 clk = 1; #1;\n    if (reg_rdata !== 32'h7eb) begin $display(\"FAIL: reg_rdata = %b, expected 00000000000000000000011111101011\", reg_rdata); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "id": "5c436437ae43",
+  "file": "rtl/usb_sie_phy.v",
+  "line": 603,
+  "operator": "DropAssign",
+  "original": "ones_cnt <= 3'd0",
+  "replacement": "",
+  "start": 26757,
+  "end": 26773,
+  "testbenches": {
+   "tb_phy_sie": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "0227c8ccddc8",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 28,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 782,
+  "end": 784,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "5dbe1cd1f71f",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 28,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 785,
+  "end": 786,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "292ea34c0dd8",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 29,
+  "operator": "DropAssign",
+  "original": "state <= STATE_IDLE",
+  "replacement": "",
+  "start": 808,
+  "end": 827,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "a137f1dae2da",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 30,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "address <= 7'd0",
+  "replacement": "",
+  "start": 835,
+  "end": 850,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 25,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 917,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, mem_addr is 7'h0.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line30_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 0; mem_valid = 0;\n    #4 clock = 1; #1;\n    if (mem_addr !== 7'h0) begin $display(\"FAIL: mem_addr = %b, expected 0000000\", mem_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "6df54b92ec00",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 31,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "data <= 16'd0",
+  "replacement": "",
+  "start": 858,
+  "end": 871,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 25,
+  "steps": 1,
+  "cycles": 1,
+  "ms": 908,
+  "notes": [],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, upload_dout is 16'h0.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line31_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 0; mem_valid = 0;\n    #4 clock = 1; #1;\n    if (upload_dout !== 16'h0) begin $display(\"FAIL: upload_dout = %b, expected 0000000000000000\", upload_dout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "9d0594cec59b",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 35,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "address <= upload_addr[6:0]",
+  "replacement": "",
+  "start": 947,
+  "end": 974,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 26,
+  "steps": 2,
+  "cycles": 2,
+  "ms": 1513,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, mem_addr is 7'h2.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line35_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 0; mem_valid = 0; tick(1);\n    upload = 1; upload_addr = 27'h2;\n    #4 clock = 1; #1;\n    if (mem_addr !== 7'h2) begin $display(\"FAIL: mem_addr = %b, expected 0000010\", mem_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "610decf7dd46",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 35,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "NumericOffByOne",
+  "original": "6",
+  "replacement": "7",
+  "start": 970,
+  "end": 971,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1318,
+  "notes": []
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "088ec29db79b",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 35,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 972,
+  "end": 973,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 26,
+  "steps": 2,
+  "cycles": 2,
+  "ms": 1256,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, mem_addr is 7'h2.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line35_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 0; mem_valid = 0; tick(1);\n    upload = 1; upload_addr = 27'h2;\n    #4 clock = 1; #1;\n    if (mem_addr !== 7'h2) begin $display(\"FAIL: mem_addr = %b, expected 0000010\", mem_addr); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "1cbac163dbf1",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 36,
+  "operator": "DropAssign",
+  "original": "state <= STATE_REQUEST",
+  "replacement": "",
+  "start": 986,
+  "end": 1008,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "32da27e21443",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 42,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "data <= mem_dout",
+  "replacement": "",
+  "start": 1131,
+  "end": 1147,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 26,
+  "steps": 2,
+  "cycles": 3,
+  "ms": 1507,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, upload_dout is 16'h4.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line42_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 1; mem_valid = 1; tick(1);\n    upload = 1; mem_dout = 16'h4; tick(1);\n    #4 clock = 1; #1;\n    if (upload_dout !== 16'h4) begin $display(\"FAIL: upload_dout = %b, expected 0000000000000100\", upload_dout); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "43072db42046",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 43,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "state <= STATE_READY",
+  "replacement": "",
+  "start": 1163,
+  "end": 1183,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 26,
+  "steps": 2,
+  "cycles": 3,
+  "ms": 1450,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only"
+  ],
+  "test": "// Generated test. Pins what the code does today: after this input sequence, just after the next rising clock edge, upload_wait_n is 1.\n`timescale 1ns/1ns\nmodule CaveNvramUploadPrefetch_line43_tb;\n  reg clock = 0;\n  reg reset;\n  reg upload;\n  reg [26:0] upload_addr;\n  reg [15:0] mem_dout;\n  reg mem_wait_n;\n  reg mem_valid;\n  wire [15:0] upload_dout;\n  wire upload_wait_n;\n  wire mem_rd;\n  wire [6:0] mem_addr;\n  CaveNvramUploadPrefetch dut(.clock(clock), .reset(reset), .upload(upload), .upload_addr(upload_addr), .mem_dout(mem_dout), .mem_wait_n(mem_wait_n), .mem_valid(mem_valid), .upload_dout(upload_dout), .upload_wait_n(upload_wait_n), .mem_rd(mem_rd), .mem_addr(mem_addr));\n  task tick(input integer n);\n    repeat (n) begin #4 clock = 1; #5 clock = 0; #1; end\n  endtask\n  initial begin\n    reset = 0; upload = 0; upload_addr = 27'h0; mem_dout = 16'h0; mem_wait_n = 1; mem_valid = 1; tick(1);\n    upload = 1; tick(1);\n    #4 clock = 1; #1;\n    if (upload_wait_n !== 1) begin $display(\"FAIL: upload_wait_n = %b, expected 1\", upload_wait_n); $fatal(1); end\n    $display(\"PASS\"); $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "5e007c10f517",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 45,
+  "operator": "DropAssign",
+  "original": "state <= STATE_WAIT",
+  "replacement": "",
+  "start": 1226,
+  "end": 1245,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "d10c6362f3fe",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 52,
+  "operator": "DropAssign",
+  "original": "data <= mem_dout",
+  "replacement": "",
+  "start": 1359,
+  "end": 1375,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "d6de179aba2e",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 53,
+  "operator": "DropAssign",
+  "original": "state <= STATE_READY",
+  "replacement": "",
+  "start": 1389,
+  "end": 1409,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "4a10e81f136e",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 59,
+  "operator": "DropAssign",
+  "original": "address <= upload_addr[6:0]",
+  "replacement": "",
+  "start": 1514,
+  "end": 1541,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "68244a31864b",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 59,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "NumericOffByOne",
+  "original": "6",
+  "replacement": "7",
+  "start": 1537,
+  "end": 1538,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1531,
+  "notes": []
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "200bdae003f8",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 59,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 1539,
+  "end": 1540,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "a9bbd414932e",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 60,
+  "operator": "DropAssign",
+  "original": "state <= STATE_REQUEST",
+  "replacement": "",
+  "start": 1555,
+  "end": 1577,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "6c4835f76025",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 65,
+  "module": "CaveNvramUploadPrefetch",
+  "operator": "DropAssign",
+  "original": "state <= STATE_IDLE",
+  "replacement": "",
+  "start": 1633,
+  "end": 1652,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 1492,
+  "notes": []
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "cd853c0ff1d0",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 72,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 1741,
+  "end": 1742,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "7a6b8ed026ba",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 72,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 1751,
+  "end": 1753,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "46632a8d25fe",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 72,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 1762,
+  "end": 1764,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "e53ae25cc1e9",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 72,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 1778,
+  "end": 1780,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "285784a472f4",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 72,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 1781,
+  "end": 1782,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "e3e3221e2f03",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 73,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 1827,
+  "end": 1829,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "id": "09ae2f6348ed",
+  "file": "rtl/cave/CaveNvramUploadPrefetch.sv",
+  "line": 73,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 1837,
+  "end": 1839,
+  "testbenches": {
+   "CaveNvramUploadPrefetch_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ }
+]

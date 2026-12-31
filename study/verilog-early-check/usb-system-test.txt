@@ -1,0 +1,79 @@
+base 0 0 18.3 PASS [DEV_MODE=0 Composite Kbd+Mouse]: conn=0011 kbd=1 mouse=1 (cycles=1134401)
+mode 0 line 71 dm_sync <= 2'b00 proven SAME
+mode 0 line 204 ms_cnt       <=  proven SAME
+mode 0 line 206 ctrl_reset   <=  proven SAME
+mode 0 line 208 ctrl_root_fs <=  proven SAME
+mode 0 line 222 pre_active   <=  harmless SAME
+mode 0 line 262 ms_cnt <= ms_cnt proven SAME
+mode 0 line 300 1 proven DIFF 1 r=1 kbd=0 mouse=0 pad=0 rel=0 led=0 mag=0 swp=0 rmb=0 midi=0/0 hub=0/0 pre=0 | FATAL: sim/tb_usb_hid_host.v:721:  |        Time: 83336322927  Scope: tb_usb_hid_host
+mode 0 line 306 3 proven DIFF 1 r=1 kbd=0 mouse=0 pad=0 rel=0 led=0 mag=0 swp=0 rmb=0 midi=0/0 hub=0/0 pre=0 | FATAL: sim/tb_usb_hid_host.v:721:  |        Time: 83336322927  Scope: tb_usb_hid_host
+mode 0 line 352 ! proven DIFF 0 PASS [DEV_MODE=0 Composite Kbd+Mouse]: conn=0011 kbd=1 mouse=1 (cycles=1134396)
+mode 0 line 353 + proven DIFF 0 PASS [DEV_MODE=0 Composite Kbd+Mouse]: conn=0011 kbd=1 mouse=1 (cycles=1135589)
+mode 0 line 362 crc16_en         undecided SAME
+mode 0 line 397 ~ proven SAME
+mode 0 line 432 tx_crc_mode <= 1 undecided SAME
+mode 0 line 503 bit_cnt    <= 3' proven SAME
+mode 0 line 517 rx_last_jk <= 1' proven SAME
+mode 0 line 587 stat_res <= RES_ proven SAME
+base 1 0 22.9 PASS [DEV_MODE=1 HID Gamepad ReportDesc]: conn=0001 pad_lx=64 pad_ly=-64 dpad=1 btns=0a5 (cycles=1196255)
+base 2 0 23.2 PASS [DEV_MODE=2 Xbox360 XInput]: conn=0001 led=1 magic=1 pad=1 rumble=1 (cycles=1213627)
+base 3 1 90.6 r=1 kbd=0 mouse=0 pad=0 rel=0 led=0 mag=0 swp=0 rmb=0 midi=0/0 hub=0/0 pre=0 | FATAL: sim/tb_usb_hid_host.v:721:  |        Time: 83336322927  Scope: tb_usb_hid_host
+base 4 0 64.3 PASS [DEV_MODE=4 4-Port Hub + FS Xbox(0x81) + LS Kbd(PRE)]: conn=0011 xbox=1 lskbd=1 pre=56 (cycles=3016661)
+base 5 0 18.9 PASS [DEV_MODE=5 SwitchPro(057e:2009)+EmptyProbe+UnplugRelease]: wake=1 pad=1 release=1 (cycles=1007221)
+mode 1 line 71 dm_sync <= 2'b00 proven SAME
+mode 1 line 204 ms_cnt       <=  proven SAME
+mode 1 line 206 ctrl_reset   <=  proven SAME
+mode 1 line 208 ctrl_root_fs <=  proven SAME
+mode 1 line 222 pre_active   <=  harmless SAME
+mode 1 line 262 ms_cnt <= ms_cnt proven SAME
+mode 1 line 352 ! proven DIFF 0 PASS [DEV_MODE=1 HID Gamepad ReportDesc]: conn=0001 pad_lx=64 pad_ly=-64 dpad=1 btns=0a5 (cycles=1196252)
+mode 1 line 353 + proven DIFF 0 PASS [DEV_MODE=1 HID Gamepad ReportDesc]: conn=0001 pad_lx=64 pad_ly=-64 dpad=1 btns=0a5 (cycles=1197167)
+mode 1 line 362 crc16_en         undecided SAME
+mode 1 line 397 ~ proven SAME
+mode 1 line 432 tx_crc_mode <= 1 undecided SAME
+mode 1 line 503 bit_cnt    <= 3' proven SAME
+mode 1 line 517 rx_last_jk <= 1' proven SAME
+mode 1 line 587 stat_res <= RES_ proven SAME
+mode 2 line 71 dm_sync <= 2'b00 proven SAME
+mode 2 line 204 ms_cnt       <=  proven SAME
+mode 2 line 206 ctrl_reset   <=  proven SAME
+mode 2 line 208 ctrl_root_fs <=  proven SAME
+mode 2 line 222 pre_active   <=  harmless SAME
+mode 2 line 262 ms_cnt <= ms_cnt proven SAME
+mode 2 line 352 ! proven DIFF 0 PASS [DEV_MODE=2 Xbox360 XInput]: conn=0001 led=1 magic=1 pad=1 rumble=1 (cycles=1213611)
+mode 2 line 353 + proven DIFF 0 PASS [DEV_MODE=2 Xbox360 XInput]: conn=0001 led=1 magic=1 pad=1 rumble=1 (cycles=1219478)
+mode 2 line 362 crc16_en         undecided SAME
+mode 2 line 397 ~ proven SAME
+mode 2 line 432 tx_crc_mode <= 1 undecided SAME
+mode 2 line 503 bit_cnt    <= 3' proven SAME
+mode 2 line 517 rx_last_jk <= 1' proven SAME
+mode 2 line 587 stat_res <= RES_ proven SAME
+mode 5 line 71 dm_sync <= 2'b00 proven SAME
+mode 5 line 204 ms_cnt       <=  proven SAME
+mode 5 line 206 ctrl_reset   <=  proven SAME
+mode 5 line 208 ctrl_root_fs <=  proven SAME
+mode 5 line 222 pre_active   <=  harmless SAME
+mode 5 line 262 ms_cnt <= ms_cnt proven SAME
+mode 5 line 352 ! proven DIFF 0 PASS [DEV_MODE=5 SwitchPro(057e:2009)+EmptyProbe+UnplugRelease]: wake=1 pad=1 release=1 (cycles=1006907)
+mode 5 line 353 + proven DIFF 0 PASS [DEV_MODE=5 SwitchPro(057e:2009)+EmptyProbe+UnplugRelease]: wake=1 pad=1 release=1 (cycles=1008367)
+mode 5 line 362 crc16_en         undecided SAME
+mode 5 line 397 ~ proven SAME
+mode 5 line 432 tx_crc_mode <= 1 undecided SAME
+mode 5 line 503 bit_cnt    <= 3' proven SAME
+mode 5 line 517 rx_last_jk <= 1' proven SAME
+mode 5 line 587 stat_res <= RES_ proven SAME
+base 4 0 73.9 PASS [DEV_MODE=4 4-Port Hub + FS Xbox(0x81) + LS Kbd(PRE)]: conn=0011 xbox=1 lskbd=1 pre=56 (cycles=3016661)
+mode 4 line 71 dm_sync <= 2'b00 proven SAME
+mode 4 line 204 ms_cnt       <=  proven SAME
+mode 4 line 206 ctrl_reset   <=  proven SAME
+mode 4 line 208 ctrl_root_fs <=  proven SAME
+mode 4 line 222 pre_active   <=  harmless SAME
+mode 4 line 262 ms_cnt <= ms_cnt proven SAME
+mode 4 line 352 ! proven DIFF 0 PASS [DEV_MODE=4 4-Port Hub + FS Xbox(0x81) + LS Kbd(PRE)]: conn=0011 xbox=1 lskbd=1 pre=56 (cycles=3016548)
+mode 4 line 353 + proven DIFF 0 PASS [DEV_MODE=4 4-Port Hub + FS Xbox(0x81) + LS Kbd(PRE)]: conn=0011 xbox=1 lskbd=1 pre=56 (cycles=3028535)
+mode 4 line 362 crc16_en         undecided SAME
+mode 4 line 397 ~ proven SAME
+mode 4 line 432 tx_crc_mode <= 1 undecided SAME
+mode 4 line 503 bit_cnt    <= 3' proven SAME
+mode 4 line 517 rx_last_jk <= 1' proven SAME
+mode 4 line 587 stat_res <= RES_ proven SAME

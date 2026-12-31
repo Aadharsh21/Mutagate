@@ -83,6 +83,7 @@ The first three rows were run before bidirectional ports were added to the prove
 
 - 8 bugs in one module of `freecores/mips_16`. It has `$display` calls that the prover's tools refuse. Leaving those
   cells out should fix it. That was found after the last measurement, so it is not in the engine or the score.
+  (Tried on 31 December 2026 on 4 of the 8: the tools then read the module, but all 4 stayed undecided, because its registers start unknown.)
 - 2 bugs in `freecores/aes_core`, which is slow to simulate and starts with unknown registers.
 
 In set C most of what is left is one camera project whose bidirectional ports are wired in ways the

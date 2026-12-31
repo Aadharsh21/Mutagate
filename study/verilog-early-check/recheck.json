@@ -1,0 +1,45 @@
+[
+ {
+  "repo": "fguzman82/gateGPT",
+  "testbench": "sim/tb_attn.v",
+  "missed": 8,
+  "not usable": "does not run clean"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "testbench": "sim/tb_core.v",
+  "missed": 8,
+  "not usable": "does not compile"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "testbench": "sim/tb_norm.v",
+  "missed": 8,
+  "not usable": "does not compile"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "testbench": "BA20X-Verilog/sim/tb_tile.sv",
+  "missed": 7,
+  "not usable": "does not compile"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "testbench": "sim/tb_minimal.v",
+  "missed": 16,
+  "not usable": "does not run clean"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "testbench": "sim/tb_usb_hid_host.v",
+  "missed": 16,
+  "not usable": "does not compile"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "testbench": "sim/highscore/CaveNvramUploadIntegration_tb.sv",
+  "missed": 9,
+  "also missed": 9,
+  "noticed": []
+ }
+]
