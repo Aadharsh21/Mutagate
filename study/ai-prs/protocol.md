@@ -119,6 +119,9 @@ request have been walked, or 12 hours of compute have been used. Report the numb
 This repository is public. Results that name a project stay out of it, including branches, issues
 and workflow logs, until the owner decides how projects are told and named.
 
+Decided on 2026-12-31: the owner chose to publish the results with the projects named. No project
+was contacted.
+
 ## 8. Known limits
 
 - Popular projects only, and only agents that leave a mark. Unmarked AI code is invisible here.
@@ -282,3 +285,6 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   scratch, with the same counts. The whole-suite check now also passes on the `NODE_OPTIONS` that
   a project's test script sets; without it one suite ran 0 tests, which is now reported as "does
   not run here" and not as a miss.
+- 2026-12-31, after the full run (no rule change): 19 pairs were measured. The list of 250 projects
+  ended before the 20th. One whole-suite failure on a drawn miss came from an unrelated test. That
+  test passed 3 of 3 times with the planted bug and 3 of 3 without it, so the bug counts as missed.

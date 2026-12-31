@@ -1,0 +1,487 @@
+{
+  "projects": 19,
+  "marked": 250,
+  "usable": 87,
+  "aiMean": 0.34461252556902455,
+  "humanMean": 0.27045956746950717,
+  "difference": 0.07415295809951737,
+  "low": -0.0846282018578641,
+  "high": 0.23348923119946488,
+  "shown": false,
+  "ai": {
+    "planted": 672,
+    "missed": 298,
+    "noticeable": 194,
+    "harmless": 30,
+    "lowValue": 70,
+    "unclear": 4,
+    "drawn": 44,
+    "falseAlarms": 8
+  },
+  "human": {
+    "planted": 581,
+    "missed": 218,
+    "noticeable": 154,
+    "harmless": 36,
+    "lowValue": 27,
+    "unclear": 1,
+    "drawn": 42,
+    "falseAlarms": 9
+  },
+  "suiteChecked": 83,
+  "suiteCaught": 1,
+  "rows": [
+    {
+      "repo": "RSSNext/Folo",
+      "side": "ai",
+      "pr": 5166,
+      "title": "fix: keep the sidebar and entry lists up to date, and stop asking the API before every request",
+      "caught": 16,
+      "missed": 1
+    },
+    {
+      "repo": "RSSNext/Folo",
+      "side": "human",
+      "pr": 5165,
+      "title": "fix(utils): show counts that round up to 1000 in the next unit",
+      "caught": 15,
+      "missed": 0
+    },
+    {
+      "repo": "getredash/redash",
+      "side": "ai",
+      "pr": 7860,
+      "title": "Replace react-sortable-hoc with dnd-kit",
+      "caught": 11,
+      "missed": 13
+    },
+    {
+      "repo": "getredash/redash",
+      "side": "human",
+      "pr": 7905,
+      "title": "fix: preserve query and dashboard tag filters in URLs",
+      "caught": 39,
+      "missed": 15
+    },
+    {
+      "repo": "genspark-ai/genoffice",
+      "side": "ai",
+      "pr": 3351,
+      "title": "perf(xlsx-gateway): index pivot rows by member instead of scanning per cell",
+      "caught": 28,
+      "missed": 19
+    },
+    {
+      "repo": "genspark-ai/genoffice",
+      "side": "human",
+      "pr": 3342,
+      "title": "fix(docs): footnotes stay on their page and are laid out like Word",
+      "caught": 16,
+      "missed": 3
+    },
+    {
+      "repo": "responsively-org/responsively-app",
+      "side": "ai",
+      "pr": 1572,
+      "title": "Keep the device toolbar on one row and move overflow into More",
+      "caught": 6,
+      "missed": 20
+    },
+    {
+      "repo": "responsively-org/responsively-app",
+      "side": "human",
+      "pr": 1577,
+      "title": "fix: close previous docked devtools view before opening a new one",
+      "caught": 24,
+      "missed": 9
+    },
+    {
+      "repo": "jimp-dev/jimp",
+      "side": "ai",
+      "pr": 1507,
+      "title": "fix(plugin-color)!: round greyscale and use the same luminance in color()",
+      "caught": 13,
+      "missed": 0
+    },
+    {
+      "repo": "jimp-dev/jimp",
+      "side": "human",
+      "pr": 1404,
+      "title": "feat(plugin-crop): add autocropRect helper",
+      "caught": 73,
+      "missed": 62
+    },
+    {
+      "repo": "webadderallorg/Recordly",
+      "side": "ai",
+      "pr": 1437,
+      "title": "feat: keep cursor size constant across zoom levels",
+      "caught": 65,
+      "missed": 36
+    },
+    {
+      "repo": "webadderallorg/Recordly",
+      "side": "human",
+      "pr": 1419,
+      "title": "feat(editor): add pixelate style for masks",
+      "caught": 17,
+      "missed": 15
+    },
+    {
+      "repo": "upstash/context7",
+      "side": "ai",
+      "pr": 3878,
+      "title": "CTX7-3978: Support VS Code Insiders in ctx7 setup",
+      "caught": 31,
+      "missed": 7
+    },
+    {
+      "repo": "upstash/context7",
+      "side": "human",
+      "pr": 3945,
+      "title": "CTX7-4123: Check a stored API key before setup writes it, and switch to OAuth when the teamspace refuses it",
+      "caught": 10,
+      "missed": 1
+    },
+    {
+      "repo": "InsForge/InsForge",
+      "side": "ai",
+      "pr": 1794,
+      "title": "feat(storage): self-hosted S3 backends \u2014 proxy mode, bundled MinIO/RustFS overlays",
+      "caught": 25,
+      "missed": 21
+    },
+    {
+      "repo": "InsForge/InsForge",
+      "side": "human",
+      "pr": 1786,
+      "title": "fix(ai): stop a stale credential read from repopulating the invalidated cache",
+      "caught": 4,
+      "missed": 4
+    },
+    {
+      "repo": "KnowifyLab/Understand-Anything",
+      "side": "ai",
+      "pr": 532,
+      "title": "fix(core): extract abstract classes, enums, records, and structs (TS / Java / C#)",
+      "caught": 9,
+      "missed": 2
+    },
+    {
+      "repo": "KnowifyLab/Understand-Anything",
+      "side": "human",
+      "pr": 538,
+      "title": "fix: repair Windows skill test failures",
+      "caught": 33,
+      "missed": 62
+    },
+    {
+      "repo": "every-app/open-seo",
+      "side": "ai",
+      "pr": 133,
+      "title": "fix(gsc): clamp month-based date ranges instead of overflowing short months",
+      "caught": 7,
+      "missed": 0
+    },
+    {
+      "repo": "every-app/open-seo",
+      "side": "human",
+      "pr": 108,
+      "title": "fix(search-tabs): keep tabs without explicit location across reloads",
+      "caught": 8,
+      "missed": 2
+    },
+    {
+      "repo": "QwenLM/qwen-code",
+      "side": "ai",
+      "pr": 7228,
+      "title": "fix(acp-bridge): map Windows-shaped workspace paths to their sandbox mount",
+      "caught": 22,
+      "missed": 3
+    },
+    {
+      "repo": "QwenLM/qwen-code",
+      "side": "human",
+      "pr": 7313,
+      "title": "fix(web-shell): restore scheduled task reference interactions",
+      "caught": 16,
+      "missed": 16
+    },
+    {
+      "repo": "jackwener/OpenCLI",
+      "side": "ai",
+      "pr": 2307,
+      "title": "fix(douyin): restore stats via creator item list after metrics_trend retired",
+      "caught": 30,
+      "missed": 12
+    },
+    {
+      "repo": "jackwener/OpenCLI",
+      "side": "human",
+      "pr": 2254,
+      "title": "fix(douyin): search hashtags through the live endpoint and report empty responses",
+      "caught": 14,
+      "missed": 1
+    },
+    {
+      "repo": "ahmedkhaleel2004/gitdiagram",
+      "side": "ai",
+      "pr": 291,
+      "title": "Stop new pages missing their scripts and styles while a deploy spreads",
+      "caught": 25,
+      "missed": 34
+    },
+    {
+      "repo": "ahmedkhaleel2004/gitdiagram",
+      "side": "human",
+      "pr": 249,
+      "title": "Accept GitHub SSH clone URLs on port 443",
+      "caught": 10,
+      "missed": 5
+    },
+    {
+      "repo": "infinitered/reactotron",
+      "side": "ai",
+      "pr": 1634,
+      "title": "fix(reactotron-core-ui): make \"Copy as cURL\" send the logged request",
+      "caught": 24,
+      "missed": 3
+    },
+    {
+      "repo": "infinitered/reactotron",
+      "side": "human",
+      "pr": 1366,
+      "title": "Diagnostic Modal",
+      "caught": 8,
+      "missed": 9
+    },
+    {
+      "repo": "Open-Dev-Society/OpenStock",
+      "side": "ai",
+      "pr": 190,
+      "title": "feat(sponsors): count clicks per sponsor and placement, with a monthly report",
+      "caught": 31,
+      "missed": 91
+    },
+    {
+      "repo": "Open-Dev-Society/OpenStock",
+      "side": "human",
+      "pr": 207,
+      "title": "fix(utils): pick the market cap suffix after rounding",
+      "caught": 18,
+      "missed": 2
+    },
+    {
+      "repo": "Milkdown/milkdown",
+      "side": "ai",
+      "pr": 2801,
+      "title": "fix(plugin-streaming): replace a block in a blockquote or a list item",
+      "caught": 4,
+      "missed": 1
+    },
+    {
+      "repo": "Milkdown/milkdown",
+      "side": "human",
+      "pr": 2793,
+      "title": "fix(crepe): escape the pipes of inline math in a table cell",
+      "caught": 17,
+      "missed": 2
+    },
+    {
+      "repo": "bluewave-labs/Checkmate",
+      "side": "ai",
+      "pr": 4015,
+      "title": "fix(domain-expiry): query the current .tr WHOIS server and parse its dates",
+      "caught": 4,
+      "missed": 15
+    },
+    {
+      "repo": "bluewave-labs/Checkmate",
+      "side": "human",
+      "pr": 4010,
+      "title": "fix: open API error spec",
+      "caught": 23,
+      "missed": 9
+    },
+    {
+      "repo": "solidjs/solid",
+      "side": "ai",
+      "pr": 2954,
+      "title": "fix(store): never wrap platform objects \u2014 plain data and user classes only (#2952)",
+      "caught": 15,
+      "missed": 1
+    },
+    {
+      "repo": "solidjs/solid",
+      "side": "human",
+      "pr": 3017,
+      "title": "fix(store): reconcile invokes function-valued leaves instead of storing them",
+      "caught": 6,
+      "missed": 1
+    },
+    {
+      "repo": "makecindy/cindy",
+      "side": "ai",
+      "pr": 337,
+      "title": "fix(desktop): Windows \u4e0a Node \u63d2\u4ef6 worker \u865a\u62df stdin \u88c5\u8f7d\u5d29\u6e83",
+      "caught": 8,
+      "missed": 19
+    },
+    {
+      "repo": "makecindy/cindy",
+      "side": "human",
+      "pr": 308,
+      "title": "fix(feishu): \u4fee\u590d\u9996\u6b21\u79c1\u804a\u540e Owner \u72b6\u6001\u4e0d\u5237\u65b0",
+      "caught": 12,
+      "missed": 0
+    }
+  ],
+  "notMeasured": [
+    {
+      "outcome": "baseline-failing",
+      "count": 27
+    },
+    {
+      "outcome": "install-failed",
+      "count": 19
+    },
+    {
+      "outcome": "tests-not-run",
+      "count": 7
+    },
+    {
+      "outcome": "little-logic",
+      "count": 7
+    },
+    {
+      "outcome": "tool-error",
+      "count": 1
+    },
+    {
+      "outcome": "timeout",
+      "count": 1
+    }
+  ],
+  "findings": [
+    {
+      "repo": "RSSNext/Folo",
+      "pr": 5166,
+      "side": "ai",
+      "file": "src/sync/sync-engine.ts",
+      "line": 528,
+      "title": "Refresh the starred list before the star is saved",
+      "before": "await this.applyCollectionAction(action, summary)",
+      "after": "this.applyCollectionAction(action, summary)",
+      "why": "Drop one \"await\" and the app reloads the starred list while the change is still being written, so a new star can be missing from it. The tests save instantly, so the order never matters to them.",
+      "test": "it(\"refreshes the starred list even when saving the star takes a moment\", async () => {\n  seedCursor(20)\n  collectionUpsertManyMock.mockImplementation(\n    () => new Promise<void>((resolve) => setTimeout(resolve, 20)),\n  )\n  deltaMock.mockResolvedValue(\n    deltaResponse([\n      createAction({\n        id: 21,\n        model: \"collection\",\n        modelId: \"entry1\",\n        action: \"I\",\n        data: { entryId: \"entry1\", feedId: \"feed-1\", view: FeedViewType.Articles },\n      }),\n    ]),\n  )\n  await syncEngine.pull(\"manual\")\n  expect(invalidateEntriesQueryMock.mock.calls).toEqual([[{ collection: true }]])\n})"
+    },
+    {
+      "repo": "upstash/context7",
+      "pr": 3878,
+      "side": "ai",
+      "file": "src/commands/remove.ts",
+      "line": 102,
+      "title": "Remove the T3 setup but leave Codex behind",
+      "before": "options.t3 && (name === \"claude\" || name === \"codex\")",
+      "after": "options.t3 && (name === \"claude\" || name !== \"codex\")",
+      "why": "The --t3 option should clean up both Claude and Codex. With this change it cleans up everything except Codex.",
+      "test": "test(\"--t3 alone removes the Codex entry and leaves other agents alone\", async () => {\n  await mkdir(join(tempDir, \".codex\"), { recursive: true });\n  await mkdir(join(tempDir, \".cursor\"), { recursive: true });\n  await writeFile(\n    join(tempDir, \".codex\", \"config.toml\"),\n    '[mcp_servers.context7]\\nurl = \"https://mcp.context7.com/mcp\"\\n'\n  );\n  const cursor = { mcpServers: { context7: { url: \"https://mcp.context7.com/mcp\" } } };\n  await writeFile(join(tempDir, \".cursor\", \"mcp.json\"), JSON.stringify(cursor));\n  await runCommand(\"remove\", \"--t3\", \"--project\", \"--mcp\", \"--yes\");\n  expect(await readFile(join(tempDir, \".codex\", \"config.toml\"), \"utf-8\")).not.toContain(\"context7\");\n  expect(JSON.parse(await readFile(join(tempDir, \".cursor\", \"mcp.json\"), \"utf-8\"))).toEqual(cursor);\n});"
+    },
+    {
+      "repo": "genspark-ai/genoffice",
+      "pr": 3351,
+      "side": "ai",
+      "file": "src/domain/pivot-engine.ts",
+      "line": 424,
+      "title": "Show every pivot value as 100% of its parent",
+      "before": "const parent = [...rowPart.predicates.slice(0, -1), ...colPart.predicates]",
+      "after": "const parent = [...rowPart.predicates, ...colPart.predicates]",
+      "why": "A pivot table can show each value as a share of the row above it. With this change the share is always 100%, and no test looks at that mode.",
+      "test": "it('shows each value as a share of its parent row', () => {\n  const definition = pivot([['a'], ['x', 'y']], {\n    rowFields: [0, 1],\n    colFields: [],\n    rowLines: [line(0, 0), line(0, 1)],\n    colLines: [grand],\n  }, { showDataAs: 'percentOfParentRow' })\n  expect(recomputePivotData(definition, [['F0', 'F1', 'F2'], ['a', 'x', 1], ['a', 'y', 3]]).data).toEqual([[0.25], [0.75]])\n})"
+    },
+    {
+      "repo": "genspark-ai/genoffice",
+      "pr": 3342,
+      "side": "human",
+      "file": "src/notes.ts",
+      "line": 123,
+      "title": "Lose the formatting of a footnote",
+      "before": "paraFormats.some((f) => Object.keys(f).length > 0)",
+      "after": "paraFormats.every((f) => Object.keys(f).length > 0)",
+      "why": "If one paragraph of a note is centered and the next is plain, this change drops the formatting of both.",
+      "test": "it('keeps the formatting when only one paragraph of a note has any', () => {\n  const xml =\n    XML_DECL +\n    '<w:footnotes xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">' +\n    '<w:footnote w:id=\"2\"><w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:footnoteRef/></w:r><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p></w:footnote>' +\n    '</w:footnotes>'\n  const [note] = parseNotesXml(xml, 'footnote', standaloneNoteParagraphReader())\n  expect(note!.paraFormats?.map((f) => Object.keys(f).length > 0)).toEqual([true, false])\n})"
+    },
+    {
+      "repo": "QwenLM/qwen-code",
+      "pr": 7313,
+      "side": "human",
+      "file": "client/components/dialogs/ScheduledTasksDialog.tsx",
+      "line": 398,
+      "title": "Eat the last letter before a removed tag",
+      "before": "/[ \\u00a0]$/.test(previous.textContent ?? '')",
+      "after": "/[ \\u00a0]/.test(previous.textContent ?? '')",
+      "why": "Removing a tag from a prompt also removes the space before it. Without the \"$\" it removes the last character whatever it is, so \"run the\" becomes \"run th\".",
+      "test": "it('keeps the last letter before a removed tag that follows it directly', async () => {\n  await mount([baseTask({ prompt: 'run the /review' })]);\n  click(document.querySelector('[aria-label=\"Edit\"]'));\n  const editor = document.querySelector<HTMLElement>('[role=\"textbox\"]')!;\n  const tag = editor.querySelector('[data-prompt-tag-serialized]')!;\n  for (const n of [...editor.childNodes]) if (n !== tag && n.nodeType === Node.TEXT_NODE) n.remove();\n  editor.insertBefore(document.createTextNode('run the'), tag);\n  click(editor.querySelector('[data-prompt-tag-remove]'));\n  await flush();\n  expect(editor.textContent).toBe('run the');\n});"
+    },
+    {
+      "repo": "getredash/redash",
+      "pr": 7905,
+      "side": "human",
+      "file": "client/app/components/items-list/classes/ItemsSource.js",
+      "line": 132,
+      "title": "Forget the sort direction after a search",
+      "before": "this._savedOrderByReverse = this._sorter.reverse;",
+      "after": "(line removed)",
+      "why": "Sort a column downwards, search, then clear the search. Without this line the list comes back sorted the other way.",
+      "test": "it(\"clearing a search brings back the direction chosen by clicking a column\", async () => {\n  const source = new ItemsSource({ doRequest: request, orderByField: \"name\", orderByReverse: false });\n  source.toggleSorting(\"name\");\n  expect(source.getState().orderByReverse).toBe(true);\n  source.updateSearch(\"x\", { isServerSideFTS: true });\n  source.updateSearch(\"\");\n  await settle();\n  expect(source.getState()).toMatchObject({ orderByField: \"name\", orderByReverse: true });\n});"
+    },
+    {
+      "repo": "getredash/redash",
+      "pr": 7860,
+      "side": "ai",
+      "file": "src/components/sortable/index.tsx",
+      "line": 144,
+      "title": "Let a locked row slide sideways",
+      "before": "if (lockAxis === \"y\")",
+      "after": "if (lockAxis !== \"y\")",
+      "why": "A list locked to up and down should not let a dragged row move left or right. Flip the check and it does.",
+      "test": "test(\"a list locked to the y axis does not let a row move sideways\", () => {\n  const { container } = render(\n    <SortableContainer itemCount={2} lockAxis=\"y\">\n      {[\"a\", \"b\"].map((label, index) => (\n        <SortableRow key={label} index={index} label={label} />\n      ))}\n    </SortableContainer>\n  );\n  fireEvent.mouseDown(container.querySelector('[data-test=\"Handle.a\"]')!, { button: 0, clientX: 10, clientY: 10 });\n  act(() => {\n    fireEvent.mouseMove(document, { clientX: 40, clientY: 20 });\n  });\n  act(() => {\n    fireEvent.mouseMove(document, { clientX: 70, clientY: 30 });\n  });\n  const transform = (container.querySelector(\".sortable-element\") as HTMLElement).style.transform;\n  act(() => {\n    fireEvent.mouseUp(document, { clientX: 70, clientY: 30 });\n  });\n  expect(transform).toMatch(/^translate3d\\(0(px)?, 20px/);\n});"
+    },
+    {
+      "repo": "solidjs/solid",
+      "pr": 3017,
+      "side": "human",
+      "file": "src/store/reconcile.ts",
+      "line": 748,
+      "title": "Stop telling the page about a new value",
+      "before": "node && setSignal(node, wrapValue(nextValue, target));",
+      "after": "node || setSignal(node, wrapValue(nextValue, target));",
+      "why": "Edit a value, then load fresh data over it with reconcile. With this change, whatever shows that value on the page is never told about the new one.",
+      "test": "test(\"an effect hears about a value reconcile puts over an earlier edit\", () => {\n  const [state, setState] = createStore<{ count: number }>({ count: 1 });\n  const seen: number[] = [];\n  createRoot(() => {\n    createEffect(\n      () => state.count,\n      v => {\n        seen.push(v);\n      }\n    );\n  });\n  flush();\n  setState(s => {\n    s.count = 5;\n  });\n  flush();\n  setState(reconcile({ count: 2 }, \"id\"));\n  flush();\n  expect(seen).toEqual([1, 5, 2]);\n});"
+    },
+    {
+      "repo": "responsively-org/responsively-app",
+      "pr": 1577,
+      "side": "human",
+      "file": "src/main/devtools/index.ts",
+      "line": 240,
+      "title": "Open developer tools into an empty panel",
+      "before": "devtoolsWebview.setDevToolsWebContents(view.webContents);",
+      "after": "(line removed)",
+      "why": "This line connects the docked panel to the device being inspected. Remove it and all tests still pass.",
+      "test": "it('shows the devtools of the device inside the docked view', async () => {\n  const {win} = createMainWindow();\n  const webview = createMockWebview(101);\n  initDevtoolsHandlers(win);\n  await invoke(IPC_MAIN_CHANNELS.OPEN_DEVTOOLS, {webviewId: 101, dockPosition: DOCK_POSITION.BOTTOM});\n  expect(webview.setDevToolsWebContents).toHaveBeenCalledWith(createdViews[0].webContents);\n});"
+    },
+    {
+      "repo": "webadderallorg/Recordly",
+      "pr": 1437,
+      "side": "ai",
+      "file": "src/components/video-editor/videoPlayback/pixiCursorOverlay.ts",
+      "line": 199,
+      "title": "Stretch the cursor instead of resizing it",
+      "before": "sprite.width *= next / previous;",
+      "after": "sprite.width *= next * previous;",
+      "why": "Changing the cursor size on a paused video should scale its width and height together. Swap one sign and the width no longer follows the height.",
+      "test": "it(\"keeps the cursor's proportions when a paused cursor is resized\", () => {\n\tconst overlay = new PixiCursorOverlay({ dotRadius: 70, zoomScaling: 0 });\n\toverlay.setCameraScale(2);\n\toverlay.update(samples, 500, viewport, true, true);\n\tconst { visuals } = overlay as unknown as { visuals: CursorOverlayVisuals };\n\tconst sprite = visuals.cursorSprites.arrow!;\n\tconst { width } = sprite;\n\toverlay.setZoomScaling(0.5);\n\texpect(sprite.width / sprite.height).toBeCloseTo(0.75);\n\texpect(sprite.width).toBeGreaterThan(width);\n});"
+    }
+  ]
+}

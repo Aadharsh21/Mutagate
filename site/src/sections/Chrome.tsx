@@ -157,6 +157,9 @@ export function Footer({ builtAt }: { builtAt: string }) {
           </a>{" "}
           (CC-BY-4.0). Snapshot {builtAt}.
         </span>
+        <span>
+          <a href="./ai-prs.html">What tests missed in AI and human pull requests</a>
+        </span>
       </div>
     </footer>
   );

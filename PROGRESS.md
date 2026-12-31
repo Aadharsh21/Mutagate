@@ -132,6 +132,20 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-31 (report on AI-written pull requests)
+
+- **Done:** the owner chose to name the projects. Added the report page (`site/ai-prs.html`), its
+  numbers (`study/ai-prs/report.json`) and the raw data (`study/ai-prs/data/`).
+- **Result:** in the average project the tests missed 34% of planted bugs in the AI pull request and
+  27% in the human one. The 95% interval of the difference is -8 to 23 points, so no difference is
+  shown. 17 of 86 checked misses (20%) were false alarms.
+- **Verified:** the caught and missed counts in the raw data match the page for all 38 pull
+  requests. Site type-check, lint and build pass. The self-run first caught 0 of 49 bugs planted in
+  the page, so it has tests now. What is left is page start-up, a guard, and a rounding step.
+- **Not verified:** one judge labelled the misses, and that was only partly blind.
+- **Next:** the site is not hosted anywhere public yet, so the page needs a place to live. Then
+  0.1.4 and the launch posts.
+
 ### 2026-12-31 (full run on AI-written pull requests, measured)
 
 - **Done:** the full run is measured: 19 pairs. The target was 20, and the 250-project limit in the
