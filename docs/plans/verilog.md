@@ -6,7 +6,7 @@ Mutagate should learn Verilog next: on five open source hardware projects, a thr
 
 ## Start here
 
-**Status:** approved by the owner on 30 December 2026, and V0 is done: the replay passes and the owner accepted ADR 0010 the same day. Next is the early check (V0b), which decides whether V1 starts. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
+**Status:** approved by the owner on 30 December 2026, and V0 is done: the replay passes and the owner accepted ADR 0010 the same day. The early check (V0b) has run on 5 real changes (`study/findings/verilog-early-check.md`) and waits for 3 Verilog people to judge 5 tests. Their answer decides whether V1 starts. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
 
 If you are an agent building this:
 
@@ -451,7 +451,8 @@ Run `proc; flatten; memory_map; opt_clean; async2sync` on each version first. Ac
 **Use the round 2 prover instead** (`round2/formal.mjs`, Yosys 0.72 for reading and ABC for proving). Of the 129 bugs that the
 commands above called harmless on unseen projects, at least 4 are real. The new prover was wrong on 1 of 373 bugs known to be real, a memory
 index past the end, and the simulation check caught it. So the simulation check is never optional. Refuse what the prover cannot
-model, such as unusual bidirectional drivers. Drop `$display` cells before proving: they left 8 of the 10 undecided bugs on set D.
+model, such as unusual bidirectional drivers. Drop `$display` cells before proving. That lets the prover read the module behind 8 of the 10 undecided bugs on set D, but the 4 that were
+tried again stayed undecided, because its registers start unknown.
 
 ### Solver
 
@@ -495,9 +496,9 @@ The owner set the V0b pass mark and the V6 rule on 30 December 2026, and wants t
 
 The main risk is that nobody wants the tests, so it is tested before V1 reworks 13 JavaScript files. No product code is written here.
 
-- [ ] **V0b.1** Write the rule for choosing 5 real Verilog changes (pull requests or commits) before looking at any result. Take them from public projects outside the trial, with a plain testbench that checks its results and runs in Icarus.
-- [ ] **V0b.2** Copy the trial scripts into `study/verilog-early-check/` and make the copy plant bugs only on changed lines. The trial picked bugs from whole files. Leave `study/verilog-spike/` as it ran.
-- [ ] **V0b.3** Run all 5. Record every outcome in `study/findings/`: missed, proven, harmless and undecided bugs, the length of each test, and every setup failure.
+- [x] **V0b.1** Write the rule for choosing 5 real Verilog changes (pull requests or commits) before looking at any result. Take them from public projects outside the trial, with a plain testbench that checks its results and runs in Icarus.
+- [x] **V0b.2** Copy the trial scripts into `study/verilog-early-check/` and make the copy plant bugs only on changed lines. The trial picked bugs from whole files. Leave `study/verilog-spike/` as it ran.
+- [x] **V0b.3** Run all 5. Record every outcome in `study/findings/`: missed, proven, harmless and undecided bugs, the length of each test, and every setup failure.
 - [ ] **V0b.4** The owner shows the tests to 3 people who write Verilog and asks one question about each: would you merge this, and if not, why? Pick the tests by a rule written before the run, not by which look best. Nothing is posted on anyone's repository.
 - [ ] **V0b.5** Write down the answers and the decision. If length is the reason they say no, do the shrinking work (V4.5) on the copied scripts and ask again before V1.
 

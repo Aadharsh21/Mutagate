@@ -13,6 +13,7 @@ export default tseslint.config(
       "fixtures/**",
       "eval/set/**",
       "study/verilog-spike/**",
+      "study/verilog-early-check/**",
     ],
   },
   js.configs.recommended,

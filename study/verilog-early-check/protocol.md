@@ -69,4 +69,9 @@ Anything found wrong with a shown test is reported beside the result.
 
 ## Changes
 
-None yet.
+- After the run (mistake found and repaired): `pick-change.py` judged a testbench by the largest module it drives, so a testbench that
+  drives the changed module next to a larger one was left out, against section 2. `recheck.py` looks at all of them. There was one that
+  runs, in the Cave project, and it misses the same 9 bugs, so no result changed.
+- After the run (addition): some projects have larger tests that need a compiler, a fixed folder or a build step, so rule 1 leaves them out.
+  They were run by hand on the missed bugs where that was possible. What they caught is reported as false alarms. The counts, the choice of
+  tests and the tests themselves stay as they were.

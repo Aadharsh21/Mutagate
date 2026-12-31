@@ -23,6 +23,9 @@ The builder updates this file at the end of every session. It is the project's m
 - **Verilog trial, round 2 (2026-12-30):** a stronger trial engine in `study/verilog-spike/round2/` proved 148 of 218
   missed bugs (68%) on 15 unseen projects, against 121 (56%) for the first one. 10 stayed undecided.
   Research only: V0b is still next and V1 is not started.
+- **Verilog early check (2026-12-31):** the trial ran on 5 real commits (`study/findings/verilog-early-check.md`): 166 bugs planted,
+  75 missed, 45 with a proven test, 2 of those false alarms that a test needing a RISC-V compiler catches.
+  Waiting for the owner to show 5 tests to 3 Verilog people (V0b.4). V1 is not started.
 - **0.1.4 (2026-12-31):** #39, #40, #41, #43 and #46, tagged by the owner once its release PR
   merges. The site is live on GitHub Pages since the same day, with the report at
   https://aadharsh21.github.io/Mutagate/ai-prs.html.
