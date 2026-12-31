@@ -1,0 +1,319 @@
+[
+ {
+  "repo": "connectwithvanshika_Direct-Mapped-Cache-Controller",
+  "std": "2012",
+  "top": "cache_top",
+  "tbtop": "cache_tb",
+  "rtl": [
+   "rtl/cache_top.v",
+   "rtl/tag_comparator.v",
+   "rtl/main_memory.v",
+   "rtl/cache_valid_ram.v",
+   "rtl/cache_tag_ram.v",
+   "rtl/cache_data_ram.v",
+   "rtl/cache_controller.v",
+   "rtl/address_decoder.v"
+  ],
+  "tb": [
+   "testbench/cache_tb.v"
+  ],
+  "inc": [
+   "rtl",
+   "testbench",
+   "synth"
+  ],
+  "lines": 512,
+  "seconds": 0.03,
+  "commit": "ca8d529eb11b0064d3140d7e0fe889dbdcd5cf6f"
+ },
+ {
+  "repo": "saivishnuu19_i2c-master-verilog",
+  "std": "2012",
+  "top": "i2c_master",
+  "tbtop": "tb_i2c_master",
+  "rtl": [
+   "i2c.v"
+  ],
+  "tb": [
+   "tb_i2c_master.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 160,
+  "seconds": 0.04,
+  "commit": "b558bca235258946cf5df7bb2e5df603c3392cbd"
+ },
+ {
+  "repo": "freecores_pid_controller",
+  "std": "2012",
+  "top": "PID",
+  "tbtop": "PID_tb",
+  "rtl": [
+   "RTL/PID.v",
+   "RTL/16x16bit_multiplier_pipelined.v",
+   "RTL/booth.v",
+   "RTL/CLA_fixed.v"
+  ],
+  "tb": [
+   "bench/PID_tb.v",
+   "bench/wb_master.v"
+  ],
+  "inc": [
+   "RTL",
+   "bench"
+  ],
+  "lines": 2088,
+  "seconds": 4.54,
+  "commit": "50d3106d6f33c645d5f85c705c4259b0c14e6be3"
+ },
+ {
+  "repo": "amrwaheed368-star_uart-verilog",
+  "std": "2012",
+  "top": "uart_top",
+  "tbtop": "tb_uart",
+  "rtl": [
+   "rtl/uart_top.v",
+   "rtl/uart_tx.v",
+   "rtl/uart_rx.v",
+   "rtl/uart_baud_gen.v"
+  ],
+  "tb": [
+   "tb/tb_uart.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 292,
+  "seconds": 0.09,
+  "commit": "0f6d7a19306393e02a30862ef6b3ffa26aa13596"
+ },
+ {
+  "repo": "Rohancu15_synchronous-fifo-verilog",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "sync_fifo_tb",
+  "rtl": [
+   "rtl/sync_fifo.v"
+  ],
+  "tb": [
+   "tb/sync_fifo_tb.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 77,
+  "seconds": 0.01,
+  "commit": "23af9e15febd6c84a9707f1efa9dd00a4cee4be6"
+ },
+ {
+  "repo": "sathalasaikumar_traffic-light-controller-verilog",
+  "std": "2012",
+  "top": "traffic_light_controller",
+  "tbtop": "tb_traffic_light",
+  "rtl": [
+   "rtl/traffic_light_controller.v"
+  ],
+  "tb": [
+   "tb/tb_traffic_light.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 47,
+  "seconds": 0.01,
+  "commit": "0e06b6f4398c6f73c6c1cb69d800b5d9fd1e4b94"
+ },
+ {
+  "repo": "freecores_mips_16",
+  "std": "2012",
+  "top": "ID_stage",
+  "tbtop": "ID_stage_tb_0_v",
+  "rtl": [
+   "rtl/ID_stage.v"
+  ],
+  "tb": [
+   "bench/ID_stage/ID_stage_tb_0.v"
+  ],
+  "inc": [
+   "bench/ID_stage",
+   "rtl",
+   "bench/EX_stage",
+   "bench/IF_stage",
+   "bench/MEM_stage",
+   "bench/WB_stage",
+   "bench/hazard_detection_unit",
+   "bench/mips_16_core_top",
+   "bench/register_file"
+  ],
+  "lines": 281,
+  "seconds": 0.01,
+  "commit": "5dc3eec81faa3262a97e7da124308bfa8f87d8b2"
+ },
+ {
+  "repo": "Venkat00365_uart-rtl-core",
+  "std": "2012",
+  "top": "uart_top",
+  "tbtop": "tb_uart_top",
+  "rtl": [
+   "uart-rtl-core/rtl/uart_top.v",
+   "uart-rtl-core/rtl/uart_tx.v",
+   "uart-rtl-core/rtl/uart_rx.v",
+   "uart-rtl-core/rtl/baud_gen.v"
+  ],
+  "tb": [
+   "uart-rtl-core/tb/tb_uart_top.v"
+  ],
+  "inc": [
+   "uart-rtl-core/rtl",
+   "uart-rtl-core/tb"
+  ],
+  "lines": 335,
+  "seconds": 0.07,
+  "commit": "bf127f0b7201c3487e29ffe55bb0636b2d87a57f"
+ },
+ {
+  "repo": "freecores_aes_core",
+  "std": "2012",
+  "top": "aes_inv_cipher_top",
+  "tbtop": "test",
+  "rtl": [
+   "rtl/verilog/aes_inv_cipher_top.v",
+   "rtl/verilog/aes_key_expand_128.v",
+   "rtl/verilog/aes_sbox.v",
+   "rtl/verilog/aes_rcon.v",
+   "rtl/verilog/aes_inv_sbox.v"
+  ],
+  "tb": [
+   "bench/verilog/test_bench_top.v",
+   "rtl/verilog/aes_cipher_top.v"
+  ],
+  "inc": [
+   "bench/verilog",
+   "rtl/verilog"
+  ],
+  "lines": 1152,
+  "seconds": 5.29,
+  "commit": "0d81d6e0758c634c8db7c8348d7653fa20c58639"
+ },
+ {
+  "repo": "AnushkaJ12_riscv-pipeline-cpu",
+  "std": "2012",
+  "top": "register_file",
+  "tbtop": "tb_register_file",
+  "rtl": [
+   "rtl/register_file.v"
+  ],
+  "tb": [
+   "tb/tb_register_file.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 67,
+  "seconds": 0.01,
+  "commit": "10fb6566fa7c135a2b582c5bd4bcc70128ea4a2a"
+ },
+ {
+  "repo": "majorleaf_DTL-Controller",
+  "std": "2012",
+  "top": "traffic_light_controller",
+  "tbtop": "traffic_light_controller_tb",
+  "rtl": [
+   "simulation/design.sv"
+  ],
+  "tb": [
+   "simulation/testbench.sv"
+  ],
+  "inc": [],
+  "lines": 129,
+  "seconds": 0.01,
+  "commit": "00018414270921dd3a345162e177ec6101648fa1"
+ },
+ {
+  "repo": "Varun1012345_SPI-Master-RTL-to-GDSII",
+  "std": "2012",
+  "top": "spi_master_top",
+  "tbtop": "tb_spi_mode3",
+  "rtl": [
+   "rtl/spi_master_top.v",
+   "rtl/spi_shift_reg.v",
+   "rtl/spi_ctrl_fsm.v",
+   "rtl/spi_clkdiv.v"
+  ],
+  "tb": [
+   "tb/tb_spi_mode3.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb",
+   "results"
+  ],
+  "lines": 284,
+  "seconds": 0.01,
+  "commit": "b8fca87317a3bd98dc994ac3f239ef76611ac859"
+ },
+ {
+  "repo": "SimranPrasad-hue_Synchronous_FIFO-Buffer-in-Verilog",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_sync_fifo",
+  "rtl": [
+   "rtl/syn_fifo.v"
+  ],
+  "tb": [
+   "tb/tb_syn_fifo.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 56,
+  "seconds": 0.02,
+  "commit": "580050401f45eb8c96b3862f8dbadca1165a93fe"
+ },
+ {
+  "repo": "Tushar9905_uart-spi-bridge",
+  "std": "2012",
+  "top": "uart_rx",
+  "tbtop": "tb_uart",
+  "rtl": [
+   "rtl/uart_rx.v"
+  ],
+  "tb": [
+   "tb/tb_uart.v",
+   "rtl/uart_tx.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 96,
+  "seconds": 0.05,
+  "commit": "d8c6da063283960fcf081b30eef005719552088f"
+ },
+ {
+  "repo": "miyokokasey_uart-verilog",
+  "std": "2012",
+  "top": "uart_rx",
+  "tbtop": "uart_rx_tb",
+  "rtl": [
+   "rtl/uart_rx.v"
+  ],
+  "tb": [
+   "tb/uart_rx_tb.v",
+   "rtl/baud_gen.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 126,
+  "seconds": 0.22,
+  "commit": "caea22a08739f26f34b6ff7faca43aff01def1b9"
+ }
+]

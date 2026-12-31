@@ -1,0 +1,276 @@
+[
+ {
+  "repo": "Arpan060504_Verilog-Synchronous-FIFO",
+  "std": "2012",
+  "top": "fifo",
+  "tbtop": "fifo_tb",
+  "rtl": [
+   "rtl/fifo.sv"
+  ],
+  "tb": [
+   "tb/fifo_tb.sv"
+  ],
+  "inc": [],
+  "lines": 116,
+  "seconds": 0.01,
+  "commit": "74cd9b3f14ccd63287f4cde4152727902c047b2d"
+ },
+ {
+  "repo": "aaravsinghbisen_I2C-Master-Verilog",
+  "std": "2012",
+  "top": "i2c_sda",
+  "tbtop": "TB_I2C",
+  "rtl": [
+   "sda.v"
+  ],
+  "tb": [
+   "TB_I2C.v",
+   "slavefsm.v",
+   "scl.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 212,
+  "seconds": 0.08,
+  "commit": "72aba299b722a1d61bd4faddad00543dfc0b2036"
+ },
+ {
+  "repo": "byu-cpe_ecen323_student",
+  "std": "2012",
+  "top": "buttoncount",
+  "tbtop": "buttoncount_tb",
+  "rtl": [
+   "buttoncount/buttoncount.sv",
+   "include/synchronizer.sv",
+   "include/oneshot.sv"
+  ],
+  "tb": [
+   "buttoncount/buttoncount_tb.sv"
+  ],
+  "inc": [
+   "resources"
+  ],
+  "lines": 163,
+  "seconds": 0.01,
+  "commit": "3a1f68f26315b8e6d11ac51c11ff9d861a4c23fa"
+ },
+ {
+  "repo": "HiddenHope_SPI-Master-Slave-Protocol",
+  "std": "2012",
+  "top": "spi_master",
+  "tbtop": "spi_master_tb",
+  "rtl": [
+   "spi_master.v"
+  ],
+  "tb": [
+   "spi_master_tb.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 287,
+  "seconds": 0.01,
+  "commit": "7b20f5471bfe06958ba1f51baa83dcaeb5e02d49"
+ },
+ {
+  "repo": "DevSoni6413_UART-Transmitter-Receiver",
+  "std": "2005",
+  "top": "receiver",
+  "tbtop": "uart_rx_tb",
+  "rtl": [
+   "uart_rx.v"
+  ],
+  "tb": [
+   "uart_rx_tb.v",
+   "baud_rate_gen.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 86,
+  "seconds": 0.01,
+  "commit": "b9ca30c5ff08a189d00fc4c057f2bb13f0a09644"
+ },
+ {
+  "repo": "hritikprataap_Cache_memory",
+  "std": "2012",
+  "top": "top",
+  "tbtop": "cache_controller_tb",
+  "rtl": [
+   "rtl/top.v",
+   "rtl/main_memory.v",
+   "rtl/cache_memory.v",
+   "rtl/cache_controller.v"
+  ],
+  "tb": [
+   "testbench/cache_controller_tb.v"
+  ],
+  "inc": [
+   "rtl",
+   "testbench"
+  ],
+  "lines": 161,
+  "seconds": 0.01,
+  "commit": "174093a8c307b0b87527e9725a7c42234097158a"
+ },
+ {
+  "repo": "freecores_double_fpu",
+  "std": "2012",
+  "top": "fpu_addsub",
+  "tbtop": "fpu_addsub_tb",
+  "rtl": [
+   "pipeline/fpu_addsub.v"
+  ],
+  "tb": [
+   "pipeline/fpu_addsub_TB.v"
+  ],
+  "inc": [
+   "pipeline",
+   "."
+  ],
+  "lines": 367,
+  "seconds": 0.01,
+  "commit": "cf173d0b7cc13f0ec367c07f8b322850a1428c74"
+ },
+ {
+  "repo": "davidthings_spokefpga",
+  "std": "2012",
+  "top": "camera_image",
+  "tbtop": "camera_image_tb",
+  "rtl": [
+   "src/drivers/rtl/camera_image.v",
+   "src/drivers/rtl/camera_core.v",
+   "src/pipe/rtl/pipe_utils.v",
+   "src/comms/rtl/i2c_master_core.v"
+  ],
+  "tb": [
+   "src/drivers/sim/camera_image_tb.v",
+   "src/image/rtl/image_buffer.v",
+   "src/drivers/sim/camera_proxy.v",
+   "src/comms/rtl/i2c_slave_core.v"
+  ],
+  "inc": [
+   "src/comms/rtl",
+   "src/drivers/rtl",
+   "src/drivers/sim",
+   "src/image/rtl",
+   "src/pipe/rtl",
+   "src/comms/rtl/usb",
+   "src/comms/sim",
+   "src/hadbadge2019/projects/camera_2_lcd",
+   "src/hadbadge2019/projects/camera_image_lcd",
+   "src/hadbadge2019/projects/camera_image_lcd/build/clock_pll",
+   "src/hadbadge2019/projects/camera_image_n_lcd",
+   "src/hadbadge2019/projects/camera_image_n_lcd/build/clock_pll",
+   "src/hadbadge2019/projects/color_camera_image_lcd",
+   "src/hadbadge2019/projects/color_camera_image_lcd/build/clock_pll",
+   "src/hadbadge2019/projects/color_camera_image_n_lcd",
+   "src/hadbadge2019/projects/color_camera_image_n_lcd/build/clock_pll",
+   "src/hadbadge2019/projects/lcd_pattern",
+   "src/hadbadge2019/projects/led_blink",
+   "src/hadbadge2019/projects/usb_loopback",
+   "src/image/projects/image_badge2019_usb",
+   "src/image/projects/image_badge2019_usb/build/clock_pll",
+   "src/image/sim",
+   "src/picorv32/build_led_uart_soc",
+   "src/picorv32/projects/led_uart_soc",
+   "src/picorv32/rtl"
+  ],
+  "lines": 2841,
+  "seconds": 3.82,
+  "commit": "dbbc2b2609876f4389cb22aa7c2d9212b78e910f"
+ },
+ {
+  "repo": "mdmasumhasan140_fpga-traffic-light-controller",
+  "std": "2012",
+  "top": "i_tlc",
+  "tbtop": "tb_i_tlc",
+  "rtl": [
+   "rtl/i_tlc.v"
+  ],
+  "tb": [
+   "sim/tb_i_tlc.sv"
+  ],
+  "inc": [
+   "rtl"
+  ],
+  "lines": 42,
+  "seconds": 0.01,
+  "commit": "26485441f798cba9f89341d0b7a34caa4e80f159"
+ },
+ {
+  "repo": "vedasrasmal_riscv-single-cycle-cpu",
+  "std": "2012",
+  "top": "regfile",
+  "tbtop": "regfile_tb",
+  "rtl": [
+   "rtl/regfile.v"
+  ],
+  "tb": [
+   "tb/regfile_tb.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 53,
+  "seconds": 0.01,
+  "commit": "ed45583fb8f095adcf8c083e55eda6eec444e25f"
+ },
+ {
+  "repo": "rushithakeetha12-crypto_Custom-32-bit-5-stage-pipelined-Risc-Processor",
+  "std": "2012",
+  "top": "PipelinedCPU_Slide",
+  "tbtop": "tb_vivado_all",
+  "rtl": [
+   "rtl/PipelinedCPU_Slide.v",
+   "rtl/RegisterFile_Slide.v",
+   "rtl/MEM_WB_Reg_Slide.v",
+   "rtl/InstructionMemory_Slide.v",
+   "rtl/ImmBranchTarget.v",
+   "rtl/IF_ID_Reg.v",
+   "rtl/ID_EX_Reg_Slide.v",
+   "rtl/HazardDetectionUnit_Slide.v",
+   "rtl/ForwardingUnit_Slide.v",
+   "rtl/EX_MEM_Reg_Slide.v",
+   "rtl/DataMemory_Slide.v",
+   "rtl/ControlUnit_Slide.v",
+   "rtl/BranchUnit_Slide.v",
+   "rtl/ALU_Slide.v"
+  ],
+  "tb": [
+   "tb/vivado/tb_vivado_all.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb/vivado",
+   "board",
+   "board/sim",
+   "single_cycle",
+   "tb",
+   "vivado_proj/simplerisc_pipeline.sim/sim_1/behav/xsim"
+  ],
+  "lines": 705,
+  "seconds": 0.4,
+  "commit": "9ca50b63e29b01782ff910df80d44a4dfc65a151"
+ },
+ {
+  "repo": "Kyoko108_Traffic-Light-controller-using-verilog",
+  "std": "2012",
+  "top": "traffic_light",
+  "tbtop": "traffic_light_verif_tb",
+  "rtl": [
+   "traffic_light.v"
+  ],
+  "tb": [
+   "traffic_light_verif_tb.sv"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 82,
+  "seconds": 0.01,
+  "commit": "d9feeaadc717bac908a0b86cd0d0f1a91df8a705"
+ }
+]

@@ -1,0 +1,265 @@
+[
+ {
+  "repo": "AshakiranaV_sync-fifo",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_sync_fifo",
+  "rtl": [
+   "rtl/sync_fifo.v"
+  ],
+  "tb": [
+   "tb/tb_sync_fifo.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 76,
+  "seconds": 0.01,
+  "commit": "7dcccb0f01c1549a044098f7cbdc6c07ab9703d5"
+ },
+ {
+  "repo": "coderadG_i2c_master_project",
+  "std": "2012",
+  "top": "i2c_bit_ctrl",
+  "tbtop": "tb_p4_p3_integration",
+  "rtl": [
+   "rtl/i2c_bit_ctrl.v"
+  ],
+  "tb": [
+   "tb/tb_p4_p3_integration.v",
+   "tb/i2c_slave_model.v",
+   "rtl/i2c_byte_ctrl.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb",
+   "include"
+  ],
+  "lines": 406,
+  "seconds": 0.02,
+  "commit": "9a86bceeeba8b5d392b46f0857a50b2b16deb28f"
+ },
+ {
+  "repo": "prajithreddyd_UART-verilog",
+  "std": "2012",
+  "top": "uart_rx",
+  "tbtop": "tb_uart_loopback",
+  "rtl": [
+   "uart_rx.v"
+  ],
+  "tb": [
+   "tb_uart_loopback.v",
+   "uart_tx.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 71,
+  "seconds": 0.31,
+  "commit": "6a660ce4dbb030f229b91f988b6c2d9781e8a4c0"
+ },
+ {
+  "repo": "Siddik2930_uart-tx-rx-verilog",
+  "std": "2012",
+  "top": "uart_rx",
+  "tbtop": "uart_tb",
+  "rtl": [
+   "uart_rx.v"
+  ],
+  "tb": [
+   "uart_tb.v",
+   "uart_tx.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 52,
+  "seconds": 0.03,
+  "commit": "893723e636b60bb1d28db56eb0552e2f7d0b678a"
+ },
+ {
+  "repo": "freecores_sockit_owm",
+  "std": "2012",
+  "top": "sockit_owm",
+  "tbtop": "onewire_tb",
+  "rtl": [
+   "hdl/sockit_owm.v"
+  ],
+  "tb": [
+   "hdl/onewire_tb.v",
+   "hdl/onewire_slave_model.v"
+  ],
+  "inc": [
+   "hdl",
+   "HAL/inc",
+   "demo/Terasic_DE1",
+   "inc"
+  ],
+  "lines": 419,
+  "seconds": 0.25,
+  "commit": "c962c05043cf9f1140fd0910f992a6775562523a"
+ },
+ {
+  "repo": "roboayushh_RISC-V",
+  "std": "2012",
+  "top": "data_memory",
+  "tbtop": "tb_data_memory",
+  "rtl": [
+   "rtl/data_memory.v"
+  ],
+  "tb": [
+   "testbench/tb_data_memory.v"
+  ],
+  "inc": [
+   "rtl",
+   "testbench",
+   "audit/2026-11-25",
+   "netlist"
+  ],
+  "lines": 65,
+  "seconds": 0.01,
+  "commit": "36e0e2a38519f33c52ebc3698322185d60ed8cdc"
+ },
+ {
+  "repo": "Pavanimule85_fifo-packet-parser-verilog",
+  "std": "2012",
+  "top": "sync_fifo",
+  "tbtop": "tb_fifo",
+  "rtl": [
+   "sync_fifo.v"
+  ],
+  "tb": [
+   "tb_fifo.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 49,
+  "seconds": 0.01,
+  "commit": "6d9d5e14e64bea54dff302771c0a1ad5c8a664a8"
+ },
+ {
+  "repo": "ProjectVault_orp",
+  "std": "2012",
+  "top": "sha256_core",
+  "tbtop": "sha256_core_tb",
+  "rtl": [
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/rtl/verilog/sha256.v",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/rtl/verilog/sha256_W.v",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/rtl/verilog/sha256_K.v"
+  ],
+  "tb": [
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/bench/verilog/sha256_core_tb.v"
+  ],
+  "inc": [
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/bench/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_sha256/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_aes/bench/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/crypto_aes/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/fauxfs/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/include",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/sdhc/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/trng/rtl/verilog",
+   "hardware/mselSoC/src/systems/geophyte/rtl/verilog/wb_rom/rtl/verilog",
+   "software/android/orp-android/app/src/main/jni",
+   "software/applications/orp-bulkencryption/include",
+   "software/applications/orp-encryptor/include",
+   "software/applications/orp-urchat/include",
+   "software/applications/orp-xts-encryptor/include",
+   "software/demo/orp-xtsfs",
+   "software/os/mselOS/include",
+   "software/os/mselOS/include/crypto",
+   "software/os/mselOS/include/msel",
+   "software/os/mselOS/src",
+   "software/os/mselOS/src/arch",
+   "software/os/mselOS/src/arch/arm"
+  ],
+  "lines": 418,
+  "seconds": 0.02,
+  "commit": "5a6fd68da19ad5baaeffbf6a40a4f8a8990e6619"
+ },
+ {
+  "repo": "Hassnainkhan1249_riscv-single-cycle-processor",
+  "std": "2012",
+  "top": "data_memory",
+  "tbtop": "tb_data_memory",
+  "rtl": [
+   "rtl/data_memory.v"
+  ],
+  "tb": [
+   "testbench/tb_data_memory.v"
+  ],
+  "inc": [
+   "rtl",
+   "testbench"
+  ],
+  "lines": 36,
+  "seconds": 0.01,
+  "commit": "d28ae0b73a303c8d34f10a8f043da5c0014c6694"
+ },
+ {
+  "repo": "saranshchaturvedi10_i2c-master-verilog",
+  "std": "2012",
+  "top": "i2c_master",
+  "tbtop": "i2c_check_tb",
+  "rtl": [
+   "day7/i2c_master.v"
+  ],
+  "tb": [
+   "day7/i2c_check_tb.v",
+   "day7/i2c_slave.v"
+  ],
+  "inc": [
+   "day7",
+   "day1",
+   "day2",
+   "day3",
+   "day4",
+   "day5",
+   "day6"
+  ],
+  "lines": 75,
+  "seconds": 0.01,
+  "commit": "eb7484bff8d5c594e1f7830b25e04586cdb27b2f"
+ },
+ {
+  "repo": "SauravRanjan64_traffic-light-controller",
+  "std": "2012",
+  "top": "Traffic_Light_Controller",
+  "tbtop": "Traffic_Light_Controller_TB",
+  "rtl": [
+   "traffic_light_controller.v"
+  ],
+  "tb": [
+   "traffic_light_controller_tb.v"
+  ],
+  "inc": [
+   "."
+  ],
+  "lines": 100,
+  "seconds": 0.01,
+  "commit": "d77b34fd0a4f5d428228d05157655cc6e02e8740"
+ },
+ {
+  "repo": "VNR8032_Self-Recovering-I-C-Hardware-Controller-with-Automatic-Bus-Fault-Detection",
+  "std": "2012",
+  "top": "i2c_master",
+  "tbtop": "tb_i2c_loopback",
+  "rtl": [
+   "rtl/i2c_master.v"
+  ],
+  "tb": [
+   "tb/tb_i2c_loopback.v",
+   "rtl/i2c_slave.v"
+  ],
+  "inc": [
+   "rtl",
+   "tb"
+  ],
+  "lines": 298,
+  "seconds": 0.04,
+  "commit": "a3374e25baeef05c113424ebeaf3cdf915745a25"
+ }
+]
