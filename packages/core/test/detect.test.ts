@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { probeSource } from "../src/detect/unchecked.js";
 import {
   findUncollected,
+  otherScriptsLine,
   otherSetups,
   parseListing,
   reasonFrom,
@@ -158,6 +159,17 @@ describe("unlistedSetup", () => {
   it("gives the reason when nothing runs the file", () => {
     expect(uncollectedLine({ file: "a.test.ts", reason: "No pattern matches it." })).toBe(
       "Test file that never runs: a.test.ts. No pattern matches it.",
+    );
+  });
+});
+
+describe("otherScriptsLine", () => {
+  it("speaks of one script or several", () => {
+    expect(otherScriptsLine(["test:b"])).toContain(
+      "tests of: test:b. The test script calls that script too",
+    );
+    expect(otherScriptsLine(["test:b", "test:c"])).toContain(
+      "tests of: test:b, test:c. The test script calls those scripts too",
     );
   });
 });

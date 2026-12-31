@@ -389,6 +389,8 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     try {
       const what = baseline(work, "vitest");
       await expect(what).rejects.toThrow(/wrote no report[^]*Error: DB_URL is not set/);
+      // No other script here starts a runner, so none is listed.
+      await expect(what).rejects.toThrow(/package\.json script that runs them\.$/);
     } finally {
       work.dispose();
       repo.dispose();
@@ -408,6 +410,7 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     try {
       const b = await baseline(work, "vitest", undefined, ["src/discount.js"]);
       expect(b.tests).toBe(0);
+      expect(b.pickedByImports).toBeUndefined();
     } finally {
       work.dispose();
       repo.dispose();
