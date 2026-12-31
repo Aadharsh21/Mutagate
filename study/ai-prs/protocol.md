@@ -262,3 +262,23 @@ The section 5 whole-suite check runs on the drawn misses where the suite allows 
   read the wanted Node version only at the repository root and in the package, and this project
   keeps it in a folder between them. It now looks in every folder up to the root, and that pull
   request is run again in its original place.
+- 2026-12-30, during the full run (my mistake, no rule change): I emptied the package caches to free
+  disk space while a project that links to them was being measured, which broke its install. That
+  pull request is run again in its original place.
+- 2026-12-30, during the full run (tool fix and script fix, no rule change). **Made after seeing a
+  result.** One human-written pull request counted all 32 planted bugs as missed. Mutagate had run
+  no test at all: the project's Vitest config moves its root to a subfolder, and Mutagate named the
+  changed files relative to the package. That is a Mutagate bug, fixed in pull request #46. The pull
+  request is measured again with the fix, and so is everything after it. Every earlier measured
+  pull request ran at least 3 related tests, so the bug touched no other result. The script now
+  treats a run that found no related test as `tests-not-run`.
+- 2026-12-30, during the full run (script fix, no rule change): installs of Bun projects failed with
+  "lockfile had changes" because the script used the newest Bun for every project. It now uses the
+  version in `packageManager`, and `npm ci` when a project has an npm lockfile beside a Bun one and
+  pins no Bun version. The pull requests that failed this way are measured again, in their place.
+- 2026-12-30, during the full run (script fixes, no rule change): two of my checks of the misses had
+  run at once in the same checkout, and one left its planted bug behind. Checks now take a lock per
+  checkout. The three affected projects were checked again, two of them also measured again from
+  scratch, with the same counts. The whole-suite check now also passes on the `NODE_OPTIONS` that
+  a project's test script sets; without it one suite ran 0 tests, which is now reported as "does
+  not run here" and not as a miss.

@@ -4,10 +4,10 @@ import json
 import tempfile
 import unittest
 
-from ai_prs_run import (node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
+from ai_prs_run import (install_command, pinned_bun, node_bin, HOUSEKEEPING, ai_sign, checkout, commit_agent, is_product, is_test_source,
                         nearest, other_script, own_tests_ran, p0, parse_commits, real_file, shuffled,
                         size, test_package)
-from ai_prs_check import apply, draw, outcome
+from ai_prs_check import apply, draw, node_options, outcome
 from ai_prs_report import interval, pairs, share, sign_flip, summary
 from sandbox import allowed, clean_env
 from pathlib import Path
@@ -80,6 +80,10 @@ class Packages(unittest.TestCase):
         caught = off | {"results": [{"killedBy": ["tests/a.test.ts > adds"]}, {}]}
         self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", caught))
         self.assertFalse(own_tests_ran(["tests/b.test.ts"], ".", caught))
+        on = {"uncollectedTests": [], "detectors": {"uncollectedTests": "on"}}
+        none = {"status": "NoCoverage", "detail": "no test file imports this file"}
+        self.assertFalse(own_tests_ran(["tests/a.test.ts"], ".", on | {"results": [none, {"status": "CompileError"}]}))
+        self.assertTrue(own_tests_ran(["tests/a.test.ts"], ".", on | {"results": [none, {"status": "Survived"}]}))
 
 
 class NodeVersion(unittest.TestCase):
@@ -94,6 +98,28 @@ class NodeVersion(unittest.TestCase):
             (repo / "app" / "client" / ".nvmrc").write_text("v22\n")
             self.assertEqual(node_bin(repo, pkg), "/opt/node22/bin")
             self.assertEqual(node_bin(repo, repo), "/opt/node22/bin")
+
+
+class BunProjects(unittest.TestCase):
+    def test_uses_the_bun_the_project_pins(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "bun.lock").write_text("{}")
+            (repo / "package-lock.json").write_text("{}")
+            (repo / "package.json").write_text('{"packageManager": "bun@1.3.14"}')
+            self.assertEqual(pinned_bun(repo), "1.3.14")
+            self.assertEqual(install_command(repo)[0][0], "bun")
+            (repo / "package.json").write_text('{"packageManager": "bun@../../x"}')
+            self.assertIsNone(pinned_bun(repo))
+
+    def test_prefers_npm_when_both_lockfiles_exist_and_bun_is_not_pinned(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "package.json").write_text("{}")
+            (repo / "bun.lock").write_text("{}")
+            self.assertEqual(install_command(repo)[0][0], "bun")
+            (repo / "package-lock.json").write_text("{}")
+            self.assertEqual(install_command(repo)[0][:2], ["npm", "ci"])
 
 
 class HumanSide(unittest.TestCase):
@@ -172,6 +198,16 @@ class Comparison(unittest.TestCase):
 
 
 class Checks(unittest.TestCase):
+    def test_runs_the_suite_with_the_node_options_of_the_test_script(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "package.json"
+            for script, want in (
+                ("NODE_OPTIONS=--experimental-vm-modules jest --coverage", "--experimental-vm-modules"),
+                ("cross-env NODE_OPTIONS='--a --b' jest", "--a --b"),
+                ("jest", None)):
+                f.write_text(json.dumps({"scripts": {"test": script}}))
+                self.assertEqual(node_options(Path(d)).get("NODE_OPTIONS"), want)
+
     def test_apply_counts_utf16_units_and_refuses_the_wrong_text(self):
         m = {"file": "a", "start": 5, "end": 6, "original": ">", "replacement": ">="}
         self.assertEqual(apply("\U0001F600 a > b", m), "\U0001F600 a >= b")

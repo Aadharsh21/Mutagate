@@ -132,6 +132,21 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-31 (full run on AI-written pull requests, measured)
+
+- **Done:** the full run is measured: 19 pairs. The target was 20, and the 250-project limit in the
+  protocol came first. Every miss is judged and up to 3 drawn misses per pull request are checked
+  with a test. The study scripts install Bun projects with the version they pin, pass on the Node
+  options a test script sets, and lock a checkout while a check runs in it.
+- **Tool bug found:** #46 (no tests run when a Vitest config moves its root).
+- **Verified:** `npm run test:study` passes. Two projects measured again from scratch gave the same
+  counts.
+- **Not verified:** one project's whole suite takes over 10 minutes a run, so its drawn misses were
+  checked against the related tests only.
+- **Next:** the owner decides what may name projects, then the report page and raw data go in.
+- **Open questions:** projects that use Yarn Plug'n'Play have no `node_modules`, so Mutagate finds
+  no runner in them.
+
 ### 2026-12-30 (Verilog plan, ADR 0010 accepted)
 
 - **Done:** the owner accepted ADR 0010, which closes V0. The Verilog plan now opens with 39 of 69

@@ -17,8 +17,10 @@ Usage: python3 -I study/scripts/ai_prs_check.py --out /srv/pilot own|drawn|suite
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -59,6 +61,16 @@ def outcome(report: dict) -> tuple[set[str], set[str], int]:
     return failed, broken, total
 
 
+def node_options(package: Path) -> dict[str, str]:
+    """NODE_OPTIONS as the package's own test script sets it: Jest cannot load ES modules without it."""
+    try:
+        script = json.loads((package / "package.json").read_text()).get("scripts", {}).get("test", "")
+    except (OSError, json.JSONDecodeError):
+        return {}
+    m = re.search(r"\bNODE_OPTIONS=(?:'([^']*)'|\"([^\"]*)\"|(\S+))", str(script))
+    return {"NODE_OPTIONS": next(g for g in m.groups() if g is not None)} if m else {}
+
+
 class Package:
     def __init__(self, row: dict) -> None:
         self.row = row
@@ -93,7 +105,8 @@ class Package:
         else:
             args = ["--ci", "--json", f"--outputFile={out}", *(["--runTestsByPath", only] if only else [])]
         code, text, secs = sandbox.run(["npx", "--no-install", self.runner, *args], self.dir,
-                                       timeout, home=run.HOME, node_bin=self.node)
+                                       timeout, home=run.HOME, node_bin=self.node,
+                                       env=node_options(self.dir))
         if code is None:
             return None
         if not out.exists():
@@ -134,6 +147,8 @@ def suite(p: Package, results: list[dict], out: Path) -> None:
     note = None
     if None in base:
         note = "suite over 10 minutes"
+    elif base[0][2] == 0:
+        note = "suite does not run here"
     known = set().union(*(b[0] | b[1] for b in base if b))
     first = base[0]
     print(p.row["repo"], "suite:", note or f"{first[2]} tests, {len(known)} already failing, {first[3]:.0f} s", flush=True)
@@ -197,6 +212,9 @@ def main() -> int:
             for m in draw(rep["results"], row["repo"], row["pr"]):
                 print(json.dumps({"repo": row["repo"], "pr": row["pr"], **m["mutant"]}))
             continue
+        # Every step edits the checkout, so two at once would test each other's planted bugs.
+        lock = (a.out / "runs" / slug / "lock").open("w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
         p = Package({**row, "runner": rep["runner"]})
         if a.step == "own":
             own(p, rep["results"], a.out)
@@ -205,6 +223,7 @@ def main() -> int:
         else:
             prove(p, rep["results"], [x for x in proofs if (x["repo"], x["pr"]) == (row["repo"], row["pr"])],
                   a.out, a.bug_runs)
+        lock.close()
     return 0
 
 

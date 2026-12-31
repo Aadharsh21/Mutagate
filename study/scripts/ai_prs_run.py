@@ -333,6 +333,9 @@ def own_tests_ran(tests: list[str], package: str, report: dict) -> bool:
     caught_by = {name.split(" > ")[0] for r in report.get("results", []) for name in r.get("killedBy", [])}
     if caught_by & set(mine):
         return True
+    ran = [r for r in report.get("results", []) if r.get("status") != "CompileError"]
+    if ran and all(r.get("detail") == "no test file imports this file" for r in ran):
+        return False  # collected, but the runner found no test for the changed files
     return report["detectors"]["uncollectedTests"] == "on" and any(t not in missed for t in mine)
 
 
@@ -360,6 +363,36 @@ def use_script(package_json: Path, script: str) -> None:
     package_json.write_text(json.dumps(data, indent=2))
 
 
+def pinned_bun(root: Path) -> str | None:
+    """The Bun version the project pins. A newer Bun can call an older lockfile changed."""
+    try:
+        m = re.fullmatch(r"bun@(\d+\.\d+\.\d+)(\+\S*)?",
+                         str(json.loads((root / "package.json").read_text()).get("packageManager")))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return m[1] if m else None
+
+
+def install_command(root: Path) -> tuple[list[str], list[str]]:
+    """As in Phase 0, but npm when there is an npm lockfile beside a Bun one and Bun is not pinned."""
+    if (root / "package-lock.json").exists() and pinned_bun(root) is None \
+            and not any((root / f).exists() for f in ("pnpm-lock.yaml", "yarn.lock")):
+        return ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], ["npm", "run"]
+    return p0.package_manager(root)
+
+
+def with_bun(root: Path, node: str) -> str:
+    """`node`, with the pinned Bun in front of it."""
+    version = pinned_bun(root)
+    if version is None:
+        return node
+    home = Path("/opt") / f"bun-{version}"
+    if not (home / "node_modules" / ".bin" / "bun").exists():
+        subprocess.run(["npm", "install", "--prefix", str(home), "--no-audit", "--no-fund", f"bun@{version}"],
+                       check=True, capture_output=True, cwd="/")
+    return f"{home}/node_modules/.bin:{node}"
+
+
 def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
     slug = f"{row['repo'].replace('/', '__')}__{row['pr']}"
     logs = out / "runs" / (slug + tag)
@@ -370,14 +403,15 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
         eligibility(dest, row)
     pkg = dest / row["package"]
     root = p0.install_root(dest, pkg)
-    install = [a for a in p0.package_manager(root)[0] if a not in ("--ignore-scripts", "--mode=skip-build")]
-    run_prefix = p0.package_manager(root)[1]
+    plain_install, run_prefix = install_command(root)
+    install = [a for a in plain_install if a not in ("--ignore-scripts", "--mode=skip-build")]
     (pkg / "mutagate.config.json").write_text(json.dumps({"timeBudgetSeconds": 2400}))
     # From here on repository code runs, as the study user; no git command runs as root again.
     subprocess.run(["chown", "-R", "study:study", str(dest)], check=True)
     nb = node_bin(dest, pkg)
     start = time.monotonic()
     res = {**row, "node": nb.split("/")[2], "tool": str(cli)}
+    nb = with_bun(root, nb)
 
     def left(cap: float) -> float:
         return max(5.0, min(cap, 3600 - (time.monotonic() - start)))
@@ -388,7 +422,7 @@ def measure_one(out: Path, row: dict, cli: Path, tag: str) -> dict:
                                        node_bin=nb, log_to=logs / "install.log")
         if code:  # often one native module whose prebuilt file is on a host the filter refuses
             res["install_scripts"] = "off, they failed"
-            code, text, more = sandbox.run(p0.package_manager(root)[0], root, left(1500), home=HOME,
+            code, text, more = sandbox.run(plain_install, root, left(1500), home=HOME,
                                            net="packages", node_bin=nb,
                                            log_to=logs / "install-no-scripts.log")
             secs += more
