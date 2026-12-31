@@ -6,7 +6,7 @@ Mutagate should learn Verilog next: on five open source hardware projects, a thr
 
 ## Start here
 
-**Status:** approved by the owner on 30 December 2026, and V0 is done: the replay passes and the owner accepted ADR 0010 the same day. The early check (V0b) has run on 5 real changes (`study/findings/verilog-early-check.md`) and waits for 3 Verilog people to judge 5 tests. Their answer decides whether V1 starts. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
+**Status:** approved by the owner on 30 December 2026, and V0 is done: the replay passes and the owner accepted ADR 0010 the same day. The early check (V0b) has run twice on 5 real changes, the second time with tests that are easier to read (`study/findings/verilog-early-check.md` and `verilog-early-check-round2.md`), and waits for 3 Verilog people to judge the 5 tests of the second run. Their answer decides whether V1 starts. The trial is done and nothing is built in the product yet. The plan matches commit `c3faa7b` on main, where the suite gives 473 passed and 1 skipped.
 
 If you are an agent building this:
 
@@ -502,6 +502,8 @@ The main risk is that nobody wants the tests, so it is tested before V1 reworks 
 - [ ] **V0b.4** The owner shows the tests to 3 people who write Verilog and asks one question about each: would you merge this, and if not, why? Pick the tests by a rule written before the run, not by which look best. Nothing is posted on anyone's repository.
 - [ ] **V0b.5** Write down the answers and the decision. If length is the reason they say no, do the shrinking work (V4.5) on the copied scripts and ask again before V1.
 
+**Round one was set aside before anyone reviewed it (31 December 2026).** Two of its five tests were correct but hard to follow: random-looking inputs, checked far from the bug. The owner chose to improve the tests first and rerun on 5 new changes, so that the tests are not judged on the code they were improved on. Round one's results are kept, the proof rules and the pass mark are unchanged, and the five tests of round two go to the reviewers whatever they look like.
+
 This does not replace V6, which runs the finished tool on 10 pull requests.
 
 ### V1: split out the language layer
@@ -678,6 +680,7 @@ Settled on 30 December 2026:
 - An early usefulness check (V0b) comes before V1, and the 57% is quoted before the 70%.
 - Gates stay strict: a good product matters more than an early release.
 - V0b passes only if all 3 Verilog people would merge the tests.
+- On 31 December 2026: the generated tests were made easier to read and V0b.1 to V0b.3 repeated on new changes, before any reviewer saw a test.
 - V6 needs 50% proven. At 40% to 50%, fix what is wrong and rerun it once, on new pull requests. Below that, or under 50% again, Verilog is not released.
 - Verilog gets its own launch post, and Phase 6 does not wait for it.
 

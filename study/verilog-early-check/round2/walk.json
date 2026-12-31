@@ -1,0 +1,2232 @@
+[
+ {
+  "repo": "zeroasiccorp/logikbench",
+  "no": "calls itself a benchmark"
+ },
+ {
+  "repo": "BrianHGinc/BrianHG-DDR3-Controller",
+  "no": "no commit fits",
+  "commits": 6,
+  "why": {
+   "does not use a changed file": 3,
+   "does not compile": 1
+  }
+ },
+ {
+  "repo": "dukelec/cdpga",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTer-devel/Template_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "openhwfoundation/core-v-xif",
+  "no": "no commit fits",
+  "commits": 25,
+  "why": {
+   "only whitespace or deletions": 2,
+   "does not use a changed file": 8,
+   "does not compile": 9,
+   "checks nothing": 3
+  }
+ },
+ {
+  "repo": "lightcode/8bit-computer",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 29,
+   "does not use a changed file": 61
+  }
+ },
+ {
+  "repo": "RedPitaya/RedPitaya-FPGA",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 817,
+   "over 3,000 lines": 19,
+   "does not compile": 1,
+   "only whitespace or deletions": 3
+  }
+ },
+ {
+  "repo": "sipeed/TangMega-138K-example",
+  "no": "calls itself a example"
+ },
+ {
+  "repo": "yvesrob/6502-gate-by-gate",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "does not use a changed file": 15,
+   "over 10 seconds": 1,
+   "not one clock": 1,
+   "does not run clean": 1
+  }
+ },
+ {
+  "repo": "iic-jku/osic-multitool",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "Mazamars312/Analogue-Amiga",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 265,
+   "checks nothing": 2,
+   "no design file": 18
+  }
+ },
+ {
+  "repo": "regymm/pcie_7x",
+  "no": "no testbench"
+ },
+ {
+  "repo": "BellssGit/ICX453_CCD_Mirrorless_Camera",
+  "no": "no testbench"
+ },
+ {
+  "repo": "nand2mario/gbatang",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "redlightASl/Notes",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "SukkoPera/OpenAmiga500FastRamExpansion",
+  "no": "no testbench"
+ },
+ {
+  "repo": "uwemeyerbaese/DSP_with_FPGAs_ed4",
+  "no": "no testbench"
+ },
+ {
+  "repo": "FourPhonon/FourPhonon",
+  "no": "no testbench"
+ },
+ {
+  "repo": "nand2mario/z86",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "ryomuk/TangNanoDCJ11MEM",
+  "no": "no testbench"
+ },
+ {
+  "repo": "YutongChenVictor/NPU-E2E",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "a2307588073-arch/zynq-yolov3-tiny-accelerator",
+  "no": "no testbench"
+ },
+ {
+  "repo": "openhwfoundation/core-et",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Peter-van-Tol/LiteX-CNC",
+  "no": "no testbench"
+ },
+ {
+  "repo": "chipsalliance/adams-bridge",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "crossroadsfpga/enso",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "erfnzdeh/verilog-fpga-parking-management-system",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "does not use a changed file": 1
+  }
+ },
+ {
+  "repo": "santoshsmalagi/Benchmarks",
+  "no": "calls itself a benchmark"
+ },
+ {
+  "repo": "adumont/hrm-cpu",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 196,
+   "checks nothing": 71,
+   "only whitespace or deletions": 2
+  }
+ },
+ {
+  "repo": "alexthecat123/LisaFPGA",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "e-yang6/jen-street",
+  "no": "no testbench"
+ },
+ {
+  "repo": "nand2mario/ddr3-tang-primer-20k",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "renyangang/riscv-mcu",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Gabriele-bot/100G-verilog-RoCEv2-lite",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 113,
+   "over 3,000 lines": 49,
+   "does not compile": 18,
+   "no design file": 14
+  }
+ },
+ {
+  "repo": "hkust-zhiyao/MasterRTL",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "a2fpga/a2fpga_core",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "siliconcompiler/scgallery",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "1Lethe/datasheet_reader_skill",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "FareedKhan-dev/small-gpu",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "mltpig/PCILeech-FPGA-DMA_VMD",
+  "no": "no commit fits",
+  "commits": 20,
+  "why": {
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "huawei-csl/rtlscout",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "iic-jku/ihp-sg13g2-ams-chip-template",
+  "no": "calls itself a tutorial"
+ },
+ {
+  "repo": "LIV2/Bluster",
+  "no": "no testbench"
+ },
+ {
+  "repo": "martinKindall/risc-v-single-cycle",
+  "no": "no commit fits",
+  "commits": 25,
+  "why": {
+   "does not use a changed file": 46,
+   "checks nothing": 18,
+   "does not run clean": 1
+  }
+ },
+ {
+  "repo": "MIRALab-USTC/ChiPBench",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTer-devel/CDi_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "Pusty/writeups",
+  "no": "no testbench"
+ },
+ {
+  "repo": "ryuz/jelly",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "mikeakohn/w65c832",
+  "no": "no testbench"
+ },
+ {
+  "repo": "MiSTer-devel/MegaCD_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "TinyTapeout/ttsky-verilog-template",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "VenciFreeman/FFT_ChipDesign",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 18,
+   "does not use a changed file": 51,
+   "only whitespace or deletions": 3
+  }
+ },
+ {
+  "repo": "aritramanna/SIMT-GPU-Core",
+  "no": "no commit fits",
+  "commits": 13,
+  "why": {
+   "over 3,000 lines": 158,
+   "does not use a changed file": 30
+  }
+ },
+ {
+  "repo": "Essenceia/Systolic_MAC_with_DFT",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Nuclei-Software/e603_hbird",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "Slamy/fpga-composite-video",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Johnlon/spam-1",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "melt-umn/silver",
+  "no": "no testbench"
+ },
+ {
+  "repo": "StefanSchippers/xschem_sky130",
+  "no": "no testbench"
+ },
+ {
+  "repo": "apuder/TRS-IO",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "daglem/reDIP-CIA",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "grayresearch/CX",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "openXC7/demo-projects",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "verimake-team/SparkRoad-V",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "azonenberg/antikernel-ipcores",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "dom0ng/pcileech-cardreader",
+  "no": "no commit fits",
+  "commits": 2,
+  "why": {}
+ },
+ {
+  "repo": "hutch31/tv80",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "jberdkan/tiny-gpu",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Luthiraa/TALOS",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "no2fpga/no2bootloader",
+  "no": "no commit fits",
+  "commits": 27,
+  "why": {
+   "does not use a changed file": 59,
+   "over 3,000 lines": 14,
+   "checks nothing": 5,
+   "only whitespace or deletions": 4
+  }
+ },
+ {
+  "repo": "VenciFreeman/RISC-V",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not compile": 2,
+   "only whitespace or deletions": 5,
+   "does not use a changed file": 33,
+   "checks nothing": 15
+  }
+ },
+ {
+  "repo": "amonemi/ProNoC",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "fjullien/jtag_vpi",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "buttercutter/DDR",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {}
+ },
+ {
+  "repo": "circuitvalley/USB3_MIPI_CSI2_RX_V2_Crosslink_NX",
+  "no": "no commit fits",
+  "commits": 25,
+  "why": {
+   "over 3,000 lines": 22,
+   "does not use a changed file": 9,
+   "checks nothing": 2
+  }
+ },
+ {
+  "repo": "emu-russia/SEGAChips",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "jotego/jtopl",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTle-Dev/NanoMac",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "VeriGOOD-ML/public",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "Weiyet/RTLStructLib",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "XuanTongYao/XT_RISC-V_Soc",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {}
+ },
+ {
+  "repo": "esnet/esnet-smartnic-hw",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "pulp-platform/axi_riscv_atomics",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 22,
+   "does not use a changed file": 26,
+   "does not compile": 10,
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "Abhishekvlsi/108-RTL-Projects",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "colognechip/gatemate_ila",
+  "no": "no commit fits",
+  "commits": 28,
+  "why": {}
+ },
+ {
+  "repo": "HsuSungTing/Meditation-Helper-Website",
+  "no": "calls itself a tutorial"
+ },
+ {
+  "repo": "MiSTer-devel/Apple-II_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "suisuisi/FPGATechnologyGroup",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "AhmedAalaaa/32-point-FFT-Verilog-design-based-DIT-butterfly-algorithm",
+  "no": "no testbench"
+ },
+ {
+  "repo": "aitorgomez-net/PCXT_MiSTer",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "IPRC-DIP/RealBench",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "MiSTer-devel/MegaDrive_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "MiSTer-devel/S32X_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "raparici/BigMig-Emu68A9",
+  "no": "no commit fits",
+  "commits": 9,
+  "why": {}
+ },
+ {
+  "repo": "shailja-thakur/AutoChip",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "chipsalliance/i3c-core",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "ehw-fit/evoapproxlib",
+  "no": "no testbench"
+ },
+ {
+  "repo": "OpenPOWERFoundation/a2o",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "TONGJI-EDA-LAB/RTL-CLAW",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "xlsynth/bedrock-rtl",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "AlekseiIurkov/eth_100g",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "maze1377/pipeline-mips-verilog",
+  "no": "no testbench"
+ },
+ {
+  "repo": "siliconcompiler/zerosoc",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 27,
+   "only whitespace or deletions": 1,
+   "checks nothing": 2
+  }
+ },
+ {
+  "repo": "ZipCPU/wbi2c",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "brentwang-lab/uvm_tb_gen",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "brown9804/PCIe-Physical-Layer",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {}
+ },
+ {
+  "repo": "chinthacharan/DV-Interview-Prep-Guide",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "dom0ng/pcileech-audio",
+  "no": "no commit fits",
+  "commits": 3,
+  "why": {}
+ },
+ {
+  "repo": "jerry-D/HedgeHog-Fused-Spiking-Neural-Network-Emulator-Compute-Engine",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "over 3,000 lines": 15,
+   "checks nothing": 15
+  }
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "commit": "63b9daa2b5e0fe9a202b60bf939dd408153fca8a",
+  "date": "2026-11-20",
+  "subject": "Flash ID probe: strobe pin 31 as WE# with Start and L",
+  "lines": {
+   "src/fpga/core/gb_cart_bus.sv": [
+    [
+     42,
+     45
+    ],
+    [
+     60,
+     61
+    ],
+    [
+     81,
+     81
+    ],
+    [
+     85,
+     85
+    ],
+    [
+     160,
+     162
+    ],
+    [
+     174,
+     174
+    ],
+    [
+     178,
+     178
+    ],
+    [
+     187,
+     187
+    ],
+    [
+     201,
+     201
+    ],
+    [
+     213,
+     214
+    ],
+    [
+     232,
+     232
+    ]
+   ]
+  },
+  "plantable": 9,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "gb_cart_bus",
+    "tbtop": "tb_cart_identify_gb",
+    "rtl": [
+     "src/fpga/core/gb_cart_bus.sv"
+    ],
+    "tb": [
+     "tools/sim/tb_cart_identify_gb.sv",
+     "tools/sim/gb_cart_model.sv",
+     "src/fpga/services/identify/cart_identify_gb.sv"
+    ],
+    "inc": [
+     "src/fpga/core",
+     "src/fpga/apf",
+     "src/fpga/core/mf_pllbase",
+     "src/fpga/ui",
+     "tools/font"
+    ],
+    "lines": 266,
+    "seconds": 0.15
+   },
+   {
+    "std": "2012",
+    "top": "gb_cart_bus",
+    "tbtop": "tb_gb_cart_bus",
+    "rtl": [
+     "src/fpga/core/gb_cart_bus.sv"
+    ],
+    "tb": [
+     "tools/sim/tb_gb_cart_bus.sv",
+     "tools/sim/gb_cart_model.sv"
+    ],
+    "inc": [
+     "src/fpga/core",
+     "src/fpga/apf",
+     "src/fpga/core/mf_pllbase",
+     "src/fpga/ui",
+     "tools/font"
+    ],
+    "lines": 266,
+    "seconds": 0.04
+   }
+  ],
+  "tried": 4
+ },
+ {
+  "repo": "revaldinho/cpc_ram_expansion",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 27,
+   "only whitespace or deletions": 3
+  }
+ },
+ {
+  "repo": "steve-m/hsdaoh-fpga",
+  "no": "no testbench"
+ },
+ {
+  "repo": "thinkelastic/PocketDoom",
+  "no": "no commit fits",
+  "commits": 23,
+  "why": {}
+ },
+ {
+  "repo": "Bloodmosher/ISEVIC",
+  "no": "no testbench"
+ },
+ {
+  "repo": "iic-jku/TinyWhisper",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "JBlocklove/LLMs-for-EDA-Tutorial",
+  "no": "calls itself a tutorial"
+ },
+ {
+  "repo": "julienfdev/dokifive_p50",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 56,
+   "does not compile": 1,
+   "checks nothing": 3
+  }
+ },
+ {
+  "repo": "wyvernSemi/riscV",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 30,
+   "checks nothing": 2,
+   "over 3,000 lines": 22,
+   "does not compile": 6
+  }
+ },
+ {
+  "repo": "bkerler/LibreSDR_UHD_B220_Mini_FPGA",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "fivexxxxx/image_processing",
+  "no": "no testbench"
+ },
+ {
+  "repo": "IC-Design-Lab/IC-Design",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "marceluda/rp_lock-in_pid",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "SuperSodaSea/Plugcat",
+  "no": "no testbench"
+ },
+ {
+  "repo": "Teddy-van-Jerry/sdr-psk-fpga",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "JeffDeCola/my-verilog-examples",
+  "no": "calls itself a example"
+ },
+ {
+  "repo": "kholia/Colorlight-5A-75B",
+  "no": "no testbench"
+ },
+ {
+  "repo": "calint/tang-nano-9k--riscv--cache-psram",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 151,
+   "does not run clean": 108,
+   "Yosys cannot read it": 12,
+   "does not compile": 29
+  }
+ },
+ {
+  "repo": "chipsalliance/caliptra-ss",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "combinatorylogic/soc",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "kilmu1337/pcileech-csi2host",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "maojinxiang/FPGA-ANLU-National-First-Prize",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "TeamVoss/VossII",
+  "no": "no commit fits",
+  "commits": 13,
+  "why": {
+   "checks nothing": 13,
+   "does not use a changed file": 246,
+   "over 3,000 lines": 9,
+   "does not compile": 1
+  }
+ },
+ {
+  "repo": "YanDing-China/pcileech-wifi-Intel-Ax201-DMA-FPGA",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {}
+ },
+ {
+  "repo": "agg23/openfpga-arduboy",
+  "no": "no testbench"
+ },
+ {
+  "repo": "pulp-platform/common_verification",
+  "no": "no commit fits",
+  "commits": 12,
+  "why": {
+   "does not use a changed file": 4,
+   "checks nothing": 4
+  }
+ },
+ {
+  "repo": "secworks/sha1",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "Adrofier/HDLBits-Verilog-Solutions",
+  "no": "no testbench"
+ },
+ {
+  "repo": "MiSTer-devel/ZX-Spectrum_MISTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "ABKGroup/ISPD27-Contest",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "acelin1981/MRAM-Based-AI-SOC",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "ASU-VDA-Lab/ASP-DAC24-Tutorial",
+  "no": "calls itself a tutorial"
+ },
+ {
+  "repo": "fredrequin/verilator_xilinx",
+  "no": "no testbench"
+ },
+ {
+  "repo": "micro-FPGA/engine-V",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "AEW2015/Transcodium",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "amoslee2026/Babel",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Essenceia/ethernet_switch_asic",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Harih7/5-stage-pipelined-MIPS-RISC-V-like-processor",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "Lumen-Laboratory/Mayoiuta",
+  "no": "no testbench"
+ },
+ {
+  "repo": "MPSU/FPGA_pract",
+  "no": "no commit fits",
+  "commits": 16,
+  "why": {
+   "does not use a changed file": 117,
+   "checks nothing": 5
+  }
+ },
+ {
+  "repo": "pa1n-dev/rtl8125_emulation",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {}
+ },
+ {
+  "repo": "PR77/A500_ACCEL_RAM_IDE-Rev-2",
+  "no": "no testbench"
+ },
+ {
+  "repo": "pwn2winctf/challenges-2020",
+  "no": "no testbench"
+ },
+ {
+  "repo": "riscv-tests-intro/riscv-tests-intro",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {}
+ },
+ {
+  "repo": "Wren6991/libfpga",
+  "no": "no testbench"
+ },
+ {
+  "repo": "zhongkaiyu/ChipBench",
+  "no": "calls itself a benchmark"
+ },
+ {
+  "repo": "hkust-zhiyao/RTL-Timer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "ingonyama-zk/open-binius",
+  "no": "no testbench"
+ },
+ {
+  "repo": "MikeCovrado/GettingVerilatorStartedWithUVM",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTer-devel/MacPlus_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "MiSTer-devel/Menu_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "thu-cs-lab/thinpad_top",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 10,
+   "does not use a changed file": 39,
+   "does not compile": 19,
+   "only whitespace or deletions": 1,
+   "over 3,000 lines": 1
+  }
+ },
+ {
+  "repo": "AUCOHL/Lighter",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "lowRISC/mocha",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "mbits-mirafra/axi4_avip",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "n57d30top/gemma4-on-FPGA",
+  "no": "no testbench"
+ },
+ {
+  "repo": "neogeodev/NeoChips",
+  "no": "no testbench"
+ },
+ {
+  "repo": "olofk/subservient",
+  "no": "no testbench"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "commit": "a28f7e9cc26b67189baf600bdc451533fc957b1d",
+  "date": "2026-07-17",
+  "subject": "improved chacha20 directory",
+  "lines": {
+   "crypto/Chacha20/chacha20.v": [
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     6,
+     14
+    ],
+    [
+     17,
+     21
+    ],
+    [
+     23,
+     26
+    ],
+    [
+     28,
+     54
+    ],
+    [
+     59,
+     59
+    ],
+    [
+     68,
+     77
+    ],
+    [
+     79,
+     79
+    ],
+    [
+     81,
+     87
+    ],
+    [
+     91,
+     101
+    ],
+    [
+     103,
+     118
+    ],
+    [
+     120,
+     121
+    ],
+    [
+     125,
+     125
+    ],
+    [
+     127,
+     129
+    ],
+    [
+     131,
+     133
+    ],
+    [
+     137,
+     137
+    ],
+    [
+     139,
+     140
+    ],
+    [
+     143,
+     146
+    ],
+    [
+     150,
+     158
+    ],
+    [
+     161,
+     161
+    ],
+    [
+     167,
+     173
+    ],
+    [
+     175,
+     176
+    ],
+    [
+     178,
+     182
+    ],
+    [
+     187,
+     189
+    ],
+    [
+     197,
+     197
+    ],
+    [
+     202,
+     206
+    ],
+    [
+     209,
+     219
+    ],
+    [
+     232,
+     232
+    ],
+    [
+     240,
+     240
+    ],
+    [
+     242,
+     242
+    ],
+    [
+     244,
+     250
+    ]
+   ]
+  },
+  "plantable": 30,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha20_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha20_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha8_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha8_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha12_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha12_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   }
+  ],
+  "tried": 4
+ },
+ {
+  "repo": "antmicro/verilator-uvm-example",
+  "no": "calls itself a example"
+ },
+ {
+  "repo": "mbtaylor1982/ReSDMAC",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "siliconpeasant/vibe_soc",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "sycuricon/MorFuzz",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "does not use a changed file": 12,
+   "does not compile": 1
+  }
+ },
+ {
+  "repo": "efabless/caravel_user_project_analog",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTer-devel/C128_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "MiSTeX-devel/MiSTeX-ports",
+  "no": "no commit fits",
+  "commits": 20,
+  "why": {}
+ },
+ {
+  "repo": "Obijuan/Cuadernos-tecnicos-FPGAs-libres",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "siderix/soru",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "tooddler/FPGA_SpikingTransformer",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 10,
+   "does not use a changed file": 67,
+   "over 3,000 lines": 1,
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "atgreen/moxie-cores",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "gyurco/MiSTery",
+  "no": "no testbench"
+ },
+ {
+  "repo": "RndMnkIII/Analogizer",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "robinsonb5/DeMiSTify",
+  "no": "no testbench"
+ },
+ {
+  "repo": "siriusm46/Sources-for-FPGA-and-VLSI-Design",
+  "no": "no testbench"
+ },
+ {
+  "repo": "antmicro/sv-bugpoint",
+  "no": "no commit fits",
+  "commits": 16,
+  "why": {
+   "no design file": 1,
+   "only whitespace or deletions": 2
+  }
+ },
+ {
+  "repo": "asicsforthemasses/LunaPnR",
+  "no": "no testbench"
+ },
+ {
+  "repo": "emu-russia/dmgcpu",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "IUST-Computer-Organization/LUMOS",
+  "no": "no commit fits",
+  "commits": 2,
+  "why": {
+   "checks nothing": 1,
+   "does not compile": 1,
+   "does not use a changed file": 2
+  }
+ },
+ {
+  "repo": "kelu124/lit3rick",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "mxg/svx",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "mxg/topaz",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "panhomyoung/phyLS",
+  "no": "no testbench"
+ },
+ {
+  "repo": "RWeick/REF1329-N64-Gameshark-Clone",
+  "no": "no testbench"
+ },
+ {
+  "repo": "va7deo/zerowing",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "b-dmitry1/fpga286r2",
+  "no": "no testbench"
+ },
+ {
+  "repo": "b224hisl/Open3DFlow",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "mehrdadh/lora-modulator",
+  "no": "no testbench"
+ },
+ {
+  "repo": "OLIMEX/GateMateA1-EVB",
+  "no": "no testbench"
+ },
+ {
+  "repo": "pezy-computing/pzbcm",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "secworks/chacha",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "secworks/sha512",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "thinkelastic/PocketQuake",
+  "no": "no commit fits",
+  "commits": 23,
+  "why": {}
+ },
+ {
+  "repo": "tomverbeure/cxxrtl_eval",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "zero-day-labs/riscv-aia",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "adibis/brokenBench",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "anlit75/ADPLL",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "briansune/Delta-Sigma-DAC-Verilog",
+  "no": "no testbench"
+ },
+ {
+  "repo": "hyf6661669/ARM_documents",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "hyperreality/ctf-writeups",
+  "no": "no testbench"
+ },
+ {
+  "repo": "johnwinans/Verilog-Examples",
+  "no": "calls itself a example"
+ },
+ {
+  "repo": "kathoc/brickboy-dmg-fpgacore",
+  "no": "no testbench"
+ },
+ {
+  "repo": "nelsoncsc/easyUVM",
+  "no": "calls itself a example"
+ },
+ {
+  "repo": "Zhu-Yakun/Verilog_program",
+  "no": "no testbench"
+ },
+ {
+  "repo": "alexmr09/Mixed-precision-Neural-Networks-on-RISC-V-Cores",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "AstralityBlade/pcileech-sata",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "aystmjz/Music-Spectrum",
+  "no": "no commit fits",
+  "commits": 1,
+  "why": {
+   "does not use a changed file": 1
+  }
+ },
+ {
+  "repo": "diwu1990/UnarySim",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 1036,
+   "checks nothing": 33
+  }
+ },
+ {
+  "repo": "dv365lab/awesome-dram",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "KoneFly/eg4s20bg256-media-terminal",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "olofk/wb_intercon",
+  "no": "no commit fits",
+  "commits": 19,
+  "why": {
+   "checks nothing": 23,
+   "does not use a changed file": 39,
+   "does not compile": 1
+  }
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "commit": "2a984a2fc7af6a1cb03446d92623f93d942263c8",
+  "date": "2026-12-26",
+  "subject": "100 MHz, floppy drive and controller, bug fixes",
+  "lines": {
+   "hw/rtl/port/blt2d.v": [
+    [
+     105,
+     108
+    ],
+    [
+     150,
+     153
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     170,
+     170
+    ],
+    [
+     174,
+     183
+    ],
+    [
+     219,
+     225
+    ],
+    [
+     255,
+     257
+    ],
+    [
+     303,
+     303
+    ],
+    [
+     334,
+     335
+    ],
+    [
+     388,
+     392
+    ],
+    [
+     397,
+     397
+    ],
+    [
+     439,
+     450
+    ],
+    [
+     473,
+     473
+    ]
+   ],
+   "hw/rtl/port/cd_menu.v": [
+    [
+     24,
+     26
+    ],
+    [
+     39,
+     39
+    ],
+    [
+     44,
+     46
+    ],
+    [
+     52,
+     52
+    ],
+    [
+     58,
+     58
+    ],
+    [
+     67,
+     72
+    ],
+    [
+     75,
+     82
+    ],
+    [
+     101,
+     102
+    ],
+    [
+     131,
+     131
+    ],
+    [
+     139,
+     139
+    ],
+    [
+     143,
+     143
+    ],
+    [
+     151,
+     151
+    ],
+    [
+     153,
+     153
+    ],
+    [
+     157,
+     157
+    ],
+    [
+     166,
+     168
+    ],
+    [
+     171,
+     171
+    ],
+    [
+     173,
+     175
+    ],
+    [
+     189,
+     189
+    ],
+    [
+     213,
+     213
+    ],
+    [
+     224,
+     226
+    ],
+    [
+     241,
+     241
+    ],
+    [
+     243,
+     243
+    ],
+    [
+     245,
+     245
+    ],
+    [
+     249,
+     249
+    ],
+    [
+     257,
+     257
+    ]
+   ]
+  },
+  "plantable": 171,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "cd_menu",
+    "tbtop": "tb",
+    "rtl": [
+     "hw/rtl/port/cd_menu.v"
+    ],
+    "tb": [
+     "sim/cd_menu/tb_cd_menu.v"
+    ],
+    "inc": [
+     "hw/rtl/port",
+     "sim/cd_menu",
+     "bios/sys/inc",
+     "bios/vga/inc",
+     "bios/vga/test",
+     "drivers/win95/dd32",
+     "drivers/win95/src",
+     "drivers/winxp/display",
+     "drivers/winxp/include",
+     "hw/link_test",
+     "hw/rtl/cpu",
+     "hw/rtl/cpu/core",
+     "hw/rtl/cpu/core2",
+     "hw/rtl/cpu/core3",
+     "hw/rtl/fpu",
+     "hw/rtl/fpu3",
+     "hw/rtl/top",
+     "sim/async_fifo",
+     "sim/blt2d",
+     "sim/bridge_l2",
+     "sim/bridge_rst",
+     "sim/common"
+    ],
+    "lines": 271,
+    "seconds": 0.42
+   },
+   {
+    "std": "2012",
+    "top": "blt2d",
+    "tbtop": "tb_blt2d_slice",
+    "rtl": [
+     "hw/rtl/port/blt2d.v"
+    ],
+    "tb": [
+     "sim/blt2d/tb_blt2d_slice.v",
+     "hw/rtl/port/avm_slice2.v"
+    ],
+    "inc": [
+     "hw/rtl/port",
+     "sim/blt2d",
+     "bios/sys/inc",
+     "bios/vga/inc",
+     "bios/vga/test",
+     "drivers/win95/dd32",
+     "drivers/win95/src",
+     "drivers/winxp/display",
+     "drivers/winxp/include",
+     "hw/link_test",
+     "hw/rtl/cpu",
+     "hw/rtl/cpu/core",
+     "hw/rtl/cpu/core2",
+     "hw/rtl/cpu/core3",
+     "hw/rtl/fpu",
+     "hw/rtl/fpu3",
+     "hw/rtl/top",
+     "sim/async_fifo",
+     "sim/bridge_l2",
+     "sim/bridge_rst",
+     "sim/cd_menu",
+     "sim/common"
+    ],
+    "lines": 500,
+    "seconds": 0.61
+   }
+  ],
+  "tried": 1
+ },
+ {
+  "repo": "ryomuk/tangnano-5V",
+  "no": "no testbench"
+ },
+ {
+  "repo": "alchitry/Alchitry-Labs-V2",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "andkorzh/RP2A03-7-",
+  "no": "no testbench"
+ },
+ {
+  "repo": "CODA-Team/TaiWei-Pin-3D",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "commit": "50f4a6155dd61b8d92200d14baef138d55fecb87",
+  "date": "2026-09-02",
+  "subject": "Add fused activation and INT8 requantization pipeline",
+  "lines": {
+   "rtl/active/datapath/activation.v": [
+    [
+     2,
+     14
+    ]
+   ],
+   "rtl/active/datapath/activation_requant_int8_stream.v": [
+    [
+     1,
+     217
+    ]
+   ]
+  },
+  "plantable": 187,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "activation_requant_int8_stream",
+    "tbtop": "tb_activation_requant_int8_stream",
+    "rtl": [
+     "rtl/active/datapath/activation_requant_int8_stream.v"
+    ],
+    "tb": [
+     "rtl/tb/tb_activation_requant_int8_stream.v"
+    ],
+    "inc": [
+     "rtl/active/datapath",
+     "rtl/tb",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/integration",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb/current",
+     "rtl/tb/legacy"
+    ],
+    "lines": 217,
+    "seconds": 0.04
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile",
+    "tbtop": "tb_single_conv_tile",
+    "rtl": [
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_single_conv_tile.v"
+    ],
+    "inc": [
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active",
+     "rtl/active/integration",
+     "rtl/active/interface",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1129,
+    "seconds": 0.08
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile_axi",
+    "tbtop": "tb_single_conv_tile_axi",
+    "rtl": [
+     "rtl/active/top_single_conv_tile_axi.v",
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v",
+     "rtl/active/memory/tile_psum_buffer.v",
+     "rtl/active/interface/axis_output_fifo.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_single_conv_tile_axi.v"
+    ],
+    "inc": [
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active/integration",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1859,
+    "seconds": 0.11
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile_axi",
+    "tbtop": "tb_multi_ic_conv_tile_axi",
+    "rtl": [
+     "rtl/active/top_single_conv_tile_axi.v",
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v",
+     "rtl/active/memory/tile_psum_buffer.v",
+     "rtl/active/interface/axis_output_fifo.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_multi_ic_conv_tile_axi.v"
+    ],
+    "inc": [
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active/integration",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1859,
+    "seconds": 0.03
+   }
+  ],
+  "tried": 1
+ },
+ {
+  "repo": "josusanmartin/wirelingo",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "jotego/jt49",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "checks nothing": 60,
+   "does not use a changed file": 86,
+   "fewer than 5 bugs on changed lines": 1,
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "NavinSiHive/Paper-to-Chip",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "OpenSourceSDRLab/PlutoSky-R1",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "ProjectLOREM/RayVLite",
+  "no": "no testbench"
+ },
+ {
+  "repo": "vsdip/vsd-scl180-orfs",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "BoooC/NYCU_ICLAB_2024_FALL",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "Essenceia/Systolic_Array_with_DFT_v2",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "hkust-zhiyao/DR_RTL",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "jiyuanduan001-oss/LLM_Amplifier_Sizing",
+  "no": "no testbench"
+ },
+ {
+  "repo": "Jpz-sdju/trinity",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "MiSTer-devel/AtariST_MiSTer",
+  "no": "owner was in an earlier round"
+ },
+ {
+  "repo": "OlegMishin/A500_8MB_ide2",
+  "no": "no testbench"
+ },
+ {
+  "repo": "stanleyshen2003/NYCU-CS-HW",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "VLSIDA/HighTide",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "wavedrom/vcd-samples",
+  "no": "no commit fits",
+  "commits": 7,
+  "why": {
+   "does not use a changed file": 9,
+   "checks nothing": 2
+  }
+ },
+ {
+  "repo": "haruto89610/rtl-nic",
+  "no": "no testbench"
+ },
+ {
+  "repo": "Intelligent-Computing-Research-Group/HaVen",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "machdyne/kakao",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "owenb321/MiSTer_DVD",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "pulp-platform/hyperbus",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 89,
+   "over 3,000 lines": 69,
+   "does not compile": 21,
+   "only whitespace or deletions": 1
+  }
+ },
+ {
+  "repo": "pulp-platform/neureka",
+  "no": "no commit fits",
+  "commits": 30,
+  "why": {
+   "does not use a changed file": 18,
+   "only whitespace or deletions": 1,
+   "does not compile": 1,
+   "over 3,000 lines": 10
+  }
+ },
+ {
+  "repo": "aichipdesign/chipgptv",
+  "no": "no commit fits",
+  "commits": 0,
+  "why": {}
+ },
+ {
+  "repo": "buppu3/tnCart",
+  "no": "no testbench"
+ },
+ {
+  "repo": "flufy3d/MS-FPGA1768-Hardware-Lab",
+  "no": "no commit fits",
+  "commits": 4,
+  "why": {
+   "does not compile": 2
+  }
+ },
+ {
+  "repo": "ironsteel/nes_ecp5",
+  "no": "no testbench"
+ },
+ {
+  "repo": "NEUQNPEE/CS_Computer-Science-and-Technology",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "peiceliu/PicoRV32_ProtableLab",
+  "no": "no testbench"
+ },
+ {
+  "repo": "pkupantao1/riscv-6issue-core",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "prismlabarizona/AIHDL-2027",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "pulp-platform/MAGIA",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "pulp-platform/serial_link",
+  "no": "no commit fits",
+  "commits": 15,
+  "why": {
+   "does not use a changed file": 45,
+   "does not compile": 6,
+   "over 3,000 lines": 2
+  }
+ },
+ {
+  "repo": "riadhbenabdelhamid/BRISKI",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "riverlane/qeciphy",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "SCCAD-LAB/USC-3N-2D",
+  "no": "over 100 MB"
+ },
+ {
+  "repo": "TimRudy/uart-verilog",
+  "no": "no commit fits",
+  "commits": 15,
+  "why": {
+   "checks nothing": 432
+  }
+ },
+ {
+  "repo": "atfox272/AXI4-Interconnect",
+  "no": "no commit fits",
+  "commits": 29,
+  "why": {
+   "over 3,000 lines": 11,
+   "does not use a changed file": 48,
+   "checks nothing": 48
+  }
+ },
+ {
+  "repo": "LIV2/RIPPLE-IDE",
+  "no": "no testbench"
+ },
+ {
+  "repo": "PacoReinaCampo/MPSoC-DV",
+  "no": "other kinds of tests"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "commit": "b533fd1fd83ec635f61f67f376309d7bfafb2e10",
+  "date": "2026-11-10",
+  "subject": "Multi-lane hardware: Time Card x4 endpoint, K480T root port test design",
+  "lines": {
+   "rtl/eerie_pl_rx_ml.v": [
+    [
+     12,
+     14
+    ],
+    [
+     76,
+     84
+    ],
+    [
+     86,
+     143
+    ],
+    [
+     151,
+     153
+    ],
+    [
+     155,
+     173
+    ],
+    [
+     175,
+     177
+    ],
+    [
+     179,
+     180
+    ],
+    [
+     184,
+     191
+    ],
+    [
+     194,
+     196
+    ],
+    [
+     200,
+     200
+    ],
+    [
+     207,
+     207
+    ],
+    [
+     209,
+     209
+    ],
+    [
+     211,
+     211
+    ],
+    [
+     213,
+     213
+    ],
+    [
+     216,
+     218
+    ],
+    [
+     221,
+     221
+    ],
+    [
+     223,
+     223
+    ],
+    [
+     229,
+     229
+    ],
+    [
+     231,
+     233
+    ],
+    [
+     237,
+     238
+    ],
+    [
+     240,
+     245
+    ],
+    [
+     249,
+     249
+    ],
+    [
+     251,
+     251
+    ],
+    [
+     254,
+     254
+    ],
+    [
+     258,
+     262
+    ]
+   ]
+  },
+  "plantable": 125,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "eerie_pl_rx_ml",
+    "tbtop": "ml_phy_tb",
+    "rtl": [
+     "rtl/eerie_pl_rx_ml.v"
+    ],
+    "tb": [
+     "tb/unit/ml_phy_tb.v",
+     "rtl/eerie_pl_tx_ml.v",
+     "rtl/eerie_pl_tx.v",
+     "rtl/eerie_pl_rx.v",
+     "rtl/eerie_pl_deskew.v"
+    ],
+    "inc": [
+     "rtl",
+     "tb/unit",
+     "integration",
+     "syn",
+     "tb"
+    ],
+    "lines": 265,
+    "seconds": 5.9
+   }
+  ],
+  "tried": 6
+ }
+]

@@ -1,0 +1,4734 @@
+[
+ {
+  "repo": "zeroasiccorp/logikbench",
+  "stars": 98,
+  "kb": 55429,
+  "license": "MIT",
+  "about": "Digital logic benchmark suite"
+ },
+ {
+  "repo": "BrianHGinc/BrianHG-DDR3-Controller",
+  "stars": 96,
+  "kb": 10418,
+  "license": "Unlicense",
+  "about": "DDR3 Controller v1.65, 16 read/write ports, configurable widths, priority, auto-burst size & cache on each port.  VGA/HDMI multiwindow video controller with alpha-blended layers.  Docs & TBs included."
+ },
+ {
+  "repo": "dukelec/cdpga",
+  "stars": 96,
+  "kb": 11534,
+  "license": null,
+  "about": "FPGA core boards / evaluation boards based on CDCTL hardware"
+ },
+ {
+  "repo": "MiSTer-devel/Template_MiSTer",
+  "stars": 95,
+  "kb": 383,
+  "license": "GPL-2.0",
+  "about": "Template with latest framework for MiSTer"
+ },
+ {
+  "repo": "openhwfoundation/core-v-xif",
+  "stars": 95,
+  "kb": 501,
+  "license": "NOASSERTION",
+  "about": "RISC-V eXtension interface that provides a generalized framework suitable to implement custom coprocessors and ISA extensions"
+ },
+ {
+  "repo": "lightcode/8bit-computer",
+  "stars": 94,
+  "kb": 83,
+  "license": null,
+  "about": "A simple 8-bit computer build in Verilog."
+ },
+ {
+  "repo": "RedPitaya/RedPitaya-FPGA",
+  "stars": 93,
+  "kb": 50429,
+  "license": "NOASSERTION",
+  "about": "Repository for FPGA projects"
+ },
+ {
+  "repo": "sipeed/TangMega-138K-example",
+  "stars": 93,
+  "kb": 32709,
+  "license": "Apache-2.0",
+  "about": "TangMega-138K-example project"
+ },
+ {
+  "repo": "yvesrob/6502-gate-by-gate",
+  "stars": 93,
+  "kb": 579,
+  "license": "MIT",
+  "about": "A 6502 computer written from scratch in Verilog for the Tang Nano 20K FPGA board."
+ },
+ {
+  "repo": "iic-jku/osic-multitool",
+  "stars": 91,
+  "kb": 127939,
+  "license": "Apache-2.0",
+  "about": "JKU IIC OSIC-Multitool for open-source IC (OSIC) design for SKY130."
+ },
+ {
+  "repo": "Mazamars312/Analogue-Amiga",
+  "stars": 91,
+  "kb": 93227,
+  "license": "GPL-3.0",
+  "about": "Analogue-Amiga"
+ },
+ {
+  "repo": "regymm/pcie_7x",
+  "stars": 91,
+  "kb": 553,
+  "license": "CERN-OHL-P-2.0",
+  "about": "PCIe Endpoint on Xilinx 7-Series FPGAs with the PCIE_2_1 hard block and GTP transceivers"
+ },
+ {
+  "repo": "BellssGit/ICX453_CCD_Mirrorless_Camera",
+  "stars": 90,
+  "kb": 41186,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "nand2mario/gbatang",
+  "stars": 90,
+  "kb": 2417,
+  "license": "GPL-3.0",
+  "about": "FPGA Game Boy Advance for Sipeed Tang boards"
+ },
+ {
+  "repo": "redlightASl/Notes",
+  "stars": 90,
+  "kb": 284776,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "SukkoPera/OpenAmiga500FastRamExpansion",
+  "stars": 90,
+  "kb": 8692,
+  "license": "NOASSERTION",
+  "about": "4/8 MB Fast RAM Expansion for the Commodore Amiga 500"
+ },
+ {
+  "repo": "uwemeyerbaese/DSP_with_FPGAs_ed4",
+  "stars": 90,
+  "kb": 39793,
+  "license": null,
+  "about": "DSP with FPGAs 4. edition ISBN: 978-3-642-45308-3"
+ },
+ {
+  "repo": "FourPhonon/FourPhonon",
+  "stars": 89,
+  "kb": 12266,
+  "license": "GPL-3.0",
+  "about": "An extension module to ShengBTE for computing four-phonon scattering rates and thermal conductivity"
+ },
+ {
+  "repo": "nand2mario/z86",
+  "stars": 89,
+  "kb": 1004,
+  "license": "NOASSERTION",
+  "about": "An open-source superscaler out-of-order 32-bit x86 CPU in SystemVerilog"
+ },
+ {
+  "repo": "ryomuk/TangNanoDCJ11MEM",
+  "stars": 89,
+  "kb": 56132,
+  "license": "MIT",
+  "about": "Memory system and UART implemented on Tang Nano 20K for DEC DCJ11 PDP-11 Processor"
+ },
+ {
+  "repo": "YutongChenVictor/NPU-E2E",
+  "stars": 89,
+  "kb": 212,
+  "license": "AGPL-3.0",
+  "about": "End-to-End NPU: RTL systolic array \u2192 AXI4 SoC \u2192 TVM compiler \u2192 FPGA inference"
+ },
+ {
+  "repo": "a2307588073-arch/zynq-yolov3-tiny-accelerator",
+  "stars": 88,
+  "kb": 736,
+  "license": "MIT",
+  "about": "INT8 single-class YOLOv3-Tiny accelerator and OV5640-to-HDMI bare-metal demo for Xilinx Zynq-7000 XC7Z100, with PyTorch training and parameter-export tools.  Topics  yolov3-tiny, fpga, zynq-7000, xc7z100, verilog, vivado, vitis, pytorch, int8-quantization, object-detection, axi4-stream, ov5640, hdmi, embedded-systems, computer-vision"
+ },
+ {
+  "repo": "openhwfoundation/core-et",
+  "stars": 88,
+  "kb": 90864,
+  "license": "Apache-2.0",
+  "about": "CORE-ET Silicon Platform "
+ },
+ {
+  "repo": "Peter-van-Tol/LiteX-CNC",
+  "stars": 88,
+  "kb": 77906,
+  "license": "GPL-3.0",
+  "about": "Generic CNC firmware and driver for FPGA cards which are supported by LiteX"
+ },
+ {
+  "repo": "chipsalliance/adams-bridge",
+  "stars": 87,
+  "kb": 15870,
+  "license": "Apache-2.0",
+  "about": "Post-Quantum Cryptography IP Core (ML-DSA and ML-KEM)"
+ },
+ {
+  "repo": "crossroadsfpga/enso",
+  "stars": 87,
+  "kb": 3910,
+  "license": "BSD-3-Clause-Clear",
+  "about": "Ens\u014d is a high-performance streaming interface for NIC-application communication."
+ },
+ {
+  "repo": "erfnzdeh/verilog-fpga-parking-management-system",
+  "stars": 86,
+  "kb": 769,
+  "license": "MIT",
+  "about": "Synthesisable Verilog controller for a 700-space university car park: independent occupancy and availability tracking for university and visitor vehicles against one shared capacity, with a transcript-generating testbench and an Intel Quartus project."
+ },
+ {
+  "repo": "santoshsmalagi/Benchmarks",
+  "stars": 86,
+  "kb": 1274,
+  "license": null,
+  "about": "A collection of ISCAS,ITC,TAU and other Benchmark Circuits for EDA tool evaluation."
+ },
+ {
+  "repo": "adumont/hrm-cpu",
+  "stars": 85,
+  "kb": 7710,
+  "license": "GPL-3.0",
+  "about": "Human Resource Machine - CPU Design #HRM"
+ },
+ {
+  "repo": "alexthecat123/LisaFPGA",
+  "stars": 85,
+  "kb": 446843,
+  "license": null,
+  "about": "The Apple Lisa inside an FPGA!"
+ },
+ {
+  "repo": "e-yang6/jen-street",
+  "stars": 85,
+  "kb": 2034,
+  "license": null,
+  "about": "a verilog stock exchange and trading bot on an FPGA"
+ },
+ {
+  "repo": "nand2mario/ddr3-tang-primer-20k",
+  "stars": 85,
+  "kb": 384,
+  "license": "Apache-2.0",
+  "about": "DDR3 controller for Tang Primer 20K (Gowin GW2A-18C fpga). DDR3-800 speed and low latency."
+ },
+ {
+  "repo": "renyangang/riscv-mcu",
+  "stars": 85,
+  "kb": 11069,
+  "license": "Apache-2.0",
+  "about": "This project utilizes the Digital circuit simulation software,to build a CPU that supports a simple instruction set and simple peripheral circuit simulation.    The goal is to support system boot, startup, operation, interrupt handling, peripheral control, and other functions."
+ },
+ {
+  "repo": "Gabriele-bot/100G-verilog-RoCEv2-lite",
+  "stars": 84,
+  "kb": 21068,
+  "license": null,
+  "about": "TX only RoCEv2. Super stripped down version of a RoCEv2 endpoint. "
+ },
+ {
+  "repo": "hkust-zhiyao/MasterRTL",
+  "stars": 83,
+  "kb": 9713,
+  "license": null,
+  "about": "MasterRTL: A Pre-Synthesis PPA Estimation Framework for Any RTL Design"
+ },
+ {
+  "repo": "a2fpga/a2fpga_core",
+  "stars": 82,
+  "kb": 697278,
+  "license": "NOASSERTION",
+  "about": "Apple II FPGA Co-Processor"
+ },
+ {
+  "repo": "siliconcompiler/scgallery",
+  "stars": 82,
+  "kb": 944377,
+  "license": "Apache-2.0",
+  "about": "SiliconCompiler Design Gallery"
+ },
+ {
+  "repo": "1Lethe/datasheet_reader_skill",
+  "stars": 81,
+  "kb": 37421,
+  "license": null,
+  "about": "\u4e00\u4e2a\u4e3a\u786c\u4ef6\u5de5\u7a0b\u5e08\u8bbe\u8ba1\u7684 IC \u6570\u636e\u624b\u518c\u4e0e\u7535\u8def\u539f\u7406\u56fe\u667a\u80fd\u9605\u8bfb\u6280\u80fd\uff08Skill\uff09\uff0c\u80fd\u591f\u89e3\u6790 PDF \u683c\u5f0f\u7684\u6570\u636e\u624b\u518c\u548c\u539f\u7406\u56fe\uff0c\u7cbe\u51c6\u56de\u7b54\u7535\u6c14\u7279\u6027\u3001\u65f6\u5e8f\u53c2\u6570\u3001\u5f15\u811a\u5b9a\u4e49\u3001\u5bc4\u5b58\u5668\u6620\u5c04\u3001\u56fa\u4ef6\u63a5\u53e3\u7b49\u6280\u672f\u95ee\u9898\u3002"
+ },
+ {
+  "repo": "FareedKhan-dev/small-gpu",
+  "stars": 81,
+  "kb": 63,
+  "license": "MIT",
+  "about": "Building a Tiny GPU to understand AI hardware engineering"
+ },
+ {
+  "repo": "mltpig/PCILeech-FPGA-DMA_VMD",
+  "stars": 81,
+  "kb": 618,
+  "license": null,
+  "about": "\u672c\u9879\u76ee\u662fPCILeech FPGA\u5b9e\u73b0\uff0c\u57fa\u4e8eXilinx Artix-7 XC7A75T-FGG484\u82af\u7247\uff0c\u4eff\u771fIntel RST VMD\uff08Volume Management Device\uff09\u63a7\u5236\u5668\u3002\u8be5\u9879\u76ee\u901a\u8fc7\u6a21\u62dfIntel RST VMD\u63a7\u5236\u5668\uff08\u8bbe\u5907ID\uff1a9A0B\uff09\u5b9e\u73b0\u5bf9\u7cfb\u7edf\u7684DMA\u8bbf\u95ee"
+ },
+ {
+  "repo": "huawei-csl/rtlscout",
+  "stars": 80,
+  "kb": 10064,
+  "license": "NOASSERTION",
+  "about": "RTLScout is a agentic RTL optimization framework"
+ },
+ {
+  "repo": "iic-jku/ihp-sg13g2-ams-chip-template",
+  "stars": 79,
+  "kb": 701801,
+  "license": "NOASSERTION",
+  "about": "An Open-Source Analog Mixed-Signal Chip Design Template & Tutorial for the ihp-sg13g2 Open-PDK"
+ },
+ {
+  "repo": "LIV2/Bluster",
+  "stars": 79,
+  "kb": 1523,
+  "license": "NOASSERTION",
+  "about": "CPLD Replacement for A2000 Buster"
+ },
+ {
+  "repo": "martinKindall/risc-v-single-cycle",
+  "stars": 79,
+  "kb": 955,
+  "license": null,
+  "about": "A Single Cycle Risc-V 32 bit CPU"
+ },
+ {
+  "repo": "MIRALab-USTC/ChiPBench",
+  "stars": 79,
+  "kb": 15447,
+  "license": "BSD-3-Clause",
+  "about": "ChiPBench:Benchmarking End-to-End Performance of AI-based Chip Placement Algorithms"
+ },
+ {
+  "repo": "MiSTer-devel/CDi_MiSTer",
+  "stars": 79,
+  "kb": 13626,
+  "license": "GPL-3.0",
+  "about": "A repo dedicated to create an FPGA implementation of the Philips CD-i"
+ },
+ {
+  "repo": "Pusty/writeups",
+  "stars": 79,
+  "kb": 20949,
+  "license": null,
+  "about": "Writeups for CTFs"
+ },
+ {
+  "repo": "ryuz/jelly",
+  "stars": 79,
+  "kb": 27657,
+  "license": "MIT",
+  "about": "Original FPGA platform"
+ },
+ {
+  "repo": "mikeakohn/w65c832",
+  "stars": 78,
+  "kb": 88,
+  "license": "MIT",
+  "about": "W65C832 (32 bit 6502) in an FPGA."
+ },
+ {
+  "repo": "MiSTer-devel/MegaCD_MiSTer",
+  "stars": 78,
+  "kb": 160275,
+  "license": "GPL-3.0",
+  "about": "Mega CD for MiSTer"
+ },
+ {
+  "repo": "TinyTapeout/ttsky-verilog-template",
+  "stars": 78,
+  "kb": 80,
+  "license": "Apache-2.0",
+  "about": "Submission template for Tiny Tapeout SKY130 (ChipFoundry) shuttles - Verilog HDL Projects"
+ },
+ {
+  "repo": "VenciFreeman/FFT_ChipDesign",
+  "stars": 78,
+  "kb": 73192,
+  "license": "NOASSERTION",
+  "about": "A 16-point radix-4 FFT chip, including Verilog codes, netlists and layout. Group project."
+ },
+ {
+  "repo": "aritramanna/SIMT-GPU-Core",
+  "stars": 77,
+  "kb": 47699,
+  "license": "MIT",
+  "about": "Single Instruction Multiple Threads GPU Core with textbook Streaming Multi-Processor features"
+ },
+ {
+  "repo": "Essenceia/Systolic_MAC_with_DFT",
+  "stars": 77,
+  "kb": 15119,
+  "license": "Apache-2.0",
+  "about": "GF180 ASIC tapeout of a 2x2 MAC with DFT infrastructure"
+ },
+ {
+  "repo": "Nuclei-Software/e603_hbird",
+  "stars": 77,
+  "kb": 28785,
+  "license": null,
+  "about": "RV64GC Linux Capable RISC-V Core"
+ },
+ {
+  "repo": "Slamy/fpga-composite-video",
+  "stars": 77,
+  "kb": 680,
+  "license": "MIT",
+  "about": "Verilog implementation of PAL, NTSC and SECAM color encoding"
+ },
+ {
+  "repo": "Johnlon/spam-1",
+  "stars": 76,
+  "kb": 214202,
+  "license": "MPL-2.0",
+  "about": "Home Brew 8 Bit CPU Hardware Implementation including a Verilog simulation, an assembler, a \"C\" Compiler and this repo also contains my research and learning. See also the Hackaday.IO project. https://hackaday.io/project/166922-spam-1-8-bit-cpu"
+ },
+ {
+  "repo": "melt-umn/silver",
+  "stars": 76,
+  "kb": 30751,
+  "license": "LGPL-3.0",
+  "about": "An attribute grammar-based programming language for composable language extensions"
+ },
+ {
+  "repo": "StefanSchippers/xschem_sky130",
+  "stars": 75,
+  "kb": 13651,
+  "license": "Apache-2.0",
+  "about": "XSCHEM symbol libraries for the Google-Skywater 130nm process design kit. "
+ },
+ {
+  "repo": "apuder/TRS-IO",
+  "stars": 74,
+  "kb": 115566,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "daglem/reDIP-CIA",
+  "stars": 74,
+  "kb": 2546,
+  "license": "CERN-OHL-S-2.0",
+  "about": "MOS 6520 PIA / MOS 6522 VIA / MOS 6526/8520/8521 CIA replacement"
+ },
+ {
+  "repo": "grayresearch/CX",
+  "stars": 74,
+  "kb": 37978,
+  "license": "Apache-2.0",
+  "about": "Proposed RISC-V Composable Custom Extensions Specification"
+ },
+ {
+  "repo": "openXC7/demo-projects",
+  "stars": 74,
+  "kb": 43930,
+  "license": "BSD-3-Clause",
+  "about": "Demo projects for various Kintex FPGA boards"
+ },
+ {
+  "repo": "verimake-team/SparkRoad-V",
+  "stars": 74,
+  "kb": 110900,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "azonenberg/antikernel-ipcores",
+  "stars": 73,
+  "kb": 1550,
+  "license": "BSD-3-Clause",
+  "about": "FPGA IP cores for the Antikernel OS, intended to be included as a submodule in SoC integrations"
+ },
+ {
+  "repo": "dom0ng/pcileech-cardreader",
+  "stars": 73,
+  "kb": 520,
+  "license": null,
+  "about": "pcileech-fpga with SD card reader card emulation (Alcor Micro PCIe Card Reader)"
+ },
+ {
+  "repo": "hutch31/tv80",
+  "stars": 73,
+  "kb": 658,
+  "license": "MIT",
+  "about": "TV80 Z80-compatible microprocessor"
+ },
+ {
+  "repo": "jberdkan/tiny-gpu",
+  "stars": 73,
+  "kb": 12974,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "Luthiraa/TALOS",
+  "stars": 73,
+  "kb": 316811,
+  "license": null,
+  "about": "hardware accelerator for deep convolutional neural networks"
+ },
+ {
+  "repo": "no2fpga/no2bootloader",
+  "stars": 73,
+  "kb": 156,
+  "license": "NOASSERTION",
+  "about": "USB DFU bootloader gateware / firmware for FPGAs"
+ },
+ {
+  "repo": "VenciFreeman/RISC-V",
+  "stars": 73,
+  "kb": 505,
+  "license": "NOASSERTION",
+  "about": "A simple RISC-V CPU written in Verilog."
+ },
+ {
+  "repo": "amonemi/ProNoC",
+  "stars": 72,
+  "kb": 44619,
+  "license": "NOASSERTION",
+  "about": "Prototype-network-on-chip (ProNoC) is an EDA tool that facilitates prototyping of custom heterogeneous NoC-based many-core-SoC (MCSoC). "
+ },
+ {
+  "repo": "fjullien/jtag_vpi",
+  "stars": 72,
+  "kb": 106,
+  "license": null,
+  "about": "TCP/IP controlled VPI JTAG Interface."
+ },
+ {
+  "repo": "buttercutter/DDR",
+  "stars": 70,
+  "kb": 580,
+  "license": "GPL-3.0",
+  "about": "A simple DDR3 memory controller"
+ },
+ {
+  "repo": "circuitvalley/USB3_MIPI_CSI2_RX_V2_Crosslink_NX",
+  "stars": 70,
+  "kb": 176,
+  "license": null,
+  "about": "MIPI CSI-2 Camera Sensor Receiver V2 Verilog HDL implementation For any generic FPGA. Tested with IMX219 IMX477 on Lattice Crosslink NX with Hard MIPI PHY. Gbps UVC Video Stream Over USB 3.0 with Cypress FX3, Currently WIP"
+ },
+ {
+  "repo": "emu-russia/SEGAChips",
+  "stars": 70,
+  "kb": 517465,
+  "license": "CC0-1.0",
+  "about": "Reverse-engineering of SEGA chips"
+ },
+ {
+  "repo": "jotego/jtopl",
+  "stars": 70,
+  "kb": 28660,
+  "license": "GPL-3.0",
+  "about": "Verilog module compatible with Yamaha OPL chips"
+ },
+ {
+  "repo": "MiSTle-Dev/NanoMac",
+  "stars": 70,
+  "kb": 740,
+  "license": null,
+  "about": "A Macintosh Plus inside an FPGA"
+ },
+ {
+  "repo": "VeriGOOD-ML/public",
+  "stars": 70,
+  "kb": 505543,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "Weiyet/RTLStructLib",
+  "stars": 70,
+  "kb": 1254,
+  "license": "MIT",
+  "about": "RTL data structure"
+ },
+ {
+  "repo": "XuanTongYao/XT_RISC-V_Soc",
+  "stars": 70,
+  "kb": 4535,
+  "license": "Apache-2.0",
+  "about": "\u4e00\u4e2a\u6781\u5176\u7b80\u6613\u7684RV32I\u6307\u4ee4\u96c6\u5355\u6838MCU\uff0c\u7528\u6237\u7ea7\u4e0e\u7279\u6743\u7ea7\u652f\u6301\uff0c\u4ec5\u8fd0\u884c\u673a\u5668\u6a21\u5f0f\u3002"
+ },
+ {
+  "repo": "esnet/esnet-smartnic-hw",
+  "stars": 68,
+  "kb": 4492,
+  "license": "NOASSERTION",
+  "about": "ESnet SmartNIC hardware design repository."
+ },
+ {
+  "repo": "pulp-platform/axi_riscv_atomics",
+  "stars": 68,
+  "kb": 357,
+  "license": "NOASSERTION",
+  "about": "AXI Adapter(s) for RISC-V Atomic Operations"
+ },
+ {
+  "repo": "Abhishekvlsi/108-RTL-Projects",
+  "stars": 67,
+  "kb": 46818,
+  "license": "MIT",
+  "about": "Welcome to the 108 RTL Projects repository! This collection aims to provide a comprehensive set of RTL design projects ranging from simple digital circuits to complex system designs. , you'll find valuable resources here to enhance your hardware design skills."
+ },
+ {
+  "repo": "colognechip/gatemate_ila",
+  "stars": 67,
+  "kb": 34008,
+  "license": "GPL-3.0",
+  "about": "The ILA allows you to perform in-system debugging of your designs on the GateMate FPGA at runtime. All signals of your design inside the FPGA can be monitored in a waveform."
+ },
+ {
+  "repo": "HsuSungTing/Meditation-Helper-Website",
+  "stars": 67,
+  "kb": 31336,
+  "license": null,
+  "about": "This is a website teaching beginners meditation(we offer 12 mins tutorial) on the media Player,and we offer a Website timer helping us meditation and keeping track of it."
+ },
+ {
+  "repo": "MiSTer-devel/Apple-II_MiSTer",
+  "stars": 67,
+  "kb": 25841,
+  "license": null,
+  "about": "Apple II+ for MiSTer"
+ },
+ {
+  "repo": "suisuisi/FPGATechnologyGroup",
+  "stars": 67,
+  "kb": 1402321,
+  "license": null,
+  "about": "FPGA Technology Exchange Group\u76f8\u5173\u6587\u4ef6\u7ba1\u7406"
+ },
+ {
+  "repo": "AhmedAalaaa/32-point-FFT-Verilog-design-based-DIT-butterfly-algorithm",
+  "stars": 66,
+  "kb": 80,
+  "license": null,
+  "about": "This project aims to design an 32-point FFT (Fast Fourier Transform) based DIT (decimation in time) Butterfly Algorithm with multiple clock domains and time-shared design"
+ },
+ {
+  "repo": "aitorgomez-net/PCXT_MiSTer",
+  "stars": 66,
+  "kb": 271991,
+  "license": "GPL-3.0",
+  "about": "IBM PC/XT, Tandy 1000 and IBM PCjr in one MiSTer FPGA core, built around the MCL86 CPU: CGA, Tandy/PCjr, HGC/MDA and EGA video, 15 kHz 350-line output, 8088/8086 bus modes, EMS, floppy/IDE, and AdLib, Sound Blaster Pro, Tandy and MT32-pi audio."
+ },
+ {
+  "repo": "IPRC-DIP/RealBench",
+  "stars": 66,
+  "kb": 10470,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "MiSTer-devel/MegaDrive_MiSTer",
+  "stars": 66,
+  "kb": 19871,
+  "license": null,
+  "about": "Sega Megadrive for MiSTer"
+ },
+ {
+  "repo": "MiSTer-devel/S32X_MiSTer",
+  "stars": 66,
+  "kb": 17738,
+  "license": null,
+  "about": "Sega 32X implementation for MiSTer"
+ },
+ {
+  "repo": "raparici/BigMig-Emu68A9",
+  "stars": 66,
+  "kb": 916,
+  "license": "GPL-3.0",
+  "about": "A Big Box Amiga for MiSTer: the Minimig chipset in the FPGA, driven by the Emu68-A9 ARMv7 JIT running bare-metal on the second HPS core"
+ },
+ {
+  "repo": "shailja-thakur/AutoChip",
+  "stars": 66,
+  "kb": 574183,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "chipsalliance/i3c-core",
+  "stars": 65,
+  "kb": 87349,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "ehw-fit/evoapproxlib",
+  "stars": 65,
+  "kb": 58039,
+  "license": "MIT",
+  "about": "Library of approximate arithmetic circuits"
+ },
+ {
+  "repo": "OpenPOWERFoundation/a2o",
+  "stars": 65,
+  "kb": 25304,
+  "license": "NOASSERTION",
+  "about": "The A2O core was a follow-on to A2I, written in Verilog, and supported a lower thread count than A2I, but higher performance per thread, using out-of-order execution (register renaming, reservation stations, completion buffer) and a store queue.  It is now being updated for compliancy and integration into open projects."
+ },
+ {
+  "repo": "TONGJI-EDA-LAB/RTL-CLAW",
+  "stars": 65,
+  "kb": 4754,
+  "license": "MIT",
+  "about": "This project is primarily aimed at showcasing an EDA toolchain based on the OpenClaw framework, in which our own research work is also demonstrated. The project will be continuously updated to support the integration of more of our research outcomes, open-source tools, and commercial tools into the toolchain in the form of additional plugins."
+ },
+ {
+  "repo": "xlsynth/bedrock-rtl",
+  "stars": 65,
+  "kb": 6460,
+  "license": "Apache-2.0",
+  "about": "High quality and composable RTL libraries in SystemVerilog"
+ },
+ {
+  "repo": "AlekseiIurkov/eth_100g",
+  "stars": 64,
+  "kb": 628,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "maze1377/pipeline-mips-verilog",
+  "stars": 64,
+  "kb": 235,
+  "license": null,
+  "about": "A classic 5-stage pipeline MIPS 32-bit processor. solve every hazard with stall"
+ },
+ {
+  "repo": "siliconcompiler/zerosoc",
+  "stars": 64,
+  "kb": 12447,
+  "license": null,
+  "about": "Demo SoC for SiliconCompiler."
+ },
+ {
+  "repo": "ZipCPU/wbi2c",
+  "stars": 64,
+  "kb": 1082,
+  "license": null,
+  "about": "Wishbone controlled I2C controllers"
+ },
+ {
+  "repo": "brentwang-lab/uvm_tb_gen",
+  "stars": 63,
+  "kb": 70395,
+  "license": null,
+  "about": "This is for uvm_tb_gen"
+ },
+ {
+  "repo": "brown9804/PCIe-Physical-Layer",
+  "stars": 63,
+  "kb": 4710,
+  "license": "Apache-2.0",
+  "about": "Implementation of the PCIe physical layer"
+ },
+ {
+  "repo": "chinthacharan/DV-Interview-Prep-Guide",
+  "stars": 63,
+  "kb": 98,
+  "license": null,
+  "about": "Design Verification Engineer interview preparation guide."
+ },
+ {
+  "repo": "dom0ng/pcileech-audio",
+  "stars": 63,
+  "kb": 372,
+  "license": null,
+  "about": "pcileech-fpga with audio card emulation (Creative SB Recon3D PCIe Audio Controller)"
+ },
+ {
+  "repo": "jerry-D/HedgeHog-Fused-Spiking-Neural-Network-Emulator-Compute-Engine",
+  "stars": 63,
+  "kb": 21563,
+  "license": null,
+  "about": "HedgeHog Fused Spiking Neural Network Emulator/Compute Engine is a hardware implementation of a SNN designed for implementation in Xilinx Kintex Ultra Plus brand FPGAs and embedded RISC-V as trainer."
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "stars": 63,
+  "kb": 1128,
+  "license": null,
+  "about": "Cartridge utility for the Analogue Pocket: identifies and dumps Game Boy, Game Boy Color and Game Boy Advance cartridges over the Pocket's own connector"
+ },
+ {
+  "repo": "revaldinho/cpc_ram_expansion",
+  "stars": 63,
+  "kb": 26212,
+  "license": "GPL-3.0",
+  "about": "A series of Amstrad CPC PCBs including a backplane, ROM and 512K and 1MByte RAM expansions."
+ },
+ {
+  "repo": "steve-m/hsdaoh-fpga",
+  "stars": 63,
+  "kb": 157,
+  "license": "MIT",
+  "about": "High Speed Data Acquisition over HDMI - FPGA implementation"
+ },
+ {
+  "repo": "thinkelastic/PocketDoom",
+  "stars": 63,
+  "kb": 2727,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "Bloodmosher/ISEVIC",
+  "stars": 62,
+  "kb": 1159,
+  "license": "MIT",
+  "about": "Integrated System for Enhancing VIC Output"
+ },
+ {
+  "repo": "iic-jku/TinyWhisper",
+  "stars": 62,
+  "kb": 922672,
+  "license": "NOASSERTION",
+  "about": "TinyWhisper: An Open-Source Fully-Integrated Multi-Mode Short-Wave Transmitter for Amateur Radio Applications in 130-nm CMOS"
+ },
+ {
+  "repo": "JBlocklove/LLMs-for-EDA-Tutorial",
+  "stars": 62,
+  "kb": 34951,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "julienfdev/dokifive_p50",
+  "stars": 62,
+  "kb": 421,
+  "license": "BSD-3-Clause",
+  "about": null
+ },
+ {
+  "repo": "wyvernSemi/riscV",
+  "stars": 62,
+  "kb": 82575,
+  "license": "GPL-3.0",
+  "about": "Open source ISS and logic RISC-V 32 bit project"
+ },
+ {
+  "repo": "bkerler/LibreSDR_UHD_B220_Mini_FPGA",
+  "stars": 61,
+  "kb": 38644,
+  "license": "MIT",
+  "about": "Updated FPGA source code and binaries for UHD B220 Clone with XC7A200T+AD9361"
+ },
+ {
+  "repo": "fivexxxxx/image_processing",
+  "stars": 61,
+  "kb": 19695,
+  "license": null,
+  "about": "FPGA\u56fe\u50cf\u5904\u7406-- \u8f66\u724c\u5b9a\u4f4d\uff0c\u5305\u62ec\u4e8c\u503c\u5316\uff0c\u8150\u8680\uff0c\u81a8\u80c0\uff0csobel\u8fb9\u7f18\u68c0\u6d4b\uff0c\u6c34\u5e73\u6295\u5f71\u548c\u5782\u76f4\u6295\u5f71,\u8fb9\u754c\u6821\u9a8c,\u5b57\u7b26\u4e8c\u503c\u5316,\u5b57\u7b26\u6c34\u5e73\u548c\u5782\u76f4\u5206\u5272,\u7279\u5f81\u63d0\u53d6,\u6a21\u677f\u5339\u914d\u7b49\u5b8c\u6210\u8f66\u724c\u8bc6\u522b..."
+ },
+ {
+  "repo": "IC-Design-Lab/IC-Design",
+  "stars": 61,
+  "kb": 42342,
+  "license": null,
+  "about": "Integrated Circuit Design -  IC Design Flow and Project-Based Learning"
+ },
+ {
+  "repo": "marceluda/rp_lock-in_pid",
+  "stars": 61,
+  "kb": 194947,
+  "license": "GPL-3.0",
+  "about": "Lock-in and PID application for RedPitaya enviroment"
+ },
+ {
+  "repo": "SuperSodaSea/Plugcat",
+  "stars": 61,
+  "kb": 710,
+  "license": "WTFPL",
+  "about": "Plug & Play."
+ },
+ {
+  "repo": "Teddy-van-Jerry/sdr-psk-fpga",
+  "stars": 61,
+  "kb": 290461,
+  "license": "MIT",
+  "about": "Dual-Mode PSK Transceiver on SDR With FPGA"
+ },
+ {
+  "repo": "JeffDeCola/my-verilog-examples",
+  "stars": 60,
+  "kb": 14321,
+  "license": "MIT",
+  "about": "A place to keep my synthesizable verilog examples."
+ },
+ {
+  "repo": "kholia/Colorlight-5A-75B",
+  "stars": 60,
+  "kb": 7807,
+  "license": null,
+  "about": "Notes for Colorlight-5A-75B."
+ },
+ {
+  "repo": "calint/tang-nano-9k--riscv--cache-psram",
+  "stars": 59,
+  "kb": 6592,
+  "license": null,
+  "about": "RISC-V implementation of RV32I for FPGA board Tang Nano 9K utilizing on-board burst PSRAM, flash and SD card"
+ },
+ {
+  "repo": "chipsalliance/caliptra-ss",
+  "stars": 59,
+  "kb": 38717,
+  "license": "Apache-2.0",
+  "about": "HW Design Collateral for Caliptra Subsystem, which comprises Caliptra RoT IP and additional manufacturer controls."
+ },
+ {
+  "repo": "combinatorylogic/soc",
+  "stars": 59,
+  "kb": 723,
+  "license": "MIT",
+  "about": "An experimental System-on-Chip with a custom compiler toolchain."
+ },
+ {
+  "repo": "kilmu1337/pcileech-csi2host",
+  "stars": 59,
+  "kb": 563,
+  "license": "GPL-3.0",
+  "about": "Emulated DMA firmware for the csi2host"
+ },
+ {
+  "repo": "maojinxiang/FPGA-ANLU-National-First-Prize",
+  "stars": 59,
+  "kb": 64708,
+  "license": null,
+  "about": "2025\u5e74\u5168\u56fd\u5927\u5b66\u751f\u5d4c\u5165\u5f0f\u82af\u7247\u4e0e\u7cfb\u7edf\u8bbe\u8ba1\u7ade\u8d5b FPGA\u521b\u65b0\u8bbe\u8ba1\u8d5b\u9053 \u5b89\u8def\u4e8c\u8d5b\u9898 \u56fd\u5bb6\u7ea7\u4e00\u7b49\u5956"
+ },
+ {
+  "repo": "TeamVoss/VossII",
+  "stars": 59,
+  "kb": 61224,
+  "license": "Apache-2.0",
+  "about": "The source code to the Voss II Hardware Verification Suite"
+ },
+ {
+  "repo": "YanDing-China/pcileech-wifi-Intel-Ax201-DMA-FPGA",
+  "stars": 59,
+  "kb": 2246,
+  "license": null,
+  "about": "\u6587\u6863\u6559\u7a0b:https://docs.qq.com/doc/DQ01lVGtHelROVHNv"
+ },
+ {
+  "repo": "agg23/openfpga-arduboy",
+  "stars": 58,
+  "kb": 11543,
+  "license": "GPL-3.0",
+  "about": "Arduboy for Analogue Pocket"
+ },
+ {
+  "repo": "pulp-platform/common_verification",
+  "stars": 58,
+  "kb": 52,
+  "license": "NOASSERTION",
+  "about": "SystemVerilog modules and classes commonly used for verification"
+ },
+ {
+  "repo": "secworks/sha1",
+  "stars": 58,
+  "kb": 502,
+  "license": "BSD-2-Clause",
+  "about": "Verilog implementation of the SHA-1 cryptgraphic hash function"
+ },
+ {
+  "repo": "Adrofier/HDLBits-Verilog-Solutions",
+  "stars": 57,
+  "kb": 195,
+  "license": "MIT",
+  "about": "Solutions to HDLBits Verilog Problem Set"
+ },
+ {
+  "repo": "MiSTer-devel/ZX-Spectrum_MISTer",
+  "stars": 57,
+  "kb": 92087,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "ABKGroup/ISPD27-Contest",
+  "stars": 56,
+  "kb": 150696,
+  "license": "BSD-3-Clause",
+  "about": null
+ },
+ {
+  "repo": "acelin1981/MRAM-Based-AI-SOC",
+  "stars": 56,
+  "kb": 5494,
+  "license": "MIT",
+  "about": "Public educational documentation of a low-power MRAM AHB/AXI subsystem architecture for SoC integration (non-confidential version)."
+ },
+ {
+  "repo": "ASU-VDA-Lab/ASP-DAC24-Tutorial",
+  "stars": 56,
+  "kb": 25543,
+  "license": "BSD-3-Clause",
+  "about": "This GitHub repo is for the OpenROAD and CircuitOps Tutorial at ASP-DAC 2024"
+ },
+ {
+  "repo": "fredrequin/verilator_xilinx",
+  "stars": 56,
+  "kb": 159,
+  "license": "BSD-2-Clause",
+  "about": "Re-coded Xilinx primitives for Verilator use"
+ },
+ {
+  "repo": "micro-FPGA/engine-V",
+  "stars": 56,
+  "kb": 15338,
+  "license": "Apache-2.0",
+  "about": "SoftCPU/SoC engine-V"
+ },
+ {
+  "repo": "AEW2015/Transcodium",
+  "stars": 55,
+  "kb": 27487,
+  "license": "0BSD",
+  "about": "Application-specific, FPGA-optimized video transcoding for ProRes, AV1, H.264, and H.265. Leveraging native FPGA primitives, device architectures, and board capabilities to maximize performance, efficiency, and scalability."
+ },
+ {
+  "repo": "amoslee2026/Babel",
+  "stars": 55,
+  "kb": 3690,
+  "license": "GPL-3.0",
+  "about": "AI-native Chiplet design flow based on open-source EDA toolchain"
+ },
+ {
+  "repo": "Essenceia/ethernet_switch_asic",
+  "stars": 55,
+  "kb": 27570,
+  "license": "CERN-OHL-S-2.0",
+  "about": "100Mbps unmanaged cut-through ethernet switch."
+ },
+ {
+  "repo": "Harih7/5-stage-pipelined-MIPS-RISC-V-like-processor",
+  "stars": 55,
+  "kb": 60,
+  "license": null,
+  "about": "A 5-stage pipelined MIPS processor implemented in Verilog featuring hazard detection, data forwarding, and branch handling."
+ },
+ {
+  "repo": "Lumen-Laboratory/Mayoiuta",
+  "stars": 55,
+  "kb": 16,
+  "license": "Apache-2.0",
+  "about": "Open-source Neural Processing Unit (NPU) from China \u2764"
+ },
+ {
+  "repo": "MPSU/FPGA_pract",
+  "stars": 55,
+  "kb": 8656,
+  "license": null,
+  "about": "\u041c\u0435\u0442\u043e\u0434\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b \u043a\u0443\u0440\u0441\u0430 \"\u041f\u0440\u0430\u043a\u0442\u0438\u043a\u0443\u043c \u043f\u043e \u041f\u041b\u0418\u0421\""
+ },
+ {
+  "repo": "pa1n-dev/rtl8125_emulation",
+  "stars": 55,
+  "kb": 2125,
+  "license": "GPL-3.0",
+  "about": "Guilde how to create custom DMA firmware."
+ },
+ {
+  "repo": "PR77/A500_ACCEL_RAM_IDE-Rev-2",
+  "stars": 55,
+  "kb": 6177,
+  "license": "GPL-3.0",
+  "about": "Improved design attempt for Amiga 500 in socket 68000 Accelerator, FastRAM and IDE Interface "
+ },
+ {
+  "repo": "pwn2winctf/challenges-2020",
+  "stars": 55,
+  "kb": 13723,
+  "license": null,
+  "about": "Pwn2Win 2020 Challenges"
+ },
+ {
+  "repo": "riscv-tests-intro/riscv-tests-intro",
+  "stars": 55,
+  "kb": 24233,
+  "license": "CC-BY-SA-4.0",
+  "about": "\u041e\u0442\u043a\u0440\u044b\u0442\u044b\u0439 \u043e\u0437\u043d\u0430\u043a\u043e\u043c\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0439 \u043a\u0443\u0440\u0441 \"\u0412\u0432\u0435\u0434\u0435\u043d\u0438\u0435 \u0432 \u0444\u0443\u043d\u043a\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u0432\u0435\u0440\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044e RISC-V \u044f\u0434\u0435\u0440\""
+ },
+ {
+  "repo": "Wren6991/libfpga",
+  "stars": 55,
+  "kb": 143,
+  "license": "NOASSERTION",
+  "about": "Reusable Verilog 2005 components for FPGA designs"
+ },
+ {
+  "repo": "zhongkaiyu/ChipBench",
+  "stars": 55,
+  "kb": 1763,
+  "license": "NOASSERTION",
+  "about": "A comprehensive benchmark for AI-aided chip design"
+ },
+ {
+  "repo": "hkust-zhiyao/RTL-Timer",
+  "stars": 54,
+  "kb": 25437,
+  "license": "BSD-3-Clause",
+  "about": "Annotating Slack Directly on Your Verilog: Fine-Grained RTL Timing Evaluation for Early Optimization"
+ },
+ {
+  "repo": "ingonyama-zk/open-binius",
+  "stars": 54,
+  "kb": 10073,
+  "license": "MIT",
+  "about": "building blocks for accelerating ZK proofs over binary fields"
+ },
+ {
+  "repo": "MikeCovrado/GettingVerilatorStartedWithUVM",
+  "stars": 54,
+  "kb": 57,
+  "license": "Apache-2.0",
+  "about": "Simple UVM environment for experimenting with Verilator."
+ },
+ {
+  "repo": "MiSTer-devel/MacPlus_MiSTer",
+  "stars": 54,
+  "kb": 15559,
+  "license": null,
+  "about": "Macintosh Plus for MiSTer"
+ },
+ {
+  "repo": "MiSTer-devel/Menu_MiSTer",
+  "stars": 54,
+  "kb": 29323,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "thu-cs-lab/thinpad_top",
+  "stars": 54,
+  "kb": 259,
+  "license": null,
+  "about": "Project template for Artix-7 based Thinpad board"
+ },
+ {
+  "repo": "AUCOHL/Lighter",
+  "stars": 53,
+  "kb": 165585,
+  "license": "Apache-2.0",
+  "about": "An automatic clock gating utility"
+ },
+ {
+  "repo": "lowRISC/mocha",
+  "stars": 53,
+  "kb": 36150,
+  "license": null,
+  "about": "CHERI-enabled secure enclave that can be integrated as a subsytem on a system on chip."
+ },
+ {
+  "repo": "mbits-mirafra/axi4_avip",
+  "stars": 53,
+  "kb": 65526,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "n57d30top/gemma4-on-FPGA",
+  "stars": 53,
+  "kb": 5622,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "neogeodev/NeoChips",
+  "stars": 53,
+  "kb": 1093,
+  "license": "GPL-2.0",
+  "about": "Replacement \"chips\" for NeoGeo systems"
+ },
+ {
+  "repo": "olofk/subservient",
+  "stars": 53,
+  "kb": 269,
+  "license": "Apache-2.0",
+  "about": "Small SERV-based SoC primarily for OpenMPW tapeout"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "stars": 53,
+  "kb": 1801,
+  "license": "Apache-2.0",
+  "about": "cryptographic keystream generators in pure Verilog."
+ },
+ {
+  "repo": "antmicro/verilator-uvm-example",
+  "stars": 52,
+  "kb": 38,
+  "license": "Apache-2.0",
+  "about": "Example of how to use UVM with Verilator"
+ },
+ {
+  "repo": "mbtaylor1982/ReSDMAC",
+  "stars": 52,
+  "kb": 177009,
+  "license": "CC-BY-SA-4.0",
+  "about": "Verilog code to replace the Commodore SDMAC found in the A3000"
+ },
+ {
+  "repo": "siliconpeasant/vibe_soc",
+  "stars": 52,
+  "kb": 265732,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "sycuricon/MorFuzz",
+  "stars": 52,
+  "kb": 5493,
+  "license": null,
+  "about": "Artifact evaluation of paper: MorFuzz: Fuzzing Processor via Runtime Instruction Morphing enhanced Synchronizable Co-simulation"
+ },
+ {
+  "repo": "efabless/caravel_user_project_analog",
+  "stars": 51,
+  "kb": 3012,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "MiSTer-devel/C128_MiSTer",
+  "stars": 51,
+  "kb": 151826,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "MiSTeX-devel/MiSTeX-ports",
+  "stars": 51,
+  "kb": 2532,
+  "license": "BSD-3-Clause",
+  "about": "FPGA board support and core ports for MiSTeX"
+ },
+ {
+  "repo": "Obijuan/Cuadernos-tecnicos-FPGAs-libres",
+  "stars": 51,
+  "kb": 1347372,
+  "license": "GPL-3.0",
+  "about": "Notas t\u00e9cnicas sobre FPGAs libres"
+ },
+ {
+  "repo": "siderix/soru",
+  "stars": 51,
+  "kb": 6306,
+  "license": "GPL-3.0",
+  "about": "Siderix O-RU: An Open-Source 5G O-RU Compiled with Siderix"
+ },
+ {
+  "repo": "tooddler/FPGA_SpikingTransformer",
+  "stars": 51,
+  "kb": 4055,
+  "license": null,
+  "about": "FPGA-based SNN Accelerator Toy"
+ },
+ {
+  "repo": "atgreen/moxie-cores",
+  "stars": 50,
+  "kb": 6624,
+  "license": "NOASSERTION",
+  "about": "Moxie-compatible core repository"
+ },
+ {
+  "repo": "gyurco/MiSTery",
+  "stars": 50,
+  "kb": 4345,
+  "license": null,
+  "about": "Atari ST/STe core for FPGAs"
+ },
+ {
+  "repo": "RndMnkIII/Analogizer",
+  "stars": 50,
+  "kb": 132250,
+  "license": "MIT",
+  "about": "Wiki and info about the Analogizer-FPGA adapter for the Analogue Pocket console"
+ },
+ {
+  "repo": "robinsonb5/DeMiSTify",
+  "stars": 50,
+  "kb": 2009,
+  "license": "GPL-3.0",
+  "about": "Code to support porting MiST cores to other boards."
+ },
+ {
+  "repo": "siriusm46/Sources-for-FPGA-and-VLSI-Design",
+  "stars": 50,
+  "kb": 34,
+  "license": null,
+  "about": "If you are interested in Digital Hardware Design and/or interested in chip and VLSI design, you may like this repo! "
+ },
+ {
+  "repo": "antmicro/sv-bugpoint",
+  "stars": 49,
+  "kb": 1045,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "asicsforthemasses/LunaPnR",
+  "stars": 49,
+  "kb": 3773,
+  "license": "GPL-3.0",
+  "about": "LunaPnR is a place and router for integrated circuits"
+ },
+ {
+  "repo": "emu-russia/dmgcpu",
+  "stars": 49,
+  "kb": 841279,
+  "license": "CC0-1.0",
+  "about": "DMG-CPU Reverse Engineering"
+ },
+ {
+  "repo": "IUST-Computer-Organization/LUMOS",
+  "stars": 49,
+  "kb": 4680,
+  "license": null,
+  "about": "Light Utilization with Multicycle Operational Stages (LUMOS) RISC-V Processor"
+ },
+ {
+  "repo": "kelu124/lit3rick",
+  "stars": 49,
+  "kb": 281879,
+  "license": null,
+  "about": "An up5k board to manage pulse-echo ultrasound acquisition."
+ },
+ {
+  "repo": "mxg/svx",
+  "stars": 49,
+  "kb": 3690,
+  "license": "Apache-2.0",
+  "about": "SystemVerilog Extension Library -- a library of utilities for generic programming and increased productivity"
+ },
+ {
+  "repo": "mxg/topaz",
+  "stars": 49,
+  "kb": 470,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "panhomyoung/phyLS",
+  "stars": 49,
+  "kb": 45442,
+  "license": "MIT",
+  "about": "A Logic Synthesis tool based on \"Mockturtle: EPFL Logic Synthesis Library \" and \"ABC: System for Sequential Logic Synthesis and Formal Verification\"\""
+ },
+ {
+  "repo": "RWeick/REF1329-N64-Gameshark-Clone",
+  "stars": 49,
+  "kb": 3946,
+  "license": "GPL-3.0",
+  "about": "This implements the original LZ9FC17 GAL on an Altera EPM240. It fully supports all functionality to include: parallel port, 7 segment display, and the GS button"
+ },
+ {
+  "repo": "va7deo/zerowing",
+  "stars": 49,
+  "kb": 175751,
+  "license": "GPL-2.0",
+  "about": "Toaplan V1 system for MiSTer FPGA"
+ },
+ {
+  "repo": "b-dmitry1/fpga286r2",
+  "stars": 48,
+  "kb": 5872,
+  "license": null,
+  "about": "8086 / 80286 PC compatible computer board with FPGA"
+ },
+ {
+  "repo": "b224hisl/Open3DFlow",
+  "stars": 48,
+  "kb": 135152,
+  "license": "MPL-2.0",
+  "about": "Open-source 3D IC EDA (still updating)"
+ },
+ {
+  "repo": "mehrdadh/lora-modulator",
+  "stars": 48,
+  "kb": 10628,
+  "license": "NOASSERTION",
+  "about": "LoRa modulator implementation on Lattice ECP5 FPGA to interface with AT86RF215 I/Q Radio"
+ },
+ {
+  "repo": "OLIMEX/GateMateA1-EVB",
+  "stars": 48,
+  "kb": 34535,
+  "license": "GPL-3.0",
+  "about": "Development board for GateMateA1 CCGM1A1 FPGA from Cologne Chip with PS2 VGA 64Mbit RAM RP2040"
+ },
+ {
+  "repo": "pezy-computing/pzbcm",
+  "stars": 48,
+  "kb": 550,
+  "license": "Apache-2.0",
+  "about": "Basic Common Modules"
+ },
+ {
+  "repo": "secworks/chacha",
+  "stars": 48,
+  "kb": 426,
+  "license": "BSD-2-Clause",
+  "about": "Verilog 2001 implementation of the ChaCha stream cipher."
+ },
+ {
+  "repo": "secworks/sha512",
+  "stars": 48,
+  "kb": 169,
+  "license": "BSD-2-Clause",
+  "about": "Verilog implementation of the SHA-512 hash function."
+ },
+ {
+  "repo": "thinkelastic/PocketQuake",
+  "stars": 48,
+  "kb": 4366,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "tomverbeure/cxxrtl_eval",
+  "stars": 48,
+  "kb": 265,
+  "license": null,
+  "about": "Experiments with Yosys cxxrtl backend"
+ },
+ {
+  "repo": "zero-day-labs/riscv-aia",
+  "stars": 48,
+  "kb": 2928,
+  "license": "Apache-2.0",
+  "about": "AIA IP compliant with the RISC-V AIA spec"
+ },
+ {
+  "repo": "adibis/brokenBench",
+  "stars": 47,
+  "kb": 785,
+  "license": "MIT",
+  "about": "Systemverilog and UVM exercises inspired by ziglings"
+ },
+ {
+  "repo": "anlit75/ADPLL",
+  "stars": 47,
+  "kb": 2114,
+  "license": "MIT",
+  "about": "All Digital Phase-Locked Loop (ADPLL)"
+ },
+ {
+  "repo": "briansune/Delta-Sigma-DAC-Verilog",
+  "stars": 47,
+  "kb": 2917,
+  "license": "MIT",
+  "about": "Delta Sigma DAC FPGA"
+ },
+ {
+  "repo": "hyf6661669/ARM_documents",
+  "stars": 47,
+  "kb": 714119,
+  "license": null,
+  "about": "Documents for ARM"
+ },
+ {
+  "repo": "hyperreality/ctf-writeups",
+  "stars": 47,
+  "kb": 5295,
+  "license": null,
+  "about": "Detailed writeups of how I solved infosec Capture The Flag (CTF) challenges"
+ },
+ {
+  "repo": "johnwinans/Verilog-Examples",
+  "stars": 47,
+  "kb": 353,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "kathoc/brickboy-dmg-fpgacore",
+  "stars": 47,
+  "kb": 17024,
+  "license": "GPL-3.0",
+  "about": "Analogue Pocket openFPGA core: the DMG panel and speaker model from brickboy \u2014 passive-matrix crosstalk, LCD persistence, air-gap drop shadow, reflector grain, dead electrode lines, sealed-box speaker"
+ },
+ {
+  "repo": "nelsoncsc/easyUVM",
+  "stars": 47,
+  "kb": 15,
+  "license": "MIT",
+  "about": "A simple UVM example with DPI "
+ },
+ {
+  "repo": "Zhu-Yakun/Verilog_program",
+  "stars": 47,
+  "kb": 35304,
+  "license": null,
+  "about": "\u540c\u6d4e\u5927\u5b662022\u7ea7\u8ba1\u7b97\u673a\u4e13\u4e1aVerilog\u7f16\u7a0b\u2014\u2014\u6570\u5b57\u903b\u8f91&\u8ba1\u7b97\u673a\u7ec4\u6210\u539f\u7406"
+ },
+ {
+  "repo": "alexmr09/Mixed-precision-Neural-Networks-on-RISC-V-Cores",
+  "stars": 46,
+  "kb": 379148,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "AstralityBlade/pcileech-sata",
+  "stars": 46,
+  "kb": 2625,
+  "license": null,
+  "about": "FPGA card looks like an sata/ata controller, but hides inside pcileech-fpga researching tool. (ASM1061/ASM1062 Serial ATA Controller)"
+ },
+ {
+  "repo": "aystmjz/Music-Spectrum",
+  "stars": 46,
+  "kb": 2563,
+  "license": null,
+  "about": "Pure FPGA implementation of music spectrum and waveform display, supporting background image loading from an SD card,FIR filtering-based triggering for the waveform.\u7eafFPGA\u5b9e\u73b0\u7684\u97f3\u4e50\u9891\u8c31\u548c\u6ce2\u5f62\u663e\u793a\uff0c\u652f\u6301SD\u5361\u52a0\u8f7d\u80cc\u666f\u56fe\u7247\uff0c\u9891\u8c311024\u70b9FFT\u77e9\u5f62\u7a97\uff0c\u6ce2\u5f62FIR\u6ee4\u6ce2\u89e6\u53d1"
+ },
+ {
+  "repo": "diwu1990/UnarySim",
+  "stars": 46,
+  "kb": 17897,
+  "license": "MIT",
+  "about": "This is a general-purpose simulator for unary computing based on PyTorch, with the paper accepted to ISCA 2020 and awarded IEEE Micro Top Pick for 2020."
+ },
+ {
+  "repo": "dv365lab/awesome-dram",
+  "stars": 46,
+  "kb": 921277,
+  "license": null,
+  "about": "A continuously updated DDR, LPDDR, GDDR & HBM engineering knowledge base: published and upcoming JEDEC standards, protocol, controller, PHY, timing and verification, plus a curated index of open-source design and verification projects."
+ },
+ {
+  "repo": "KoneFly/eg4s20bg256-media-terminal",
+  "stars": 46,
+  "kb": 26777,
+  "license": null,
+  "about": "Anlogic EG4S20BG256 FPGA multimedia playback project; verified archived board deliveries only."
+ },
+ {
+  "repo": "olofk/wb_intercon",
+  "stars": 46,
+  "kb": 71,
+  "license": "ISC",
+  "about": "Wishbone interconnect utilities"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "stars": 46,
+  "kb": 2822,
+  "license": "Apache-2.0",
+  "about": "All code related to the open486 project - Verilog, drivers, scripts, test benches, documentation"
+ },
+ {
+  "repo": "ryomuk/tangnano-5V",
+  "stars": 46,
+  "kb": 20904,
+  "license": "MIT",
+  "about": "5V tolerant interface for Tang Nano"
+ },
+ {
+  "repo": "alchitry/Alchitry-Labs-V2",
+  "stars": 45,
+  "kb": 39677,
+  "license": "GPL-3.0",
+  "about": "Full rewrite of Alchitry Labs"
+ },
+ {
+  "repo": "andkorzh/RP2A03-7-",
+  "stars": 45,
+  "kb": 4583,
+  "license": "GPL-3.0",
+  "about": "A highly clock-accurate FPGA clone of the NES 2A03(7) APU (pAPU), created on the basis of reverse engineering."
+ },
+ {
+  "repo": "CODA-Team/TaiWei-Pin-3D",
+  "stars": 45,
+  "kb": 96867,
+  "license": "BSD-3-Clause",
+  "about": "TaiWei Pin 3D Evaluation flow"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "stars": 45,
+  "kb": 41507,
+  "license": null,
+  "about": "This project is to design yolo AI accelerator in verilog HDL."
+ },
+ {
+  "repo": "josusanmartin/wirelingo",
+  "stars": 45,
+  "kb": 19516,
+  "license": "Apache-2.0",
+  "about": "Programmable protocol emulator ASIC (Tiny Tapeout, IHP SG13CMOS5L) - Jane Street ASIC competition entry"
+ },
+ {
+  "repo": "jotego/jt49",
+  "stars": 45,
+  "kb": 2679,
+  "license": "GPL-3.0",
+  "about": "Verilog clone of YM2149"
+ },
+ {
+  "repo": "NavinSiHive/Paper-to-Chip",
+  "stars": 45,
+  "kb": 139855,
+  "license": "MIT",
+  "about": "Designing Full Chip from IEEE Paper using AI in SKY130 "
+ },
+ {
+  "repo": "OpenSourceSDRLab/PlutoSky-R1",
+  "stars": 45,
+  "kb": 25193,
+  "license": "Apache-2.0",
+  "about": "Custom hardware and firmware files for the OpenSourceSDRLab PlutoSky R1 (Zynq-7020 + AD9361/AD9363, optional PA)"
+ },
+ {
+  "repo": "ProjectLOREM/RayVLite",
+  "stars": 45,
+  "kb": 2657,
+  "license": null,
+  "about": "RayV Lite LFI & LLSI project support files."
+ },
+ {
+  "repo": "vsdip/vsd-scl180-orfs",
+  "stars": 45,
+  "kb": 491111,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "BoooC/NYCU_ICLAB_2024_FALL",
+  "stars": 44,
+  "kb": 101309,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "Essenceia/Systolic_Array_with_DFT_v2",
+  "stars": 44,
+  "kb": 46845,
+  "license": "Apache-2.0",
+  "about": "IHP 130nm ASIC tapeout of a 2x2 bfloat16 matrix matrix multiplication with DFT infrastructure. Iteration on the previous accelerator taped out on GF180."
+ },
+ {
+  "repo": "hkust-zhiyao/DR_RTL",
+  "stars": 44,
+  "kb": 1711,
+  "license": null,
+  "about": "Dr.RTL: Autonomous Agentic RTL optimization through Tool-Grounded Self-Improvement "
+ },
+ {
+  "repo": "jiyuanduan001-oss/LLM_Amplifier_Sizing",
+  "stars": 44,
+  "kb": 48905,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "Jpz-sdju/trinity",
+  "stars": 44,
+  "kb": 18533,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "MiSTer-devel/AtariST_MiSTer",
+  "stars": 44,
+  "kb": 35841,
+  "license": null,
+  "about": "Atari ST/STe for MiSTer"
+ },
+ {
+  "repo": "OlegMishin/A500_8MB_ide2",
+  "stars": 44,
+  "kb": 2505,
+  "license": "GPL-3.0",
+  "about": "8MB FastRAM and  BSC-AT-Bus IDE controller for Amiga 500"
+ },
+ {
+  "repo": "stanleyshen2003/NYCU-CS-HW",
+  "stars": 44,
+  "kb": 549666,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "VLSIDA/HighTide",
+  "stars": 44,
+  "kb": 2596264,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "wavedrom/vcd-samples",
+  "stars": 44,
+  "kb": 20589,
+  "license": "MIT",
+  "about": "sample VCD files"
+ },
+ {
+  "repo": "haruto89610/rtl-nic",
+  "stars": 43,
+  "kb": 85,
+  "license": "NOASSERTION",
+  "about": "Source-available SystemVerilog RTL for a custom FPGA Ethernet datapath with ARP, IPv4, UDP, and specialized TCP transport control."
+ },
+ {
+  "repo": "Intelligent-Computing-Research-Group/HaVen",
+  "stars": 43,
+  "kb": 10347,
+  "license": null,
+  "about": "[DATE 2025] haven: hallucination-mitigated llm for verilog code generation aligned with hdl engineers"
+ },
+ {
+  "repo": "machdyne/kakao",
+  "stars": 43,
+  "kb": 41005,
+  "license": "BSD-2-Clause",
+  "about": "Kakao Linux"
+ },
+ {
+  "repo": "owenb321/MiSTer_DVD",
+  "stars": 43,
+  "kb": 30087,
+  "license": "GPL-3.0",
+  "about": "DVD-Video player core for MiSTer FPGA \u2014 disc menus, navigation, subtitles and in-fabric AC-3 audio"
+ },
+ {
+  "repo": "pulp-platform/hyperbus",
+  "stars": 43,
+  "kb": 45569,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "pulp-platform/neureka",
+  "stars": 43,
+  "kb": 407,
+  "license": "NOASSERTION",
+  "about": "2-8bit weights, 8-bit activations flexible Neural Processing Engine for PULP clusters"
+ },
+ {
+  "repo": "aichipdesign/chipgptv",
+  "stars": 42,
+  "kb": 2068,
+  "license": null,
+  "about": "Natural language is not enough: Benchmarking multi-modal generative AI for Verilog generation (ICCAD 2024)"
+ },
+ {
+  "repo": "buppu3/tnCart",
+  "stars": 42,
+  "kb": 60610,
+  "license": "BSD-3-Clause",
+  "about": "FPGA cartridge for MSX"
+ },
+ {
+  "repo": "flufy3d/MS-FPGA1768-Hardware-Lab",
+  "stars": 42,
+  "kb": 73555,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "ironsteel/nes_ecp5",
+  "stars": 42,
+  "kb": 337,
+  "license": null,
+  "about": "NES FPGA implementation synthesized for the ulx3s ecp5 based fpga board"
+ },
+ {
+  "repo": "NEUQNPEE/CS_Computer-Science-and-Technology",
+  "stars": 42,
+  "kb": 3150964,
+  "license": null,
+  "about": "\u4e1c\u5317\u5927\u5b66\u79e6\u7687\u5c9b\u5206\u6821-\u8ba1\u7b97\u673a\u79d1\u5b66\u4e0e\u6280\u672f\u4e13\u4e1a-\u8d44\u6599\u5e93"
+ },
+ {
+  "repo": "peiceliu/PicoRV32_ProtableLab",
+  "stars": 42,
+  "kb": 33169,
+  "license": null,
+  "about": "\u7d2b\u5149\u540c\u521bFPGA\u5927\u8d5b"
+ },
+ {
+  "repo": "pkupantao1/riscv-6issue-core",
+  "stars": 42,
+  "kb": 2009,
+  "license": "MIT",
+  "about": "6-wide out-of-order RV64 core (RVA23S64 + H + RVV 1.0, Sv48/Sv57) in SystemVerilog. CoreMark/MHz 9.92, Spike lockstep cosim, boots Linux."
+ },
+ {
+  "repo": "prismlabarizona/AIHDL-2027",
+  "stars": 42,
+  "kb": 33757,
+  "license": "NOASSERTION",
+  "about": "AI Hardware Design League 2027 - Global Educational Competition combining AI tools with Chip design"
+ },
+ {
+  "repo": "pulp-platform/MAGIA",
+  "stars": 42,
+  "kb": 42197,
+  "license": "Apache-2.0",
+  "about": "Large-scale 2D mesh system with dedicated GeMM, on-chip RDMA and Rendez-vous accelerators."
+ },
+ {
+  "repo": "pulp-platform/serial_link",
+  "stars": 42,
+  "kb": 1416,
+  "license": "NOASSERTION",
+  "about": "A simple, scalable, source-synchronous, all-digital DDR link"
+ },
+ {
+  "repo": "riadhbenabdelhamid/BRISKI",
+  "stars": 42,
+  "kb": 301,
+  "license": "Apache-2.0",
+  "about": "BRISKI ( Barrel RISC-V for Kilo-core Implementations ) is a fast and compact RISC-V barrel processor core that emphasize high throughput and compute density to increase the amount of cores in many-core design without sacrificing performance."
+ },
+ {
+  "repo": "riverlane/qeciphy",
+  "stars": 42,
+  "kb": 8559,
+  "license": "BSD-2-Clause",
+  "about": "A robust, open-source physical layer implementation for FPGA-to-FPGA communication over high-speed serial links of the Quantum Error Correction interface (QECi) PHY layer."
+ },
+ {
+  "repo": "SCCAD-LAB/USC-3N-2D",
+  "stars": 42,
+  "kb": 229336,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "TimRudy/uart-verilog",
+  "stars": 42,
+  "kb": 38592,
+  "license": "GPL-3.0",
+  "about": "A simple 8 bit UART implementation in Verilog, with tests and timing diagrams"
+ },
+ {
+  "repo": "atfox272/AXI4-Interconnect",
+  "stars": 41,
+  "kb": 2748,
+  "license": null,
+  "about": "RTL code for AXI4 Interconnect (Verilog). Supports weighted round-robin arbitration, n-channel master, 4Kb splitting, reorder transaction."
+ },
+ {
+  "repo": "LIV2/RIPPLE-IDE",
+  "stars": 41,
+  "kb": 28963,
+  "license": "GPL-2.0",
+  "about": null
+ },
+ {
+  "repo": "PacoReinaCampo/MPSoC-DV",
+  "stars": 41,
+  "kb": 42082,
+  "license": "MIT",
+  "about": "Multi-Processor System on Chip verified with UVM/OSVVM/FV"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "stars": 41,
+  "kb": 1100,
+  "license": "CERN-OHL-P-2.0",
+  "about": "PCIe Endpoint soft stack for Xilinx 7-Series FPGAs, drop-in replacement for the PCIE_2_1 hard block! "
+ },
+ {
+  "repo": "retroSoC/retroSoC",
+  "stars": 41,
+  "kb": 15833,
+  "license": "MulanPSL-2.0",
+  "about": "A Customized ASIC framework for Retro Stuff"
+ },
+ {
+  "repo": "StanfordAHA/AhaM3SoC",
+  "stars": 41,
+  "kb": 8037,
+  "license": "Apache-2.0",
+  "about": "SoC Based on ARM Cortex-M3"
+ },
+ {
+  "repo": "wenxiaoyong/UCIe-Controller",
+  "stars": 41,
+  "kb": 9735,
+  "license": null,
+  "about": "Complete UCIe v2.0 Controller RTL Implementation with Revolutionary 128 Gbps PAM4 Signaling - Architecture Design Complete, Ready for RTL Development"
+ },
+ {
+  "repo": "ABKGroup/TritonPart",
+  "stars": 40,
+  "kb": 435718,
+  "license": "BSD-3-Clause",
+  "about": "The first version of TritonPart"
+ },
+ {
+  "repo": "AdriftXCore/AFXSATA",
+  "stars": 40,
+  "kb": 1398,
+  "license": "GPL-3.0",
+  "about": "FPGA-based SATA-DMA Host Controller"
+ },
+ {
+  "repo": "awemorris/lumiere-gpu",
+  "stars": 40,
+  "kb": 31484,
+  "license": "Zlib",
+  "about": "RTL Implementation for a Standard GHCI-compliant GPU"
+ },
+ {
+  "repo": "decoryah/Arcade-Atomiswave_MiSTer",
+  "stars": 40,
+  "kb": 39381,
+  "license": "GPL-3.0",
+  "about": "MiSTer FPGA core for Sammy Atomiswave arcade hardware (2003-2009)"
+ },
+ {
+  "repo": "hammad-a/verilog_repair",
+  "stars": 40,
+  "kb": 59793,
+  "license": "MIT",
+  "about": "Automated Repair of Verilog Hardware Descriptions"
+ },
+ {
+  "repo": "MarwanMohamed12/PCIe_GEN5_Verification",
+  "stars": 40,
+  "kb": 21880,
+  "license": null,
+  "about": " Functional Verification of Physical Layer of PCI Express Gen5.0 Graduation Project Using UVM"
+ },
+ {
+  "repo": "suixin1424/pcileech-nvme",
+  "stars": 40,
+  "kb": 2007,
+  "license": null,
+  "about": "FPGA card looks like an nvme controller, but hides inside pcileech-fpga researching tool."
+ },
+ {
+  "repo": "xjtuiair-cag/SiYuan",
+  "stars": 40,
+  "kb": 33503,
+  "license": null,
+  "about": "A RISC-V Symmetric Multiprocessor(SMP) based on TileLink and can run Linux OS"
+ },
+ {
+  "repo": "1801BM1/k1801",
+  "stars": 39,
+  "kb": 23884,
+  "license": "NOASSERTION",
+  "about": "1801 series ULA reverse engineering"
+ },
+ {
+  "repo": "andkorzh/RP2C02-7-",
+  "stars": 39,
+  "kb": 2855,
+  "license": "GPL-3.0",
+  "about": "A highly clock-accurate FPGA clone of the NES 2C02(7) PPU, created on the basis of reverse engineering."
+ },
+ {
+  "repo": "fjpolo/GBTang",
+  "stars": 39,
+  "kb": 6173,
+  "license": "GPL-3.0",
+  "about": "GBTang is an FPGA Nintendo GameBoy implemented with Sipeed Tang Nano 20K based on NESTang"
+ },
+ {
+  "repo": "matchahack/tcpu",
+  "stars": 39,
+  "kb": 1474,
+  "license": null,
+  "about": "8-bit CPU"
+ },
+ {
+  "repo": "OpenROAD-Assistant/OpenROAD-Agent",
+  "stars": 39,
+  "kb": 18998,
+  "license": "BSD-3-Clause",
+  "about": "OpenROAD Agent. This repository contain the model to train and testing the model using EDA Corpus dataset. "
+ },
+ {
+  "repo": "pulp-platform/axi_llc",
+  "stars": 39,
+  "kb": 1432,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "RickyTino/MangoMIPS32",
+  "stars": 39,
+  "kb": 416,
+  "license": "MIT",
+  "about": "A softcore microprocessor of MIPS32 architecture."
+ },
+ {
+  "repo": "0xArt/Tiny_But_Mighty_I2C_Master_Verilog",
+  "stars": 38,
+  "kb": 66,
+  "license": "GPL-3.0",
+  "about": "I2C Master Verilog module"
+ },
+ {
+  "repo": "HarieshAnbalagan/RV32I",
+  "stars": 38,
+  "kb": 446,
+  "license": "GPL-3.0",
+  "about": "Minimalistic RV32I RISC-V Processor in System Verilog"
+ },
+ {
+  "repo": "hongpengWu/RV32I-Pipline-CPU-trace-JYD",
+  "stars": 38,
+  "kb": 1294,
+  "license": null,
+  "about": "\u7b2c\u4e5d\u5c4a\u5168\u56fd\u5927\u5b66\u751f\u96c6\u6210\u7535\u8def\u521b\u65b0\u521b\u4e1a\u5927\u8d5b\u2014\u2014\u6570\u5b57SoC\u8bbe\u8ba1\u8d5b\u9053\u7ade\u4e1a\u8fbe\u676f\u4f5c\u54c1\uff08\u534e\u5357\u8d5b\u533a\u4e8c\u7b49\u5956\uff09"
+ },
+ {
+  "repo": "IvesLiu1026/NYCU-ICLAB-2026-Fall",
+  "stars": 38,
+  "kb": 34014,
+  "license": "NOASSERTION",
+  "about": "Selected digital IC designs, architecture explanations, and measured results for NYCU ICLAB, Fall 2026."
+ },
+ {
+  "repo": "LNC0831/SynthPilot_Tutorial",
+  "stars": 38,
+  "kb": 2014,
+  "license": null,
+  "about": "SynthPilot\u5b98\u65b9\u6559\u7a0b\u6587\u6863"
+ },
+ {
+  "repo": "na103/Dueottosei",
+  "stars": 38,
+  "kb": 162894,
+  "license": "NOASSERTION",
+  "about": "Amiga 500 PC AT 286 emulator board"
+ },
+ {
+  "repo": "NamiLiy/Helios_scalable_QEC",
+  "stars": 38,
+  "kb": 2147,
+  "license": "BSD-3-Clause",
+  "about": "FPGA implementation of distributed union find algorithm"
+ },
+ {
+  "repo": "nand2mario/z486",
+  "stars": 38,
+  "kb": 2254,
+  "license": "Apache-2.0",
+  "about": "80486-class CPU with integrated floating-point in SystemVerilog"
+ },
+ {
+  "repo": "portlandhodl/nyan-keys-ice40hx4k-bitstream",
+  "stars": 38,
+  "kb": 169,
+  "license": null,
+  "about": "A 60% Low Latency FPGA Mech Keyboard"
+ },
+ {
+  "repo": "profitmonk/tensor_accelerator",
+  "stars": 38,
+  "kb": 22993,
+  "license": "MIT",
+  "about": "FPGA systolic array AI engine"
+ },
+ {
+  "repo": "riscv-verification/riscvISACOV",
+  "stars": 38,
+  "kb": 1030,
+  "license": "NOASSERTION",
+  "about": "SystemVerilog Functional Coverage for RISC-V ISA"
+ },
+ {
+  "repo": "RoaLogic/Hamming-ECC",
+  "stars": 38,
+  "kb": 71,
+  "license": "NOASSERTION",
+  "about": "Hamming ECC Encoder and Decoder to protect memories"
+ },
+ {
+  "repo": "sachinC6/4-bit-verilog-alu",
+  "stars": 38,
+  "kb": 54,
+  "license": "MIT",
+  "about": "A 4-bit Arithmetic Logic Unit (ALU) designed using Verilog HDL with a functional testbench and Icarus Verilog simulation."
+ },
+ {
+  "repo": "SACHINUR17/VLSI-Design-Verification-Projects",
+  "stars": 38,
+  "kb": 6199,
+  "license": null,
+  "about": "This repo contains a collection of Verilog+System Verilog+RTL+UVM+Protocols Projects"
+ },
+ {
+  "repo": "alphanu1/sega-model2-mister",
+  "stars": 37,
+  "kb": 133831,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "antmicro/verilator-verification",
+  "stars": 37,
+  "kb": 157566,
+  "license": "Apache-2.0",
+  "about": "Test dashboard for verification features in Verilator"
+ },
+ {
+  "repo": "BigPig-Bro/Cyclone-IV",
+  "stars": 37,
+  "kb": 394108,
+  "license": null,
+  "about": "\u3010\u4f8b\u7a0b\u3011\u7b80\u5355\u7684FPGA\u5165\u95e8\u9879\u76ee \u9002\u7528\u4e8e\u5404\u7c7bCyclone \u5f00\u53d1\u677f"
+ },
+ {
+  "repo": "BMWTree/BMWTree",
+  "stars": 37,
+  "kb": 27,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "Dfinitski/SDR-Micron",
+  "stars": 37,
+  "kb": 28320,
+  "license": null,
+  "about": "SDR Micron USB receiver"
+ },
+ {
+  "repo": "Efinix-Inc/evsoc",
+  "stars": 37,
+  "kb": 167522,
+  "license": "NOASSERTION",
+  "about": "This repo is for Edge Vision SoC framework, which facilitates quick porting of users' design for Edge AI and Vision solutions."
+ },
+ {
+  "repo": "EvgenyMuryshkin/QuokkaEvaluation",
+  "stars": 37,
+  "kb": 5573,
+  "license": null,
+  "about": "Example projects for Quokka FPGA toolkit"
+ },
+ {
+  "repo": "GiftBTE-developer/GiftBTE",
+  "stars": 37,
+  "kb": 11694,
+  "license": "GPL-3.0",
+  "about": "An efficient deterministic solver for phonon BTE"
+ },
+ {
+  "repo": "HenVanGogh/DECT-NR--Open-Stack",
+  "stars": 37,
+  "kb": 989,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "jiegec/fpu-wrappers",
+  "stars": 37,
+  "kb": 2517,
+  "license": "MIT",
+  "about": " Wrappers for open source FPU hardware implementations."
+ },
+ {
+  "repo": "michaelliao/learn-verilog",
+  "stars": 37,
+  "kb": 1430,
+  "license": "GPL-3.0",
+  "about": "Learn Verilog"
+ },
+ {
+  "repo": "Moer2831/NVMExpress_Pcileech",
+  "stars": 37,
+  "kb": 164,
+  "license": null,
+  "about": "The NVME disk simulated using a PCIe leech FPGA can be initialized normally"
+ },
+ {
+  "repo": "neutralinsomniac/openfpga-megacd",
+  "stars": 37,
+  "kb": 119252,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "PacoReinaCampo/SoC-DV",
+  "stars": 37,
+  "kb": 29007,
+  "license": "MIT",
+  "about": "System on Chip verified with UVM/OSVVM/FV"
+ },
+ {
+  "repo": "QingXia-Ela/gdou-curriculum-design-collect",
+  "stars": 37,
+  "kb": 30923,
+  "license": "MIT",
+  "about": "\u4e00\u4e2a\u4e3a\u89e3\u51b3gdou\u6240\u6709\u540c\u5b66\u4eec\u8bfe\u8bbe\u95ee\u9898\u7684\u4ed3\u5e93\uff0c\u70b9\u70b9star\u8c22\u8c22\u55b5\ud83e\udd70"
+ },
+ {
+  "repo": "SRB2149/SR-1_SoC",
+  "stars": 37,
+  "kb": 5722,
+  "license": "NOASSERTION",
+  "about": "A simple 16bit system-on-chip (SoC) consisting of a CPU and GPU"
+ },
+ {
+  "repo": "tms4517/2D-Systolic-Array-Multiplier",
+  "stars": 37,
+  "kb": 273,
+  "license": "MIT",
+  "about": "2D Systolic Array Multiplier"
+ },
+ {
+  "repo": "alphanu1/sega-model1-mister",
+  "stars": 36,
+  "kb": 22273,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "amiq-consulting/yamm",
+  "stars": 36,
+  "kb": 9016,
+  "license": "Apache-2.0",
+  "about": "YAMM package repository"
+ },
+ {
+  "repo": "baochip/bio-sim",
+  "stars": 36,
+  "kb": 3372,
+  "license": "Apache-2.0",
+  "about": "Simulate BIO programs using the open-source RTL!"
+ },
+ {
+  "repo": "Essenceia/Until_Heat_Death_Do_Us_Part",
+  "stars": 36,
+  "kb": 11600,
+  "license": "CERN-OHL-S-2.0",
+  "about": "Counting until the heat death of the universe, and broadcasting the counter every second over 100Mbps ethernet."
+ },
+ {
+  "repo": "fpgadeveloper/ethernet-fmc-processorless",
+  "stars": 36,
+  "kb": 377,
+  "license": "MIT",
+  "about": "Example designs for using Ethernet FMC without a processor (ie. state machine based)"
+ },
+ {
+  "repo": "rpjayaraman/RTL2UVM",
+  "stars": 36,
+  "kb": 5524,
+  "license": "MIT",
+  "about": "Automated UVM testbench generator from Verilog RTL with optional LLM integration for advanced logic creation."
+ },
+ {
+  "repo": "smartfoxdata/uvm_axi4lite",
+  "stars": 36,
+  "kb": 9,
+  "license": "MIT",
+  "about": "uvm_axi4lite is a uvm package for modeling and verifying AXI4 Lite protocol"
+ },
+ {
+  "repo": "Xtra-Computing/XtraMAC",
+  "stars": 36,
+  "kb": 371,
+  "license": "Apache-2.0",
+  "about": "XtraMAC code repo (Accepted by ISCA2026)"
+ },
+ {
+  "repo": "19020011038/OUC-HomeWork",
+  "stars": 35,
+  "kb": 348615,
+  "license": null,
+  "about": "\u4e2d\u56fd\u6d77\u6d0b\u5927\u5b66\u8ba1\u7b97\u673a\u4e13\u4e1a\u8bfe\u7a0b\u8d44\u6599"
+ },
+ {
+  "repo": "ArthurHeymans/NORbert",
+  "stars": 35,
+  "kb": 1430,
+  "license": null,
+  "about": "A friendly FPGA that pretends to be your NOR SPI flash"
+ },
+ {
+  "repo": "ebby-s/MX-for-FPGA",
+  "stars": 35,
+  "kb": 103,
+  "license": "MIT",
+  "about": "Implementation of Microscaling data formats in SystemVerilog."
+ },
+ {
+  "repo": "iammituraj/skid_buffer",
+  "stars": 35,
+  "kb": 49,
+  "license": null,
+  "about": "Skid Buffer and Pipeline Skid Buffer designed in Verilog/System Verilog."
+ },
+ {
+  "repo": "liuguangxi/gng",
+  "stars": 35,
+  "kb": 10884,
+  "license": null,
+  "about": "Gaussian noise generator Verilog IP core"
+ },
+ {
+  "repo": "MiSTer-devel/MemTest_MiSTer",
+  "stars": 35,
+  "kb": 12487,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "pulp-platform/clic",
+  "stars": 35,
+  "kb": 346,
+  "license": "Apache-2.0",
+  "about": "RISC-V fast interrupt controller"
+ },
+ {
+  "repo": "pulp-platform/clint",
+  "stars": 35,
+  "kb": 39,
+  "license": "NOASSERTION",
+  "about": "RISC-V Core Local Interrupt Controller (CLINT)"
+ },
+ {
+  "repo": "rockeric/rkv_v1pro_labs",
+  "stars": 35,
+  "kb": 1552,
+  "license": null,
+  "about": "RockerIC verification V1 series Labs"
+ },
+ {
+  "repo": "sorgelig/ZX_Spectrum-128K_MIST",
+  "stars": 35,
+  "kb": 6946,
+  "license": "GPL-2.0",
+  "about": "ZX Spectrum 128K for MIST Board"
+ },
+ {
+  "repo": "TimStarling/CCIC-Robotarm",
+  "stars": 35,
+  "kb": 6564,
+  "license": null,
+  "about": "\u57fa\u4e8e\u6d77\u4e91\u6377\u8baf\uff08\u73b0\u7693\u8000\uff09\u7684\u673a\u68b0\u81c2\u63a7\u5236\u7cfb\u7edf-2025\u5e74\u96c6\u6210\u7535\u8def\u521b\u65b0\u5927\u8d5b\uff08\u96c6\u521b\u8d5b\uff09FPGA\u5e94\u7528\u8d5b\u9053\u4f5c\u54c1 \u5168\u56fd\u4e8c\u7b49\u5956\uff08\u673a\u68b0\u81c2\u63a7\u5236\u90e8\u5206\uff09"
+ },
+ {
+  "repo": "verilator/rtlmeter",
+  "stars": 35,
+  "kb": 48884,
+  "license": "Apache-2.0",
+  "about": "RTLMeter benchmark suite"
+ },
+ {
+  "repo": "weiber2002/ICRTL-Benchmark",
+  "stars": 35,
+  "kb": 23421,
+  "license": null,
+  "about": "ICRTL Benchmark: Industrial-level RTL design challenges for evaluating PPA optimization, code generation, and LLM applications in EDA."
+ },
+ {
+  "repo": "AsFigo/pyslint",
+  "stars": 34,
+  "kb": 269,
+  "license": "MIT",
+  "about": "SystemVerilog Linter based on pyslang"
+ },
+ {
+  "repo": "briansune/USB-PD-Verilog",
+  "stars": 34,
+  "kb": 17791,
+  "license": "MIT",
+  "about": "USB Type-C Power Delivery FPGA"
+ },
+ {
+  "repo": "Burijjibenzen/FPGA-Super-Mario-Bros",
+  "stars": 34,
+  "kb": 8768,
+  "license": null,
+  "about": "\u540c\u6d4e\u5927\u5b6622\u7ea7\u6570\u5b57\u903b\u8f91\u5927\u4f5c\u4e1a"
+ },
+ {
+  "repo": "Centre-for-Hardware-Security/tutorial_innovus",
+  "stars": 34,
+  "kb": 41296,
+  "license": null,
+  "about": "A simple step by step tutorial for Cadence Innovus"
+ },
+ {
+  "repo": "cuhk-eda/GCS-Timer",
+  "stars": 34,
+  "kb": 101020,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "fabbit-dev/fabbit",
+  "stars": 34,
+  "kb": 11826,
+  "license": "MIT",
+  "about": "\u041a\u0430\u0440\u043c\u0430\u043d\u043d\u0430\u044f \u043f\u043b\u0430\u0442\u0444\u043e\u0440\u043c\u0430 \u043d\u0430 \u041f\u041b\u0418\u0421 \u0441\u043e \u0441\u043c\u0435\u043d\u043d\u044b\u043c\u0438 \u0430\u043f\u043f\u0430\u0440\u0430\u0442\u043d\u044b\u043c\u0438 \u043f\u0440\u043e\u0444\u0438\u043b\u044f\u043c\u0438"
+ },
+ {
+  "repo": "haifengch/axi_interconnect",
+  "stars": 34,
+  "kb": 30577,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "hevangel/uvm_debug",
+  "stars": 34,
+  "kb": 477,
+  "license": "MIT",
+  "about": "UVM interactive debug library"
+ },
+ {
+  "repo": "hrvach/unixpc",
+  "stars": 34,
+  "kb": 6376,
+  "license": "GPL-3.0",
+  "about": "Unix PC Implementation in FPGA"
+ },
+ {
+  "repo": "JackChenAB/pcileech-elgato",
+  "stars": 34,
+  "kb": 2809,
+  "license": null,
+  "about": "itha sells this for $100 a MONTH $1000 LIFETIME and he banned me from his server :("
+ },
+ {
+  "repo": "jotego/jt89",
+  "stars": 34,
+  "kb": 675,
+  "license": "GPL-3.0",
+  "about": "sn76489an compatible Verilog core, with emphasis on FPGA implementation and Megadrive/Master System compatibility"
+ },
+ {
+  "repo": "LD6K/ICLAB-2025-SPRING",
+  "stars": 34,
+  "kb": 1506,
+  "license": null,
+  "about": "NYCU ICLAB 2025 spring codes & \u5fc3\u5f97"
+ },
+ {
+  "repo": "nand2mario/zSST",
+  "stars": 34,
+  "kb": 2101,
+  "license": "Apache-2.0",
+  "about": "Voodoo-1 3D graphics chipset in SystemVerilog"
+ },
+ {
+  "repo": "QiMeng-IPRC/QiMeng-cpu-v1",
+  "stars": 34,
+  "kb": 17693,
+  "license": null,
+  "about": "[IJCAI 2024] QiMeng-CPU-v1: Automated CPU Design by Learning from Input-Output Examples"
+ },
+ {
+  "repo": "rbarzic/nanorv32",
+  "stars": 34,
+  "kb": 9981,
+  "license": null,
+  "about": "A small 32-bit implementation of the RISC-V architecture"
+ },
+ {
+  "repo": "tkoetting03/32-bit-risc-mcu",
+  "stars": 34,
+  "kb": 270,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "tsalvo/openfpga-varvara",
+  "stars": 34,
+  "kb": 354,
+  "license": "MIT",
+  "about": "Varvara / Uxn core for Analogue Pocket (mirror of https://codeberg.org/tsalvo/openfpga-varvara)"
+ },
+ {
+  "repo": "xyjoey/Veri-Sure",
+  "stars": 34,
+  "kb": 1299,
+  "license": "NOASSERTION",
+  "about": "[NeurIPS 2026] Veri-Sure: Multi-Agent RTL Code Generation with Temporal Tracing, Slicing and Formal Verification"
+ },
+ {
+  "repo": "atomice1/nextp8-core",
+  "stars": 33,
+  "kb": 38734,
+  "license": "GPL-3.0",
+  "about": "nextp8 core for the ZX Spectrum Next"
+ },
+ {
+  "repo": "calint/tang-nano-20k--riscv--cache-sdram",
+  "stars": 33,
+  "kb": 11230,
+  "license": null,
+  "about": "RISC-V implementation of RV32I for FPGA board Tang Nano 20K utilizing on-board burst SDRAM, flash and SD card"
+ },
+ {
+  "repo": "dpretet/friscv",
+  "stars": 33,
+  "kb": 7491,
+  "license": "MIT",
+  "about": "RISCV CPU implementation in SystemVerilog"
+ },
+ {
+  "repo": "iammituraj/apb",
+  "stars": 33,
+  "kb": 24,
+  "license": null,
+  "about": "APB master and slave developed in RTL."
+ },
+ {
+  "repo": "jbilander/ReAgnus-MegAChip",
+  "stars": 33,
+  "kb": 34293,
+  "license": "CC-BY-SA-4.0",
+  "about": "A ReAgnus MegaAChip PCB that takes a Gowin FPGA with embedded PSRAM, a PLCC-84 plug and FET level shifters."
+ },
+ {
+  "repo": "jonthomasson/Spartan-Mini-NES",
+  "stars": 33,
+  "kb": 21918,
+  "license": null,
+  "about": "An FPGA based handheld NES system built around the Spartan 6 and the Spartan Mini development board."
+ },
+ {
+  "repo": "kerimturak/level-v",
+  "stars": 33,
+  "kb": 7800,
+  "license": "GPL-3.0",
+  "about": "LEVEL: Open-source RV32IMC RISC-V processor core with pipelined microarchitecture, cache support, SoC peripherals and verification framework."
+ },
+ {
+  "repo": "M-HHH/HDLBits_Practice_verilog",
+  "stars": 33,
+  "kb": 110,
+  "license": null,
+  "about": "This is a practice of verilog coding "
+ },
+ {
+  "repo": "MiSTer-devel/Amstrad_MiSTer",
+  "stars": 33,
+  "kb": 37999,
+  "license": null,
+  "about": "Amstrad CPC 6128 for MiSTer"
+ },
+ {
+  "repo": "n111116/CNN_FPGA",
+  "stars": 33,
+  "kb": 546170,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "nguyenquanicd/VLSIT_RTL_Generator_AI_Flow",
+  "stars": 33,
+  "kb": 35402,
+  "license": null,
+  "about": "RTL Generation AI Flow"
+ },
+ {
+  "repo": "OmGupta28/SmolGPU",
+  "stars": 33,
+  "kb": 137,
+  "license": null,
+  "about": "An RTL implementation of a SIMT GPU Core"
+ },
+ {
+  "repo": "V0XNIHILI/parametrizable-floating-point-verilog",
+  "stars": 33,
+  "kb": 95,
+  "license": null,
+  "about": "Educational verilog library that supports IEEE754 floating point arithmetic with a parametrizable mantissa and exponent"
+ },
+ {
+  "repo": "achieve-lab/assertion_data_for_LLM",
+  "stars": 32,
+  "kb": 488026,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "antoinemadec/uvm_code_gen",
+  "stars": 32,
+  "kb": 132,
+  "license": "MIT",
+  "about": "Simple template-based UVM code generator"
+ },
+ {
+  "repo": "aritramanna/3-Wide-RISC-V-OOO-RV32-IM-Processor",
+  "stars": 32,
+  "kb": 3424,
+  "license": "Apache-2.0",
+  "about": "3-wide superscalar, out-of-order RISC-V processor (RV32IM subset) in System Verilog, demonstrating key Instruction-Level Parallelism"
+ },
+ {
+  "repo": "athralk/TinyGPU",
+  "stars": 32,
+  "kb": 1152,
+  "license": null,
+  "about": "Custom RVV 64 bit vector accelerator for the CVA6 RISC-V CPU. SIMD style layout with 3 memory hierarchies inside the accelerator."
+ },
+ {
+  "repo": "greatscottgadgets/luna-soc",
+  "stars": 32,
+  "kb": 604,
+  "license": "BSD-3-Clause",
+  "about": "Amaranth HDL libary for building USB-capable SoC designs."
+ },
+ {
+  "repo": "kagandikmen/TPU.sv",
+  "stars": 32,
+  "kb": 789,
+  "license": "MIT",
+  "about": "Anatomy of a powerhouse: SystemVerilog TPU based on Google TPU v1"
+ },
+ {
+  "repo": "LIV2/GottaGoFastRAM2000",
+  "stars": 32,
+  "kb": 936,
+  "license": "NOASSERTION",
+  "about": "8MB autoconfig fast memory for the Amiga 2000"
+ },
+ {
+  "repo": "MiSTer-devel/MSX_MiSTer",
+  "stars": 32,
+  "kb": 182011,
+  "license": "GPL-3.0",
+  "about": "MSX computers"
+ },
+ {
+  "repo": "mmdnmz/Eyeriss",
+  "stars": 32,
+  "kb": 32,
+  "license": null,
+  "about": "Eyeriss\u2011V1 CNN Hardware Accelerator (Verilog) fully parametric. This repository contains the complete Verilog implementation of a functioning CNN hardware accelerator based on the Eyeriss\u2011V1 architecture. Designed for energy\u2010efficient deep learning, the design implements the row\u2011stationary dataflow to maximize data reuse and minimize data movement."
+ },
+ {
+  "repo": "nand2mario/z286",
+  "stars": 32,
+  "kb": 43249,
+  "license": "Apache-2.0",
+  "about": "A pipelined 80286-class FPGA softcore CPU"
+ },
+ {
+  "repo": "nelsoncsc/verilaxi",
+  "stars": 32,
+  "kb": 4877,
+  "license": "MIT",
+  "about": "SystemVerilog AXI verification library and video-DMA IP: AXI4/Lite/Stream BFMs, triple-buffer VDMA, and multi-tap temporal VDMA with byte-exact real-image round-trip tests. Verilator \u00b7 Yosys \u00b7 Docker \u00b7 CI."
+ },
+ {
+  "repo": "pulp-platform/apb",
+  "stars": 32,
+  "kb": 103,
+  "license": "NOASSERTION",
+  "about": "APB Logic"
+ },
+ {
+  "repo": "sean-galloway/RTLDesignSherpa",
+  "stars": 32,
+  "kb": 2833168,
+  "license": "MIT",
+  "about": "This site is hopefully a springboard for others to learn about coding in System Verilog and experimenting with FPGAs."
+ },
+ {
+  "repo": "splinedrive/kianv-angstrom",
+  "stars": 32,
+  "kb": 833,
+  "license": "NOASSERTION",
+  "about": "KianV \u00c5ngstr\u00f6m: mainline Linux with Sv32 on iCE40 iCEstick and iCESugar-nano."
+ },
+ {
+  "repo": "TJaineera/tiny-gpu",
+  "stars": 32,
+  "kb": 73,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "123-code/gpu_design",
+  "stars": 31,
+  "kb": 32841,
+  "license": null,
+  "about": "A from-scratch GPU stack: custom SIMT hardware in Verilog \u2192 a 16-bit ISA + assembler \u2192 J++, a small C-like language and compiler \u2014 all running on a Tang Nano 20K FPGA."
+ },
+ {
+  "repo": "anishathalye/notary",
+  "stars": 31,
+  "kb": 51,
+  "license": "MIT",
+  "about": "Notary: A Device for Secure Transaction Approval \ud83d\udcdf"
+ },
+ {
+  "repo": "betrusted-io/gateware",
+  "stars": 31,
+  "kb": 1835,
+  "license": "NOASSERTION",
+  "about": "IP submodules, formatted for easier CI integration"
+ },
+ {
+  "repo": "dh219/DSTB",
+  "stars": 31,
+  "kb": 1102,
+  "license": "GPL-2.0",
+  "about": "David's ST Booster"
+ },
+ {
+  "repo": "howardlau1999/flapga-mario",
+  "stars": 31,
+  "kb": 305,
+  "license": null,
+  "about": "FlaPGA Mario - A flappy-bird like video game implemented in Verilog for Basys3"
+ },
+ {
+  "repo": "IC-Design-Verify/wujian100_uvm",
+  "stars": 31,
+  "kb": 2423,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "ika-musume/ASIC_RE",
+  "stars": 31,
+  "kb": 86861,
+  "license": "BSD-2-Clause",
+  "about": "Gate array reverse engineering"
+ },
+ {
+  "repo": "ika-musume/IKAOPLL",
+  "stars": 31,
+  "kb": 22716,
+  "license": "BSD-2-Clause",
+  "about": "BSD licensed YM2413/VRC-7 cycle-accurate core"
+ },
+ {
+  "repo": "JohnH2448/Anvil-Pro",
+  "stars": 31,
+  "kb": 986,
+  "license": "MIT",
+  "about": "RISC-V Dual-Issue RV32I Core in SystemVerilog"
+ },
+ {
+  "repo": "kaushalmodi/nim-systemverilog-dpic",
+  "stars": 31,
+  "kb": 2984,
+  "license": null,
+  "about": "Using Nim to interface with SystemVerilog test benches via DPI-C"
+ },
+ {
+  "repo": "lingbai-kong/computer-system",
+  "stars": 31,
+  "kb": 114309,
+  "license": "NOASSERTION",
+  "about": "\u540c\u6d4e\u5927\u5b66CS\u300a\u8ba1\u7b97\u673a\u7cfb\u7edf\u5b9e\u9a8c\u300b\u5b9e\u9a8c\u4e8cTongJi University CS computer system experiment assignment 2\u300a\u81ea\u5df1\u52a8\u624b\u5199 CPU\u300bSOPC\u5b9e\u73b0\u4e0e\u64cd\u4f5c\u7cfb\u7edf\u79fb\u690d"
+ },
+ {
+  "repo": "loongson-community/open-la500",
+  "stars": 31,
+  "kb": 11560,
+  "license": "MulanPSL-2.0",
+  "about": "Mirror of https://gitee.com/loongson-edu/open-la500.git"
+ },
+ {
+  "repo": "max-kudinov/hardware_raycast",
+  "stars": 31,
+  "kb": 21413,
+  "license": "MIT",
+  "about": "SystemVerilog raycaster"
+ },
+ {
+  "repo": "myriadrf/LimeDSP",
+  "stars": 31,
+  "kb": 50927,
+  "license": "Apache-2.0",
+  "about": "Lime Digital Signal Processing"
+ },
+ {
+  "repo": "Open-Source-Hardware-Initiative/AES",
+  "stars": 31,
+  "kb": 55698,
+  "license": "Apache-2.0",
+  "about": "Open Source AES"
+ },
+ {
+  "repo": "PKU-SEC-Lab/LightMamba",
+  "stars": 31,
+  "kb": 13360,
+  "license": null,
+  "about": "Code release for LightMamba accepted by DATE 2025"
+ },
+ {
+  "repo": "pongsagon/tt07-tiniest-gpu",
+  "stars": 31,
+  "kb": 30835,
+  "license": "Apache-2.0",
+  "about": "A tiniest ASIC GPU that can render only two texture mapped triangles "
+ },
+ {
+  "repo": "serge0699/synth_school_verif_tasks",
+  "stars": 31,
+  "kb": 995,
+  "license": null,
+  "about": "\u0420\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0438\u0439 \u0437\u0430\u0434\u0430\u043d\u0438\u0439 \u0438 \u043f\u0440\u0438\u043c\u0435\u0440\u043e\u0432 \u043d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044f \u0444\u0443\u043d\u043a\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u043e\u0439 \u0432\u0435\u0440\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u0438 \u0428\u043a\u043e\u043b\u044b \u0441\u0438\u043d\u0442\u0435\u0437\u0430 \u0446\u0438\u0444\u0440\u043e\u0432\u044b\u0445 \u0441\u0445\u0435\u043c "
+ },
+ {
+  "repo": "uttamcoomar/NN_Digits",
+  "stars": 31,
+  "kb": 24146,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "Wren6991/TwoWireDebug",
+  "stars": 31,
+  "kb": 192,
+  "license": "CC0-1.0",
+  "about": "Yet Another Debug Transport"
+ },
+ {
+  "repo": "Yii2004/TinyCoDesign",
+  "stars": 31,
+  "kb": 43,
+  "license": "MIT",
+  "about": "Minimal FPGA hardware/software co-design demo with UART protocol, scratchpad memory, and an int8 dot-product accelerator, plus Python/C++ runtimes."
+ },
+ {
+  "repo": "algofoogle/raybox-zero",
+  "stars": 30,
+  "kb": 8176,
+  "license": null,
+  "about": "Minimal implementation of Raybox HDL ray caster concept"
+ },
+ {
+  "repo": "AngeloJacobo/UberDDR4",
+  "stars": 30,
+  "kb": 978,
+  "license": "GPL-3.0",
+  "about": "Opensource DDR4 Controller"
+ },
+ {
+  "repo": "azonenberg/latentpacket",
+  "stars": 30,
+  "kb": 106855,
+  "license": "BSD-3-Clause",
+  "about": "The LATENTPACKET network infrastructure platform"
+ },
+ {
+  "repo": "BigManRaffa/Clementine",
+  "stars": 30,
+  "kb": 22892,
+  "license": "Apache-2.0",
+  "about": "SPI-Programmable 4-Lane int8 SIMT GPU ASIC with hardware branch divergence and custom 16-bit ISA on the SKY130 PDK, TTSKY26c Tiny Tapeout Shuttle"
+ },
+ {
+  "repo": "BLogic-Microelectronic/BLogic-MCU",
+  "stars": 30,
+  "kb": 1563490,
+  "license": "GPL-3.0",
+  "about": "BLogic MCU - RISC-V (CV32E40P, RV32IMC) microcontroller SoC with a custom AXI4 interconnect and a TinyConv keyword-spotting AI accelerator (21\u00d7 vs software). sky130 GDSII signed off at 27 MHz, runs on a Genesys 2 FPGA at 50 MHz, JTAG debug. TEKNOFEST 2026 Chip Design Competition - OST\u0130M Technical University"
+ },
+ {
+  "repo": "chance189/I2C_Master",
+  "stars": 30,
+  "kb": 93,
+  "license": "MIT",
+  "about": "Verilog module for I2C Master, up to 16 bit sub addr, 7bit slave address, and multiple byte read/write capable"
+ },
+ {
+  "repo": "ChatDesignVerification/GenBen",
+  "stars": 30,
+  "kb": 13775,
+  "license": null,
+  "about": "Generative Benchmark for LLM-Aided Hardware Design"
+ },
+ {
+  "repo": "drom/quark",
+  "stars": 30,
+  "kb": 68,
+  "license": "MIT",
+  "about": "Stack CPU :construction: Work In Progress :construction:"
+ },
+ {
+  "repo": "efabless/caravel_mgmt_soc_litex",
+  "stars": 30,
+  "kb": 4930376,
+  "license": "Apache-2.0",
+  "about": "https://caravel-mgmt-soc-litex.readthedocs.io/en/latest/"
+ },
+ {
+  "repo": "eivindbohler/rollin-llama",
+  "stars": 30,
+  "kb": 2835,
+  "license": "GPL-2.0",
+  "about": "The Rollin' Llama wavetable board"
+ },
+ {
+  "repo": "forth32/dvk-fpga",
+  "stars": 30,
+  "kb": 50520,
+  "license": "AGPL-3.0",
+  "about": "FPGA-\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440 \u0434\u043b\u044f \u0441\u0431\u043e\u0440\u043a\u0438 \u044d\u0432\u043c \u0414\u0412\u041a \u0438 \u042d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u0438\u043a\u0430-60"
+ },
+ {
+  "repo": "gerbilbyte/DeMoN2",
+  "stars": 30,
+  "kb": 16009,
+  "license": "NOASSERTION",
+  "about": "The successor to the original DeMoN cart for the Amiga 500 and Amiga 500+ computers."
+ },
+ {
+  "repo": "Kingfish404/raptor-chip",
+  "stars": 30,
+  "kb": 19894,
+  "license": "Apache-2.0",
+  "about": "A RISC-V processor, marchid: 50 (0x32), [RVA23S64/RVI20U32]. Open to verification and community challenges! @THU-HAS"
+ },
+ {
+  "repo": "MiSTer-devel/Archie_MiSTer",
+  "stars": 30,
+  "kb": 24201,
+  "license": null,
+  "about": "Acorn Archimedes for MiSTer"
+ },
+ {
+  "repo": "munetomo-maruyama/mmRISC-3",
+  "stars": 30,
+  "kb": 30581,
+  "license": "Apache-2.0",
+  "about": "4-wide, 6-issue out-of-order 64-bit RISC-V (RV64GC) CPU designed entirely by Claude Code. Runs Linux (BusyBox, Debian 13) on a Digilent Nexys Video (XC7A200T) at 50 MHz: 8.409 CoreMark/MHz (-O2), 9.131 (-O3+), 3.953 DMIPS/MHz. Successor of mmRISC-2."
+ },
+ {
+  "repo": "NoviceLevel/Pcileech-QuantumStealth-Max",
+  "stars": 30,
+  "kb": 2066,
+  "license": "MIT",
+  "about": "let's explore the structure of holography\u3002\u8ba9\u6211\u4eec\u63a2\u7d22\u2018\u5168\u606f\u2019\u6280\u672f\u7684\u7ed3\u6784"
+ },
+ {
+  "repo": "OpenSourceSDRLab/PlutoSky-R2",
+  "stars": 30,
+  "kb": 369821,
+  "license": "Apache-2.0",
+  "about": "Custom Hardware and Firmware Files for the PlutoSky-R2"
+ },
+ {
+  "repo": "PacoReinaCampo/MPSoC-NoC",
+  "stars": 30,
+  "kb": 34097,
+  "license": "MIT",
+  "about": "Network on Chip for MPSoC"
+ },
+ {
+  "repo": "taitashaw/fpga-ai-accelerator",
+  "stars": 30,
+  "kb": 62,
+  "license": "MIT",
+  "about": "Open-source 8\u00d78 INT8 systolic array inference accelerator \u2014 from RTL to bitstream"
+ },
+ {
+  "repo": "ThalesGroup/cva6-softcore-contest",
+  "stars": 30,
+  "kb": 144682,
+  "license": "NOASSERTION",
+  "about": "CVA6 softcore contest"
+ },
+ {
+  "repo": "a1k0n/tt08-vga-donut",
+  "stars": 29,
+  "kb": 202,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "amitvsuryavanshi04/100_DAYS_VERILOG_SV",
+  "stars": 29,
+  "kb": 8268,
+  "license": null,
+  "about": "Starting my 100 days verilog RTL, and basic system verilog coding challenge from , 21 may 2024"
+ },
+ {
+  "repo": "anykrver/neuraedge-",
+  "stars": 29,
+  "kb": 313,
+  "license": "NOASSERTION",
+  "about": "A minimal neuromorphic chip design in SystemVerilog to learn how brain-inspired computing works from the ground up."
+ },
+ {
+  "repo": "arhamhashmi01/rv32i-pipeline-processor",
+  "stars": 29,
+  "kb": 522,
+  "license": null,
+  "about": "This repository contain the implementaton of RV32I 5-Stage-Pipeline-Processor based on RISC-V ISA and designed on Verilog"
+ },
+ {
+  "repo": "dannydyl/SONY-Cell-SPU-Processor",
+  "stars": 29,
+  "kb": 27939,
+  "license": null,
+  "about": "This repository contains the complete Verilog implementation and supporting tools for a cycle-accurate, dual-issue pipelined multimedia processor inspired by the Synergistic Processing Unit (SPU) of the Cell Broadband Engine architecture. "
+ },
+ {
+  "repo": "emu-russia/mappers",
+  "stars": 29,
+  "kb": 132525,
+  "license": "CC0-1.0",
+  "about": "NES/Famicom/Famiclones Mappers Research"
+ },
+ {
+  "repo": "Essenceia/blake2_asic",
+  "stars": 29,
+  "kb": 34771,
+  "license": "Apache-2.0",
+  "about": "SKY130A implementatoin of the Blake2s hash algorithm"
+ },
+ {
+  "repo": "hlslibs/ac_ml",
+  "stars": 29,
+  "kb": 22594,
+  "license": "Apache-2.0",
+  "about": "Algorithmic C Machine Learning Library"
+ },
+ {
+  "repo": "LX050724/HFLink",
+  "stars": 29,
+  "kb": 30523,
+  "license": "Apache-2.0",
+  "about": "\u5b8c\u5168\u4f7f\u7528FPGA\u5b9e\u73b0\u7684\u9ad8\u901fDAP"
+ },
+ {
+  "repo": "mbits-mirafra/i3c_avip",
+  "stars": 29,
+  "kb": 92503,
+  "license": "MIT",
+  "about": "Verification IP project for I3C protocol "
+ },
+ {
+  "repo": "MiSTle-Dev/Boards",
+  "stars": 29,
+  "kb": 206667,
+  "license": null,
+  "about": "Custom board designs for MiSTle projects"
+ },
+ {
+  "repo": "OneB1ank/pcileech-as02-3p",
+  "stars": 29,
+  "kb": 291,
+  "license": "GPL-3.0",
+  "about": "AS02MC04 XCKU3P PCILeech-compatible FPGA port with 25G RawUDP transport on SFP1"
+ },
+ {
+  "repo": "openhwfoundation/cv-hpdcache-verif",
+  "stars": 29,
+  "kb": 1812,
+  "license": "Apache-2.0",
+  "about": "Verification environment for the OpenHW Group's CORE-V High Performance Data Cache controller."
+ },
+ {
+  "repo": "openXC7/synthgui",
+  "stars": 29,
+  "kb": 21404,
+  "license": "GPL-3.0",
+  "about": "A simple GUI to tie together FPGA synthesis, place and route, timing analysis, layout vs schematic and bitstreams"
+ },
+ {
+  "repo": "pulp-platform/ace",
+  "stars": 29,
+  "kb": 578,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "Purdue-SoCET/atalla",
+  "stars": 29,
+  "kb": 713939,
+  "license": "Apache-2.0",
+  "about": "Open-source AI Accelerator Stack integrating compute, memory, and software \u2014 from RTL to PyTorch."
+ },
+ {
+  "repo": "TAPR/OpenHPSDR-Firmware",
+  "stars": 29,
+  "kb": 347133,
+  "license": "GPL-3.0",
+  "about": "This is the verilog code for the various FPGA in the OpenHPSDR Radios"
+ },
+ {
+  "repo": "ucb-substrate/sram22_sky130_macros",
+  "stars": 29,
+  "kb": 765521,
+  "license": "BSD-3-Clause",
+  "about": "SKY130 SRAM macros generated by SRAM 22"
+ },
+ {
+  "repo": "vicharak-in/Gati",
+  "stars": 29,
+  "kb": 722894,
+  "license": "GPL-2.0",
+  "about": "Gati Accelerates Your CNN Algorithms!"
+ },
+ {
+  "repo": "AsFigo/ivl_uvm",
+  "stars": 28,
+  "kb": 3028,
+  "license": "Apache-2.0",
+  "about": "Adding UVM support to Icarus Verilog by taking a step-by-step, bottom-up approach."
+ },
+ {
+  "repo": "BAO-Rongxin/Intelligent-BLDC-driver",
+  "stars": 28,
+  "kb": 10848,
+  "license": null,
+  "about": "The project includes codes, specification, presentation and other information."
+ },
+ {
+  "repo": "dbalsom/cga_sim",
+  "stars": 28,
+  "kb": 308,
+  "license": "NOASSERTION",
+  "about": "A digital logic simulation of the IBM CGA card"
+ },
+ {
+  "repo": "FranklineMisango/hft-fpga-accelerator",
+  "stars": 28,
+  "kb": 1195,
+  "license": "MIT",
+  "about": "FPGA, CuDNN/CUDA & C++ Hybrid infrastructure for ultra low-latency algorithmic trading. Implements market data parsing, order book management, and strategy logic in Verilog/VHDL.   Designed for Xilinx/Intel FPGAs with PCIe/10G networking support."
+ },
+ {
+  "repo": "HWSec-UNC/verification-benchmarks",
+  "stars": 28,
+  "kb": 46120,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "KaiPereira/M.2-FPGA-Accelerator",
+  "stars": 28,
+  "kb": 2104996,
+  "license": null,
+  "about": "A low-cost, M.2 M-Key PCIe FPGA hardware accelerator devboard for hobbyists!"
+ },
+ {
+  "repo": "kelvin0207/SparSynergy",
+  "stars": 28,
+  "kb": 107,
+  "license": null,
+  "about": "Open source RTL implementation of Tensor Core, Sparse Tensor Core, BitWave and SparSynergy in the article: \"SparSynergy: Unlocking Flexible and Efficient DNN Acceleration through Multi-Level Sparsity\""
+ },
+ {
+  "repo": "Mr-Bossman/KISC-V",
+  "stars": 28,
+  "kb": 1369,
+  "license": null,
+  "about": "KISCV, a KISS principle riscv32i CPU"
+ },
+ {
+  "repo": "Netie-AI/OpenHBM",
+  "stars": 28,
+  "kb": 16722,
+  "license": "Apache-2.0",
+  "about": "An open-source, JEDEC JESD270-4A-compliant HBM4 memory subsystem (controller + PHY-shim + DFT + RAS + security wrapper) tightly coupled to an open RISC-V-native LPU accelerator. Apache-2.0 RTL, CERN-OHL-W-2.0 analog/GDSII, trademark-controlled compatibility certification."
+ },
+ {
+  "repo": "paradigm-works/uvmtb_template",
+  "stars": 28,
+  "kb": 15,
+  "license": "MIT",
+  "about": "Simple UVM testbench development using the uvmtb_template files"
+ },
+ {
+  "repo": "paramsaini87/soc-gds2-flow",
+  "stars": 28,
+  "kb": 11334,
+  "license": null,
+  "about": "RISC-V SoC \u2014 Complete RTL-to-GDSII Flow (SKY130 130nm) | 34 Hardened Modules | 107K+ Gates"
+ },
+ {
+  "repo": "pulp-platform/fpu_div_sqrt_mvp",
+  "stars": 28,
+  "kb": 778,
+  "license": "NOASSERTION",
+  "about": "[UNRELEASED] FP div/sqrt unit for transprecision"
+ },
+ {
+  "repo": "pulp-platform/obi",
+  "stars": 28,
+  "kb": 275,
+  "license": "NOASSERTION",
+  "about": "OBI SystemVerilog synthesizable interconnect IPs for on-chip communication"
+ },
+ {
+  "repo": "rates37/advent-of-fpga-2025",
+  "stars": 28,
+  "kb": 8603,
+  "license": "MIT",
+  "about": "Advent of Code puzzles, solved in Hardware"
+ },
+ {
+  "repo": "wind-zinc/axi4-dma-subsystem-verification",
+  "stars": 28,
+  "kb": 4881,
+  "license": "MIT",
+  "about": "AXI4 Memory-to-Memory DMA Subsystem Integration and Verification Using SystemVerilog/UVM"
+ },
+ {
+  "repo": "wupd1122/llama2.c-260k-rtl-fpga",
+  "stars": 28,
+  "kb": 12467,
+  "license": null,
+  "about": "A minimal RTL implementation of llama2.c stories260K forward inference on FPGA"
+ },
+ {
+  "repo": "ZipCPU/wbsata",
+  "stars": 28,
+  "kb": 2012,
+  "license": "GPL-3.0",
+  "about": "Wishbone SATA Controller"
+ },
+ {
+  "repo": "acelin1981/embedded-qcal-sugeno-controller",
+  "stars": 27,
+  "kb": 39,
+  "license": "MIT",
+  "about": "Verilog-based embedded calibration controller (Singleton Sugeno fuzzy) with APB config and drift-monitor benchmark"
+ },
+ {
+  "repo": "anishathalye/knox-hsm",
+  "stars": 27,
+  "kb": 182,
+  "license": "MIT",
+  "about": "Circuits and hardware security modules formally verified with Knox \ud83d\udd10"
+ },
+ {
+  "repo": "Aquaticfuller/OpenExSys_CoherentCache",
+  "stars": 27,
+  "kb": 1717,
+  "license": "BSD-3-Clause",
+  "about": "OpenExSys_CoherentCache a directory-based MESI protocol coherent cache IP."
+ },
+ {
+  "repo": "arunkpv/vsd-hdp",
+  "stars": 27,
+  "kb": 69250,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "besm6/micro-besm",
+  "stars": 27,
+  "kb": 111924,
+  "license": "MIT",
+  "about": "Replica of micro-BESM computer"
+ },
+ {
+  "repo": "FanosResearch/OpenDRAM",
+  "stars": 27,
+  "kb": 22645,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "fzi-forschungszentrum-informatik/yana",
+  "stars": 27,
+  "kb": 4205,
+  "license": "CERN-OHL-W-2.0",
+  "about": "End-to-End Framework f\u00fcr Training, Optimierung und FPGA-Deployment effizienter Spiking Neural Networks (SNN)."
+ },
+ {
+  "repo": "githubofaliyev/SNN-DSE",
+  "stars": 27,
+  "kb": 11912,
+  "license": "MIT",
+  "about": "Hardware and software implementation of Sparsely-active SNNs"
+ },
+ {
+  "repo": "GuardianSoul/openfpga-NintendoDS",
+  "stars": 27,
+  "kb": 7464,
+  "license": "GPL-3.0",
+  "about": "A Nintendo DS core for the Analogue Pocket"
+ },
+ {
+  "repo": "iammituraj/fifo",
+  "stars": 27,
+  "kb": 84,
+  "license": null,
+  "about": "Synchronous FIFOs designed in Verilog/System Verilog."
+ },
+ {
+  "repo": "MuhammadMajiid/RV64IMAC",
+  "stars": 27,
+  "kb": 59457,
+  "license": null,
+  "about": "RV64IMAC modelling using System Verilog HDL"
+ },
+ {
+  "repo": "nguyenquanicd/UvmEnvUartApb",
+  "stars": 27,
+  "kb": 9070,
+  "license": null,
+  "about": "This is the UVM environment for UART-APB IP core. This environment contains full UVM components. It is only used for studing and invetigating the UVM env."
+ },
+ {
+  "repo": "Obijuan/myslides",
+  "stars": 27,
+  "kb": 798901,
+  "license": null,
+  "about": "Collection of my presentations"
+ },
+ {
+  "repo": "OmGupta28/SmolPCIe",
+  "stars": 27,
+  "kb": 143,
+  "license": null,
+  "about": "A PCIe RTL implementation"
+ },
+ {
+  "repo": "opencomputeproject/HWMgmt-Module-DCSCM-LTPI",
+  "stars": 27,
+  "kb": 2775,
+  "license": "MIT",
+  "about": "DC-SCM LTPI Reference Implementation"
+ },
+ {
+  "repo": "openhwfoundation/cvfpu-uvm",
+  "stars": 27,
+  "kb": 589,
+  "license": "NOASSERTION",
+  "about": "UVM Verification Environment for the CVFPU"
+ },
+ {
+  "repo": "splinedrive/KianV-RV32IMA-RISC-V-uLinux-SoC",
+  "stars": 27,
+  "kb": 135,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "TheTry16/Animation_Projector",
+  "stars": 27,
+  "kb": 23,
+  "license": null,
+  "about": "\u540c\u6d4e\u5927\u5b66\u6570\u5b57\u903b\u8f91\u5927\u4f5c\u4e1a\u3002\u57fa\u4e8eVGA\u3001mp3\u7684\u56fe\u7247\u97f3\u4e50\u663e\u793a\u5668"
+ },
+ {
+  "repo": "yhinai/TensorGPGPU",
+  "stars": 27,
+  "kb": 33481,
+  "license": "Apache-2.0",
+  "about": "RISC-V vector and tensor compute extensions for Vortex GPGPU acceleration for ML workloads. Optimized for transformer models, CNNs, and generative AI with configurable precision (FP32/16/BF16/INT8)."
+ },
+ {
+  "repo": "zero-day-labs/riscv-iopmp",
+  "stars": 27,
+  "kb": 996,
+  "license": "Apache-2.0",
+  "about": "IOPMP IP "
+ },
+ {
+  "repo": "aelog134256/iclab2024fall",
+  "stars": 26,
+  "kb": 150,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "AsadiAhmad/ALU-8Bit",
+  "stars": 26,
+  "kb": 432,
+  "license": "MIT",
+  "about": "ALU Verilog Project calculate add, subtract, increment, decrement, multiply"
+ },
+ {
+  "repo": "bingreeky/iCoder",
+  "stars": 26,
+  "kb": 4671,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "bpvsr/2_Interview_Questions",
+  "stars": 26,
+  "kb": 21478,
+  "license": null,
+  "about": "# 3.Interview_Questions In my experience, the questions i faced in the interviews and the people surrounded me must have faced a couple of good questions. All the Questions will be posted here. If any from the side of users also, if given they will be posted here. Please let me know if there any corrections in the solutions given by me."
+ },
+ {
+  "repo": "dinoboards/V9958-Super",
+  "stars": 26,
+  "kb": 185702,
+  "license": "BSD-3-Clause",
+  "about": "Migrated to codeberg"
+ },
+ {
+  "repo": "hkust-zhiyao/NetTAG",
+  "stars": 26,
+  "kb": 3220,
+  "license": null,
+  "about": "NetTAG: A Multimodal RTL-and-Layout-Aligned Netlist Foundation Model via Text-Attributed Graph (DAC'25)"
+ },
+ {
+  "repo": "HWSec-UNC/Sylvia",
+  "stars": 26,
+  "kb": 17579,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "ic-lab-duth/DRIM",
+  "stars": 26,
+  "kb": 366,
+  "license": "MIT",
+  "about": "DUTH RISC-V Microprocessor"
+ },
+ {
+  "repo": "idea-fasoc/openfasoc-tapeouts",
+  "stars": 26,
+  "kb": 336603,
+  "license": "Apache-2.0",
+  "about": "Tapeouts done using OpenFASOC"
+ },
+ {
+  "repo": "msinger/iceboy",
+  "stars": 26,
+  "kb": 20692,
+  "license": "NOASSERTION",
+  "about": "Game Boy clone for Lattice iCE40 FPGAs"
+ },
+ {
+  "repo": "nova-studios-hw/novagpu-ts1t",
+  "stars": 26,
+  "kb": 166261,
+  "license": "NOASSERTION",
+  "about": "Verilog experimental GPU demonstrated on physical Cyclone 10 LP: FP32 geometry, textured tile rasterization, directional shadows, 720p60 scanout, and a custom OpenGL 1.1-style C API."
+ },
+ {
+  "repo": "ra1nb0w/odyssey2sdr",
+  "stars": 26,
+  "kb": 33923,
+  "license": null,
+  "about": "Odyssey 2 SDR software (openHPSDR Angelia like radio)"
+ },
+ {
+  "repo": "sipeed/TangMega-60K-example",
+  "stars": 26,
+  "kb": 9815,
+  "license": "NOASSERTION",
+  "about": "TangMega 60K example"
+ },
+ {
+  "repo": "spacestate1/Arcade-taitoF3_MiSTer",
+  "stars": 26,
+  "kb": 27717,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "vaibruce/Image_Recognition_Using_CNN_In_Verilog",
+  "stars": 26,
+  "kb": 292,
+  "license": null,
+  "about": "This repository contains the implementation of an image recognition model using a Convolutional Neural Network (CNN). The primary goal of this project is to detect the number of times a specific test pattern appears in a given input image."
+ },
+ {
+  "repo": "venomix666/nano6502",
+  "stars": 26,
+  "kb": 550,
+  "license": "BSD-2-Clause",
+  "about": "6502 SoC for the Tang Nano 20k FPGA Board"
+ },
+ {
+  "repo": "vision-agh/gcnn-dvs-fpga",
+  "stars": 26,
+  "kb": 47534,
+  "license": "GPL-3.0",
+  "about": "Hardware Acceleration of Neural Networks for Event Camera-Based Object Detection on SoC FPGAs"
+ },
+ {
+  "repo": "xerpi/tiny5",
+  "stars": 26,
+  "kb": 355,
+  "license": "MIT",
+  "about": "RISC-V Processor Implementation (RV32IM, TileLink-UL)"
+ },
+ {
+  "repo": "ZipCPU/qoiimg",
+  "stars": 26,
+  "kb": 320,
+  "license": "GPL-3.0",
+  "about": "Quite OK image compression Verilog implementation"
+ },
+ {
+  "repo": "zlagpacan/437_OoO",
+  "stars": 26,
+  "kb": 5454,
+  "license": null,
+  "about": "Dual-Core Out-of-Order MIPS CPU Design"
+ },
+ {
+  "repo": "2268977258/binocular-stitching",
+  "stars": 25,
+  "kb": 68726,
+  "license": "Apache-2.0",
+  "about": "\u57fa\u4e8e\u6613\u7075\u601dTi60F225\u5f00\u53d1\u677f\u548cMT9M001\u53cc\u76ee\u6444\u50cf\u5934\uff0c\u4f7f\u7528Verilog\u8bed\u8a00\u5b8c\u6210\u7684\u53cc\u76ee\u62fc\u63a5\u9879\u76ee\u3002\u6444\u50cf\u5934\u8f93\u5165\u56fe\u50cf\u6570\u636e\u540e\uff0c\u5728\u4f7f\u7528FAST\u8ba1\u7b97\u56fe\u50cf\u7279\u5f81\u70b9\u7684\u540c\u65f6\uff0c\u6784\u5efa\u6ed1\u52a8\u7a97\u53e3\u8ba1\u7b97\u56fe\u50cf\u5404\u4e2a\u50cf\u7d20\u70b9\u7684BRIEF\u63cf\u8ff0\u7b26\uff0c\u5b8c\u6210\u540e\u6839\u636eBRIEF\u63cf\u8ff0\u7b26\u5bf9\u4e24\u5e45\u56fe\u50cf\u4e0a\u7684\u7279\u5f81\u70b9\u8fdb\u884c\u66b4\u529b\u5339\u914d\uff0c\u6700\u540e\u901a\u8fc7\u5339\u914d\u7ed3\u679c\u8ba1\u7b97\u62fc\u63a5\u53c2\u6570\uff0c\u5b8c\u6210\u56fe\u50cf\u7684\u62fc\u63a5\u3002"
+ },
+ {
+  "repo": "analogdevicesinc/testbenches",
+  "stars": 25,
+  "kb": 14724,
+  "license": "GPL-2.0",
+  "about": "Testbenches for HDL projects"
+ },
+ {
+  "repo": "bsc-loca/mmu",
+  "stars": 25,
+  "kb": 1361,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "ElectronAsh/DC_MiSTer",
+  "stars": 25,
+  "kb": 100600,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "hongpengWu/BigBird-CPU-Lab",
+  "stars": 25,
+  "kb": 115,
+  "license": "MIT",
+  "about": "BigBird: A Beginner-Friendly RV32I CPU Tutorial.The really zero-to-cpu"
+ },
+ {
+  "repo": "ika-musume/IKASCC",
+  "stars": 25,
+  "kb": 48003,
+  "license": "BSD-2-Clause",
+  "about": "A die shot based cycle-accurate Konami SCC core"
+ },
+ {
+  "repo": "jlrh/gaelco-fpga",
+  "stars": 25,
+  "kb": 48688,
+  "license": "GPL-3.0",
+  "about": "Cores FPGA de arcades de Gaelco"
+ },
+ {
+  "repo": "kulikov0/red_eyes_is_all_you_need",
+  "stars": 25,
+  "kb": 13821,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "kxynos/embedded_hacking",
+  "stars": 25,
+  "kb": 213,
+  "license": "MIT",
+  "about": "Collection of scripts and how-to for hacking embedded devices"
+ },
+ {
+  "repo": "lvzhengde/tsn-soc",
+  "stars": 25,
+  "kb": 19438,
+  "license": "BSD-3-Clause",
+  "about": "The SoC Design for Time-Sensitive Networking (TSN)"
+ },
+ {
+  "repo": "MarceloDaEnc/power-estimation-VCD-SKY130",
+  "stars": 25,
+  "kb": 4436,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "myriadrf/LimeSDR_GW",
+  "stars": 25,
+  "kb": 174047,
+  "license": "Apache-2.0",
+  "about": "LiteX-based gateware for LimeSDR boards."
+ },
+ {
+  "repo": "powchan/SCCPU_sim_RV32I",
+  "stars": 25,
+  "kb": 405,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "RTimothyEdwards/gf180mcu_ocd_ip_sram",
+  "stars": 25,
+  "kb": 15973,
+  "license": "Apache-2.0",
+  "about": "3.3V SRAM macros for GF180MCU, based on the original 5V SRAM macros."
+ },
+ {
+  "repo": "secworks/blake2s",
+  "stars": 25,
+  "kb": 607,
+  "license": "BSD-2-Clause",
+  "about": "Verilog implementation of the 32-bit version of the Blake2 hash function"
+ },
+ {
+  "repo": "TinyTapeout/ttsky-analog-template",
+  "stars": 25,
+  "kb": 31,
+  "license": "Apache-2.0",
+  "about": "Submission template for Tiny Tapeout SKY130 (ChipFoundry) shuttles - analog, mixed signal and custom GDS projects"
+ },
+ {
+  "repo": "ucb-bar/nvdla-wrapper",
+  "stars": 25,
+  "kb": 1250,
+  "license": null,
+  "about": "Wraps the NVDLA project for Chipyard integration"
+ },
+ {
+  "repo": "vproc/vicuna2_core",
+  "stars": 25,
+  "kb": 717,
+  "license": null,
+  "about": "RISC-V Zve32x, Zve32f, Zvfh Vector Coprocessor "
+ },
+ {
+  "repo": "wavelet-lab/usdr-fpga",
+  "stars": 25,
+  "kb": 1798,
+  "license": "CERN-OHL-P-2.0",
+  "about": "FPGA for uSDR"
+ },
+ {
+  "repo": "yuffeenn/C906-Minimal-SOC",
+  "stars": 25,
+  "kb": 161965,
+  "license": null,
+  "about": "\u57fa\u4e8e\u7384\u94c1openc906\uff0c\u642d\u5efa\u6700\u5c0f\u5316SoC\u7cfb\u7edf"
+ },
+ {
+  "repo": "aekanman/FPGA-video-decoder",
+  "stars": 24,
+  "kb": 405981,
+  "license": "MIT",
+  "about": " :space_invader: Design and implementation of a video decoder on an Altera Cyclone V FPGA board."
+ },
+ {
+  "repo": "akoaysigod/pocket_saturn_core",
+  "stars": 24,
+  "kb": 835,
+  "license": "GPL-3.0",
+  "about": "A Sega Saturn core for Analogue Pocket"
+ },
+ {
+  "repo": "barryZZJ/Hardware_Design",
+  "stars": 24,
+  "kb": 45078,
+  "license": null,
+  "about": "\u57fa\u4e8e Verilog \u7684 MIPS \u4e94\u7ea7\u6d41\u6c34 CPU"
+ },
+ {
+  "repo": "bighardperson/-CPU-",
+  "stars": 24,
+  "kb": 42,
+  "license": null,
+  "about": "Verilog miniRV/RISC-V style CPU course project featuring single-cycle and five-stage pipeline designs with hazard handling."
+ },
+ {
+  "repo": "blahm1d/wolf-unit",
+  "stars": 24,
+  "kb": 66265,
+  "license": null,
+  "about": "Midway Wolf unit arcade core for MiSTer - one core, seven cabinets"
+ },
+ {
+  "repo": "borti4938/n64rgb_flex",
+  "stars": 24,
+  "kb": 16603,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "bsc-loca/core_tile",
+  "stars": 24,
+  "kb": 7488,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "chenweiphd/Open3DRISCV",
+  "stars": 24,
+  "kb": 922,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "chipsalliance/rocket-pcb",
+  "stars": 24,
+  "kb": 100661,
+  "license": "Apache-2.0",
+  "about": "PCB libraries and templates for rocket-chip based FPGA/ASIC designs "
+ },
+ {
+  "repo": "EvgenyMuryshkin/qusoc",
+  "stars": 24,
+  "kb": 18505,
+  "license": null,
+  "about": "QuSoC demo projects and template"
+ },
+ {
+  "repo": "HeiChips/heichips25-tapeout",
+  "stars": 24,
+  "kb": 151575,
+  "license": "Apache-2.0",
+  "about": "HeiChips 2025 Tapeout on IHP SG13CMOS 130nm process"
+ },
+ {
+  "repo": "isomoye-msu/pcie_datalink_layer",
+  "stars": 24,
+  "kb": 471049,
+  "license": null,
+  "about": "pcie datalink layer implementation in verilog/systemverilog"
+ },
+ {
+  "repo": "jattree/NextTang",
+  "stars": 24,
+  "kb": 8249,
+  "license": "GPL-3.0",
+  "about": "Unofficial open-source ZX Spectrum Next for Sipeed Tang FPGA boards: the official Next core on the Tang Console 138K and Tang Nano 20K, with a hardware debugger for developers. Community: https://t.me/NextTang YouTube: https://www.youtube.com/@JonOverDoesIt"
+ },
+ {
+  "repo": "johnnycubides/digital-electronic-1-101",
+  "stars": 24,
+  "kb": 66351,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "lieat05/asic_pipe7_vpu",
+  "stars": 24,
+  "kb": 176,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "lowRISC/ethernet",
+  "stars": 24,
+  "kb": 376,
+  "license": null,
+  "about": "Open-source memory-mapped Ethernet MAC for FPGA with RGMII interface"
+ },
+ {
+  "repo": "MiSTer-devel/Vectrex_MiSTer",
+  "stars": 24,
+  "kb": 55487,
+  "license": "NOASSERTION",
+  "about": "Vectrex for MiSTer"
+ },
+ {
+  "repo": "PebPeb/Single-Cycle-RV32I",
+  "stars": 24,
+  "kb": 3489,
+  "license": null,
+  "about": "Single Cycle CPU using the RV32I Base Instruction set"
+ },
+ {
+  "repo": "pulp-platform/pulp-c910",
+  "stars": 24,
+  "kb": 24448,
+  "license": "NOASSERTION",
+  "about": "PULP C910, a superscalar out-of-order RISC-V core adapted from T-Head's openC910 (Alibaba Group) and integrated into the PULP ecosystem with several modifications."
+ },
+ {
+  "repo": "sancus-tee/sancus-core",
+  "stars": 24,
+  "kb": 74844,
+  "license": "BSD-3-Clause",
+  "about": "Minimal OpenMSP430 hardware extensions for isolation and attestation"
+ },
+ {
+  "repo": "taichi-ishitani/rice",
+  "stars": 24,
+  "kb": 194,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "thekoalakoa/Paprium_MiSTer",
+  "stars": 24,
+  "kb": 22952,
+  "license": "GPL-3.0",
+  "about": "Standalone MiSTer FPGA core for Paprium (WaterMelon), ported from the Analogue Pocket Paprium core. Bring your own ROM"
+ },
+ {
+  "repo": "tommythorn/smolrv64",
+  "stars": 24,
+  "kb": 819311,
+  "license": "Apache-2.0",
+  "about": "FPGA-focused 4-way  superscalar RVA23U64 RISC-V SoC (devices: HDMI video/audio, Ethernet, keyboard, mouse, SDcard). Geekbench 5-7 @ 167 MHz: 21, 13, 12"
+ },
+ {
+  "repo": "VladislavPerepelichnyi/Beresheet_core",
+  "stars": 24,
+  "kb": 1214,
+  "license": "MIT",
+  "about": "SoC featuring a custom-designed single-core RV32IMA processor (with Zicsr, Zicntr, and Zifencei extensions) and support for virtual memory (Sv32). Privilege modes: M/S/U. Peripherals: CLINT, PLIC, UART. Bus: Wishbone. Designed for running Linux"
+ },
+ {
+  "repo": "yjwang01/zju-isee",
+  "stars": 24,
+  "kb": 8731,
+  "license": null,
+  "about": "\u90e8\u5206\u8bfe\u7a0b"
+ },
+ {
+  "repo": "adki/Deep_Learning_Blocks",
+  "stars": 23,
+  "kb": 3753,
+  "license": "NOASSERTION",
+  "about": "DLB (Deep Learning Blocks) as a part of DPU (Deep Learning Processing Unit) is a collection of synthesizable Verilog modules for deep learning inference network."
+ },
+ {
+  "repo": "Ammar-Wahidi/NPU",
+  "stars": 23,
+  "kb": 226337,
+  "license": "Apache-2.0",
+  "about": "Silicon-proven INT8 systolic NPU (8\u00d78 MAC array) taped out on SkyWater 130nm via LibreLane. Features a custom 32-bit ISA, UART\u2013APB host interface, and fused streaming datapath. Validated on chest X-ray pneumonia detection. Silicon Sprint 2026 \u2014 AUC."
+ },
+ {
+  "repo": "archlab-sciencetokyo/RVComp",
+  "stars": 23,
+  "kb": 441,
+  "license": "MIT",
+  "about": "A Linux-supported RISC-V SoC for FPGAs, described in Verilog HDL"
+ },
+ {
+  "repo": "Awais-Asghar/Single-Cycle-RISC-V-Processor-Implemented-on-FPGA",
+  "stars": 23,
+  "kb": 6386,
+  "license": "MIT",
+  "about": "Single-Cycle RISC-V Processor using SystemVerilog on a Nexys A7 (Artix-7) FPGA. Project includes complete datapath and control logic with instruction memory, data memory, ALU, immediate generator, and branch comparator. It supports the complete RV32I instruction set (R, I, S, B, U, J types)."
+ },
+ {
+  "repo": "awemorris/sukuna-risc",
+  "stars": 23,
+  "kb": 2056,
+  "license": "Zlib",
+  "about": "The Maid Cafe Computer Club 64-bit Processor"
+ },
+ {
+  "repo": "BrianHGinc/Verilog-Floating-Point-Clock-Divider",
+  "stars": 23,
+  "kb": 304,
+  "license": "Unlicense",
+  "about": "Provide / define the INPUT_CLK_HZ parameter and the BHG_FP_clk_divider.v will generate a clock at the specified CLK_OUT_HZ parameter using fractional floating point division."
+ },
+ {
+  "repo": "brockbyte/fpga-audio-mixer",
+  "stars": 23,
+  "kb": 17078,
+  "license": "CERN-OHL-P-2.0",
+  "about": "FPGA Based DIY Digital Audio Mixer with AES67 network in/out, motorized faders, OLED displays and Web Remote Control"
+ },
+ {
+  "repo": "chipfoundry/caravel_user_project",
+  "stars": 23,
+  "kb": 386029,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "forrest3444/AXI2AHB-Lite-Bridge-UVM-Verification",
+  "stars": 23,
+  "kb": 354,
+  "license": null,
+  "about": "This repository contains a parameterized AXI Slave to AHB-Lite Master bridge and a UVM-based verification environment for functional, exception, stress, and reset validation."
+ },
+ {
+  "repo": "GabbedT/ApogeoRV",
+  "stars": 23,
+  "kb": 7795,
+  "license": "MIT",
+  "about": "A RISC-V 32 bits, Out Of Order, single issue with branch prediction CPU, implementing the B, C, M and Zfinx extensions."
+ },
+ {
+  "repo": "grokthis/ucisc",
+  "stars": 23,
+  "kb": 2187,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "IHP-GmbH/TO_Apr2025",
+  "stars": 23,
+  "kb": 802800,
+  "license": "Apache-2.0",
+  "about": "IHP Open source SG13G2 Tape Out on April 2025 [Testfield T586]"
+ },
+ {
+  "repo": "its-samgh/Mini-TPU",
+  "stars": 23,
+  "kb": 118,
+  "license": "MIT",
+  "about": "Mini-TPU: a Verilog systolic array for matrix multiplication."
+ },
+ {
+  "repo": "JadeWangMirror/TJCS_QUICKSTART",
+  "stars": 23,
+  "kb": 1423237,
+  "license": null,
+  "about": "\u540c\u6d4e\u5927\u5b66\u8ba1\u7b97\u673a\u79d1\u5b66\u4e0e\u6280\u672f\u4e13\u4e1a\u8d44\u6599\u4ed3\u5e93\u4e0e\u6307\u5bfc"
+ },
+ {
+  "repo": "jiegec/verilog-format",
+  "stars": 23,
+  "kb": 92,
+  "license": "MIT",
+  "about": "A naive verilog/systemverilog formatter"
+ },
+ {
+  "repo": "kev-cam/stat-sim",
+  "stars": 23,
+  "kb": 280837,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "kingjamez/B210_XC7K325T_Improvements",
+  "stars": 23,
+  "kb": 3953,
+  "license": "GPL-3.0",
+  "about": "A fully open source repo for improvements of the \"Improved\" B210 Clone with the Kintex KC7K325T"
+ },
+ {
+  "repo": "newaetech/chipwhisperer-husky-fpga",
+  "stars": 23,
+  "kb": 431915,
+  "license": null,
+  "about": "FPGA design and test files for ChipWhisperer-Husky."
+ },
+ {
+  "repo": "nikhiledm97/TheGEMMCoreProject",
+  "stars": 23,
+  "kb": 18775,
+  "license": "BSD-3-Clause",
+  "about": "SystemVerilog Implementations of CUDA/TensorCore/TPU GEMM Operations"
+ },
+ {
+  "repo": "NikhilRout/NTT-FPGA",
+  "stars": 23,
+  "kb": 13967,
+  "license": "MIT",
+  "about": "Verilog Implementation of the Number Theoretic Transform (NTT) and its inverse operation (INTT) utilizing modulo arithmetic for lattice-based PQC on FPGAs"
+ },
+ {
+  "repo": "nukeykt/LPC-GUS",
+  "stars": 23,
+  "kb": 31,
+  "license": "GPL-2.0",
+  "about": "FPGA Gravis Ultrasound over LPC bus experiments"
+ },
+ {
+  "repo": "Passionate0424/CLAHE_verilog",
+  "stars": 23,
+  "kb": 155643,
+  "license": "Apache-2.0",
+  "about": "verilog\u5b9e\u73b0CLAHE\uff08\u9650\u5236\u5bf9\u6bd4\u5ea6\u81ea\u9002\u5e94\u76f4\u65b9\u56fe\u5747\u8861\u5316\uff09\u7b97\u6cd5\uff0c\u5e76\u8fdb\u884c\u8d44\u6e90\u4f18\u5316\uff0c\u542bvivado\u7efc\u5408\u5de5\u7a0b\u3002      //        Verilog implementation of CLAHE (Contrast Limited Adaptive Histogram Equalization) with resource optimization, including Vivado synthesis project.                          "
+ },
+ {
+  "repo": "pulp-platform/dram_rtl_sim",
+  "stars": 23,
+  "kb": 64,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "pulp-platform/hwpe-stream",
+  "stars": 23,
+  "kb": 2182,
+  "license": "NOASSERTION",
+  "about": "IPs for data-plane integration of Hardware Processing Engines (HWPEs) within a PULP system"
+ },
+ {
+  "repo": "pulp-platform/redundancy_cells",
+  "stars": 23,
+  "kb": 962,
+  "license": "NOASSERTION",
+  "about": "SystemVerilog IPs and Modules for architectural redundancy designs."
+ },
+ {
+  "repo": "rmonic79/Arcade-Raiden_MiSTer",
+  "stars": 23,
+  "kb": 7379,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "sergeykhbr/gpu3d",
+  "stars": 23,
+  "kb": 37797,
+  "license": "Apache-2.0",
+  "about": "Learn and build GPU RTL from scratch"
+ },
+ {
+  "repo": "Sudhamshu091/32-Verilog-Mini-Projects",
+  "stars": 23,
+  "kb": 13201,
+  "license": "CERN-OHL-W-2.0",
+  "about": "Implementing 32 Verilog Mini Projects. 32 bit adder, Array Multiplier, Barrel Shifter, Binary Divider 16 by 8, Booth Multiplication, CRC Coding, Carry Select and Carry Look Ahead Adder, Carry Skip and Carry Save Adder, Complex Multiplier, Dice Game, FIFO, Fixed Point Adder and Subtractor, Fixed Point Multiplier and Divider, Floating Point IEEE 754 Addition Subtraction, Floating Point IEEE 754 Division, Floating Point IEEE 754 Multiplication, Fraction Multiplier, High Radix Multiplier, I2C and SPI Protocols, LFSR and CFSR, Logarithm Implementation, Mealy and Moore State Machine Implementation of Sequence Detector, Modified Booth Algorithm, Pipelined Multiplier, Restoring and Non Restoring Division, Sequential Multiplier, Shift and Add Binary Multiplier, Traffic Light Controller, Universal_Shift_Register, BCD Adder, Dual Address RAM and Dual Address ROM"
+ },
+ {
+  "repo": "TinyTapeout/ttgf-verilog-template",
+  "stars": 23,
+  "kb": 65,
+  "license": "Apache-2.0",
+  "about": "Submission template for Tiny Tapeout GF180 (wafer.space) shuttles - Verilog HDL Projects"
+ },
+ {
+  "repo": "amilpattni/fpga-tpu",
+  "stars": 22,
+  "kb": 2141,
+  "license": null,
+  "about": "Parameterized FPGA accelerator for handwritten digit recognition."
+ },
+ {
+  "repo": "aquasock/MiSTer-Raster",
+  "stars": 22,
+  "kb": 45780,
+  "license": "LGPL-3.0",
+  "about": "A video player core for MiSTer that plays back DVD-style MPEG-2 Program Stream video with MP2 audio."
+ },
+ {
+  "repo": "archlab-sciencetokyo/CFU-Proving-Ground",
+  "stars": 22,
+  "kb": 6991,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "beehive-fpga/beehive",
+  "stars": 22,
+  "kb": 10806,
+  "license": "BSD-3-Clause",
+  "about": null
+ },
+ {
+  "repo": "briansune/Kintex-7-OV13850-Verilog",
+  "stars": 22,
+  "kb": 14830,
+  "license": "MIT",
+  "about": "kintex7 ov13850 fpga mipi camera"
+ },
+ {
+  "repo": "cceroici/Stochastic-Neural-Network",
+  "stars": 22,
+  "kb": 399,
+  "license": null,
+  "about": "Fully Hardware-Based Stochastic Neural Network"
+ },
+ {
+  "repo": "chengquan/IC_FLOW",
+  "stars": 22,
+  "kb": 148,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "cur-114/FL1100",
+  "stars": 22,
+  "kb": 356,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "DrSkyFire/Odyssey",
+  "stars": 22,
+  "kb": 44050,
+  "license": "NOASSERTION",
+  "about": "\u57fa\u4e8eFPGA\u7684\u9ad8\u6027\u80fd\u53cc\u901a\u9053\u4fe1\u53f7\u5206\u6790\u4e0e\u81ea\u52a8\u6d4b\u8bd5\u7cfb\u7edf | 35MSPS\u53cc\u901a\u9053\u91c7\u6837 | 8192\u70b9FFT\u9891\u8c31\u5206\u6790 | \u6570\u5b57\u9501\u76f8\u653e\u5927\u5fae\u5f31\u4fe1\u53f7\u68c0\u6d4b | \u81ea\u52a8\u6d4b\u8bd5 | HDMI 720p\u5b9e\u65f6\u663e\u793a"
+ },
+ {
+  "repo": "fm4dd/gatemate-riscv",
+  "stars": 22,
+  "kb": 6887,
+  "license": "BSD-3-Clause",
+  "about": "Episode I - RISCV CPU implementation tutorial for Cologne Chip Gatemate E1, adopted from https://github.com/BrunoLevy/learn-fpga"
+ },
+ {
+  "repo": "fsrainbow1993-sudo/pcileech-fpga-Sata-Perfect-Simulation",
+  "stars": 22,
+  "kb": 289,
+  "license": null,
+  "about": "A perfectly emulated SATA device  It's clear that some anti-cheat systems that only detect device drivers and simple TLP behavior are easily bypassed."
+ },
+ {
+  "repo": "idanzaguri/ovip",
+  "stars": 22,
+  "kb": 825,
+  "license": "Apache-2.0",
+  "about": "OVIP -- open VIPs. Apache-2.0 UVM verification IPs for interconnect protocols. AXI3/AXI4/AXI4-Lite, AXI-Stream, and APB3/APB4 today; AHB/OCP planned."
+ },
+ {
+  "repo": "ieee-ceda-datc/First-Commercial-Benchmarking-SiemensEDA",
+  "stars": 22,
+  "kb": 552480,
+  "license": "BSD-3-Clause",
+  "about": null
+ },
+ {
+  "repo": "ika-musume/ikacore_CV1k",
+  "stars": 22,
+  "kb": 13708,
+  "license": "GPL-2.0",
+  "about": "the fire was everywhere"
+ },
+ {
+  "repo": "jeras/rp32",
+  "stars": 22,
+  "kb": 1477,
+  "license": "Apache-2.0",
+  "about": "RISC-V processor with CPI=1 (every single instruction executed in a single clock cycle)."
+ },
+ {
+  "repo": "keplertech/naja-schematic",
+  "stars": 22,
+  "kb": 17356,
+  "license": "Apache-2.0",
+  "about": "Schematic viewer for SystemVerilog, VHDL and gate-level netlists: desktop and browser"
+ },
+ {
+  "repo": "lglglglgy/FPGA_smart_car",
+  "stars": 22,
+  "kb": 56360,
+  "license": null,
+  "about": "FPGA\u5c0f\u8f66\uff0c \u529f\u80fd\uff1a \u81ea\u52a8\u53d8\u901f\uff0cVGA\u5b9e\u65f6\u753b\u9762\u8f93\u51fa\uff0c\u76ee\u6807\u8bc6\u522b\uff0c\u76ee\u6807\u8ddf\u8e2a"
+ },
+ {
+  "repo": "MiSTer-devel/PDP1_MiSTer",
+  "stars": 22,
+  "kb": 6066,
+  "license": "MIT",
+  "about": "PDP-1 for MiSTer"
+ },
+ {
+  "repo": "mksaksms/100RTL",
+  "stars": 22,
+  "kb": 58,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "nand2mario/ao486-sim",
+  "stars": 22,
+  "kb": 8762,
+  "license": null,
+  "about": "An educational, whole-system simulation of the ao486 SystemVerilog CPU core and PC architecture"
+ },
+ {
+  "repo": "olofk/qerv",
+  "stars": 22,
+  "kb": 9484,
+  "license": "ISC",
+  "about": null
+ },
+ {
+  "repo": "PacoReinaCampo/SoC-RISCV",
+  "stars": 22,
+  "kb": 29296,
+  "license": "MIT",
+  "about": "System on Chip with RISCV-32 / RISCV-64 / RISCV-128"
+ },
+ {
+  "repo": "rmonic79/Arcade-Darius_MiSTer",
+  "stars": 22,
+  "kb": 9892,
+  "license": "GPL-3.0",
+  "about": "FPGA core for Darius (Taito, 1986) arcade hardware on the MiSTer platform"
+ },
+ {
+  "repo": "rmonic79/MiSTer-CRT-Adjust",
+  "stars": 22,
+  "kb": 108,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "sakilxo/riscv32i-core",
+  "stars": 22,
+  "kb": 1387,
+  "license": "MIT",
+  "about": "a multi stage 32-bit RISC-V (RV32I) processor designed in SystemVerilog"
+ },
+ {
+  "repo": "sakilxo/sysverilog-modules",
+  "stars": 22,
+  "kb": 22536,
+  "license": "MIT",
+  "about": "a collection of reusable SystemVerilog RTL modules, built with verification, and simulation"
+ },
+ {
+  "repo": "Selinaee/FPGA_Gym",
+  "stars": 22,
+  "kb": 28985,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "smartfoxdata/uvm_axi",
+  "stars": 22,
+  "kb": 9,
+  "license": "MIT",
+  "about": "uvm_axi is a uvm package for modeling and verifying AXI protocol"
+ },
+ {
+  "repo": "Speccery/icy99",
+  "stars": 22,
+  "kb": 1115,
+  "license": null,
+  "about": "TI-99/4A FPGA implementation for the Icestorm toolchain"
+ },
+ {
+  "repo": "XDEv11/IC-Design-Contest",
+  "stars": 22,
+  "kb": 34,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "YuanGrid/YuanRDMA",
+  "stars": 22,
+  "kb": 81336,
+  "license": "Apache-2.0",
+  "about": "Open-source FPGA SmartNIC with RDMA engine: full RTL, firmware, driver and userspace for a single-port 400G RoCEv2 card on Agilex 7 FPGA. Congestion control, retransmission and PFC stay in source, so anyone can inspect, tune and verify the data path instead of working around a black box. 351.9 Gb/s, 2.2 us write latency. Apache-2.0."
+ },
+ {
+  "repo": "zlinaf/PowerGear",
+  "stars": 22,
+  "kb": 279151,
+  "license": "MIT",
+  "about": "[DATE 2022] PowerGear: Early-Stage Power Estimation in FPGA HLS via Heterogeneous Edge-Centric GNNs"
+ },
+ {
+  "repo": "aelog134256/iclab2025fall",
+  "stars": 21,
+  "kb": 114,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "alphanu1/blitsCRT_Mister",
+  "stars": 21,
+  "kb": 57612,
+  "license": "GPL-2.0",
+  "about": null
+ },
+ {
+  "repo": "amin-norollah/RTHS",
+  "stars": 21,
+  "kb": 3191,
+  "license": "GPL-3.0",
+  "about": "Real-Time Hardware Sorter, Using A Multi-Dimensional Sorting Algorithm"
+ },
+ {
+  "repo": "Angelic47/PaskiSoC",
+  "stars": 21,
+  "kb": 332,
+  "license": "WTFPL",
+  "about": "PaserTech PaskiSoC \u4e00\u4e2a\u4f4e\u6210\u672c\u7684riscv soc\u5b9e\u73b0, \u652f\u630132bit linux with mmu"
+ },
+ {
+  "repo": "AnoushkaTripathi/VSD_TCL_PROGRAMMING_WORKSHOP",
+  "stars": 21,
+  "kb": 1264,
+  "license": "MIT",
+  "about": "    Understand how TCL scripting automates ASIC synthesis and timing analysis using Yosys & OpenTimer, with CSV/Excel inputs acting as front-end design descriptors."
+ },
+ {
+  "repo": "apolkosnik/AP68040",
+  "stars": 21,
+  "kb": 11450,
+  "license": "GPL-2.0",
+  "about": "A soft CPU core in Verilog that is like MC68040, includes a MMU and FPU."
+ },
+ {
+  "repo": "arduinoufv/inf250",
+  "stars": 21,
+  "kb": 20645,
+  "license": null,
+  "about": "Organiza\u00e7ao de Computadores - UFV - INF250"
+ },
+ {
+  "repo": "BrisbaneSilicon/BRS-100-GW1NR9",
+  "stars": 21,
+  "kb": 5761,
+  "license": null,
+  "about": "Example project for the BRS-100-GW1NR9 FPGA development board."
+ },
+ {
+  "repo": "cepdnaclk/e17-4yp-Neuromorphic-NoC-Architecture-for-SNNs",
+  "stars": 21,
+  "kb": 4919,
+  "license": null,
+  "about": "This project aims to develop a novel neuromorphic NoC architecture based on RISC-V ISA to support spiking neural network applications, and test it on FPGA."
+ },
+ {
+  "repo": "ChrisChan114514/HDU-digital-electricity-experiment-open-source",
+  "stars": 21,
+  "kb": 19511,
+  "license": null,
+  "about": "\u676d\u5dde\u7535\u5b50\u79d1\u6280\u5927\u5b66 \u6570\u7535\u5b9e\u9a8c \u5de5\u7a0b\u6587\u4ef6\u53ca\u62a5\u544a"
+ },
+ {
+  "repo": "dominiksalvet/super-riscv",
+  "stars": 21,
+  "kb": 2046,
+  "license": "GPL-3.0",
+  "about": "Superscalar dual-issue RISC-V processor"
+ },
+ {
+  "repo": "donlon/axi-dma-controller",
+  "stars": 21,
+  "kb": 76,
+  "license": "MIT",
+  "about": "Ultra High Performance AXI4-based Direct Memory Access (DMA) Controller. This project was an interview assignment. Work in Progress."
+ },
+ {
+  "repo": "dr-Titus/z80-silicon-rtl",
+  "stars": 21,
+  "kb": 228,
+  "license": "GPL-3.0",
+  "about": "Fully synchronous, cycle-accurate Z80 CPU core reconstructed from silicon transistor topology"
+ },
+ {
+  "repo": "edge-group-polito/len5",
+  "stars": 21,
+  "kb": 4591,
+  "license": "NOASSERTION",
+  "about": "LEN5 is a configurable, speculative, out-of-order, 64-bit RISC-V microprocessor targetting etherogeneus systems on chip."
+ },
+ {
+  "repo": "ep2k/epGB",
+  "stars": 21,
+  "kb": 9727,
+  "license": "GPL-3.0",
+  "about": "Game Boy / Game Boy Color emulator running on an FPGA"
+ },
+ {
+  "repo": "FHDO-ICLAB/MIPI-CSI-2-HDMI-Bridge",
+  "stars": 21,
+  "kb": 11055,
+  "license": null,
+  "about": "This project contains Verilog designs and a PCB for the implementation of CSI-2 camera interface to HDMI bridge on a Gatemate FPGA from Cologne Chip"
+ },
+ {
+  "repo": "gabrieldiego/frameforge",
+  "stars": 21,
+  "kb": 3358,
+  "license": "NOASSERTION",
+  "about": "A VVC/H.266 screen content encoder in hardware and software."
+ },
+ {
+  "repo": "gilgamsh/GenshinCPU",
+  "stars": 21,
+  "kb": 6950,
+  "license": "MIT",
+  "about": "Our repository for NSCSCC"
+ },
+ {
+  "repo": "HabibaMahmoud2005/Convolution-Accelerator",
+  "stars": 21,
+  "kb": 1034489,
+  "license": null,
+  "about": "A systolic-array accelerator for 2D convolution, taken from RTL to GDSII using the SkyWater SKY130 process"
+ },
+ {
+  "repo": "harishsg993010/mini-gpu",
+  "stars": 21,
+  "kb": 26087,
+  "license": null,
+  "about": "A GPU built from scratch which can render graphics and train ML models"
+ },
+ {
+  "repo": "Herooyyy/Pcileech-ISABridge",
+  "stars": 21,
+  "kb": 2818,
+  "license": null,
+  "about": "Use specific PID/VID to bypass faceit"
+ },
+ {
+  "repo": "HiSA-Team/Simply-V",
+  "stars": 21,
+  "kb": 10620,
+  "license": "Apache-2.0",
+  "about": "RISC-V soft-SoC extensible plaftorm for Xilinx FPGAs from University of Naples Federico II."
+ },
+ {
+  "repo": "liuguangxi/wifi_ldpc_codec",
+  "stars": 21,
+  "kb": 1809,
+  "license": "MIT",
+  "about": "Wi-Fi LDPC codec Verilog IP core"
+ },
+ {
+  "repo": "microsoft/cheriot-safe",
+  "stars": 21,
+  "kb": 780,
+  "license": "Apache-2.0",
+  "about": "Repo for CHERIoT-SAFE development FPGA platform"
+ },
+ {
+  "repo": "mikeakohn/riscv_fpga",
+  "stars": 21,
+  "kb": 77,
+  "license": "MIT",
+  "about": "Implementation of a RISC-V CPU in Verilog."
+ },
+ {
+  "repo": "nand2mario/z486_XL",
+  "stars": 21,
+  "kb": 221,
+  "license": "Apache-2.0",
+  "about": "FPGA PC with a 486-class CPU and Voodoo 1 3D graphics on a Xilinx KV260 board"
+ },
+ {
+  "repo": "opengateware/computer-msx",
+  "stars": 21,
+  "kb": 14422,
+  "license": "GPL-3.0",
+  "about": "MSX Compatible Gateware IP Core"
+ },
+ {
+  "repo": "openhwfoundation/cvw-arch-verif",
+  "stars": 21,
+  "kb": 4951,
+  "license": "NOASSERTION",
+  "about": "The purpose of the repo is to support CORE-V Wally architectural verification"
+ },
+ {
+  "repo": "Papr1ka/brus16",
+  "stars": 21,
+  "kb": 15894,
+  "license": null,
+  "about": " An implementation of a tiny game console for education "
+ },
+ {
+  "repo": "pbing/ibex_wb",
+  "stars": 21,
+  "kb": 1282,
+  "license": "Apache-2.0",
+  "about": "RISC-V Ibex core with Wishbone B4 interface"
+ },
+ {
+  "repo": "Portland-Beast/FPGA-Based-Real-Time-Digit-Recognition-System-for-ECE385-Final",
+  "stars": 21,
+  "kb": 938,
+  "license": null,
+  "about": "FPGA-based real-time digit recognition system (0-9) using OV7670 camera and CNN with HDMI output"
+ },
+ {
+  "repo": "pulp-bio/ListenToJESD",
+  "stars": 21,
+  "kb": 2524,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "pulp-platform/softex",
+  "stars": 21,
+  "kb": 243,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "SamsungLabs/Butterfly_Acc",
+  "stars": 21,
+  "kb": 265,
+  "license": "NOASSERTION",
+  "about": null
+ },
+ {
+  "repo": "simple-crypto/SMAesH",
+  "stars": 21,
+  "kb": 1767,
+  "license": "NOASSERTION",
+  "about": "Masked Hardware AES with HPC"
+ },
+ {
+  "repo": "smartfoxdata/uvm_apb",
+  "stars": 21,
+  "kb": 7,
+  "license": "MIT",
+  "about": "uvm_apb is a uvm package for modeling and verifying APB (Advanced Periperal Bus) protocol"
+ },
+ {
+  "repo": "ThroatyMumbo/GCVHS",
+  "stars": 21,
+  "kb": 238,
+  "license": "MIT",
+  "about": "Experimental firmware for a VHS-based game system"
+ },
+ {
+  "repo": "thu-cs-lab/Digital-Design-Docs",
+  "stars": 21,
+  "kb": 9846,
+  "license": null,
+  "about": "Documentation for Digital Design course"
+ },
+ {
+  "repo": "TinyTapeout/tt-multiplexer",
+  "stars": 21,
+  "kb": 15533,
+  "license": "Apache-2.0",
+  "about": null
+ },
+ {
+  "repo": "tropicsquare/tropic01-rtl",
+  "stars": 21,
+  "kb": 10974,
+  "license": "NOASSERTION",
+  "about": "Tropic01 RTL design"
+ },
+ {
+  "repo": "universal-verification-methodology/learn_uart_spi_i2c",
+  "stars": 21,
+  "kb": 27361,
+  "license": "NOASSERTION",
+  "about": "A progressive course in digital design and verification covering UART, SPI, and I\u00b2C \u2014 from specification and RTL through UVM-based verification with Verilator. Each module has README.md (quick start), EXAMPLES.md (index of hands-on examples), and docs/ (full syllabus). "
+ },
+ {
+  "repo": "Videodr0me/Arcade-StarWars_MiSTer",
+  "stars": 21,
+  "kb": 10421,
+  "license": "GPL-3.0",
+  "about": "Atari Star Wars (1983) vector arcade core for MiSTer FPGA (Cyclone V DE10-Nano)"
+ },
+ {
+  "repo": "vsdip/vsd-openlane",
+  "stars": 21,
+  "kb": 5637,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "wulffern/sun_sar9b_sky130nm",
+  "stars": 21,
+  "kb": 3711,
+  "license": null,
+  "about": "9-bit SAR in skywater 130 nm"
+ },
+ {
+  "repo": "Yinwei-Yu/Com_labs",
+  "stars": 21,
+  "kb": 253887,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "yqian4/Koala-GPGPU",
+  "stars": 21,
+  "kb": 71,
+  "license": "MIT",
+  "about": "This is a brand new implement of GPGPU called Koala GPU which will be compatible with NV GPU micro architecture starting from fermi. It should be regarded as an onward work for FlexGrip Plus"
+ },
+ {
+  "repo": "zaun/riscv",
+  "stars": 21,
+  "kb": 17434,
+  "license": null,
+  "about": "This repository contains a RISC-V System-on-Chip (SoC) design files implemented in SystemVerilog"
+ },
+ {
+  "repo": "zhouxx821/VPU",
+  "stars": 21,
+  "kb": 2308,
+  "license": null,
+  "about": "\u672c\u9879\u76ee\u662f\u4e00\u4e2a\u57fa\u4e8eRISC-V\u6307\u4ee4\u96c6\u67b6\u6784\u7684\u5411\u91cf\u5904\u7406\u5668(Vector Processing Unit, VPU)\u8bbe\u8ba1\uff0c\u65e8\u5728\u5b9e\u73b0RISC-V\u5411\u91cf\u6269\u5c55(RVV)\u89c4\u8303\u4e2d\u5b9a\u4e49\u7684\u5411\u91cf\u8fd0\u7b97\u529f\u80fd\u3002\u6db5\u76d6\u4e86\u5904\u7406\u5668\u8bbe\u8ba1\u3001\u8ba1\u7b97\u673a\u4f53\u7cfb\u7ed3\u6784\u548c\u786c\u4ef6\u63cf\u8ff0\u8bed\u8a00\u7f16\u7a0b\u7b49\u591a\u4e2a\u9886\u57df\u7684\u77e5\u8bc6\u3002"
+ },
+ {
+  "repo": "zslwyuan/AutoCellLibX",
+  "stars": 21,
+  "kb": 196086,
+  "license": "Apache-2.0",
+  "about": "AutoCellLibX: Automated Standard Cell Library Extension Based on Pattern Mining"
+ },
+ {
+  "repo": "AdityaMohanty374/NTT_Implementation",
+  "stars": 20,
+  "kb": 29,
+  "license": null,
+  "about": "Employed into Crystal-Kyber Algorithm, a prominent Lattice-based Post Quantum Cryptography(PQC) algorithm, for polynomial multiplication of higher degrees."
+ },
+ {
+  "repo": "arprat07-web/8-x-1-MULTIPLEXER-AND-1-X-8-DEMULTIPLEXER-DESIGN-USING-VERILOG-HDL",
+  "stars": 20,
+  "kb": 4732,
+  "license": "MIT",
+  "about": "OBJECTIVE-To design and simulate an 8x1 multiplexer (MUX) and 1x8 demultiplexer(DEMUX) using verilog HDL and verify their functionality using ModelSim waveform simulation ."
+ },
+ {
+  "repo": "bojieli/OpenTallas",
+  "stars": 20,
+  "kb": 18302008,
+  "license": "MIT",
+  "about": "Open research toward model-specific mask-ROM LLM inference silicon: analytical studies, an ABI 3.0 compiler/runtime and cycle model, synthesizable RTL, and open-PDK physical evidence \u2014 gated against itself by a 19-rung board that is deliberately mostly red."
+ },
+ {
+  "repo": "DARX1024/HITCCLab",
+  "stars": 20,
+  "kb": 38,
+  "license": null,
+  "about": "\u8ba1\u7b97\u673a\u7ec4\u6210\u539f\u7406 \u8bfe\u7a0b\u5b9e\u9a8c"
+ },
+ {
+  "repo": "dzwduan/nvdla-attn-mechanism",
+  "stars": 20,
+  "kb": 2295,
+  "license": "NOASSERTION",
+  "about": "Hardware acceleration for transformer attention mechanisms on NVIDIA Deep Learning Accelerator (NVDLA),   enabling efficient inference of transformer models with 135\u00d7 better power efficiency than CPU implementations."
+ },
+ {
+  "repo": "ephonic/Agentic4SystemSummerSchoolContest",
+  "stars": 20,
+  "kb": 128331,
+  "license": "MIT",
+  "about": "Contests"
+ },
+ {
+  "repo": "hdlguy/gps_sim",
+  "stars": 20,
+  "kb": 423,
+  "license": "MIT",
+  "about": "An attempt to synthesize GPS signals in FPGA logic."
+ },
+ {
+  "repo": "heisuo/Diansai_2025_G",
+  "stars": 20,
+  "kb": 23303,
+  "license": null,
+  "about": "2025\u5e74\u7535\u8d5bG\u9898\u56fd\u4e00\u5de5\u7a0b"
+ },
+ {
+  "repo": "jlrh/konami-fpga",
+  "stars": 20,
+  "kb": 66858,
+  "license": "GPL-3.0",
+  "about": null
+ },
+ {
+  "repo": "manageryzy/OpenTaalas",
+  "stars": 20,
+  "kb": 89592,
+  "license": "WTFPL",
+  "about": "Open source AI ASIC chip for LLAMA inspired by Taalas"
+ },
+ {
+  "repo": "mattuna15/68881-fpga",
+  "stars": 20,
+  "kb": 55998,
+  "license": "MIT",
+  "about": "Development of coprocessor."
+ },
+ {
+  "repo": "mbits-mirafra/apb_avip",
+  "stars": 20,
+  "kb": 36503,
+  "license": "MIT",
+  "about": null
+ },
+ {
+  "repo": "microsoft/cheriot-kudu",
+  "stars": 20,
+  "kb": 7368,
+  "license": "Apache-2.0",
+  "about": "cheriot-kudu is a 32-bit dual-issue RISC-V MCU core with CHERIoT support"
+ },
+ {
+  "repo": "msinger/dmg-sim",
+  "stars": 20,
+  "kb": 1937,
+  "license": "CC-BY-SA-4.0",
+  "about": "SystemVerilog files for simulating a complete Game Boy system with DMG-CPU B chip"
+ },
+ {
+  "repo": "neogeodev/SNKVerilog",
+  "stars": 20,
+  "kb": 240,
+  "license": null,
+  "about": "Verilog definitions of custom SNK chips, for repairs and preservation."
+ },
+ {
+  "repo": "nguyendaithien/FPGA-based-CNN-Accelerator",
+  "stars": 20,
+  "kb": 43701,
+  "license": null,
+  "about": null
+ },
+ {
+  "repo": "Oak-Development-Technologies/RPGA-Feather",
+  "stars": 20,
+  "kb": 12194,
+  "license": "MIT",
+  "about": "Home of everything RPGA! From schematics and board files to buildable examples!"
+ },
+ {
+  "repo": "regymm/Time-Card-Flex",
+  "stars": 20,
+  "kb": 20404,
+  "license": null,
+  "about": "PTP grandmaster clock gateware running on the OCP-TAP Time Card and more. Aiming at a fully-open-source infrastructure! "
+ },
+ {
+  "repo": "SanskaarUndale21/kestrel-1-gpu",
+  "stars": 20,
+  "kb": 66927,
+  "license": null,
+  "about": "Kestrel-1: a Blackwell-inspired SIMT GPU core taken from Verilog to a signed-off SkyWater 130 nm layout with open-source tools (0 DRC, LVS clean, timing met, full scan)"
+ },
+ {
+  "repo": "Sarst04/SARV",
+  "stars": 20,
+  "kb": 21236,
+  "license": "CERN-OHL-S-2.0",
+  "about": "SARV A Risc-V"
+ },
+ {
+  "repo": "splinedrive/gf180mcu-kianv-rv32ima-sv32",
+  "stars": 20,
+  "kb": 35997,
+  "license": "Apache-2.0",
+  "about": "KianV GF180 ASIC runs ulinux, linux and XV6"
+ },
+ {
+  "repo": "terriblefire/tf536",
+  "stars": 20,
+  "kb": 230,
+  "license": "NOASSERTION",
+  "about": "TF536 Amiga Card Sources "
+ },
+ {
+  "repo": "Truman-min-show/tongji-MIPS-pipeline-31_54_CPU",
+  "stars": 20,
+  "kb": 4317,
+  "license": null,
+  "about": "\u540c\u6d4e\u5927\u5b66 2024\u5e74\u8ba1\u7b97\u673a\u7cfb\u7edf\u7ed3\u6784  \u5927\u4f5c\u4e1a 31\u6307\u4ee4\u548c54\u6307\u4ee4 5\u7ea7\u6d41\u6c34\u7ebf CPU"
+ }
+]

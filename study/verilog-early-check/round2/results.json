@@ -1,0 +1,3176 @@
+[
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "6bff57498472",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 161,
+  "module": "gb_cart_bus",
+  "operator": "BitwiseSwap",
+  "original": "&",
+  "replacement": "|",
+  "start": 6061,
+  "end": 6062,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 37,
+  "steps": 1,
+  "cycles": 1,
+  "port": "e_p31_oe",
+  "distance": 0,
+  "cost": 4,
+  "ms": 1771,
+  "notes": [],
+  "test": "// Generated test for gb_cart_bus.sv, line 161:\n//   assign e_p31_oe = gb_mode & alt_enable;\n// It fails if `&` becomes `|`. It records what the code does today:\n// after the inputs below, e_p31_oe is 1'b0.\n`timescale 1ns/1ns\nmodule gb_cart_bus_line161_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable;\n  reg [15:0] addr, e_ad_in;\n  reg [7:0] wdata, e_hi_in;\n  wire [7:0] rdata, e_hi_out;\n  wire done, busy, e_ad_oe, e_hi_oe, e_p30_out, e_p30_oe, e_p31_out, e_p31_oe;\n  wire [15:0] e_ad_out;\n  wire [3:0] e_ctl_out;\n\n  gb_cart_bus dut (\n    .clk(clk), .reset(reset), .gb_mode(gb_mode), .idle_precharge(idle_precharge), .req(req),\n    .wr(wr), .wr_alt(wr_alt), .alt_enable(alt_enable), .addr(addr), .wdata(wdata),\n    .e_ad_in(e_ad_in), .e_hi_in(e_hi_in), .rdata(rdata), .done(done), .busy(busy),\n    .e_ad_out(e_ad_out), .e_ad_oe(e_ad_oe), .e_hi_out(e_hi_out), .e_hi_oe(e_hi_oe),\n    .e_ctl_out(e_ctl_out), .e_p30_out(e_p30_out), .e_p30_oe(e_p30_oe), .e_p31_out(e_p31_out),\n    .e_p31_oe(e_p31_oe)\n  );\n\n  initial begin\n    {reset, gb_mode, idle_precharge, req, wr, wr_alt, addr, wdata, e_ad_in, e_hi_in} = 0;\n    alt_enable = 1;\n    #1;\n    if (e_p31_oe !== 1'b0) begin\n      $display(\"FAIL: e_p31_oe is %b, expected %b\", e_p31_oe, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "42b469709a2a",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 174,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "latched_alt   <= 1'b0",
+  "replacement": "",
+  "start": 6403,
+  "end": 6424,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 12217,
+  "notes": []
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "d53804b93169",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 178,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "alt_n         <= 1'b1",
+  "replacement": "",
+  "start": 6527,
+  "end": 6548,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 36,
+  "steps": 1,
+  "cycles": 1,
+  "port": "e_p31_out",
+  "distance": 1,
+  "cost": 7,
+  "ms": 1707,
+  "notes": [],
+  "test": "// Generated test for gb_cart_bus.sv, line 178:\n//   alt_n <= 1'b1;\n// It fails if `alt_n <= 1'b1` is removed. It records what the code does today:\n// after the inputs below, e_p31_out is 1'b1.\n`timescale 1ns/1ns\nmodule gb_cart_bus_line178_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable;\n  reg [15:0] addr, e_ad_in;\n  reg [7:0] wdata, e_hi_in;\n  wire [7:0] rdata, e_hi_out;\n  wire done, busy, e_ad_oe, e_hi_oe, e_p30_out, e_p30_oe, e_p31_out, e_p31_oe;\n  wire [15:0] e_ad_out;\n  wire [3:0] e_ctl_out;\n\n  gb_cart_bus dut (\n    .clk(clk), .reset(reset), .gb_mode(gb_mode), .idle_precharge(idle_precharge), .req(req),\n    .wr(wr), .wr_alt(wr_alt), .alt_enable(alt_enable), .addr(addr), .wdata(wdata),\n    .e_ad_in(e_ad_in), .e_hi_in(e_hi_in), .rdata(rdata), .done(done), .busy(busy),\n    .e_ad_out(e_ad_out), .e_ad_oe(e_ad_oe), .e_hi_out(e_hi_out), .e_hi_oe(e_hi_oe),\n    .e_ctl_out(e_ctl_out), .e_p30_out(e_p30_out), .e_p30_oe(e_p30_oe), .e_p31_out(e_p31_out),\n    .e_p31_oe(e_p31_oe)\n  );\n\n  initial begin\n    {reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable, addr, wdata, e_ad_in, e_hi_in} = 0;\n    @(posedge clk); #1;\n    if (e_p31_out !== 1'b1) begin\n      $display(\"FAIL: e_p31_out is %b, expected %b\", e_p31_out, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "ac3ad74650be",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 187,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "alt_n      <= 1'b1",
+  "replacement": "",
+  "start": 6798,
+  "end": 6816,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 30293,
+  "notes": [
+   "solver sequence shows nothing in simulation, known values only",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "ebd85e323ef6",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 201,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "latched_alt   <= wr && wr_alt",
+  "replacement": "",
+  "start": 7557,
+  "end": 7586,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 37,
+  "steps": 1,
+  "cycles": 24,
+  "port": "e_p31_out",
+  "distance": 2,
+  "cost": 15,
+  "ms": 2744,
+  "notes": [],
+  "test": "// Generated test for gb_cart_bus.sv, line 201:\n//   latched_alt <= wr && wr_alt;\n// It fails if `latched_alt <= wr && wr_alt` is removed. It records what the code does today:\n// after the inputs below, e_p31_out is 1'b0.\n`timescale 1ns/1ns\nmodule gb_cart_bus_line201_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable;\n  reg [15:0] addr, e_ad_in;\n  reg [7:0] wdata, e_hi_in;\n  wire [7:0] rdata, e_hi_out;\n  wire done, busy, e_ad_oe, e_hi_oe, e_p30_out, e_p30_oe, e_p31_out, e_p31_oe;\n  wire [15:0] e_ad_out;\n  wire [3:0] e_ctl_out;\n\n  gb_cart_bus dut (\n    .clk(clk), .reset(reset), .gb_mode(gb_mode), .idle_precharge(idle_precharge), .req(req),\n    .wr(wr), .wr_alt(wr_alt), .alt_enable(alt_enable), .addr(addr), .wdata(wdata),\n    .e_ad_in(e_ad_in), .e_hi_in(e_hi_in), .rdata(rdata), .done(done), .busy(busy),\n    .e_ad_out(e_ad_out), .e_ad_oe(e_ad_oe), .e_hi_out(e_hi_out), .e_hi_oe(e_hi_oe),\n    .e_ctl_out(e_ctl_out), .e_p30_out(e_p30_out), .e_p30_oe(e_p30_oe), .e_p31_out(e_p31_out),\n    .e_p31_oe(e_p31_oe)\n  );\n\n  initial begin\n    {reset, idle_precharge, alt_enable, addr, wdata, e_ad_in, e_hi_in} = 0;\n    gb_mode = 1; req = 1; wr = 1; wr_alt = 1; repeat (23) @(negedge clk);\n    @(posedge clk); #1;\n    if (e_p31_out !== 1'b0) begin\n      $display(\"FAIL: e_p31_out is %b, expected %b\", e_p31_out, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "cc5aa3320e4d",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 201,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 7577,
+  "end": 7579,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "28b12909c342",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 213,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "alt_n <= 1'b0",
+  "replacement": "",
+  "start": 8050,
+  "end": 8063,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 37,
+  "steps": 1,
+  "cycles": 24,
+  "port": "e_p31_out",
+  "distance": 1,
+  "cost": 11,
+  "ms": 2514,
+  "notes": [],
+  "test": "// Generated test for gb_cart_bus.sv, line 213:\n//   if (latched_alt) alt_n <= 1'b0;\n// It fails if `alt_n <= 1'b0` is removed. It records what the code does today:\n// after the inputs below, e_p31_out is 1'b0.\n`timescale 1ns/1ns\nmodule gb_cart_bus_line213_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable;\n  reg [15:0] addr, e_ad_in;\n  reg [7:0] wdata, e_hi_in;\n  wire [7:0] rdata, e_hi_out;\n  wire done, busy, e_ad_oe, e_hi_oe, e_p30_out, e_p30_oe, e_p31_out, e_p31_oe;\n  wire [15:0] e_ad_out;\n  wire [3:0] e_ctl_out;\n\n  gb_cart_bus dut (\n    .clk(clk), .reset(reset), .gb_mode(gb_mode), .idle_precharge(idle_precharge), .req(req),\n    .wr(wr), .wr_alt(wr_alt), .alt_enable(alt_enable), .addr(addr), .wdata(wdata),\n    .e_ad_in(e_ad_in), .e_hi_in(e_hi_in), .rdata(rdata), .done(done), .busy(busy),\n    .e_ad_out(e_ad_out), .e_ad_oe(e_ad_oe), .e_hi_out(e_hi_out), .e_hi_oe(e_hi_oe),\n    .e_ctl_out(e_ctl_out), .e_p30_out(e_p30_out), .e_p30_oe(e_p30_oe), .e_p31_out(e_p31_out),\n    .e_p31_oe(e_p31_oe)\n  );\n\n  initial begin\n    {reset, idle_precharge, alt_enable, addr, wdata, e_ad_in, e_hi_in} = 0;\n    gb_mode = 1; req = 1; wr = 1; wr_alt = 1; repeat (23) @(negedge clk);\n    @(posedge clk); #1;\n    if (e_p31_out !== 1'b0) begin\n      $display(\"FAIL: e_p31_out is %b, expected %b\", e_p31_out, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "ee686c0b32bc",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 214,
+  "operator": "DropAssign",
+  "original": "wr_n  <= 1'b0",
+  "replacement": "",
+  "start": 8106,
+  "end": 8119,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "fc092131d4c8",
+  "file": "src/fpga/core/gb_cart_bus.sv",
+  "line": 232,
+  "module": "gb_cart_bus",
+  "operator": "DropAssign",
+  "original": "alt_n      <= 1'b1",
+  "replacement": "",
+  "start": 8778,
+  "end": 8796,
+  "testbenches": {
+   "tb_cart_identify_gb": "missed",
+   "tb_gb_cart_bus": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 38,
+  "steps": 2,
+  "cycles": 65,
+  "port": "e_p31_out",
+  "distance": 1,
+  "cost": 14,
+  "ms": 9718,
+  "notes": [],
+  "test": "// Generated test for gb_cart_bus.sv, line 232:\n//   alt_n <= 1'b1;\n// It fails if `alt_n <= 1'b1` is removed. It records what the code does today:\n// after the inputs below, e_p31_out is 1'b1.\n`timescale 1ns/1ns\nmodule gb_cart_bus_line232_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg reset, gb_mode, idle_precharge, req, wr, wr_alt, alt_enable;\n  reg [15:0] addr, e_ad_in;\n  reg [7:0] wdata, e_hi_in;\n  wire [7:0] rdata, e_hi_out;\n  wire done, busy, e_ad_oe, e_hi_oe, e_p30_out, e_p30_oe, e_p31_out, e_p31_oe;\n  wire [15:0] e_ad_out;\n  wire [3:0] e_ctl_out;\n\n  gb_cart_bus dut (\n    .clk(clk), .reset(reset), .gb_mode(gb_mode), .idle_precharge(idle_precharge), .req(req),\n    .wr(wr), .wr_alt(wr_alt), .alt_enable(alt_enable), .addr(addr), .wdata(wdata),\n    .e_ad_in(e_ad_in), .e_hi_in(e_hi_in), .rdata(rdata), .done(done), .busy(busy),\n    .e_ad_out(e_ad_out), .e_ad_oe(e_ad_oe), .e_hi_out(e_hi_out), .e_hi_oe(e_hi_oe),\n    .e_ctl_out(e_ctl_out), .e_p30_out(e_p30_out), .e_p30_oe(e_p30_oe), .e_p31_out(e_p31_out),\n    .e_p31_oe(e_p31_oe)\n  );\n\n  initial begin\n    {reset, idle_precharge, wr_alt, alt_enable, addr, wdata, e_ad_in, e_hi_in} = 0;\n    gb_mode = 1; req = 1; wr = 1; @(negedge clk);\n    wr_alt = 1; repeat (63) @(negedge clk);\n    @(posedge clk); #1;\n    if (e_p31_out !== 1'b1) begin\n      $display(\"FAIL: e_p31_out is %b, expected %b\", e_p31_out, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "41ec3f3ca159",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 178,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 5981,
+  "end": 5983,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "f7eb81ec2db1",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 182,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 6052,
+  "end": 6053,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "c2c20c62b413",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 187,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "round_cnt     <= 5'd0",
+  "replacement": "",
+  "start": 6194,
+  "end": 6215,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 90877,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "0805c4395036",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 188,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "stage_cnt     <= 2'd0",
+  "replacement": "",
+  "start": 6223,
+  "end": 6244,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 93594,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "cf0836674750",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 189,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "round_type    <= 1'b0",
+  "replacement": "",
+  "start": 6252,
+  "end": 6273,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 88642,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "d525ee7d692d",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 202,
+  "operator": "DropAssign",
+  "original": "work_state <= STATE_INIT(key, nonce, block_count)",
+  "replacement": "",
+  "start": 6570,
+  "end": 6619,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "cffd32907296",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 203,
+  "operator": "DropAssign",
+  "original": "round_cnt  <= 5'd0",
+  "replacement": "",
+  "start": 6631,
+  "end": 6649,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "2218f85c10ae",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 204,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "stage_cnt  <= 2'd0",
+  "replacement": "",
+  "start": 6661,
+  "end": 6679,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 68425,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "87c7a90a2683",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 205,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "round_type <= 1'b0",
+  "replacement": "",
+  "start": 6691,
+  "end": 6709,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 66438,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "ade0b53c47f7",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 206,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "valid      <= 1'b0",
+  "replacement": "",
+  "start": 6759,
+  "end": 6777,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 65494,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "45c96a205160",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 211,
+  "operator": "DropAssign",
+  "original": "work_state <= APPLY_STAGE(work_state, stage_cnt, round_type)",
+  "replacement": "",
+  "start": 6890,
+  "end": 6950,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "4a172e4807ad",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 214,
+  "operator": "DropAssign",
+  "original": "stage_cnt  <= 2'd0",
+  "replacement": "",
+  "start": 6997,
+  "end": 7015,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "8ae83a936301",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 215,
+  "operator": "DropAssign",
+  "original": "round_type <= ~round_type",
+  "replacement": "",
+  "start": 7029,
+  "end": 7054,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "44336afccb44",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 215,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 7043,
+  "end": 7044,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "ed8ddd0401e6",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 216,
+  "operator": "DropAssign",
+  "original": "round_cnt  <= round_cnt + 5'd1",
+  "replacement": "",
+  "start": 7103,
+  "end": 7133,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "5a16432b875a",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 216,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 7127,
+  "end": 7128,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "fecea9507599",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 218,
+  "operator": "DropAssign",
+  "original": "stage_cnt  <= stage_cnt + 2'd1",
+  "replacement": "",
+  "start": 7172,
+  "end": 7202,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "0b8c09d18e3c",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 218,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 7196,
+  "end": 7197,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "460b5b89effc",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 232,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 7474,
+  "end": 7475,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "9f878f54487e",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 232,
+  "operator": "DropAssign",
+  "original": "valid <= 1'b0",
+  "replacement": "",
+  "start": 7479,
+  "end": 7492,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "0771b0806654",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 242,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "next_state = state",
+  "replacement": "",
+  "start": 7612,
+  "end": 7630,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 34,
+  "steps": 3,
+  "cycles": 5,
+  "port": "ready",
+  "distance": 2,
+  "cost": 30,
+  "ms": 20367,
+  "notes": [],
+  "test": "// Generated test for chacha20.v, line 242:\n//   next_state = state;\n// It fails if `next_state = state` is removed. It records what the code does today:\n// after the inputs below, ready is 1'b1.\n`timescale 1ns/1ns\nmodule chacha20_line242_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, en;\n  reg [255:0] key;\n  reg [95:0] nonce;\n  reg [31:0] block_count;\n  wire [511:0] out;\n  wire valid, ready;\n\n  chacha20 dut (\n    .clk(clk), .rst_n(rst_n), .en(en), .key(key), .nonce(nonce), .block_count(block_count),\n    .out(out), .valid(valid), .ready(ready)\n  );\n\n  initial begin\n    {rst_n, en, key, nonce, block_count} = 0;\n    repeat (3) @(negedge clk); // reset\n    en = 1; @(negedge clk);\n    rst_n = 1; en = 0;\n    @(posedge clk); #1;\n    if (ready !== 1'b1) begin\n      $display(\"FAIL: ready is %b, expected %b\", ready, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "e3d400964340",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 244,
+  "operator": "DropAssign",
+  "original": "next_state = LOAD",
+  "replacement": "",
+  "start": 7676,
+  "end": 7693,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "96a72fc8f289",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 245,
+  "operator": "DropAssign",
+  "original": "next_state = RUNNING",
+  "replacement": "",
+  "start": 7714,
+  "end": 7734,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "62d5f66624f4",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 246,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 7770,
+  "end": 7772,
+  "testbenches": {
+   "chacha20_tb": "caught",
+   "chacha8_tb": "caught",
+   "chacha12_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "8ca20a3bec31",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 246,
+  "operator": "DropAssign",
+  "original": "next_state = FINAL_ADD",
+  "replacement": "",
+  "start": 7785,
+  "end": 7807,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "0f2d7bacbf52",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 247,
+  "module": "chacha20",
+  "operator": "DropAssign",
+  "original": "next_state = RUNNING",
+  "replacement": "",
+  "start": 7858,
+  "end": 7878,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 66172,
+  "notes": []
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "9b91baa6465b",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 248,
+  "operator": "DropAssign",
+  "original": "next_state = SERIALIZE_S",
+  "replacement": "",
+  "start": 7899,
+  "end": 7923,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "36b503724382",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 249,
+  "operator": "DropAssign",
+  "original": "next_state = DONE",
+  "replacement": "",
+  "start": 7944,
+  "end": 7961,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "7ade53bcd2f5",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 250,
+  "module": "chacha20",
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 7986,
+  "end": 7987,
+  "testbenches": {
+   "chacha20_tb": "missed",
+   "chacha8_tb": "missed",
+   "chacha12_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 34,
+  "steps": 3,
+  "cycles": 88,
+  "port": "ready",
+  "distance": 2,
+  "cost": 20,
+  "ms": 22713,
+  "notes": [],
+  "test": "// Generated test for chacha20.v, line 250:\n//   DONE: if (!en) next_state = IDLE;\n// It fails if `!` is removed. It records what the code does today:\n// after the inputs below, ready is 1'b1.\n`timescale 1ns/1ns\nmodule chacha20_line250_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, en;\n  reg [255:0] key;\n  reg [95:0] nonce;\n  reg [31:0] block_count;\n  wire [511:0] out;\n  wire valid, ready;\n\n  chacha20 dut (\n    .clk(clk), .rst_n(rst_n), .en(en), .key(key), .nonce(nonce), .block_count(block_count),\n    .out(out), .valid(valid), .ready(ready)\n  );\n\n  initial begin\n    {rst_n, en, key, nonce, block_count} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; en = 1; @(negedge clk);\n    en = 0; repeat (83) @(negedge clk);\n    @(posedge clk); #1;\n    if (ready !== 1'b1) begin\n      $display(\"FAIL: ready is %b, expected %b\", ready, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "04ee9242c09b",
+  "file": "crypto/Chacha20/chacha20.v",
+  "line": 250,
+  "operator": "DropAssign",
+  "original": "next_state = IDLE",
+  "replacement": "",
+  "start": 7991,
+  "end": 8008,
+  "testbenches": {
+   "chacha20_tb": "hung",
+   "chacha8_tb": "hung",
+   "chacha12_tb": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "551eab05395a",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 108,
+  "operator": "DropAssign",
+  "original": "pds <= hm1 * r_spitch",
+  "replacement": "",
+  "start": 6667,
+  "end": 6688,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "2ec273e08de6",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 178,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 10922,
+  "end": 10924,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "7063697da8c6",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 181,
+  "operator": "DropAssign",
+  "original": "w_be   <= mm_write ? mm_be : io_byteenable",
+  "replacement": "",
+  "start": 11004,
+  "end": 11046,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "0011eb4a2bc7",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 223,
+  "operator": "DropAssign",
+  "original": "row_c  <= back ? row - { 8'd0, r_dpitch } : nrow",
+  "replacement": "",
+  "start": 12884,
+  "end": 12932,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "c918efe03e20",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 224,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 12988,
+  "end": 12989,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "fce72463c1e9",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 257,
+  "operator": "DropAssign",
+  "original": "cl_q <= fwd_len > 24'd256 ? 9'd256 : fwd_len[8:0]",
+  "replacement": "",
+  "start": 14656,
+  "end": 14705,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "34b79e4cd18e",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 257,
+  "module": "blt2d",
+  "operator": "ConditionalBoundary",
+  "original": ">",
+  "replacement": ">=",
+  "start": 14672,
+  "end": 14673,
+  "testbenches": {
+   "tb_blt2d_slice": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 58072,
+  "notes": []
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "3e01422bc258",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 303,
+  "module": "blt2d",
+  "operator": "DropAssign",
+  "original": "cp <= 1'b0",
+  "replacement": "",
+  "start": 17188,
+  "end": 17198,
+  "testbenches": {
+   "tb_blt2d_slice": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 114541,
+  "notes": []
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "356e71699efa",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 303,
+  "module": "blt2d",
+  "operator": "DropAssign",
+  "original": "clen <= 9'd0",
+  "replacement": "",
+  "start": 17281,
+  "end": 17293,
+  "testbenches": {
+   "tb_blt2d_slice": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 459547,
+  "notes": [
+   "shared proof: no answer in time ======== ABC command line \"read_aiger s.aig; scorr; dc2; scorr -F 2; dc2; pdr -a -T 1\"",
+   "direct proof: ======== ABC command line \"read_aiger f.aig; scorr; dc2; scorr -F 2; dc2; pdr -T 60; print_status; write_cex -a f-pdr.cex\""
+  ]
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "644e73f4b0ea",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 335,
+  "operator": "DropAssign",
+  "original": "row <= r_dst",
+  "replacement": "",
+  "start": 19128,
+  "end": 19140,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "8228b988fa7c",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 335,
+  "operator": "DropAssign",
+  "original": "ci <= 2'd3",
+  "replacement": "",
+  "start": 19157,
+  "end": 19167,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "98ccf2dfe682",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 390,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 22308,
+  "end": 22309,
+  "testbenches": {
+   "tb_blt2d_slice": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "8607e88d319f",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 392,
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 22367,
+  "end": 22369,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "59a3b03a7276",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 392,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 22379,
+  "end": 22381,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "57be28722db6",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 397,
+  "operator": "DropAssign",
+  "original": "l = cl_q",
+  "replacement": "",
+  "start": 22632,
+  "end": 22640,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "b049efdfb5b6",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 445,
+  "operator": "DropAssign",
+  "original": "rows <= rows - 16'd1",
+  "replacement": "",
+  "start": 25350,
+  "end": 25370,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "cdadda6a90f9",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 448,
+  "operator": "BitwiseSwap",
+  "original": "&",
+  "replacement": "|",
+  "start": 25496,
+  "end": 25497,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "78fa10a520b3",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 448,
+  "operator": "DropNot",
+  "original": "~",
+  "replacement": "",
+  "start": 25498,
+  "end": 25499,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "ac4a51cc9450",
+  "file": "hw/rtl/port/blt2d.v",
+  "line": 473,
+  "operator": "DropAssign",
+  "original": "m_write <= 1'b0",
+  "replacement": "",
+  "start": 26661,
+  "end": 26676,
+  "testbenches": {
+   "tb_blt2d_slice": "hung"
+  },
+  "testbench": "hung",
+  "outcome": "hung"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "f1ed7269893f",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 139,
+  "operator": "NumericOffByOne",
+  "original": "71",
+  "replacement": "72",
+  "start": 7916,
+  "end": 7918,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "13d17b6e98d8",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 143,
+  "operator": "ConditionalBoundary",
+  "original": ">=",
+  "replacement": ">",
+  "start": 8165,
+  "end": 8167,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "3dbc12ccecf4",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 143,
+  "operator": "DropAssign",
+  "original": "ch = item == 8'd0 ? (nc < 7'd9 ? (pg ? NODISK[8 * (8 - nc) +: 8] : NODISC[8 * (8 - nc) +: 8]) : \" \") :\n                                                (lng && nc >= 7'd61) ? \".\" : nch",
+  "replacement": "",
+  "start": 8188,
+  "end": 8371,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "c219f5ade91c",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 143,
+  "module": "cd_menu",
+  "operator": "NumericOffByOne",
+  "original": "8",
+  "replacement": "9",
+  "start": 8250,
+  "end": 8251,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 35393,
+  "notes": []
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "a9b4a609d7f3",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 143,
+  "operator": "NumericOffByOne",
+  "original": "8",
+  "replacement": "9",
+  "start": 8262,
+  "end": 8263,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "1b5a60e08f3f",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 153,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 8720,
+  "end": 8721,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "09de5b7f4280",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 166,
+  "operator": "DropAssign",
+  "original": "t_a <= { pg, s[DB-1:0], 5'd0 }",
+  "replacement": "",
+  "start": 9416,
+  "end": 9446,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "21d90c54deb6",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 167,
+  "operator": "DropNot",
+  "original": "!",
+  "replacement": "",
+  "start": 9466,
+  "end": 9467,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "4570ed51c553",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 167,
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 9472,
+  "end": 9474,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "ac7f1caf51b7",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 167,
+  "operator": "DropAssign",
+  "original": "ph <= 3'd7",
+  "replacement": "",
+  "start": 9481,
+  "end": 9491,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "07e9c6961ea2",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 167,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 9518,
+  "end": 9519,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "5656cb22b2be",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 171,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 9691,
+  "end": 9693,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "ea8d058d8739",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 171,
+  "module": "cd_menu",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 9705,
+  "end": 9706,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 42,
+  "steps": 3,
+  "cycles": 191,
+  "port": "t_a",
+  "distance": 1,
+  "cost": 24,
+  "ms": 20973,
+  "notes": [],
+  "test": "// Generated test for cd_menu.v, line 171:\n//   if (s == CD_DISCS - 1 || (pg && s == 8'd31)) ph <= 3'd7;\n// It fails if `1` becomes `2`. It records what the code does today:\n// after the inputs below, t_a is 13'h3e0.\n`timescale 1ns/1ns\nmodule cd_menu_line171_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, open, kev, drv_ok, m_present, f_ok, f_present;\n  reg [8:0] kcode;\n  reg [31:0] t_q;\n  reg [7:0] m_idx, f_idx;\n  wire close, ld_req, ld_none, ld_fd, nv_req, busy, show, cb_we;\n  wire [12:0] t_a;\n  wire [7:0] ld_idx, nv_flags;\n  wire [15:0] nv_ncrc;\n  wire [31:0] nv_size;\n  wire [9:0] cb_a;\n  wire [8:0] cb_d;\n\n  cd_menu dut (\n    .clk(clk), .rst_n(rst_n), .open(open), .kev(kev), .kcode(kcode), .t_q(t_q), .drv_ok(drv_ok),\n    .m_present(m_present), .m_idx(m_idx), .f_ok(f_ok), .f_present(f_present), .f_idx(f_idx),\n    .close(close), .t_a(t_a), .ld_req(ld_req), .ld_none(ld_none), .ld_idx(ld_idx),\n    .ld_fd(ld_fd), .nv_req(nv_req), .nv_flags(nv_flags), .nv_ncrc(nv_ncrc), .nv_size(nv_size),\n    .busy(busy), .show(show), .cb_we(cb_we), .cb_a(cb_a), .cb_d(cb_d)\n  );\n\n  initial begin\n    {rst_n, open, kev, kcode, t_q, drv_ok, m_present, m_idx, f_ok, f_present, f_idx} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; open = 1; t_q = 32'h1; drv_ok = 1; @(negedge clk);\n    open = 0; repeat (186) @(negedge clk);\n    @(posedge clk); #1;\n    if (t_a !== 13'h3e0) begin\n      $display(\"FAIL: t_a is %h, expected %h\", t_a, 13'h3e0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "c710f9e9a886",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 175,
+  "operator": "DropAssign",
+  "original": "sel    <= (p_pr && p_idx < n) ? p_idx + 8'd1 : 8'd0",
+  "replacement": "",
+  "start": 9851,
+  "end": 9902,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "0c2db641bed1",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 189,
+  "operator": "NumericOffByOne",
+  "original": "5",
+  "replacement": "6",
+  "start": 10380,
+  "end": 10381,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "655bf18b49ce",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 225,
+  "module": "cd_menu",
+  "operator": "DropAssign",
+  "original": "st <= S_SCAN",
+  "replacement": "",
+  "start": 12439,
+  "end": 12451,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 38993,
+  "notes": []
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "c4ffb820cfea",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 241,
+  "module": "cd_menu",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 13235,
+  "end": 13236,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 472388,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 35. Proved = 34. Disproved = 0. Undecided = 1.   Time =    21.15 sec",
+   "direct proof: Property UNDECIDED.  Time =    60.35 sec | Status = -1  Frames = 383   Cex is not defined. | Counter-example is not available."
+  ]
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "4e1690bbb3ea",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 241,
+  "module": "cd_menu",
+  "operator": "NumericOffByOne",
+  "original": "1",
+  "replacement": "2",
+  "start": 13236,
+  "end": 13237,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 57,
+  "steps": 18,
+  "cycles": 2776,
+  "port": "t_a",
+  "distance": 0,
+  "cost": 78,
+  "ms": 236262,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 35. Proved = 34. Disproved = 0. Undecided = 1.   Time =    16.19 sec"
+  ],
+  "test": "// Generated test for cd_menu.v, line 241:\n//   else t_a <= { pg, s[DB-1:0], 5'd0 };\n// It fails if `1` becomes `2`. It records what the code does today:\n// after the inputs below, t_a is 13'h200.\n`timescale 1ns/1ns\nmodule cd_menu_line241_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, open, kev, drv_ok, m_present, f_ok, f_present;\n  reg [8:0] kcode;\n  reg [31:0] t_q;\n  reg [7:0] m_idx, f_idx;\n  wire close, ld_req, ld_none, ld_fd, nv_req, busy, show, cb_we;\n  wire [12:0] t_a;\n  wire [7:0] ld_idx, nv_flags;\n  wire [15:0] nv_ncrc;\n  wire [31:0] nv_size;\n  wire [9:0] cb_a;\n  wire [8:0] cb_d;\n\n  cd_menu dut (\n    .clk(clk), .rst_n(rst_n), .open(open), .kev(kev), .kcode(kcode), .t_q(t_q), .drv_ok(drv_ok),\n    .m_present(m_present), .m_idx(m_idx), .f_ok(f_ok), .f_present(f_present), .f_idx(f_idx),\n    .close(close), .t_a(t_a), .ld_req(ld_req), .ld_none(ld_none), .ld_idx(ld_idx),\n    .ld_fd(ld_fd), .nv_req(nv_req), .nv_flags(nv_flags), .nv_ncrc(nv_ncrc), .nv_size(nv_size),\n    .busy(busy), .show(show), .cb_we(cb_we), .cb_a(cb_a), .cb_d(cb_d)\n  );\n\n  initial begin\n    {rst_n, open, kev, kcode, t_q, drv_ok, m_present, m_idx, f_ok, f_present, f_idx} = 0;\n    repeat (2) @(negedge clk); // reset\n    rst_n = 1; kcode = 9'h1; @(negedge clk);\n    open = 1; kev = 1; drv_ok = 1; repeat (3) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; @(negedge clk);\n    t_q = 32'h0; repeat (5) @(negedge clk);\n    t_q = 32'h1; repeat (67) @(negedge clk);\n    t_q = 32'h0; repeat (2596) @(negedge clk);\n    kcode = 9'h44; repeat (70) @(negedge clk);\n    @(posedge clk); #1;\n    if (t_a !== 13'h200) begin\n      $display(\"FAIL: t_a is %h, expected %h\", t_a, 13'h200);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "741060621307",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 249,
+  "operator": "DropAssign",
+  "original": "ph <= 3'd1",
+  "replacement": "",
+  "start": 13614,
+  "end": 13624,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "872d34fbb4b2",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 257,
+  "module": "cd_menu",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 14128,
+  "end": 14129,
+  "testbenches": {
+   "tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 659264,
+  "notes": [
+   "shared proof: no answer in time Properties:  All = 35. Proved = 34. Disproved = 0. Undecided = 1.   Time =    18.09 sec",
+   "direct proof: Property UNDECIDED.  Time =    60.30 sec | Status = -1  Frames = 395   Cex is not defined. | Counter-example is not available.",
+   "shared proof: no answer in time Properties:  All = 35. Proved = 34. Disproved = 0. Undecided = 1.   Time =    92.32 sec",
+   "direct proof: Property UNDECIDED.  Time =   120.33 sec | Status = -1  Frames = 622   Cex is not defined. | Counter-example is not available."
+  ]
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "15173a7bd9cb",
+  "file": "hw/rtl/port/cd_menu.v",
+  "line": 257,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 14131,
+  "end": 14132,
+  "testbenches": {
+   "tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "a028727cc082",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 90,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "66",
+  "replacement": "67",
+  "start": 3082,
+  "end": 3084,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 34456,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "75e97fb0a551",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 90,
+  "module": "activation_requant_int8_stream",
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 3084,
+  "end": 3085,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 59397,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "10b7577fd10a",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 90,
+  "operator": "ArithmeticSwap",
+  "original": "-",
+  "replacement": "+",
+  "start": 3135,
+  "end": 3136,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "2175fa7a462c",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 102,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s0_acc_r <= 0",
+  "replacement": "",
+  "start": 3431,
+  "end": 3444,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 71901,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "1d6308ff153e",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 103,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s0_last_r <= 0",
+  "replacement": "",
+  "start": 3530,
+  "end": 3544,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 9,
+  "port": "last_o",
+  "distance": 7,
+  "cost": 35,
+  "ms": 8472,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 103:\n//   s0_zero_point_r <= 0; s0_tag_r <= 0; s0_last_r <= 0;\n// It fails if `s0_last_r <= 0` is removed. It records what the code does today:\n// after the inputs below, last_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line103_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (5) @(negedge clk);\n    @(posedge clk); #1;\n    if (last_o !== 1'b0) begin\n      $display(\"FAIL: last_o is %b, expected %b\", last_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "7ec8efa215b6",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 104,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3573,
+  "end": 3574,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 9,
+  "port": "mode_error_o",
+  "distance": 7,
+  "cost": 35,
+  "ms": 9026,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 104:\n//   s0_mode_error_r <= 0; s0_valid_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, mode_error_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line104_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (5) @(negedge clk);\n    @(posedge clk); #1;\n    if (mode_error_o !== 1'b0) begin\n      $display(\"FAIL: mode_error_o is %b, expected %b\", mode_error_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "f6c9acfef32e",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 104,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3590,
+  "end": 3591,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "169f1086e4c2",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 107,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s2_magnitude_r <= 0",
+  "replacement": "",
+  "start": 3745,
+  "end": 3764,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 32940,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "f5a6fda80a47",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 107,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3783,
+  "end": 3784,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 45811,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "30289824d508",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 108,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3861,
+  "end": 3862,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 7,
+  "port": "last_o",
+  "distance": 5,
+  "cost": 27,
+  "ms": 7908,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 108:\n//   s2_zero_point_r <= 0; s2_tag_r <= 0; s2_last_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, last_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line108_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (last_o !== 1'b0) begin\n      $display(\"FAIL: last_o is %b, expected %b\", last_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "0331e654e202",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 109,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3908,
+  "end": 3909,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "5e2d9a7c1ccf",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 110,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s3_negative_r <= 0",
+  "replacement": "",
+  "start": 3948,
+  "end": 3966,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 52242,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "e044cb275ae2",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 110,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 3965,
+  "end": 3966,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 41669,
+  "notes": []
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "ace991e8a760",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 111,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s3_zero_point_r <= 0",
+  "replacement": "",
+  "start": 3993,
+  "end": 4013,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 84898,
+  "notes": [
+   "shared proof: no shared registers left "
+  ]
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "c259e3fdfb84",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 111,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s3_tag_r <= 0",
+  "replacement": "",
+  "start": 4015,
+  "end": 4028,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 6,
+  "port": "tag_o",
+  "distance": 4,
+  "cost": 23,
+  "ms": 8415,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 111:\n//   s3_zero_point_r <= 0; s3_tag_r <= 0; s3_last_r <= 0;\n// It fails if `s3_tag_r <= 0` is removed. It records what the code does today:\n// after the inputs below, tag_o is 10'h0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line111_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (2) @(negedge clk);\n    @(posedge clk); #1;\n    if (tag_o !== 10'h0) begin\n      $display(\"FAIL: tag_o is %h, expected %h\", tag_o, 10'h0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "6c268cb83988",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 111,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 4027,
+  "end": 4028,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 6,
+  "port": "tag_o",
+  "distance": 4,
+  "cost": 23,
+  "ms": 9149,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 111:\n//   s3_zero_point_r <= 0; s3_tag_r <= 0; s3_last_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, tag_o is 10'h0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line111_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (2) @(negedge clk);\n    @(posedge clk); #1;\n    if (tag_o !== 10'h0) begin\n      $display(\"FAIL: tag_o is %h, expected %h\", tag_o, 10'h0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "8b15efd9822d",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 112,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s3_valid_r <= 0",
+  "replacement": "",
+  "start": 4076,
+  "end": 4091,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 6,
+  "port": "valid_o",
+  "distance": 4,
+  "cost": 23,
+  "ms": 8620,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 112:\n//   s3_mode_error_r <= 0; s3_valid_r <= 0;\n// It fails if `s3_valid_r <= 0` is removed. It records what the code does today:\n// after the inputs below, valid_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line112_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; repeat (2) @(negedge clk);\n    @(posedge clk); #1;\n    if (valid_o !== 1'b0) begin\n      $display(\"FAIL: valid_o is %b, expected %b\", valid_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "648f1bc13abd",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 112,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 4090,
+  "end": 4091,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "28fe27a4bc4c",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 115,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 4238,
+  "end": 4239,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 5,
+  "port": "mode_error_o",
+  "distance": 3,
+  "cost": 19,
+  "ms": 8766,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 115:\n//   s4_mode_error_r <= 0; s4_valid_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, mode_error_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line115_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1; @(negedge clk);\n    @(posedge clk); #1;\n    if (mode_error_o !== 1'b0) begin\n      $display(\"FAIL: mode_error_o is %b, expected %b\", mode_error_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "a1e57a1564a4",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 116,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 4318,
+  "end": 4319,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 40,
+  "steps": 2,
+  "cycles": 4,
+  "port": "tag_o",
+  "distance": 2,
+  "cost": 15,
+  "ms": 8101,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 116:\n//   s5_scaled_r <= 0; s5_zero_point_r <= 0; s5_tag_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, tag_o is 10'h0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line116_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    repeat (3) @(negedge clk); // reset\n    rst_n = 1;\n    @(posedge clk); #1;\n    if (tag_o !== 10'h0) begin\n      $display(\"FAIL: tag_o is %h, expected %h\", tag_o, 10'h0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "6cf77df85219",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 118,
+  "module": "activation_requant_int8_stream",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 4405,
+  "end": 4406,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 38,
+  "steps": 1,
+  "cycles": 1,
+  "port": "data_o",
+  "distance": 1,
+  "cost": 7,
+  "ms": 6630,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 118:\n//   s6_data_r <= 0; s6_clipped_r <= 0; s6_mode_error_r <= 0;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, data_o is 8'h0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line118_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    #1;\n    if (data_o !== 8'h0) begin\n      $display(\"FAIL: data_o is %h, expected %h\", data_o, 8'h0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "93eb71e98ad0",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 119,
+  "module": "activation_requant_int8_stream",
+  "operator": "DropAssign",
+  "original": "s6_last_r <= 0",
+  "replacement": "",
+  "start": 4472,
+  "end": 4486,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 38,
+  "steps": 1,
+  "cycles": 1,
+  "port": "last_o",
+  "distance": 1,
+  "cost": 7,
+  "ms": 6322,
+  "notes": [],
+  "test": "// Generated test for activation_requant_int8_stream.v, line 119:\n//   s6_tag_r <= 0; s6_last_r <= 0; s6_valid_r <= 0;\n// It fails if `s6_last_r <= 0` is removed. It records what the code does today:\n// after the inputs below, last_o is 1'b0.\n`timescale 1ns/1ns\nmodule activation_requant_int8_stream_line119_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst_n, last_i, valid_i, ready_i;\n  reg [31:0] acc_i, multiplier_pos_i, multiplier_neg_i, zero_point_i;\n  reg [1:0] activation_mode_i;\n  reg [5:0] shift_pos_i, shift_neg_i;\n  reg [9:0] tag_i;\n  wire ready_o, clipped_o, mode_error_o, last_o, valid_o;\n  wire [7:0] data_o;\n  wire [9:0] tag_o;\n\n  activation_requant_int8_stream dut (\n    .clk(clk), .rst_n(rst_n), .acc_i(acc_i), .activation_mode_i(activation_mode_i),\n    .multiplier_pos_i(multiplier_pos_i), .shift_pos_i(shift_pos_i),\n    .multiplier_neg_i(multiplier_neg_i), .shift_neg_i(shift_neg_i), .zero_point_i(zero_point_i),\n    .tag_i(tag_i), .last_i(last_i), .valid_i(valid_i), .ready_i(ready_i), .ready_o(ready_o),\n    .data_o(data_o), .clipped_o(clipped_o), .mode_error_o(mode_error_o), .tag_o(tag_o),\n    .last_o(last_o), .valid_o(valid_o)\n  );\n\n  initial begin\n    {rst_n, acc_i, activation_mode_i, multiplier_pos_i, shift_pos_i, multiplier_neg_i,\n     shift_neg_i, zero_point_i, tag_i, last_i, valid_i, ready_i} = 0;\n    #1;\n    if (last_o !== 1'b0) begin\n      $display(\"FAIL: last_o is %b, expected %b\", last_o, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "c3da5dfd7c46",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 124,
+  "operator": "DropAssign",
+  "original": "s6_tag_r <= s5_tag_r",
+  "replacement": "",
+  "start": 4646,
+  "end": 4666,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "d32334536a36",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 128,
+  "operator": "ConditionalBoundary",
+  "original": ">",
+  "replacement": ">=",
+  "start": 4805,
+  "end": 4806,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "7412ac51f85b",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 129,
+  "operator": "DropAssign",
+  "original": "s6_data_r <= 8'sd127",
+  "replacement": "",
+  "start": 4839,
+  "end": 4859,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "9fda7d14a19b",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 134,
+  "operator": "DropAssign",
+  "original": "s6_clipped_r <= 1'b1",
+  "replacement": "",
+  "start": 5025,
+  "end": 5045,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "8e2b8828442f",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 143,
+  "operator": "DropAssign",
+  "original": "s5_valid_r <= s4_valid_r",
+  "replacement": "",
+  "start": 5253,
+  "end": 5277,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "5b6364598e9c",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 149,
+  "operator": "DropAssign",
+  "original": "s5_scaled_r <= s4_negative_r ?\n                           -$signed(s4_shifted_magnitude_r) :\n                           $signed(s4_shifted_magnitude_r)",
+  "replacement": "",
+  "start": 5471,
+  "end": 5622,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "50a056399af8",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 177,
+  "operator": "NumericOffByOne",
+  "original": "63",
+  "replacement": "64",
+  "start": 6536,
+  "end": 6538,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "8ef6f7cf2b66",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 178,
+  "operator": "DropAssign",
+  "original": "s2_shift_r <= s1_shift_r",
+  "replacement": "",
+  "start": 6549,
+  "end": 6573,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "ac3c1f1644d8",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 182,
+  "operator": "DropAssign",
+  "original": "s2_mode_error_r <= s1_mode_error_r",
+  "replacement": "",
+  "start": 6689,
+  "end": 6723,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "abada5a48933",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 185,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 6851,
+  "end": 6852,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "7d0083ef200b",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 189,
+  "operator": "DropAssign",
+  "original": "s1_valid_r <= s0_valid_r",
+  "replacement": "",
+  "start": 6977,
+  "end": 7001,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "0be196275717",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 191,
+  "operator": "DropAssign",
+  "original": "s1_zero_point_r <= s0_zero_point_r",
+  "replacement": "",
+  "start": 7045,
+  "end": 7079,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "53b59e158dd5",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 193,
+  "operator": "DropAssign",
+  "original": "s1_last_r <= s0_last_r",
+  "replacement": "",
+  "start": 7119,
+  "end": 7141,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "32355f66b9cd",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 201,
+  "operator": "DropAssign",
+  "original": "s0_zero_point_r <= zero_point_i",
+  "replacement": "",
+  "start": 7428,
+  "end": 7459,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "ec985c732690",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 204,
+  "operator": "DropAssign",
+  "original": "s0_mode_error_r <= (activation_mode_i != MODE_LINEAR) &&\n                           (activation_mode_i != MODE_LEAKY_RELU)",
+  "replacement": "",
+  "start": 7525,
+  "end": 7647,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "0bf80fdc8d33",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 204,
+  "operator": "NegateConditional",
+  "original": "!=",
+  "replacement": "==",
+  "start": 7563,
+  "end": 7565,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "17a401555f70",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 207,
+  "operator": "DropAssign",
+  "original": "s0_multiplier_r <= multiplier_neg_i",
+  "replacement": "",
+  "start": 7741,
+  "end": 7776,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "5818731bfb20",
+  "file": "rtl/active/datapath/activation_requant_int8_stream.v",
+  "line": 212,
+  "operator": "DropAssign",
+  "original": "s0_shift_r <= shift_pos_i",
+  "replacement": "",
+  "start": 7909,
+  "end": 7934,
+  "testbenches": {
+   "tb_activation_requant_int8_stream": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "a1e093c33de6",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 116,
+  "operator": "ConditionalBoundary",
+  "original": ">=",
+  "replacement": ">",
+  "start": 5987,
+  "end": 5989,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "f9941f21f8e9",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 117,
+  "operator": "DropAssign",
+  "original": "c1 = role(s1, a_w1, a_k1, a_e1)",
+  "replacement": "",
+  "start": 6031,
+  "end": 6062,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "f7ac76154cf1",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 118,
+  "operator": "DropAssign",
+  "original": "b_pst = (a_n == 2'd2) ? nst(s1, c1[2:0]) : s1",
+  "replacement": "",
+  "start": 6072,
+  "end": 6117,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "ee37b7d7825f",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 118,
+  "module": "eerie_pl_rx_ml",
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 6107,
+  "end": 6108,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 204549,
+  "notes": [
+   "random: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "f1542858bade",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 131,
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 6991,
+  "end": 6992,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "715c9378e0fa",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 132,
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 7076,
+  "end": 7077,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "3cc1d4eba5b4",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 132,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "b_gs1 <= crcn(32'hFFFFFFFF, a_w1 << 8, 3)",
+  "replacement": "",
+  "start": 7080,
+  "end": 7121,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 35,
+  "steps": 4,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 83,
+  "ms": 36176,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 132:\n//   b_g1 <= crcn(32'd0, a_w1, 4); b_ge1 <= crcn(32'd0, a_w1, 3); b_gs1 <= crcn(32'hFFFFFFFF, a_w1 << ...\n// It fails if `b_gs1 <= crcn(32'hFFFFFFFF, a_w1 << 8, 3)` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h2a0000000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line132_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'hfb; i_kb = 4'd1; @(negedge clk);\n    i_db = 32'h0; i_kb = 4'd0; @(negedge clk);\n    i_db = 32'hfd000000; i_kb = 4'd8; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h2a0000000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h2a0000000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "b79cad44947e",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 133,
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 7191,
+  "end": 7192,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "906362ffaadf",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 137,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "pst <= P_IDLE",
+  "replacement": "",
+  "start": 7334,
+  "end": 7347,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 4,
+  "cycles": 10,
+  "port": "rx_err",
+  "distance": 99,
+  "cost": 78,
+  "ms": 78758,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 137:\n//   if (rst) begin pst <= P_IDLE; b_n <= 2'd0; end\n// It fails if `pst <= P_IDLE` is removed. It records what the code does today:\n// after the inputs below, rx_err is 1'b0.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line137_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; i_va = 1; i_da = 32'hfb; i_ka = 4'd7; repeat (3) @(negedge clk);\n    rst = 1; w4 = 1; @(negedge clk);\n    rst = 0; repeat (2) @(negedge clk);\n    @(posedge clk); #1;\n    if (rx_err !== 1'b0) begin\n      $display(\"FAIL: rx_err is %b, expected %b\", rx_err, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "8ad39d6d0271",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 138,
+  "operator": "DropAssign",
+  "original": "b_n <= a_n",
+  "replacement": "",
+  "start": 7399,
+  "end": 7409,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "9b80173964d7",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 139,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "b_e0 <= a_e0",
+  "replacement": "",
+  "start": 7451,
+  "end": 7463,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 61,
+  "steps": 30,
+  "cycles": 35,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 1007,
+  "ms": 146874,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 139:\n//   b_w0 <= a_w0; b_w1 <= a_w1; b_e0 <= a_e0; b_e1 <= a_e1;\n// It fails if `b_e0 <= a_e0` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h20080000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line139_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'h400400fb; i_kb = 4'd1; @(negedge clk);\n    i_da = 32'hd9330000; i_db = 32'hafb392d2; i_kb = 4'd0; @(negedge clk);\n    i_da = 32'h225f56d8; i_db = 32'h7b440d29; @(negedge clk);\n    i_da = 32'he5f7fdf8; i_db = 32'hf3cb369b; @(negedge clk);\n    i_da = 32'h2de61a09; i_db = 32'h145adb28; @(negedge clk);\n    i_da = 32'hf629c1cf; i_db = 32'hedede282; @(negedge clk);\n    i_da = 32'hb2da6c53; i_db = 32'hda65b69f; @(negedge clk);\n    i_da = 32'hefb5e28a; i_db = 32'h3cdf94be; @(negedge clk);\n    i_da = 32'h227919f1; i_db = 32'he844ff31; @(negedge clk);\n    i_da = 32'h15d00c74; i_db = 32'h552a0b09; @(negedge clk);\n    i_da = 32'h7abadf6; i_db = 32'h6e0ecf6f; @(negedge clk);\n    i_da = 32'hcddcad5d; i_db = 32'hfe9abc5e; @(negedge clk);\n    i_da = 32'he1fd72df; i_db = 32'h2bc302f1; @(negedge clk);\n    i_da = 32'h2756ed0e; i_db = 32'hb34ee979; @(negedge clk);\n    i_da = 32'h856776d9; i_db = 32'h5b0a3431; @(negedge clk);\n    i_da = 32'h9cb6b96f; i_db = 32'h3c388a0e; @(negedge clk);\n    i_da = 32'hdc7987d1; i_db = 32'h4ab8c42b; @(negedge clk);\n    i_da = 32'h4994bf74; i_db = 32'h82935dc6; @(negedge clk);\n    i_da = 32'hac042c3f; i_db = 32'h6d59cab7; @(negedge clk);\n    i_da = 32'ha6db69cb; i_db = 32'h6c4ddefc; @(negedge clk);\n    i_da = 32'hb6d9b7b0; i_db = 32'hbb6d26a4; @(negedge clk);\n    i_da = 32'h6576e245; i_db = 32'h5bca493b; @(negedge clk);\n    i_da = 32'h4ab62d17; i_db = 32'ha3957193; @(negedge clk);\n    i_da = 32'h2461a07; i_db = 32'h7b049b74; @(negedge clk);\n    i_da = 32'h34f761d2; i_db = 32'hda690798; @(negedge clk);\n    i_da = 32'h44b4ba6e; i_db = 32'h14888d01; @(negedge clk);\n    i_da = 32'h9628d97c; i_db = 32'he32d0490; @(negedge clk);\n    i_da = 32'h97c730c5; i_db = 32'h962e9c5c; @(negedge clk);\n    i_da = 32'hfd05371a; i_db = 32'h0; i_ka = 4'd8; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h20080000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h20080000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "861536af1744",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 139,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "b_e1 <= a_e1",
+  "replacement": "",
+  "start": 7465,
+  "end": 7477,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 53,
+  "steps": 22,
+  "cycles": 27,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 758,
+  "ms": 49028,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 139:\n//   b_w0 <= a_w0; b_w1 <= a_w1; b_e0 <= a_e0; b_e1 <= a_e1;\n// It fails if `b_e1 <= a_e1` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h22000359fdd6b00000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line139_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'h400000fb; i_kb = 4'd1; @(negedge clk);\n    i_da = 32'hb1240000; i_db = 32'h66356f0; i_kb = 4'd0; @(negedge clk);\n    i_da = 32'h460d7bb9; i_db = 32'hb28d99df; @(negedge clk);\n    i_da = 32'h896584c2; i_db = 32'h125237; @(negedge clk);\n    i_da = 32'h601e3f3; i_db = 32'h3b0dcdd7; @(negedge clk);\n    i_da = 32'h1e76f123; i_db = 32'h763dcd8d; @(negedge clk);\n    i_da = 32'h46ed57d4; i_db = 32'h7c8cf72d; @(negedge clk);\n    i_da = 32'he3f9e9fd; i_db = 32'he2c62437; @(negedge clk);\n    i_da = 32'hd5c584f7; i_db = 32'h72aad213; @(negedge clk);\n    i_da = 32'hbbe5f7af; i_db = 32'h897772d2; @(negedge clk);\n    i_da = 32'h4712d632; i_db = 32'h798fdbec; @(negedge clk);\n    i_da = 32'he7f26930; i_db = 32'hf4ce9676; @(negedge clk);\n    i_da = 32'he2e87a00; i_db = 32'h2ec54eca; @(negedge clk);\n    i_da = 32'hde5c4958; i_db = 32'h96bd288e; @(negedge clk);\n    i_da = 32'hb22d58ab; i_db = 32'hb16526a7; @(negedge clk);\n    i_da = 32'h56362ef; i_db = 32'hc00a8773; @(negedge clk);\n    i_da = 32'h1080223b; i_db = 32'h55202164; @(negedge clk);\n    i_da = 32'hceaa4578; i_db = 32'hcb9dcccc; @(negedge clk);\n    i_da = 32'h89963e20; i_db = 32'h8613b883; @(negedge clk);\n    i_da = 32'ha90d38bc; i_db = 32'h3553d6a7; @(negedge clk);\n    i_da = 32'h4f6bdd9f; i_db = 32'hfdafe0d0; i_kb = 4'd8; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h22000359fdd6b00000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h22000359fdd6b00000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "d40a2ac1b37e",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 140,
+  "module": "eerie_pl_rx_ml",
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 7496,
+  "end": 7497,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 182456,
+  "notes": [
+   "random: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "b45b8ec532e1",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 140,
+  "module": "eerie_pl_rx_ml",
+  "operator": "NumericOffByOne",
+  "original": "2",
+  "replacement": "3",
+  "start": 7524,
+  "end": 7525,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "harmless",
+  "how": [],
+  "ms": 199456,
+  "notes": [
+   "random: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "1624d7df0ece",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 140,
+  "module": "eerie_pl_rx_ml",
+  "operator": "NumericOffByOne",
+  "original": "3",
+  "replacement": "4",
+  "start": 7539,
+  "end": 7540,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 36,
+  "steps": 5,
+  "cycles": 6,
+  "port": "rx_err",
+  "distance": 99,
+  "cost": 84,
+  "ms": 45206,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 140:\n//   r0 <= c0[2:0]; f0 <= c0[3]; r1 <= c1[2:0]; f1 <= c1[3];\n// It fails if `3` becomes `4`. It records what the code does today:\n// after the inputs below, rx_err is 1'b1.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line140_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; @(negedge clk);\n    w4 = 0; i_va = 0; @(negedge clk);\n    w4 = 1; i_va = 1; i_vb = 1; i_da = 32'h5c; i_db = 32'h62b300; i_ka = 4'd1; @(negedge clk);\n    w4 = 0; i_va = 0; i_vb = 0; @(negedge clk);\n    @(posedge clk); #1;\n    if (rx_err !== 1'b1) begin\n      $display(\"FAIL: rx_err is %b, expected %b\", rx_err, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "6e87beede70c",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 165,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 8699,
+  "end": 8701,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "09762925124d",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 165,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 8729,
+  "end": 8731,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "0c563081a37c",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 167,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "cend1   = ((r0 == R_DATA) ? F7c ^ b_h0_3 : (r0 == R_STP) ? b_hs0_3 : F3c) ^ b_ge1",
+  "replacement": "",
+  "start": 8793,
+  "end": 8874,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 35,
+  "steps": 4,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 83,
+  "ms": 39619,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 167:\n//   cend1 = ((r0 == R_DATA) ? F7c ^ b_h0_3 : (r0 == R_STP) ? b_hs0_3 : F3c) ^ b_ge1;\n// It fails if `cend1 = ((r0 == R_DATA) ? F7c ^ b_h0_3 : (r0 == R_STP) ? b_hs0_3 : F3c) ^ b_ge1` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h2a0000000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line167_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'hfb; i_kb = 4'd1; @(negedge clk);\n    i_db = 32'h0; i_kb = 4'd0; @(negedge clk);\n    i_db = 32'hfd000000; i_kb = 4'd8; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h2a0000000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h2a0000000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "04de77b1bb3f",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 167,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 8808,
+  "end": 8810,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "95d513a3faf6",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 168,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 8906,
+  "end": 8908,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "0e2419136d2a",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 169,
+  "operator": "BitwiseSwap",
+  "original": "^",
+  "replacement": "&",
+  "start": 8960,
+  "end": 8961,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "0579b815f546",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 169,
+  "operator": "BitwiseSwap",
+  "original": "^",
+  "replacement": "&",
+  "start": 9002,
+  "end": 9003,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "7f02cb483e9e",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 170,
+  "operator": "NegateConditional",
+  "original": "==",
+  "replacement": "!=",
+  "start": 9031,
+  "end": 9033,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "df404710295c",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 170,
+  "module": "eerie_pl_rx_ml",
+  "operator": "LogicalSwap",
+  "original": "&&",
+  "replacement": "||",
+  "start": 9039,
+  "end": 9041,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 629344,
+  "notes": [
+   "random: simulation timeout",
+   "shared proof: no answer in time ======== ABC command line \"read_aiger s.aig; scorr; dc2; scorr -F 2; dc2; pdr -a -T 1\"",
+   "direct proof:   5 : 0 1 7 87 109 1009                                                   4   638     14.86 sec |   5 : 0 1 7 87 109 1059                                                   3   638     16.45 sec |   5 : 0 1 7 87 111 1108                                                   4   640     17.38 sec",
+   "random: simulation timeout",
+   "random, long: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "d0eaaa0ea123",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 172,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "crc_nx = crc",
+  "replacement": "",
+  "start": 9132,
+  "end": 9144,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 635614,
+  "notes": [
+   "random: simulation timeout",
+   "shared proof: no answer in time ======== ABC command line \"read_aiger s.aig; scorr; dc2; scorr -F 2; dc2; pdr -a -T 1\"",
+   "direct proof: ======== ABC command line \"read_aiger f.aig; scorr; dc2; scorr -F 2; dc2; pdr -T 60; print_status; write_cex -a f-pdr.cex\"",
+   "random: simulation timeout",
+   "random, long: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "984590c34e53",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 229,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "t_fb = first_beat",
+  "replacement": "",
+  "start": 11564,
+  "end": 11581,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 34,
+  "steps": 3,
+  "cycles": 8,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 74,
+  "ms": 8554,
+  "notes": [
+   "circuit: ERROR: Found 3 problems in 'check -assert'."
+  ],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 229:\n//   t_seq = seq; t_carry = carry; t_hi = hi; t_hiv = hi_v; t_fb = first_beat;\n// It fails if `t_fb = first_beat` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h10000000000fb0000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line229_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'hfb; i_kb = 4'd1; @(negedge clk);\n    i_kb = 4'd0; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h10000000000fb0000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h10000000000fb0000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "ac7923cfc861",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 231,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "oe0 = 82'd0",
+  "replacement": "",
+  "start": 11678,
+  "end": 11689,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 246399,
+  "notes": [
+   "random: simulation timeout",
+   "circuit: ERROR: Found 246 problems in 'check -assert'.",
+   "random: simulation timeout",
+   "random, long: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "a83e39692cd2",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 231,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "oe1 = 82'd0",
+  "replacement": "",
+  "start": 11691,
+  "end": 11702,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 241750,
+  "notes": [
+   "random: simulation timeout",
+   "circuit: ERROR: Found 164 problems in 'check -assert'.",
+   "random: simulation timeout",
+   "random, long: simulation timeout"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "d864b92e005b",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 231,
+  "operator": "DropAssign",
+  "original": "on = 2'd0",
+  "replacement": "",
+  "start": 11730,
+  "end": 11739,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "d090273d86f5",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 245,
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 12417,
+  "end": 12418,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "d2ab725ba77f",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 249,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "h_v <= 1'b0",
+  "replacement": "",
+  "start": 12541,
+  "end": 12552,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 35,
+  "steps": 4,
+  "cycles": 7,
+  "port": "rx_err",
+  "distance": 99,
+  "cost": 64,
+  "ms": 60046,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 249:\n//   h_v <= 1'b0; qw <= 4'd0; qw_v <= 4'd0; qr <= 4'd0; qd_n <= 2'd0;\n// It fails if `h_v <= 1'b0` is removed. It records what the code does today:\n// after the inputs below, rx_err is 1'b0.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line249_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; i_va = 1; @(negedge clk); // reset\n    rst = 0; w4 = 1; repeat (2) @(negedge clk);\n    i_da = 32'h5c; i_ka = 4'd15; @(negedge clk);\n    w4 = 0; repeat (2) @(negedge clk);\n    @(posedge clk); #1;\n    if (rx_err !== 1'b0) begin\n      $display(\"FAIL: rx_err is %b, expected %b\", rx_err, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "18240b63b587",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 249,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "qw_v <= 4'd0",
+  "replacement": "",
+  "start": 12566,
+  "end": 12578,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 32,
+  "steps": 1,
+  "cycles": 1,
+  "port": "pkt_we",
+  "distance": 1,
+  "cost": 8,
+  "ms": 14364,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 249:\n//   h_v <= 1'b0; qw <= 4'd0; qw_v <= 4'd0; qr <= 4'd0; qd_n <= 2'd0;\n// It fails if `qw_v <= 4'd0` is removed. It records what the code does today:\n// after the inputs below, pkt_we is 1'b0.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line249_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1;\n    @(posedge clk); #1;\n    if (pkt_we !== 1'b0) begin\n      $display(\"FAIL: pkt_we is %b, expected %b\", pkt_we, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "01f3b8106a56",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 249,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "qd_n <= 2'd0",
+  "replacement": "",
+  "start": 12592,
+  "end": 12604,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "undecided",
+  "how": [],
+  "ms": 388558,
+  "notes": [
+   "random: simulation timeout",
+   "random: simulation timeout",
+   "random, long: simulation timeout",
+   "only differs from some power-up states, where the original's own output is unknown"
+  ]
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "6d450eaa60ed",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 251,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "crc <= crc_nx",
+  "replacement": "",
+  "start": 12655,
+  "end": 12668,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 35,
+  "steps": 4,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 99,
+  "cost": 83,
+  "ms": 30480,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 251:\n//   seq <= t_seq; crc <= crc_nx; carry <= t_carry; hi <= t_hi; hi_v <= t_hiv;\n// It fails if `crc <= crc_nx` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h2a0000000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line251_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'hfb; i_kb = 4'd1; @(negedge clk);\n    i_db = 32'h0; i_kb = 4'd0; @(negedge clk);\n    i_db = 32'hfd000000; i_kb = 4'd8; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h2a0000000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h2a0000000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "1ff025206161",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 254,
+  "module": "eerie_pl_rx_ml",
+  "operator": "LogicalSwap",
+  "original": "||",
+  "replacement": "&&",
+  "start": 12925,
+  "end": 12927,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 33,
+  "steps": 2,
+  "cycles": 7,
+  "port": "rx_err",
+  "distance": 0,
+  "cost": 17,
+  "ms": 22145,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 254:\n//   rx_err <= t_rxerr || (pkt_we && q_crc_bad);\n// It fails if `||` becomes `&&`. It records what the code does today:\n// after the inputs below, rx_err is 1'b1.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line254_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; i_va = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_da = 32'h5c; i_ka = 4'd9; repeat (3) @(negedge clk);\n    @(posedge clk); #1;\n    if (rx_err !== 1'b1) begin\n      $display(\"FAIL: rx_err is %b, expected %b\", rx_err, 1'b1);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "a2eae70a222b",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 258,
+  "module": "eerie_pl_rx_ml",
+  "operator": "NumericOffByOne",
+  "original": "0",
+  "replacement": "1",
+  "start": 13120,
+  "end": 13121,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "own inputs",
+  "lines": 34,
+  "steps": 3,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 3,
+  "cost": 45,
+  "ms": 29004,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 258:\n//   qd_n <= on; qd_i <= qw[2:0]; qd_c0 <= oc0; qd_c1 <= oc1;\n// It fails if `0` becomes `1`. It records what the code does today:\n// after the inputs below, pkt_wd is 82'hfb0000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line258_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; repeat (3) @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; i_db = 32'hfb; i_kb = 4'd1; @(negedge clk);\n    i_kb = 4'd0; repeat (4) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'hfb0000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'hfb0000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "09798d172fd1",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 258,
+  "module": "eerie_pl_rx_ml",
+  "operator": "DropAssign",
+  "original": "qd_c1 <= oc1",
+  "replacement": "",
+  "start": 13138,
+  "end": 13150,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 36,
+  "steps": 5,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 3,
+  "cost": 60,
+  "ms": 304175,
+  "notes": [
+   "random: simulation timeout",
+   "shared proof: no answer in time ======== ABC command line \"read_aiger s.aig; scorr; dc2; scorr -F 2; dc2; pdr -a -T 1\""
+  ],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 258:\n//   qd_n <= on; qd_i <= qw[2:0]; qd_c0 <= oc0; qd_c1 <= oc1;\n// It fails if `qd_c1 <= oc1` is removed. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h120000000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line258_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; @(negedge clk); // reset\n    rst = 0; w4 = 1; i_vb = 1; @(negedge clk);\n    w4 = 0; i_vb = 0; @(negedge clk);\n    w4 = 1; i_va = 1; i_vb = 1; i_da = 32'hfb; i_ka = 4'd1; @(negedge clk);\n    i_db = 32'hfe000000; i_ka = 4'd0; i_kb = 4'd8; repeat (4) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h120000000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h120000000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "522c94f19361",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 259,
+  "module": "eerie_pl_rx_ml",
+  "operator": "ConditionalBoundary",
+  "original": ">=",
+  "replacement": ">",
+  "start": 13173,
+  "end": 13175,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "random",
+  "lines": 36,
+  "steps": 5,
+  "cycles": 9,
+  "port": "rx_err",
+  "distance": 2,
+  "cost": 37,
+  "ms": 28368,
+  "notes": [],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 259:\n//   if (qd_n >= 2'd1) qc[qd_i] <= qd_c0;\n// It fails if `>=` becomes `>`. It records what the code does today:\n// after the inputs below, rx_err is 1'b0.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line259_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; i_va = 1; @(negedge clk); // reset\n    rst = 0; w4 = 1; @(negedge clk);\n    w4 = 0; @(negedge clk);\n    w4 = 1; i_da = 32'h5c; i_ka = 4'd15; @(negedge clk);\n    i_ka = 4'd0; repeat (4) @(negedge clk);\n    @(posedge clk); #1;\n    if (rx_err !== 1'b0) begin\n      $display(\"FAIL: rx_err is %b, expected %b\", rx_err, 1'b0);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "2a67e7f8b0f1",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 260,
+  "module": "eerie_pl_rx_ml",
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 13239,
+  "end": 13240,
+  "testbenches": {
+   "ml_phy_tb": "missed"
+  },
+  "testbench": "missed",
+  "outcome": "proven",
+  "how": "solver",
+  "lines": 36,
+  "steps": 5,
+  "cycles": 9,
+  "port": "pkt_wd",
+  "distance": 2,
+  "cost": 58,
+  "ms": 260355,
+  "notes": [
+   "random: simulation timeout",
+   "shared proof: no answer in time ======== ABC command line \"read_aiger s.aig; scorr; dc2; scorr -F 2; dc2; pdr -a -T 1\""
+  ],
+  "test": "// Generated test for eerie_pl_rx_ml.v, line 260:\n//   if (qd_n == 2'd2) qc[qd_i + 3'd1] <= qd_c1;\n// It fails if `+` becomes `-`. It records what the code does today:\n// after the inputs below, pkt_wd is 82'h120000000000000000000.\n`timescale 1ns/1ns\nmodule eerie_pl_rx_ml_line260_tb;\n  reg clk = 0;\n  always #5 clk = ~clk;\n  reg rst, w4, i_va, i_vb, i_erra, i_errb;\n  reg [31:0] i_da, i_db;\n  reg [3:0] i_ka, i_kb;\n  wire rx_err, pkt_we;\n  wire [81:0] pkt_wd;\n\n  eerie_pl_rx_ml dut (\n    .clk(clk), .rst(rst), .w4(w4), .i_va(i_va), .i_vb(i_vb), .i_da(i_da), .i_db(i_db),\n    .i_ka(i_ka), .i_kb(i_kb), .i_erra(i_erra), .i_errb(i_errb), .rx_err(rx_err),\n    .pkt_we(pkt_we), .pkt_wd(pkt_wd)\n  );\n\n  initial begin\n    {w4, i_va, i_vb, i_da, i_db, i_ka, i_kb, i_erra, i_errb} = 0;\n    rst = 1; @(negedge clk); // reset\n    rst = 0; w4 = 1; i_va = 1; i_vb = 1; @(negedge clk);\n    w4 = 0; i_va = 0; i_vb = 0; @(negedge clk);\n    w4 = 1; i_va = 1; i_vb = 1; i_da = 32'hfb; i_ka = 4'd1; @(negedge clk);\n    i_db = 32'hfe000000; i_ka = 4'd0; i_kb = 4'd8; repeat (4) @(negedge clk);\n    @(posedge clk); #1;\n    if (pkt_wd !== 82'h120000000000000000000) begin\n      $display(\"FAIL: pkt_wd is %h, expected %h\", pkt_wd, 82'h120000000000000000000);\n      $fatal(1);\n    end\n    $display(\"PASS\");\n    $finish;\n  end\nendmodule\n"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "29b765b94e5e",
+  "file": "rtl/eerie_pl_rx_ml.v",
+  "line": 262,
+  "operator": "ArithmeticSwap",
+  "original": "+",
+  "replacement": "-",
+  "start": 13318,
+  "end": 13319,
+  "testbenches": {
+   "ml_phy_tb": "caught"
+  },
+  "testbench": "caught",
+  "outcome": "caught"
+ }
+]
