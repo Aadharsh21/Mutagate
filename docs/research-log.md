@@ -425,3 +425,13 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
 - Wrong turn: the first version ignored bidirectional ports and made 9 harmless claims it had no right to make. 4 of them were real bugs.
 - Wrong turn: ABC's `pdr` prints "undecided" when an earlier step already solved the problem. `pdr -a` reports it properly.
 - Tools: Icarus 12.0, Yosys 0.72 and its ABC. Confidence: high for these projects, medium for others, because they are small.
+
+## Q24. Deploying the site to GitHub Pages (2026-12-31)
+
+- Asked: what does a custom Pages workflow need?
+- Found: a build job that uploads the folder and a deploy job that `needs` it, with `pages: write`, `id-token: write` and the
+  `github-pages` environment. Newest tags: `upload-pages-artifact` v5.0.1, `deploy-pages` v5.0.1. The docs page still shows v4 of both.
+- The Pages source must be set to "GitHub Actions" once in the repository settings.
+- `configure-pages` is not used: the site's links are relative, so it works under any path.
+- Sources: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages (read
+  through a summarizer), the two actions' `action.yml` and tags. Confidence: high for inputs, first real deploy not seen yet.
