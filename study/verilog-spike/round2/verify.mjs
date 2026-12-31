@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 let bad = 0;
 for (const set of process.argv.slice(2)) {
-  const designs = JSON.parse(readFileSync(set === "tuning" ? join(here, "../designs.json") : join(here, `${set}.json`), "utf8"));
+  const designs = JSON.parse(readFileSync(set === "tuning" ? join(here, "../designs.json") : join(here, `${set.replace("-after", "")}.json`), "utf8"));
   const bugs = JSON.parse(readFileSync(join(here, "results", `${set}.json`), "utf8")).filter((b) => b.outcome === "proven");
   let proved = 0;
   for (const b of bugs) {

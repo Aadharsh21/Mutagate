@@ -1,8 +1,8 @@
-"""python3 export.py <set>   copies work/round2-<set>/results.jsonl into results/<set>.json, without machine paths or timings"""
+"""python3 export.py <set> [results.jsonl]   copies work/round2-<set>/results.jsonl into results/<set>.json, without machine paths or timings"""
 import json, sys, os
 here = os.path.dirname(os.path.abspath(__file__)); s = sys.argv[1]
 keep = "design id file module line operator start end original replacement testbench outcome was how cycles steps lines test proof notes".split()
-rows = [json.loads(l) for l in open(f"{here}/../work/round2-{s}/results.jsonl")]
+rows = [json.loads(l) for l in open(sys.argv[2] if len(sys.argv) > 2 else f"{here}/../work/round2-{s}/results.jsonl")]
 order = {}
 for r in rows: order.setdefault(r["design"], len(order))
 rows.sort(key=lambda r: (r["design"], r["file"], r["start"], r["id"]))

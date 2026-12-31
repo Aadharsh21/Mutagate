@@ -416,3 +416,12 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
 - Ubuntu 24.04 installs 0.33. The change in 0.67 that fixed it was not looked up.
 - All 14 harmless proofs of the trial were rechecked on 0.72 only: 13 held and this one did not. So
   0.72 stays the minimum until they are rechecked on 0.67.
+
+## Q23. How far can the Verilog engine go without looser proof rules? (2026-12-30)
+
+- Asked: can the 22 undecided bugs of the trial be settled, and does that hold on projects the engine was not tuned on?
+- Found: on 15 unseen projects, 148 of 218 missed bugs proven (68%), 60 proven harmless, 10 undecided. The trial's engine on
+  the same bugs: 121, 28 and 69. Protocol, data and all four sets: `study/verilog-spike/round2/`.
+- Wrong turn: the first version ignored bidirectional ports and made 9 harmless claims it had no right to make. 4 of them were real bugs.
+- Wrong turn: ABC's `pdr` prints "undecided" when an earlier step already solved the problem. `pdr -a` reports it properly.
+- Tools: Icarus 12.0, Yosys 0.72 and its ABC. Confidence: high for these projects, medium for others, because they are small.

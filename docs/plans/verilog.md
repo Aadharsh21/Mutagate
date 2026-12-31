@@ -2,7 +2,7 @@
 
 Dec 30, 2026 · Aadharsh Arunn
 
-Mutagate should learn Verilog next: on five open source hardware projects, a throwaway trial wrote proven tests with no AI key. Where the project's own testbench checks its results, that worked for 39 of 69 missed bugs (57%). Counting two testbenches that only print values, it was 91 of 130 (70%). This plan first asks whether anyone would merge such tests, then takes the trial to a release in eight gated phases.
+Mutagate should learn Verilog next: on five open source hardware projects, a throwaway trial wrote proven tests with no AI key. Where the project's own testbench checks its results, that worked for 39 of 69 missed bugs (57%). Counting two testbenches that only print values, it was 91 of 130 (70%). A stronger engine then proved 148 of 218 (68%) on 15 projects it had never seen, where the trial's engine proved 121 (56%). This plan first asks whether anyone would merge such tests, then takes the trial to a release in eight gated phases.
 
 ## Start here
 
@@ -78,6 +78,24 @@ These are gaps in tests, not bugs in the projects. The SPI and UART transmitter 
 | All six                       | 130    | 13       | 91     | 70%                   | 78%                                |
 
 The gate of V6 leaves harmless bugs out, so compare it with the 64%, not the 57%.
+
+### Round 2: a stronger engine on unseen projects
+
+After the trial, the engine was improved and then measured on projects it had not been tuned on. The proof rules did not get
+looser. Everything is in `study/verilog-spike/round2/`, including the mistakes. The last set, D, is the one to quote:
+
+| Set D: 15 unseen projects, 218 missed bugs | Trial engine | Round 2 engine |
+| ------------------------------------------ | ------------ | -------------- |
+| Proven                                     | 121 (56%)    | 148 (68%)      |
+| Proven harmless                            | 28           | 60             |
+| Undecided                                  | 69           | 10             |
+| Proven, of missed and not harmless         | 64%          | 94%            |
+| Tests over 60 lines                        | 30           | 0              |
+
+- **100% proven is not possible.** Harmless bugs have no test. On set D the ceiling is 158 of 218 (72%).
+- **It varies by project.** The set before it, C, gave 61% proven and 81% of missed and not harmless.
+- On the trial's own 69 bugs it now gives 47 proven, 21 harmless and 1 undecided. It was tuned on those, so do not quote that.
+- These projects are small and many are student work. Bugs came from whole files, not from pull requests, so the gate of V6 stays.
 
 ### What the trial taught us
 
@@ -248,6 +266,10 @@ export interface TestSession {
 
 The trial ran Yosys first. This order is safer, because no bug can be called harmless before simulation has looked for a difference.
 
+**Round 2 changed steps 1 to 3**, and V4 and V5 should copy that version, `round2/engine.mjs`: also try the project's own testbench
+inputs, then ask ABC for a short sequence, then for a harmless proof. A harmless answer also needs the 120,000 cycle simulation
+to have finished.
+
 ### Changes to shared types
 
 - `RunnerKind` gains `icarus`.
@@ -357,6 +379,8 @@ The original and the bug run side by side on one input sequence, inside one simu
 | Wide inputs                       | Every bit is 0 or 1 with equal chance                                                               |
 | Random numbers                    | Seeded generator (mulberry32), so a run repeats exactly                                             |
 
+- **Round 2:** compare again just after the clock edge. Add special values (0, all ones, small numbers, numbers from the source), random inputs during reset, and episodes with no reset at all.
+- **Round 2:** drive a bidirectional port weakly, like a pull-up resistor, and compare it as an output. Leaving it out gave false harmless claims.
 - Set inputs, wait, compare outputs, then clock. A difference counts only when the original's output has no unknown bits: `(^good) !== 1'bx && good !== bug`.
 - Prefix every name in the harness with `mg_`. The trial once used the name `stop`, which clashed with a real port and silently broke 7 I2C results until it was noticed.
 - Give the harness module at least one input bit. Some modules have only a clock.
@@ -376,7 +400,7 @@ A test found this way sets that parameter itself. Say so in its comment.
 4. **New:** remove single input changes the same way, and merge runs of identical cycles.
 5. **New:** if the test is still over 60 lines, ask the solver for a shorter one.
 
-The trial stopped after 40 to 60 simulations or 25 seconds, which left 30 of 91 tests over 60 lines. Shrinking is the largest known piece of unfinished work.
+The trial stopped after 40 to 60 simulations or 25 seconds, which left 30 of 91 tests over 60 lines. Round 2 did steps 4 and 5, first tries only the end of a long sequence, and swaps many short steps for one long wait. On set D no test was over 60 lines and the median was 25.
 
 ### The generated test
 
@@ -423,6 +447,11 @@ Run `proc; flatten; memory_map; opt_clean; async2sync` on each version first. Ac
 - Its version is 0.72 or later.
 - The 120,000 cycle search found no difference.
 - The bug is not a clock edge swap. These commands ignore the clock, so they would call it harmless.
+
+**Use the round 2 prover instead** (`round2/formal.mjs`, Yosys 0.72 for reading and ABC for proving). Of the 129 bugs that the
+commands above called harmless on unseen projects, at least 4 are real. The new prover was wrong on 1 of 373 bugs known to be real, a memory
+index past the end, and the simulation check caught it. So the simulation check is never optional. Refuse what the prover cannot
+model, such as unusual bidirectional drivers. Drop `$display` cells before proving: they left 8 of the 10 undecided bugs on set D.
 
 ### Solver
 
@@ -573,22 +602,23 @@ Write these from scratch. Do not copy code from the five trial projects: `jamiei
 
 The biggest risk is usefulness, not feasibility: a proven test that nobody would merge is worth little. The early check (V0b) tests this before any product code is written.
 
-| Risk                                         | What we know                                                                                      | What to do                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Tests are too long to merge                  | 30 of 91 were over 60 lines, the longest 13,131. Where the testbench checks its results: 16 of 39 | V0b asks people early. V4.5, then show only short ones in the comment                        |
-| Tests use inputs the real design never sends | Every module was tested alone                                                                     | Say so beside each test. Later, record which input patterns the project's own testbench uses |
-| The slow designs stay weak                   | UART receiver: 7 of 13 undecided. SipHash core: 4 of 10                                           | Accept it for 0.2.0 and report them as suspected                                             |
-| A harmless proof is wrong                    | It happened once in 14                                                                            | Version check, simulation veto, regression test                                              |
-| The verdict misreads a testbench             | Fail words are a guess, tried on six testbenches                                                  | `failPattern` and `passPattern`, and show the line that decided it                           |
-| Big designs are too slow                     | Nothing over about 1,600 lines was tried                                                          | Only the changed module is searched. Time budget applies                                     |
-| Two parsers disagree                         | tree-sitter plants the bug, Icarus and Yosys read it                                              | A bug that does not compile is reported, never dropped                                       |
-| Axiom adds plain testbenches                 | It is active and close                                                                            | Recheck in V7.2. Changed lines and test files are still ours                                 |
-| The split breaks JavaScript                  | 13 files move                                                                                     | Golden reports first, small pull requests                                                    |
-| Licence confusion                            | Generated tests contain only port names and values                                                | Keep third-party code out of the repo                                                        |
+| Risk                                         | What we know                                                                                    | What to do                                                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Tests are too long to merge                  | In the trial 30 of 91 were over 60 lines. In round 2, set D: 0 of 148, median 25                | V0b asks people early. V4.5 copies the round 2 shrinking                                     |
+| Tests use inputs the real design never sends | Every module was tested alone                                                                   | Say so beside each test. Later, record which input patterns the project's own testbench uses |
+| The slow designs stay weak                   | Round 2 settled all but 1 of the trial's UART and SipHash bugs. AES and floating point are slow | Time budget applies. Report what is left as suspected                                        |
+| A harmless proof is wrong                    | Once in 14 in the trial, at least 4 in 129 with its commands on unseen projects                 | Round 2 prover, simulation veto, and a test that asks it about bugs known to be real         |
+| The verdict misreads a testbench             | Fail words are a guess, tried on six testbenches                                                | `failPattern` and `passPattern`, and show the line that decided it                           |
+| Big designs are too slow                     | Nothing over about 1,600 lines was tried                                                        | Only the changed module is searched. Time budget applies                                     |
+| Two parsers disagree                         | tree-sitter plants the bug, Icarus and Yosys read it                                            | A bug that does not compile is reported, never dropped                                       |
+| Axiom adds plain testbenches                 | It is active and close                                                                          | Recheck in V7.2. Changed lines and test files are still ours                                 |
+| The split breaks JavaScript                  | 13 files move                                                                                   | Golden reports first, small pull requests                                                    |
+| Licence confusion                            | Generated tests contain only port names and values                                              | Keep third-party code out of the repo                                                        |
 
 ### The 26 undecided bugs
 
-They are a ready-made to-do list for better search. Filter `bugs.json` by `"outcome": "undecided"`.
+Round 2 settled 25 of them: see `study/verilog-spike/round2/results/tuning.json`. The one left is a clock edge swap. The list below is how they
+looked after the trial. Filter `bugs.json` by `"outcome": "undecided"`.
 
 - 8 are clock edge swaps, which 0.2.0 does not plant.
 - 12 remove an assignment, mostly a reset or a default value that something else sets again. Some may be harmless in every state the design can reach.

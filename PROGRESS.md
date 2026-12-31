@@ -20,6 +20,9 @@ The builder updates this file at the end of every session. It is the project's m
 - **Time budget (2026-12-30):** it now also stops planted bugs that are still running, after
   #40's self-run went from a 25-minute budget to a cancelled 45-minute job. Still not covered:
   the baseline, and a kill test proof that is already under way when the budget ends.
+- **Verilog trial, round 2 (2026-12-30):** a stronger trial engine in `study/verilog-spike/round2/` proved 148 of 218
+  missed bugs (68%) on 15 unseen projects, against 121 (56%) for the first one. 10 stayed undecided.
+  Research only: V0b is still next and V1 is not started.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).

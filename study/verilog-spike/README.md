@@ -12,6 +12,8 @@ testbenches? The answer and the plan built on it are in `docs/plans/verilog.md`.
 | of those: proven harmless | 13 |
 | of those: undecided | 26 |
 
+A stronger engine, measured on projects it had never seen, is in `round2/`. Start with `round2/README.md`.
+
 ## Check the results
 
 Needs Icarus Verilog (`iverilog` and `vvp`) and Node.js 22.12 or later. No npm packages.

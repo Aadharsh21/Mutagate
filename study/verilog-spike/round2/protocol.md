@@ -48,7 +48,7 @@ Testbenches that only print are counted apart, as in the first trial.
 
 ## Changes made after held-out set B, before set C
 
-Set B was run with the engine of commit `dd11d0d`. Reading its results showed one mistake and one weakness:
+Set B was run with the engine of commit `421cd71`. Reading its results showed one mistake and one weakness:
 
 - Bidirectional (`inout`) ports were left out of every comparison. One project has one
   (`adibis_Interrupt_Controller`), and the 9 harmless answers there were not valid under the rules above.
@@ -67,7 +67,7 @@ reported and the affected answers count as undecided.
 
 ## Changes made after held-out set C, before set D
 
-Set C was run with the engine of commit `db780b9`. 22 of its 25 undecided bugs were in modules with a bidirectional
+Set C was run with the engine of commit `75c0fa6`. 22 of its 25 undecided bugs were in modules with a bidirectional
 port, which the solver refused. The final engine splits such a port into the value from outside and the value on
 the pin. The outside value is free on every cycle and is driven weakly in simulation, like a pull-up resistor, so the module wins on
 every bit that it drives. Modules with any other kind of driver are still refused.
