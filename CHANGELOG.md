@@ -5,6 +5,8 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-31
+
 ### Fixed
 
 - A changed test file is no longer reported as one that "never runs" when another script in
