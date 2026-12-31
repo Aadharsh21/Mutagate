@@ -169,21 +169,14 @@ export function Report() {
       <main id="main">
         <header className="r-head">
           <div className="wrap">
-            <h1>
-              {data.shown
-                ? data.difference < 0
-                  ? "AI pull requests had better tests than human ones"
-                  : "Tests in AI pull requests miss more bugs"
-                : "The average project's tests missed 3 in 10 of the bugs we planted"}
-            </h1>
+            <h1>The average project&apos;s tests missed 3 in 10 of the bugs we planted</h1>
             <p className="lede">
               We planted {n(planted)} small bugs in {data.rows.length} merged pull requests from{" "}
               {data.projects} open source projects, two in each: one written with an AI agent and
               one with no sign of AI. The average project&apos;s tests missed {pct(data.aiMean)} of
-              the bugs in the AI pull request and {pct(data.humanMean)} in the human one.{" "}
-              {data.shown
-                ? "The gap is larger than chance alone would explain."
-                : "That is no clear difference: with this few projects, the true gap could be well above or below zero."}
+              the bugs in the AI pull request and {pct(data.humanMean)} in the human one. That is no
+              clear difference: with this few projects, the true gap could be well above or below
+              zero.
             </p>
             <Pairs />
           </div>

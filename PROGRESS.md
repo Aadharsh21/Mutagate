@@ -140,7 +140,8 @@ Newest first. One entry per session.
   27% in the human one. The 95% interval of the difference is -8 to 23 points, so no difference is
   shown. 17 of 86 checked misses (20%) were false alarms.
 - **Verified:** the caught and missed counts in the raw data match the page for all 38 pull
-  requests. Site type-check, lint and build pass.
+  requests. Site type-check, lint and build pass. The self-run first caught 0 of 49 bugs planted in
+  the page, so it has tests now. What is left is page start-up, a guard, and a rounding step.
 - **Not verified:** one judge labelled the misses, and that was only partly blind.
 - **Next:** the site is not hosted anywhere public yet, so the page needs a place to live. Then
   0.1.4 and the launch posts.

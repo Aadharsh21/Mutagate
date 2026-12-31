@@ -30,7 +30,7 @@ describe("report page", () => {
     expect(text).toContain("69 of 86 held up");
     expect(text).toContain("20% false alarms: 8 of 44 on the AI side, 9 of 42 on the human side");
     expect(text).toContain("1 of 83 were caught");
-    expect(text).toContain("62 of 87 projects could not be measured");
+    expect(text).toContain(" 62 of 87 projects could not be measured");
   });
 
   it("shows every pull request with its side, counts and share", () => {
@@ -78,6 +78,7 @@ describe("report page", () => {
     expect(pairs).toHaveLength(data.projects);
     expect(pairs).toEqual([...pairs].sort((a, b) => b - a));
     expect(text).toContain("Average: AI 34%, human 27%");
+    expect(text).toContain("AI: 13 of 24 missed (54%) Human: 15 of 54 missed (28%)");
   });
 
   it("shows each finding with its change, its test and who wrote the pull request", () => {
