@@ -132,6 +132,15 @@ The builder updates this file at the end of every session. It is the project's m
 
 Newest first. One entry per session.
 
+### 2026-12-31 (site on GitHub Pages)
+
+- **Done:** `.github/workflows/site.yml` builds `site/` and deploys it to GitHub Pages on each push
+  to `main` that changes it (research log Q24).
+- **Verified:** `zizmor --offline` finds nothing in the workflow. The built site served under
+  `/Mutagate/` loads both pages, and the links between them work.
+- **Not verified:** a real deploy. It fails until the owner sets Settings > Pages > Source to
+  "GitHub Actions".
+
 ### 2026-12-31 (report on AI-written pull requests)
 
 - **Done:** the owner chose to name the projects. Added the report page (`site/ai-prs.html`), its
