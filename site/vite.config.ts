@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: "es2022",
     sourcemap: false,
+    rolldownOptions: { input: ["index.html", "ai-prs.html"] },
     outDir: mode === "artifact" ? "dist-artifact" : "dist",
   },
 }));
