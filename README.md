@@ -115,11 +115,14 @@ survivors. As of the last check (`docs/research-log.md`), neither writes or prov
 
 ## Status
 
-**v0.1.3, early.** On npm as [`mutagate-cli`](https://www.npmjs.com/package/mutagate-cli) and on the
+**v0.1.4, early.** On npm as [`mutagate-cli`](https://www.npmjs.com/package/mutagate-cli) and on the
 [GitHub Marketplace](https://github.com/marketplace/actions/mutagate), so the commands and the
 `uses:` line above work in any repository within the limits above. The engine works end to end on
 Linux, macOS and Windows. Progress: [`PROGRESS.md`](PROGRESS.md). Design:
 [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+
+We ran it on 38 merged pull requests from 19 open source projects:
+[what their tests missed](https://aadharsh21.github.io/Mutagate/ai-prs.html).
 
 ## Prior art
 

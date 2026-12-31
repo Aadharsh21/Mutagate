@@ -23,6 +23,9 @@ The builder updates this file at the end of every session. It is the project's m
 - **Verilog trial, round 2 (2026-12-30):** a stronger trial engine in `study/verilog-spike/round2/` proved 148 of 218
   missed bugs (68%) on 15 unseen projects, against 121 (56%) for the first one. 10 stayed undecided.
   Research only: V0b is still next and V1 is not started.
+- **0.1.4 (2026-12-31):** #39, #40, #41, #43 and #46, tagged by the owner once its release PR
+  merges. The site is live on GitHub Pages since the same day, with the report at
+  https://aadharsh21.github.io/Mutagate/ai-prs.html.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
@@ -138,8 +141,8 @@ Newest first. One entry per session.
   to `main` that changes it (research log Q24).
 - **Verified:** `zizmor --offline` finds nothing in the workflow. The built site served under
   `/Mutagate/` loads both pages, and the links between them work.
-- **Not verified:** a real deploy. It fails until the owner sets Settings > Pages > Source to
-  "GitHub Actions".
+- **Deployed:** the first run failed because Pages was off. After the owner set Settings > Pages >
+  Source to "GitHub Actions", its second attempt succeeded, and both live pages load.
 
 ### 2026-12-31 (report on AI-written pull requests)
 
