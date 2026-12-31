@@ -1,0 +1,627 @@
+[
+ {
+  "repo": "fguzman82/gateGPT",
+  "commit": "b48766804ff4034e57f9132049035fa0de31a980",
+  "date": "2026-06-11",
+  "subject": "udiv: radix-4 divider (2 bits/cycle, half the latency)",
+  "lines": {
+   "core/udiv.v": [
+    [
+     1,
+     6
+    ],
+    [
+     21,
+     21
+    ],
+    [
+     25,
+     33
+    ],
+    [
+     43,
+     43
+    ],
+    [
+     48,
+     49
+    ],
+    [
+     51,
+     51
+    ]
+   ]
+  },
+  "plantable": 20,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "udiv",
+    "tbtop": "tb_mathops",
+    "rtl": [
+     "core/udiv.v"
+    ],
+    "tb": [
+     "sim/tb_mathops.v",
+     "core/isqrt.v"
+    ],
+    "inc": [
+     "core",
+     "sim",
+     "board"
+    ],
+    "lines": 58,
+    "seconds": 0.0
+   }
+  ],
+  "tried": 12,
+  "stars": 669,
+  "license": null
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "commit": "731f907df903ff181bb4c73e3cbabab7484816c6",
+  "date": "2024-04-04",
+  "subject": "ADD: update design",
+  "lines": {
+   "BA20X-Verilog/rtl/ba201rv32i_core.v": [
+    [
+     14,
+     15
+    ],
+    [
+     20,
+     20
+    ],
+    [
+     22,
+     37
+    ],
+    [
+     44,
+     61
+    ],
+    [
+     75,
+     75
+    ],
+    [
+     79,
+     92
+    ]
+   ],
+   "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v": [
+    [
+     7,
+     10
+    ],
+    [
+     30,
+     30
+    ],
+    [
+     257,
+     257
+    ],
+    [
+     264,
+     271
+    ],
+    [
+     276,
+     296
+    ]
+   ],
+   "BA20X-Verilog/rtl/ba201rv32i_datapath.v": [
+    [
+     14,
+     14
+    ],
+    [
+     26,
+     26
+    ],
+    [
+     105,
+     108
+    ],
+    [
+     151,
+     151
+    ],
+    [
+     182,
+     203
+    ],
+    [
+     207,
+     207
+    ]
+   ]
+  },
+  "plantable": 110,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "Core",
+    "tbtop": "TB_Core",
+    "rtl": [
+     "BA20X-Verilog/rtl/ba201rv32i_core.v",
+     "BA20X-Verilog/rtl/ba201rv32i_datapath.v",
+     "BA20X-Verilog/lib/register.v",
+     "BA20X-Verilog/rtl/ba201rv32i_regfile.v",
+     "BA20X-Verilog/rtl/ba201rv32i_alu.v",
+     "BA20X-Verilog/rtl/ba201rv32i_ctrlpath.v"
+    ],
+    "tb": [
+     "BA20X-Verilog/sim/tb_core.sv",
+     "BA20X-Verilog/lib/ram_simple.v"
+    ],
+    "inc": [
+     "BA20X-Verilog/lib",
+     "BA20X-Verilog/rtl"
+    ],
+    "lines": 760,
+    "seconds": 0.32
+   }
+  ],
+  "tried": 6,
+  "stars": 467,
+  "license": "MIT"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "commit": "6b3b9bcde4fa91f53b9c53a48783c27afc5e0303",
+  "date": "2023-12-13",
+  "subject": "version 1.1",
+  "lines": {
+   "_chatgpt35/t1/RAM.v": [
+    [
+     1,
+     34
+    ]
+   ],
+   "_chatgpt35/t1/counter_12.v": [
+    [
+     1,
+     17
+    ]
+   ],
+   "_chatgpt35/t1/edge_detect.v": [
+    [
+     1,
+     29
+    ]
+   ],
+   "_chatgpt35/t1/multi_16bit.v": [
+    [
+     1,
+     58
+    ]
+   ],
+   "_chatgpt35/t1/multi_pipe_8bit.v": [
+    [
+     1,
+     63
+    ]
+   ],
+   "_chatgpt35/t1/parallel2serial.v": [
+    [
+     1,
+     42
+    ]
+   ],
+   "_chatgpt35/t1/width_8to16.v": [
+    [
+     1,
+     47
+    ]
+   ],
+   "freq_div/verified_freq_div.v": [
+    [
+     1,
+     1
+    ],
+    [
+     13,
+     13
+    ]
+   ]
+  },
+  "plantable": 147,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "multi_pipe_8bit",
+    "tbtop": "tb_multi_pipe",
+    "rtl": [
+     "_chatgpt35/t1/multi_pipe_8bit.v"
+    ],
+    "tb": [
+     "multi_pipe_8bit/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "multi_pipe_8bit",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12"
+    ],
+    "lines": 62,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "parallel2serial",
+    "tbtop": "parallel2serial_tb",
+    "rtl": [
+     "_chatgpt35/t1/parallel2serial.v"
+    ],
+    "tb": [
+     "parallel2serial/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "parallel2serial",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12"
+    ],
+    "lines": 41,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "width_8to16",
+    "tbtop": "testbench",
+    "rtl": [
+     "_chatgpt35/t1/width_8to16.v"
+    ],
+    "tb": [
+     "width_8to16/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "width_8to16",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12"
+    ],
+    "lines": 46,
+    "seconds": 0.0
+   },
+   {
+    "std": "2012",
+    "top": "edge_detect",
+    "tbtop": "testbench",
+    "rtl": [
+     "_chatgpt35/t1/edge_detect.v"
+    ],
+    "tb": [
+     "edge_detect/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "edge_detect",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12"
+    ],
+    "lines": 28,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "RAM",
+    "tbtop": "tb_RAM",
+    "rtl": [
+     "_chatgpt35/t1/RAM.v"
+    ],
+    "tb": [
+     "RAM/testbench.v"
+    ],
+    "inc": [
+     "RAM",
+     "_chatgpt35/t1",
+     "JC_counter",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12",
+     "div_16bit"
+    ],
+    "lines": 33,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "freq_div",
+    "tbtop": "test",
+    "rtl": [
+     "freq_div/verified_freq_div.v"
+    ],
+    "tb": [
+     "freq_div/testbench.v"
+    ],
+    "inc": [
+     "freq_div",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t1",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar"
+    ],
+    "lines": 44,
+    "seconds": 0.0
+   },
+   {
+    "std": "2012",
+    "top": "multi_16bit",
+    "tbtop": "tb_multi_16bit",
+    "rtl": [
+     "_chatgpt35/t1/multi_16bit.v"
+    ],
+    "tb": [
+     "multi_16bit/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "multi_16bit",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "counter_12"
+    ],
+    "lines": 57,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "counter_12",
+    "tbtop": "counter_12_tb",
+    "rtl": [
+     "_chatgpt35/t1/counter_12.v"
+    ],
+    "tb": [
+     "counter_12/testbench.v"
+    ],
+    "inc": [
+     "_chatgpt35/t1",
+     "counter_12",
+     "JC_counter",
+     "RAM",
+     "_chatgpt35/t2",
+     "_chatgpt35/t3",
+     "_chatgpt35/t4",
+     "_chatgpt35/t5",
+     "_chatgpt4/t1",
+     "_chatgpt4/t2",
+     "_chatgpt4/t3",
+     "_chatgpt4/t4",
+     "_chatgpt4/t5",
+     "accu",
+     "adder_16bit",
+     "adder_32bit",
+     "adder_8bit",
+     "adder_pipe_64bit",
+     "alu",
+     "asyn_fifo",
+     "calendar",
+     "div_16bit"
+    ],
+    "lines": 16,
+    "seconds": 0.0
+   }
+  ],
+  "tried": 5,
+  "stars": 249,
+  "license": "MIT"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "commit": "d74c9ef48bd850ecdc2017cc73a2cbf169b2631d",
+  "date": "2026-12-22",
+  "subject": "Release v2: USB 2.0 FS/LS SERV+SIE host core with MINIMAL=1 v1 mode",
+  "lines": {
+   "rtl/usb_sie_phy.v": [
+    [
+     1,
+     645
+    ]
+   ]
+  },
+  "plantable": 424,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "usb_sie_phy",
+    "tbtop": "tb_phy_sie",
+    "rtl": [
+     "rtl/usb_sie_phy.v"
+    ],
+    "tb": [
+     "sim/tb_phy_sie.v",
+     "sim/usb_phy_gpio.v",
+     "rtl/serv_8bit_bram.v"
+    ],
+    "inc": [
+     "rtl",
+     "sim",
+     "boards/common",
+     "boards/icebreaker",
+     "boards/icesugar-pro",
+     "boards/riegel",
+     "boards/schoko",
+     "boards/tang-console-60k",
+     "boards/tang-nano-20k",
+     "boards/ulx3s",
+     "fw/common",
+     "fw/usb",
+     "third_party/serv/rtl"
+    ],
+    "lines": 645,
+    "seconds": 0.4
+   }
+  ],
+  "tried": 3,
+  "stars": 194,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "commit": "046ca1ec994dedd0518caa5d7006d1530578274e",
+  "date": "2026-08-25",
+  "subject": "Sys Update",
+  "lines": {
+   "rtl/cave/CaveNvramUploadPrefetch.sv": [
+    [
+     1,
+     75
+    ]
+   ]
+  },
+  "plantable": 26,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "CaveNvramUploadPrefetch",
+    "tbtop": "CaveNvramUploadPrefetch_tb",
+    "rtl": [
+     "rtl/cave/CaveNvramUploadPrefetch.sv"
+    ],
+    "tb": [
+     "sim/highscore/CaveNvramUploadPrefetch_tb.sv"
+    ],
+    "inc": [
+     "rtl",
+     "rtl/jt03",
+     "rtl/jt6295",
+     "rtl/pll",
+     "rtl/pll_video",
+     "sys",
+     "sys/pll_audio",
+     "sys/pll_cfg",
+     "sys/pll_hdmi"
+    ],
+    "lines": 75,
+    "seconds": 0.01
+   }
+  ],
+  "tried": 1,
+  "stars": 98,
+  "license": "GPL-3.0"
+ }
+]

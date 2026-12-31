@@ -1,0 +1,2642 @@
+[
+ {
+  "repo": "verilator/verilator",
+  "stars": 4237,
+  "kb": 87542,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "lowRISC/opentitan",
+  "stars": 3888,
+  "kb": 247471,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "steveicarus/iverilog",
+  "stars": 3834,
+  "kb": 39185,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "The-OpenROAD-Project/OpenROAD",
+  "stars": 3453,
+  "kb": 1069392,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "alexforencich/verilog-ethernet",
+  "stars": 3200,
+  "kb": 5444,
+  "license": "MIT"
+ },
+ {
+  "repo": "darklife/darkriscv",
+  "stars": 2659,
+  "kb": 5156,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "lowRISC/ibex",
+  "stars": 2243,
+  "kb": 74151,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "alexforencich/verilog-axi",
+  "stars": 2202,
+  "kb": 562,
+  "license": "MIT"
+ },
+ {
+  "repo": "pConst/basic_verilog",
+  "stars": 2046,
+  "kb": 56806,
+  "license": null
+ },
+ {
+  "repo": "riscv-mcu/e203_hbirdv2",
+  "stars": 2015,
+  "kb": 62060,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "olofk/serv",
+  "stars": 1959,
+  "kb": 13097,
+  "license": "ISC"
+ },
+ {
+  "repo": "ufrisk/pcileech-fpga",
+  "stars": 1895,
+  "kb": 6845,
+  "license": null
+ },
+ {
+  "repo": "pulp-platform/axi",
+  "stars": 1786,
+  "kb": 13102,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "aws/aws-fpga",
+  "stars": 1704,
+  "kb": 406861,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "ZipCPU/zipcpu",
+  "stars": 1606,
+  "kb": 270038,
+  "license": null
+ },
+ {
+  "repo": "VerticalResearchGroup/miaow",
+  "stars": 1477,
+  "kb": 2884,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "tiny-tpu-v2/tiny-tpu",
+  "stars": 1444,
+  "kb": 33346,
+  "license": null
+ },
+ {
+  "repo": "openhwfoundation/cv32e40p",
+  "stars": 1347,
+  "kb": 10270,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "EttusResearch/uhd",
+  "stars": 1327,
+  "kb": 249069,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "hdl-util/hdmi",
+  "stars": 1324,
+  "kb": 4332,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "rsd-devel/rsd",
+  "stars": 1229,
+  "kb": 6873,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Digital-EDA/Digital-IDE",
+  "stars": 1199,
+  "kb": 79398,
+  "license": "MIT"
+ },
+ {
+  "repo": "circuitvalley/USB_C_Industrial_Camera_FPGA_USB3",
+  "stars": 1181,
+  "kb": 60225,
+  "license": null
+ },
+ {
+  "repo": "lnis-uofu/OpenFPGA",
+  "stars": 1177,
+  "kb": 102290,
+  "license": "MIT"
+ },
+ {
+  "repo": "Wren6991/Hazard3",
+  "stars": 1159,
+  "kb": 4427,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "splinedrive/kianRiscV",
+  "stars": 1141,
+  "kb": 208491,
+  "license": "ISC"
+ },
+ {
+  "repo": "FeSens/openTPU",
+  "stars": 1122,
+  "kb": 20992,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "fpganinja/taxi",
+  "stars": 1070,
+  "kb": 4391,
+  "license": "CERN-OHL-S-2.0"
+ },
+ {
+  "repo": "syntacore/scr1",
+  "stars": 1020,
+  "kb": 5698,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "chipsalliance/Cores-VeeR-EH1",
+  "stars": 987,
+  "kb": 19763,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "open-sdr/openwifi-hw",
+  "stars": 931,
+  "kb": 507140,
+  "license": "AGPL-3.0"
+ },
+ {
+  "repo": "lvyufeng/step_into_mips",
+  "stars": 886,
+  "kb": 36017,
+  "license": "MIT"
+ },
+ {
+  "repo": "The-OpenROAD-Project/OpenROAD-flow-scripts",
+  "stars": 872,
+  "kb": 906349,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "black-parrot/black-parrot",
+  "stars": 860,
+  "kb": 35703,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "pulp-platform/common_cells",
+  "stars": 831,
+  "kb": 1269,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "rejunity/z80-open-silicon",
+  "stars": 820,
+  "kb": 103652,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "projf/projf-explore",
+  "stars": 809,
+  "kb": 3195,
+  "license": "MIT"
+ },
+ {
+  "repo": "Luthiraa/TALOS-V2",
+  "stars": 792,
+  "kb": 16354,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "hwayne/lets-prove-leftpad",
+  "stars": 768,
+  "kb": 491,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "alexforencich/verilog-i2c",
+  "stars": 733,
+  "kb": 116,
+  "license": "MIT"
+ },
+ {
+  "repo": "antonblanchard/microwatt",
+  "stars": 733,
+  "kb": 67723,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "OpenTimer/OpenTimer",
+  "stars": 728,
+  "kb": 344062,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "ZipCPU/wb2axip",
+  "stars": 726,
+  "kb": 10008,
+  "license": null
+ },
+ {
+  "repo": "bespoke-silicon-group/basejump_stl",
+  "stars": 703,
+  "kb": 9833,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "openhwfoundation/cvw",
+  "stars": 692,
+  "kb": 54711,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "The-OpenROAD-Project/OpenSTA",
+  "stars": 672,
+  "kb": 135742,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "openhwfoundation/cvfpu",
+  "stars": 670,
+  "kb": 7447,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "fguzman82/gateGPT",
+  "stars": 669,
+  "kb": 16254,
+  "license": null
+ },
+ {
+  "repo": "abdelazeem201/ASIC-Design-Roadmap",
+  "stars": 603,
+  "kb": 6090,
+  "license": "MIT"
+ },
+ {
+  "repo": "openrisc/mor1kx",
+  "stars": 602,
+  "kb": 2936,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "alexforencich/verilog-uart",
+  "stars": 598,
+  "kb": 81,
+  "license": "MIT"
+ },
+ {
+  "repo": "sheldonucr/ucr-eecs168-lab",
+  "stars": 591,
+  "kb": 28308,
+  "license": null
+ },
+ {
+  "repo": "quanzaihh/Neural-Network-Accelerator",
+  "stars": 590,
+  "kb": 139444,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "pulp-platform/pulp",
+  "stars": 581,
+  "kb": 8196,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "google/CFU-Playground",
+  "stars": 577,
+  "kb": 41639,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "vicharak-in/shrike",
+  "stars": 557,
+  "kb": 60509,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "baochip/baochip-1x",
+  "stars": 517,
+  "kb": 56507,
+  "license": "CERN-OHL-W-2.0"
+ },
+ {
+  "repo": "dpretet/async_fifo",
+  "stars": 510,
+  "kb": 1100,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "pulp-platform/pulpissimo",
+  "stars": 507,
+  "kb": 9496,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "NVlabs/verilog-eval",
+  "stars": 502,
+  "kb": 438,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "AngeloJacobo/UberDDR3",
+  "stars": 501,
+  "kb": 68364,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "taichi-ishitani/tvip-axi",
+  "stars": 489,
+  "kb": 159,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "fpgasystems/Coyote",
+  "stars": 488,
+  "kb": 1854983,
+  "license": "MIT"
+ },
+ {
+  "repo": "secworks/aes",
+  "stars": 480,
+  "kb": 1147,
+  "license": "BSD-2-Clause"
+ },
+ {
+  "repo": "wuxx/icesugar",
+  "stars": 473,
+  "kb": 52336,
+  "license": null
+ },
+ {
+  "repo": "xaskasdf/ntransformer",
+  "stars": 469,
+  "kb": 17322,
+  "license": null
+ },
+ {
+  "repo": "nand2mario/nestang",
+  "stars": 467,
+  "kb": 10325,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "T-K-233/RISC-V-Single-Cycle-CPU",
+  "stars": 467,
+  "kb": 17563,
+  "license": "MIT"
+ },
+ {
+  "repo": "RoaLogic/RV12",
+  "stars": 464,
+  "kb": 15731,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "ZipCPU/sdspi",
+  "stars": 435,
+  "kb": 19519,
+  "license": null
+ },
+ {
+  "repo": "efabless/caravel",
+  "stars": 427,
+  "kb": 14983101,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "chipsalliance/sv-tests",
+  "stars": 415,
+  "kb": 15381,
+  "license": "ISC"
+ },
+ {
+  "repo": "openecos-projects/icsprout55-pdk",
+  "stars": 415,
+  "kb": 128397,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "gtaylormb/opl3_fpga",
+  "stars": 414,
+  "kb": 71294,
+  "license": "LGPL-3.0"
+ },
+ {
+  "repo": "secworks/sha256",
+  "stars": 401,
+  "kb": 431,
+  "license": "BSD-2-Clause"
+ },
+ {
+  "repo": "pulp-platform/FlooNoC",
+  "stars": 400,
+  "kb": 36048,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "LeiWang1999/ZYNQ-NVDLA",
+  "stars": 397,
+  "kb": 82804,
+  "license": null
+ },
+ {
+  "repo": "pulp-platform/cheshire",
+  "stars": 397,
+  "kb": 46166,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "wuxx/Colorlight-FPGA-Projects",
+  "stars": 386,
+  "kb": 95700,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "harishsg993010/tiny-NPU",
+  "stars": 381,
+  "kb": 589,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/ao486_MiSTer",
+  "stars": 379,
+  "kb": 120792,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "fromgof/TridentVision",
+  "stars": 376,
+  "kb": 40093,
+  "license": "AGPL-3.0"
+ },
+ {
+  "repo": "MPSU/APS",
+  "stars": 372,
+  "kb": 154368,
+  "license": "CC-BY-SA-4.0"
+ },
+ {
+  "repo": "16SalomonArs/Pcileech-DMA-NVMe-VMD",
+  "stars": 371,
+  "kb": 2572,
+  "license": "MIT"
+ },
+ {
+  "repo": "TILOS-AI-Institute/MacroPlacement",
+  "stars": 363,
+  "kb": 740694,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "chipsalliance/Cores-VeeR-EL2",
+  "stars": 359,
+  "kb": 196942,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "jotego/jtcores",
+  "stars": 353,
+  "kb": 455186,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "janestreet/asic-puzzle-2026",
+  "stars": 348,
+  "kb": 395,
+  "license": null
+ },
+ {
+  "repo": "samitbasu/rhdl",
+  "stars": 342,
+  "kb": 30303,
+  "license": "MIT"
+ },
+ {
+  "repo": "giulioz/rdpiano",
+  "stars": 332,
+  "kb": 217475,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pulp-platform/riscv-dbg",
+  "stars": 332,
+  "kb": 800,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Xilinx/libsystemctlm-soc",
+  "stars": 317,
+  "kb": 4475,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Modos-Labs/Caster",
+  "stars": 312,
+  "kb": 1156,
+  "license": "CERN-OHL-P-2.0"
+ },
+ {
+  "repo": "budude2/openfpga-GBC",
+  "stars": 311,
+  "kb": 31497,
+  "license": null
+ },
+ {
+  "repo": "bespoke-silicon-group/bsg_manycore",
+  "stars": 310,
+  "kb": 12056,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "nand2mario/snestang",
+  "stars": 307,
+  "kb": 5071,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pulp-platform/croc",
+  "stars": 304,
+  "kb": 128959,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "wqzustc/High-Performance-Tensor-Processing-Engines",
+  "stars": 297,
+  "kb": 7159,
+  "license": "MIT"
+ },
+ {
+  "repo": "MiSTle-Dev/NanoMig",
+  "stars": 294,
+  "kb": 4805,
+  "license": null
+ },
+ {
+  "repo": "veripool/verilog-mode",
+  "stars": 293,
+  "kb": 4080,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "chipsalliance/Cores-VeeR-EH2",
+  "stars": 287,
+  "kb": 12494,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "lsils/benchmarks",
+  "stars": 283,
+  "kb": 152594,
+  "license": "MIT"
+ },
+ {
+  "repo": "projf/display_controller",
+  "stars": 274,
+  "kb": 536,
+  "license": "MIT"
+ },
+ {
+  "repo": "RV-BOSC/OpenNoC",
+  "stars": 270,
+  "kb": 578,
+  "license": "MulanPSL-2.0"
+ },
+ {
+  "repo": "pulp-platform/iDMA",
+  "stars": 268,
+  "kb": 10432,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "MiSTle-Dev/MiSTeryNano",
+  "stars": 267,
+  "kb": 50615,
+  "license": null
+ },
+ {
+  "repo": "KULeuven-COSIC/SCALE-MAMBA",
+  "stars": 265,
+  "kb": 189993,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "mathis-s/SoomRV",
+  "stars": 260,
+  "kb": 11666,
+  "license": "MIT"
+ },
+ {
+  "repo": "sipeed/TangPrimer-20K-example",
+  "stars": 260,
+  "kb": 21477,
+  "license": null
+ },
+ {
+  "repo": "ARC-Lab-UF/sv-tutorial",
+  "stars": 259,
+  "kb": 3394,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "adamgallas/llama-fpga",
+  "stars": 257,
+  "kb": 80411,
+  "license": null
+ },
+ {
+  "repo": "furrtek/SiliconRE",
+  "stars": 256,
+  "kb": 1195863,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "dpretet/axi-crossbar",
+  "stars": 254,
+  "kb": 2793,
+  "license": "MIT"
+ },
+ {
+  "repo": "GuoningHuang/FPGA-CNN-accelerator-based-on-systolic-array",
+  "stars": 250,
+  "kb": 1336,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "hkust-zhiyao/RTLLM",
+  "stars": 249,
+  "kb": 2804,
+  "license": "MIT"
+ },
+ {
+  "repo": "apfaudio/eurorack-pmod",
+  "stars": 247,
+  "kb": 32097,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "efabless/caravel_user_project",
+  "stars": 247,
+  "kb": 306003,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "soDLA-publishment/soDLA",
+  "stars": 241,
+  "kb": 59595,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "chipsalliance/synlig",
+  "stars": 239,
+  "kb": 3667,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "YosysHQ/riscv-formal",
+  "stars": 238,
+  "kb": 1657,
+  "license": "ISC"
+ },
+ {
+  "repo": "zama-ai/hpu_fpga",
+  "stars": 236,
+  "kb": 133302,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "nonarkitten/amiga_replacement_project",
+  "stars": 235,
+  "kb": 176341,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "gsmecher/minimax",
+  "stars": 232,
+  "kb": 263,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "wuxx/icesugar-pro",
+  "stars": 232,
+  "kb": 27790,
+  "license": null
+ },
+ {
+  "repo": "agg23/openfpga-NES",
+  "stars": 230,
+  "kb": 3354,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "svunit/svunit",
+  "stars": 228,
+  "kb": 4139,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "emu-russia/breaks",
+  "stars": 222,
+  "kb": 1425835,
+  "license": "CC0-1.0"
+ },
+ {
+  "repo": "tilk/riscv-simple-sv",
+  "stars": 220,
+  "kb": 153,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "cucapra/filament",
+  "stars": 219,
+  "kb": 17153,
+  "license": "MIT"
+ },
+ {
+  "repo": "FeSens/auto-arch-tournament",
+  "stars": 219,
+  "kb": 886227,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "openhwfoundation/core-v-mcu",
+  "stars": 217,
+  "kb": 50539,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "yuri-panchul/systemverilog-homework",
+  "stars": 215,
+  "kb": 22221,
+  "license": "MIT"
+ },
+ {
+  "repo": "leonshift/gmp",
+  "stars": 212,
+  "kb": 112097,
+  "license": "MIT"
+ },
+ {
+  "repo": "Juniper/open-register-design-tool",
+  "stars": 209,
+  "kb": 7463,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/NES_MiSTer",
+  "stars": 209,
+  "kb": 113581,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "rafaelcalcada/rvx",
+  "stars": 209,
+  "kb": 202205,
+  "license": "MIT"
+ },
+ {
+  "repo": "strigeus/fpganes",
+  "stars": 205,
+  "kb": 103,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "tscheipel/HaDes-V",
+  "stars": 203,
+  "kb": 441,
+  "license": "MIT"
+ },
+ {
+  "repo": "bsc-loca/sargantana",
+  "stars": 201,
+  "kb": 7989,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "PacktPublishing/The-FPGA-Programming-Handbook-Second-Edition",
+  "stars": 201,
+  "kb": 706,
+  "license": "MIT"
+ },
+ {
+  "repo": "nand2mario/z386",
+  "stars": 200,
+  "kb": 633,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "bluespec/Toooba",
+  "stars": 199,
+  "kb": 31105,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "MiSTer-devel/Minimig-AGA_MiSTer",
+  "stars": 199,
+  "kb": 134586,
+  "license": null
+ },
+ {
+  "repo": "FPGADude/Digital-Design",
+  "stars": 197,
+  "kb": 79062,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "nand2mario/usb_hid_host",
+  "stars": 194,
+  "kb": 695,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "lamda-bbo/Open3DBench",
+  "stars": 189,
+  "kb": 91718,
+  "license": null
+ },
+ {
+  "repo": "thousrm/universal_NPU-CNN_accelerator",
+  "stars": 188,
+  "kb": 46613,
+  "license": "MIT"
+ },
+ {
+  "repo": "ZipCPU/vgasim",
+  "stars": 187,
+  "kb": 4002,
+  "license": null
+ },
+ {
+  "repo": "pnnl/OpenCGRA",
+  "stars": 186,
+  "kb": 438,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Xilinx/RecoNIC",
+  "stars": 185,
+  "kb": 1333,
+  "license": "MIT"
+ },
+ {
+  "repo": "1801BM1/cpu11",
+  "stars": 183,
+  "kb": 32493,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Dazhuzhu-github/systolic-array",
+  "stars": 183,
+  "kb": 1190,
+  "license": null
+ },
+ {
+  "repo": "olofk/corescore",
+  "stars": 179,
+  "kb": 290,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/NeoGeo_MiSTer",
+  "stars": 178,
+  "kb": 106143,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "ConstStrings/GoWinSDR",
+  "stars": 177,
+  "kb": 3792265,
+  "license": null
+ },
+ {
+  "repo": "mbits-mirafra/SystemVerilogCourse",
+  "stars": 177,
+  "kb": 18891,
+  "license": null
+ },
+ {
+  "repo": "AUCOHL/DFFRAM",
+  "stars": 176,
+  "kb": 162983,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "THU-DSP-LAB/ventus-gpgpu-verilog",
+  "stars": 175,
+  "kb": 9132,
+  "license": null
+ },
+ {
+  "repo": "chipsalliance/caliptra-rtl",
+  "stars": 174,
+  "kb": 306056,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "keplertech/naja",
+  "stars": 174,
+  "kb": 30949,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "munetomo-maruyama/mmRISC-2",
+  "stars": 174,
+  "kb": 13230,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "turbo9team/turbo9",
+  "stars": 174,
+  "kb": 9649,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "riscv-verification/RVVI",
+  "stars": 173,
+  "kb": 2701,
+  "license": null
+ },
+ {
+  "repo": "zeroasiccorp/umi",
+  "stars": 173,
+  "kb": 5125,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "ExcessiveMotion/controller-software",
+  "stars": 172,
+  "kb": 26995,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "kunalg123/vsdflow",
+  "stars": 171,
+  "kb": 13718,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "mayurkubavat/DV-Libraries",
+  "stars": 170,
+  "kb": 948,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "drandyhaas/Haasoscope",
+  "stars": 169,
+  "kb": 90508,
+  "license": "MIT"
+ },
+ {
+  "repo": "regymm/quasiSoC",
+  "stars": 169,
+  "kb": 10430,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "iammituraj/pequeno_riscv",
+  "stars": 165,
+  "kb": 8787,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "amd/mini-isp",
+  "stars": 163,
+  "kb": 333,
+  "license": "MIT"
+ },
+ {
+  "repo": "gnodipac886/ViT-FPGA-TPU",
+  "stars": 163,
+  "kb": 9865,
+  "license": null
+ },
+ {
+  "repo": "Kyrie-T/HPMM",
+  "stars": 163,
+  "kb": 409,
+  "license": "MIT"
+ },
+ {
+  "repo": "exeex/edge-cores",
+  "stars": 162,
+  "kb": 881,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Xilinx/open-nic-shell",
+  "stars": 162,
+  "kb": 17647,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "kevin861222/NYCU-ICLAB-2024-Spring",
+  "stars": 161,
+  "kb": 23477,
+  "license": "MIT"
+ },
+ {
+  "repo": "TimRudy/ice-chips-verilog",
+  "stars": 161,
+  "kb": 1525,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "dshekhalev/FEC",
+  "stars": 159,
+  "kb": 1643,
+  "license": "MIT"
+ },
+ {
+  "repo": "wuxx/icesugar-nano",
+  "stars": 159,
+  "kb": 5902,
+  "license": null
+ },
+ {
+  "repo": "BoooC/CNN-Accelerator-Based-on-Eyeriss-v2",
+  "stars": 158,
+  "kb": 163397,
+  "license": "MIT"
+ },
+ {
+  "repo": "dom0ng/pcileech-wifi-v2",
+  "stars": 158,
+  "kb": 2043,
+  "license": null
+ },
+ {
+  "repo": "hguq/HG-PIPE",
+  "stars": 156,
+  "kb": 74173,
+  "license": "MIT"
+ },
+ {
+  "repo": "CutestPanda/Opensoc",
+  "stars": 155,
+  "kb": 202960,
+  "license": "MIT"
+ },
+ {
+  "repo": "NYU-MLDA/OpenABC",
+  "stars": 155,
+  "kb": 28101,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "chenyuliu577-cyber/jyd-rv32i-fpga-core",
+  "stars": 154,
+  "kb": 208,
+  "license": "MIT"
+ },
+ {
+  "repo": "alangarf/apple-one",
+  "stars": 153,
+  "kb": 6805,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Favorsiki/SecSHA3",
+  "stars": 153,
+  "kb": 778,
+  "license": null
+ },
+ {
+  "repo": "geohot/gpunoob",
+  "stars": 153,
+  "kb": 19,
+  "license": null
+ },
+ {
+  "repo": "openhwfoundation/cva5",
+  "stars": 150,
+  "kb": 10071,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "pulp-platform/register_interface",
+  "stars": 149,
+  "kb": 671,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "nand2mario/z486_MiSTer",
+  "stars": 148,
+  "kb": 7014,
+  "license": null
+ },
+ {
+  "repo": "MoonshotAI/nano-kpu",
+  "stars": 147,
+  "kb": 351,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "chipsalliance/uvm-verilator",
+  "stars": 146,
+  "kb": 6083,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "RongyeL/EasyAXI",
+  "stars": 146,
+  "kb": 1821,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "zeroasiccorp/wildebeest",
+  "stars": 146,
+  "kb": 8500,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "racerxdl/riskow",
+  "stars": 145,
+  "kb": 200,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/Gameboy_MiSTer",
+  "stars": 144,
+  "kb": 75655,
+  "license": null
+ },
+ {
+  "repo": "Azalea8/riscv_cpu",
+  "stars": 141,
+  "kb": 2210,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/C64_MiSTer",
+  "stars": 141,
+  "kb": 137852,
+  "license": null
+ },
+ {
+  "repo": "Dollbar/Overflow",
+  "stars": 140,
+  "kb": 10550,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "microsoft/cheriot-ibex",
+  "stars": 140,
+  "kb": 10895,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "mole99/wsrun1-fabulous-fpga",
+  "stars": 139,
+  "kb": 111185,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "pulp-platform/redmule",
+  "stars": 134,
+  "kb": 30533,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "phoeniX-Digital-Design/phoeniX",
+  "stars": 133,
+  "kb": 168048,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "jotego/jt12",
+  "stars": 132,
+  "kb": 119378,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "BerkeleyLab/Bedrock",
+  "stars": 131,
+  "kb": 58633,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "krikzz/edn8-pro-pub",
+  "stars": 131,
+  "kb": 1494,
+  "license": "MIT"
+ },
+ {
+  "repo": "nand2mario/486tang",
+  "stars": 131,
+  "kb": 5547,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "esa-tu-darmstadt/tapasco",
+  "stars": 130,
+  "kb": 112111,
+  "license": "LGPL-3.0"
+ },
+ {
+  "repo": "opengateware/openFPGA-Genesis",
+  "stars": 130,
+  "kb": 58508,
+  "license": null
+ },
+ {
+  "repo": "KastnerRG/cgra4ml",
+  "stars": 129,
+  "kb": 17310,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MichaelAyles/kev-gpt",
+  "stars": 129,
+  "kb": 9439,
+  "license": "MIT"
+ },
+ {
+  "repo": "bsc-loca/sauria",
+  "stars": 128,
+  "kb": 1490,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Herooyyy/Free-DMA-Firmware-pcileech",
+  "stars": 128,
+  "kb": 49086,
+  "license": "MIT"
+ },
+ {
+  "repo": "krikzz/mega-ed-pub",
+  "stars": 128,
+  "kb": 10879,
+  "license": "MIT"
+ },
+ {
+  "repo": "ModRetro/oss-chromatic-console-fpga",
+  "stars": 127,
+  "kb": 1213,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "erihsu/INT_FP_MAC",
+  "stars": 126,
+  "kb": 21012,
+  "license": "MIT"
+ },
+ {
+  "repo": "lac-dcc/chimera",
+  "stars": 126,
+  "kb": 2050602,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pulp-platform/pulp_cluster",
+  "stars": 126,
+  "kb": 7947,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "markusC64/1541ultimate2",
+  "stars": 125,
+  "kb": 103299,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "openhwfoundation/cv-hpdcache",
+  "stars": 125,
+  "kb": 3469,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Floatkyun/Ultra-Vision",
+  "stars": 124,
+  "kb": 270082,
+  "license": "MIT"
+ },
+ {
+  "repo": "lowRISC/muntjac",
+  "stars": 124,
+  "kb": 1285,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "meiniKi/FazyRV",
+  "stars": 124,
+  "kb": 1417,
+  "license": null
+ },
+ {
+  "repo": "NTU-LaDS-II/FAN_ATPG",
+  "stars": 124,
+  "kb": 12406,
+  "license": "MIT"
+ },
+ {
+  "repo": "RC4ML/Shuhai",
+  "stars": 124,
+  "kb": 198,
+  "license": null
+ },
+ {
+  "repo": "TinyTapeout/ttihp-verilog-template",
+  "stars": 124,
+  "kb": 95,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "andkorzh/PPU-LITE",
+  "stars": 123,
+  "kb": 86577,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pongsagon/tt_um_pongsagon_tinygpu_v2",
+  "stars": 123,
+  "kb": 49780,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "zero-day-labs/riscv-iommu",
+  "stars": 122,
+  "kb": 25873,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "mole99/greyhound-ihp",
+  "stars": 120,
+  "kb": 234507,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "nand2mario/z8086",
+  "stars": 120,
+  "kb": 1071,
+  "license": null
+ },
+ {
+  "repo": "brabect1/sta_basics_course",
+  "stars": 119,
+  "kb": 2323,
+  "license": "CC-BY-4.0"
+ },
+ {
+  "repo": "RISC-KC/basic_rv32s",
+  "stars": 119,
+  "kb": 159797,
+  "license": "MIT"
+ },
+ {
+  "repo": "cjhonlyone/NandFlashController",
+  "stars": 118,
+  "kb": 826,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "tomverbeure/rt",
+  "stars": 118,
+  "kb": 1556,
+  "license": null
+ },
+ {
+  "repo": "lnis-uofu/LSOracle",
+  "stars": 116,
+  "kb": 593213,
+  "license": "MIT"
+ },
+ {
+  "repo": "ispras/hdl-benchmarks",
+  "stars": 114,
+  "kb": 46784,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Weiyet/MakerCode_RTLChallenge",
+  "stars": 113,
+  "kb": 2823,
+  "license": "MIT"
+ },
+ {
+  "repo": "pavona/pavona",
+  "stars": 112,
+  "kb": 178732,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "projf/isle",
+  "stars": 112,
+  "kb": 1894,
+  "license": "MIT"
+ },
+ {
+  "repo": "viktor-prutyanov/drec-fpga-intro",
+  "stars": 110,
+  "kb": 15113,
+  "license": "MIT"
+ },
+ {
+  "repo": "pulp-platform/tech_cells_generic",
+  "stars": 109,
+  "kb": 147,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "ETH-PLUS/Jingzhao",
+  "stars": 108,
+  "kb": 80442,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Fraunhofer-IMS/airisc_core_complex",
+  "stars": 107,
+  "kb": 82889,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "YutongChenVictor/Fpga-accelerator-demos",
+  "stars": 107,
+  "kb": 27687,
+  "license": "MIT"
+ },
+ {
+  "repo": "seabeam/yuu_ahb",
+  "stars": 106,
+  "kb": 527,
+  "license": "MIT"
+ },
+ {
+  "repo": "MiSTer-devel/Saturn_MiSTer",
+  "stars": 104,
+  "kb": 28922,
+  "license": null
+ },
+ {
+  "repo": "YosysHQ/nerv",
+  "stars": 104,
+  "kb": 180,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "OPAE/intel-fpga-bbb",
+  "stars": 103,
+  "kb": 1758,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "gpu-eda/Jacquard",
+  "stars": 102,
+  "kb": 123086,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "mirseo/JSilicon",
+  "stars": 101,
+  "kb": 4706,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "OSCPU/yosys-sta",
+  "stars": 100,
+  "kb": 52,
+  "license": null
+ },
+ {
+  "repo": "OSCPU/ysyxSoC",
+  "stars": 100,
+  "kb": 17651,
+  "license": null
+ },
+ {
+  "repo": "pulp-platform/ITA",
+  "stars": 100,
+  "kb": 118,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "qing-2/CPU",
+  "stars": 99,
+  "kb": 92168,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/Arcade-Cave_MiSTer",
+  "stars": 98,
+  "kb": 24605,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "zeroasiccorp/logikbench",
+  "stars": 98,
+  "kb": 55429,
+  "license": "MIT"
+ },
+ {
+  "repo": "BrianHGinc/BrianHG-DDR3-Controller",
+  "stars": 96,
+  "kb": 10418,
+  "license": "Unlicense"
+ },
+ {
+  "repo": "dukelec/cdpga",
+  "stars": 96,
+  "kb": 11534,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/Template_MiSTer",
+  "stars": 95,
+  "kb": 383,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "openhwfoundation/core-v-xif",
+  "stars": 95,
+  "kb": 501,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "lightcode/8bit-computer",
+  "stars": 94,
+  "kb": 83,
+  "license": null
+ },
+ {
+  "repo": "RedPitaya/RedPitaya-FPGA",
+  "stars": 93,
+  "kb": 50429,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "sipeed/TangMega-138K-example",
+  "stars": 93,
+  "kb": 32709,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "yvesrob/6502-gate-by-gate",
+  "stars": 93,
+  "kb": 579,
+  "license": "MIT"
+ },
+ {
+  "repo": "iic-jku/osic-multitool",
+  "stars": 91,
+  "kb": 127939,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Mazamars312/Analogue-Amiga",
+  "stars": 91,
+  "kb": 93227,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "regymm/pcie_7x",
+  "stars": 91,
+  "kb": 553,
+  "license": "CERN-OHL-P-2.0"
+ },
+ {
+  "repo": "BellssGit/ICX453_CCD_Mirrorless_Camera",
+  "stars": 90,
+  "kb": 41186,
+  "license": "MIT"
+ },
+ {
+  "repo": "nand2mario/gbatang",
+  "stars": 90,
+  "kb": 2417,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "redlightASl/Notes",
+  "stars": 90,
+  "kb": 284776,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "SukkoPera/OpenAmiga500FastRamExpansion",
+  "stars": 90,
+  "kb": 8692,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "uwemeyerbaese/DSP_with_FPGAs_ed4",
+  "stars": 90,
+  "kb": 39793,
+  "license": null
+ },
+ {
+  "repo": "FourPhonon/FourPhonon",
+  "stars": 89,
+  "kb": 12266,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "nand2mario/z86",
+  "stars": 89,
+  "kb": 1004,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "ryomuk/TangNanoDCJ11MEM",
+  "stars": 89,
+  "kb": 56132,
+  "license": "MIT"
+ },
+ {
+  "repo": "YutongChenVictor/NPU-E2E",
+  "stars": 89,
+  "kb": 212,
+  "license": "AGPL-3.0"
+ },
+ {
+  "repo": "a2307588073-arch/zynq-yolov3-tiny-accelerator",
+  "stars": 88,
+  "kb": 736,
+  "license": "MIT"
+ },
+ {
+  "repo": "openhwfoundation/core-et",
+  "stars": 88,
+  "kb": 90864,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Peter-van-Tol/LiteX-CNC",
+  "stars": 88,
+  "kb": 77906,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "chipsalliance/adams-bridge",
+  "stars": 87,
+  "kb": 15870,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "crossroadsfpga/enso",
+  "stars": 87,
+  "kb": 3910,
+  "license": "BSD-3-Clause-Clear"
+ },
+ {
+  "repo": "erfnzdeh/verilog-fpga-parking-management-system",
+  "stars": 86,
+  "kb": 769,
+  "license": "MIT"
+ },
+ {
+  "repo": "santoshsmalagi/Benchmarks",
+  "stars": 86,
+  "kb": 1274,
+  "license": null
+ },
+ {
+  "repo": "adumont/hrm-cpu",
+  "stars": 85,
+  "kb": 7710,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "alexthecat123/LisaFPGA",
+  "stars": 85,
+  "kb": 446843,
+  "license": null
+ },
+ {
+  "repo": "e-yang6/jen-street",
+  "stars": 85,
+  "kb": 2034,
+  "license": null
+ },
+ {
+  "repo": "nand2mario/ddr3-tang-primer-20k",
+  "stars": 85,
+  "kb": 384,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "renyangang/riscv-mcu",
+  "stars": 85,
+  "kb": 11069,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Gabriele-bot/100G-verilog-RoCEv2-lite",
+  "stars": 84,
+  "kb": 21068,
+  "license": null
+ },
+ {
+  "repo": "hkust-zhiyao/MasterRTL",
+  "stars": 83,
+  "kb": 9713,
+  "license": null
+ },
+ {
+  "repo": "a2fpga/a2fpga_core",
+  "stars": 82,
+  "kb": 697278,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "siliconcompiler/scgallery",
+  "stars": 82,
+  "kb": 944377,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "1Lethe/datasheet_reader_skill",
+  "stars": 81,
+  "kb": 37421,
+  "license": null
+ },
+ {
+  "repo": "FareedKhan-dev/small-gpu",
+  "stars": 81,
+  "kb": 63,
+  "license": "MIT"
+ },
+ {
+  "repo": "mltpig/PCILeech-FPGA-DMA_VMD",
+  "stars": 81,
+  "kb": 618,
+  "license": null
+ },
+ {
+  "repo": "huawei-csl/rtlscout",
+  "stars": 80,
+  "kb": 10064,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "iic-jku/ihp-sg13g2-ams-chip-template",
+  "stars": 79,
+  "kb": 701801,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "LIV2/Bluster",
+  "stars": 79,
+  "kb": 1523,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "martinKindall/risc-v-single-cycle",
+  "stars": 79,
+  "kb": 955,
+  "license": null
+ },
+ {
+  "repo": "MIRALab-USTC/ChiPBench",
+  "stars": 79,
+  "kb": 15447,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "MiSTer-devel/CDi_MiSTer",
+  "stars": 79,
+  "kb": 13626,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "Pusty/writeups",
+  "stars": 79,
+  "kb": 20949,
+  "license": null
+ },
+ {
+  "repo": "ryuz/jelly",
+  "stars": 79,
+  "kb": 27657,
+  "license": "MIT"
+ },
+ {
+  "repo": "mikeakohn/w65c832",
+  "stars": 78,
+  "kb": 88,
+  "license": "MIT"
+ },
+ {
+  "repo": "MiSTer-devel/MegaCD_MiSTer",
+  "stars": 78,
+  "kb": 160275,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "TinyTapeout/ttsky-verilog-template",
+  "stars": 78,
+  "kb": 80,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "VenciFreeman/FFT_ChipDesign",
+  "stars": 78,
+  "kb": 73192,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "aritramanna/SIMT-GPU-Core",
+  "stars": 77,
+  "kb": 47699,
+  "license": "MIT"
+ },
+ {
+  "repo": "Essenceia/Systolic_MAC_with_DFT",
+  "stars": 77,
+  "kb": 15119,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Nuclei-Software/e603_hbird",
+  "stars": 77,
+  "kb": 28785,
+  "license": null
+ },
+ {
+  "repo": "Slamy/fpga-composite-video",
+  "stars": 77,
+  "kb": 680,
+  "license": "MIT"
+ },
+ {
+  "repo": "Johnlon/spam-1",
+  "stars": 76,
+  "kb": 214202,
+  "license": "MPL-2.0"
+ },
+ {
+  "repo": "melt-umn/silver",
+  "stars": 76,
+  "kb": 30751,
+  "license": "LGPL-3.0"
+ },
+ {
+  "repo": "StefanSchippers/xschem_sky130",
+  "stars": 75,
+  "kb": 13651,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "apuder/TRS-IO",
+  "stars": 74,
+  "kb": 115566,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "daglem/reDIP-CIA",
+  "stars": 74,
+  "kb": 2546,
+  "license": "CERN-OHL-S-2.0"
+ },
+ {
+  "repo": "grayresearch/CX",
+  "stars": 74,
+  "kb": 37978,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "openXC7/demo-projects",
+  "stars": 74,
+  "kb": 43930,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "verimake-team/SparkRoad-V",
+  "stars": 74,
+  "kb": 110900,
+  "license": "MIT"
+ },
+ {
+  "repo": "azonenberg/antikernel-ipcores",
+  "stars": 73,
+  "kb": 1550,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "dom0ng/pcileech-cardreader",
+  "stars": 73,
+  "kb": 520,
+  "license": null
+ },
+ {
+  "repo": "hutch31/tv80",
+  "stars": 73,
+  "kb": 658,
+  "license": "MIT"
+ },
+ {
+  "repo": "jberdkan/tiny-gpu",
+  "stars": 73,
+  "kb": 12974,
+  "license": null
+ },
+ {
+  "repo": "Luthiraa/TALOS",
+  "stars": 73,
+  "kb": 316811,
+  "license": null
+ },
+ {
+  "repo": "no2fpga/no2bootloader",
+  "stars": 73,
+  "kb": 156,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "VenciFreeman/RISC-V",
+  "stars": 73,
+  "kb": 505,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "amonemi/ProNoC",
+  "stars": 72,
+  "kb": 44619,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "fjullien/jtag_vpi",
+  "stars": 72,
+  "kb": 106,
+  "license": null
+ },
+ {
+  "repo": "buttercutter/DDR",
+  "stars": 70,
+  "kb": 580,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "circuitvalley/USB3_MIPI_CSI2_RX_V2_Crosslink_NX",
+  "stars": 70,
+  "kb": 176,
+  "license": null
+ },
+ {
+  "repo": "emu-russia/SEGAChips",
+  "stars": 70,
+  "kb": 517465,
+  "license": "CC0-1.0"
+ },
+ {
+  "repo": "jotego/jtopl",
+  "stars": 70,
+  "kb": 28660,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "MiSTle-Dev/NanoMac",
+  "stars": 70,
+  "kb": 740,
+  "license": null
+ },
+ {
+  "repo": "VeriGOOD-ML/public",
+  "stars": 70,
+  "kb": 505543,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Weiyet/RTLStructLib",
+  "stars": 70,
+  "kb": 1254,
+  "license": "MIT"
+ },
+ {
+  "repo": "XuanTongYao/XT_RISC-V_Soc",
+  "stars": 70,
+  "kb": 4535,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "esnet/esnet-smartnic-hw",
+  "stars": 68,
+  "kb": 4492,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "pulp-platform/axi_riscv_atomics",
+  "stars": 68,
+  "kb": 357,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "Abhishekvlsi/108-RTL-Projects",
+  "stars": 67,
+  "kb": 46818,
+  "license": "MIT"
+ },
+ {
+  "repo": "colognechip/gatemate_ila",
+  "stars": 67,
+  "kb": 34008,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "HsuSungTing/Meditation-Helper-Website",
+  "stars": 67,
+  "kb": 31336,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/Apple-II_MiSTer",
+  "stars": 67,
+  "kb": 25841,
+  "license": null
+ },
+ {
+  "repo": "suisuisi/FPGATechnologyGroup",
+  "stars": 67,
+  "kb": 1402321,
+  "license": null
+ },
+ {
+  "repo": "AhmedAalaaa/32-point-FFT-Verilog-design-based-DIT-butterfly-algorithm",
+  "stars": 66,
+  "kb": 80,
+  "license": null
+ },
+ {
+  "repo": "aitorgomez-net/PCXT_MiSTer",
+  "stars": 66,
+  "kb": 271991,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "IPRC-DIP/RealBench",
+  "stars": 66,
+  "kb": 10470,
+  "license": "MIT"
+ },
+ {
+  "repo": "MiSTer-devel/MegaDrive_MiSTer",
+  "stars": 66,
+  "kb": 19871,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/S32X_MiSTer",
+  "stars": 66,
+  "kb": 17738,
+  "license": null
+ },
+ {
+  "repo": "raparici/BigMig-Emu68A9",
+  "stars": 66,
+  "kb": 916,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "shailja-thakur/AutoChip",
+  "stars": 66,
+  "kb": 574183,
+  "license": null
+ },
+ {
+  "repo": "chipsalliance/i3c-core",
+  "stars": 65,
+  "kb": 87349,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "ehw-fit/evoapproxlib",
+  "stars": 65,
+  "kb": 58039,
+  "license": "MIT"
+ },
+ {
+  "repo": "OpenPOWERFoundation/a2o",
+  "stars": 65,
+  "kb": 25304,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "TONGJI-EDA-LAB/RTL-CLAW",
+  "stars": 65,
+  "kb": 4754,
+  "license": "MIT"
+ },
+ {
+  "repo": "xlsynth/bedrock-rtl",
+  "stars": 65,
+  "kb": 6460,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "AlekseiIurkov/eth_100g",
+  "stars": 64,
+  "kb": 628,
+  "license": null
+ },
+ {
+  "repo": "maze1377/pipeline-mips-verilog",
+  "stars": 64,
+  "kb": 235,
+  "license": null
+ },
+ {
+  "repo": "siliconcompiler/zerosoc",
+  "stars": 64,
+  "kb": 12447,
+  "license": null
+ },
+ {
+  "repo": "ZipCPU/wbi2c",
+  "stars": 64,
+  "kb": 1082,
+  "license": null
+ },
+ {
+  "repo": "brentwang-lab/uvm_tb_gen",
+  "stars": 63,
+  "kb": 70395,
+  "license": null
+ },
+ {
+  "repo": "brown9804/PCIe-Physical-Layer",
+  "stars": 63,
+  "kb": 4710,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "chinthacharan/DV-Interview-Prep-Guide",
+  "stars": 63,
+  "kb": 98,
+  "license": null
+ },
+ {
+  "repo": "dom0ng/pcileech-audio",
+  "stars": 63,
+  "kb": 372,
+  "license": null
+ },
+ {
+  "repo": "jerry-D/HedgeHog-Fused-Spiking-Neural-Network-Emulator-Compute-Engine",
+  "stars": 63,
+  "kb": 21563,
+  "license": null
+ },
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "stars": 63,
+  "kb": 1128,
+  "license": null
+ },
+ {
+  "repo": "revaldinho/cpc_ram_expansion",
+  "stars": 63,
+  "kb": 26212,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "steve-m/hsdaoh-fpga",
+  "stars": 63,
+  "kb": 157,
+  "license": "MIT"
+ },
+ {
+  "repo": "thinkelastic/PocketDoom",
+  "stars": 63,
+  "kb": 2727,
+  "license": null
+ },
+ {
+  "repo": "Bloodmosher/ISEVIC",
+  "stars": 62,
+  "kb": 1159,
+  "license": "MIT"
+ },
+ {
+  "repo": "iic-jku/TinyWhisper",
+  "stars": 62,
+  "kb": 922672,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "JBlocklove/LLMs-for-EDA-Tutorial",
+  "stars": 62,
+  "kb": 34951,
+  "license": null
+ },
+ {
+  "repo": "julienfdev/dokifive_p50",
+  "stars": 62,
+  "kb": 421,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "wyvernSemi/riscV",
+  "stars": 62,
+  "kb": 82575,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "bkerler/LibreSDR_UHD_B220_Mini_FPGA",
+  "stars": 61,
+  "kb": 38644,
+  "license": "MIT"
+ },
+ {
+  "repo": "fivexxxxx/image_processing",
+  "stars": 61,
+  "kb": 19695,
+  "license": null
+ },
+ {
+  "repo": "IC-Design-Lab/IC-Design",
+  "stars": 61,
+  "kb": 42342,
+  "license": null
+ },
+ {
+  "repo": "marceluda/rp_lock-in_pid",
+  "stars": 61,
+  "kb": 194947,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "SuperSodaSea/Plugcat",
+  "stars": 61,
+  "kb": 710,
+  "license": "WTFPL"
+ },
+ {
+  "repo": "Teddy-van-Jerry/sdr-psk-fpga",
+  "stars": 61,
+  "kb": 290461,
+  "license": "MIT"
+ },
+ {
+  "repo": "JeffDeCola/my-verilog-examples",
+  "stars": 60,
+  "kb": 14321,
+  "license": "MIT"
+ },
+ {
+  "repo": "kholia/Colorlight-5A-75B",
+  "stars": 60,
+  "kb": 7807,
+  "license": null
+ },
+ {
+  "repo": "calint/tang-nano-9k--riscv--cache-psram",
+  "stars": 59,
+  "kb": 6592,
+  "license": null
+ },
+ {
+  "repo": "chipsalliance/caliptra-ss",
+  "stars": 59,
+  "kb": 38717,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "combinatorylogic/soc",
+  "stars": 59,
+  "kb": 723,
+  "license": "MIT"
+ },
+ {
+  "repo": "kilmu1337/pcileech-csi2host",
+  "stars": 59,
+  "kb": 563,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "maojinxiang/FPGA-ANLU-National-First-Prize",
+  "stars": 59,
+  "kb": 64708,
+  "license": null
+ },
+ {
+  "repo": "TeamVoss/VossII",
+  "stars": 59,
+  "kb": 61224,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "YanDing-China/pcileech-wifi-Intel-Ax201-DMA-FPGA",
+  "stars": 59,
+  "kb": 2246,
+  "license": null
+ },
+ {
+  "repo": "agg23/openfpga-arduboy",
+  "stars": 58,
+  "kb": 11543,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pulp-platform/common_verification",
+  "stars": 58,
+  "kb": 52,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "secworks/sha1",
+  "stars": 58,
+  "kb": 502,
+  "license": "BSD-2-Clause"
+ },
+ {
+  "repo": "Adrofier/HDLBits-Verilog-Solutions",
+  "stars": 57,
+  "kb": 195,
+  "license": "MIT"
+ },
+ {
+  "repo": "MiSTer-devel/ZX-Spectrum_MISTer",
+  "stars": 57,
+  "kb": 92087,
+  "license": null
+ },
+ {
+  "repo": "ABKGroup/ISPD27-Contest",
+  "stars": 56,
+  "kb": 150696,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "acelin1981/MRAM-Based-AI-SOC",
+  "stars": 56,
+  "kb": 5494,
+  "license": "MIT"
+ },
+ {
+  "repo": "ASU-VDA-Lab/ASP-DAC24-Tutorial",
+  "stars": 56,
+  "kb": 25543,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "fredrequin/verilator_xilinx",
+  "stars": 56,
+  "kb": 159,
+  "license": "BSD-2-Clause"
+ },
+ {
+  "repo": "micro-FPGA/engine-V",
+  "stars": 56,
+  "kb": 15338,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "AEW2015/Transcodium",
+  "stars": 55,
+  "kb": 27487,
+  "license": "0BSD"
+ },
+ {
+  "repo": "amoslee2026/Babel",
+  "stars": 55,
+  "kb": 3690,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "Essenceia/ethernet_switch_asic",
+  "stars": 55,
+  "kb": 27570,
+  "license": "CERN-OHL-S-2.0"
+ },
+ {
+  "repo": "Harih7/5-stage-pipelined-MIPS-RISC-V-like-processor",
+  "stars": 55,
+  "kb": 60,
+  "license": null
+ },
+ {
+  "repo": "Lumen-Laboratory/Mayoiuta",
+  "stars": 55,
+  "kb": 16,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MPSU/FPGA_pract",
+  "stars": 55,
+  "kb": 8656,
+  "license": null
+ },
+ {
+  "repo": "pa1n-dev/rtl8125_emulation",
+  "stars": 55,
+  "kb": 2125,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "PR77/A500_ACCEL_RAM_IDE-Rev-2",
+  "stars": 55,
+  "kb": 6177,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "pwn2winctf/challenges-2020",
+  "stars": 55,
+  "kb": 13723,
+  "license": null
+ },
+ {
+  "repo": "riscv-tests-intro/riscv-tests-intro",
+  "stars": 55,
+  "kb": 24233,
+  "license": "CC-BY-SA-4.0"
+ },
+ {
+  "repo": "Wren6991/libfpga",
+  "stars": 55,
+  "kb": 143,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "zhongkaiyu/ChipBench",
+  "stars": 55,
+  "kb": 1763,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "hkust-zhiyao/RTL-Timer",
+  "stars": 54,
+  "kb": 25437,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "ingonyama-zk/open-binius",
+  "stars": 54,
+  "kb": 10073,
+  "license": "MIT"
+ },
+ {
+  "repo": "MikeCovrado/GettingVerilatorStartedWithUVM",
+  "stars": 54,
+  "kb": 57,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/MacPlus_MiSTer",
+  "stars": 54,
+  "kb": 15559,
+  "license": null
+ },
+ {
+  "repo": "MiSTer-devel/Menu_MiSTer",
+  "stars": 54,
+  "kb": 29323,
+  "license": null
+ },
+ {
+  "repo": "thu-cs-lab/thinpad_top",
+  "stars": 54,
+  "kb": 259,
+  "license": null
+ },
+ {
+  "repo": "AUCOHL/Lighter",
+  "stars": 53,
+  "kb": 165585,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "lowRISC/mocha",
+  "stars": 53,
+  "kb": 36150,
+  "license": null
+ },
+ {
+  "repo": "mbits-mirafra/axi4_avip",
+  "stars": 53,
+  "kb": 65526,
+  "license": "MIT"
+ },
+ {
+  "repo": "n57d30top/gemma4-on-FPGA",
+  "stars": 53,
+  "kb": 5622,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "neogeodev/NeoChips",
+  "stars": 53,
+  "kb": 1093,
+  "license": "GPL-2.0"
+ },
+ {
+  "repo": "olofk/subservient",
+  "stars": 53,
+  "kb": 269,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "stars": 53,
+  "kb": 1801,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "antmicro/verilator-uvm-example",
+  "stars": 52,
+  "kb": 38,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "mbtaylor1982/ReSDMAC",
+  "stars": 52,
+  "kb": 177009,
+  "license": "CC-BY-SA-4.0"
+ },
+ {
+  "repo": "siliconpeasant/vibe_soc",
+  "stars": 52,
+  "kb": 265732,
+  "license": null
+ },
+ {
+  "repo": "sycuricon/MorFuzz",
+  "stars": 52,
+  "kb": 5493,
+  "license": null
+ },
+ {
+  "repo": "efabless/caravel_user_project_analog",
+  "stars": 51,
+  "kb": 3012,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "MiSTer-devel/C128_MiSTer",
+  "stars": 51,
+  "kb": 151826,
+  "license": null
+ },
+ {
+  "repo": "MiSTeX-devel/MiSTeX-ports",
+  "stars": 51,
+  "kb": 2532,
+  "license": "BSD-3-Clause"
+ },
+ {
+  "repo": "Obijuan/Cuadernos-tecnicos-FPGAs-libres",
+  "stars": 51,
+  "kb": 1347372,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "siderix/soru",
+  "stars": 51,
+  "kb": 6306,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "tooddler/FPGA_SpikingTransformer",
+  "stars": 51,
+  "kb": 4055,
+  "license": null
+ },
+ {
+  "repo": "atgreen/moxie-cores",
+  "stars": 50,
+  "kb": 6624,
+  "license": "NOASSERTION"
+ },
+ {
+  "repo": "gyurco/MiSTery",
+  "stars": 50,
+  "kb": 4345,
+  "license": null
+ },
+ {
+  "repo": "RndMnkIII/Analogizer",
+  "stars": 50,
+  "kb": 132250,
+  "license": "MIT"
+ },
+ {
+  "repo": "robinsonb5/DeMiSTify",
+  "stars": 50,
+  "kb": 2009,
+  "license": "GPL-3.0"
+ },
+ {
+  "repo": "siriusm46/Sources-for-FPGA-and-VLSI-Design",
+  "stars": 50,
+  "kb": 34,
+  "license": null
+ }
+]
