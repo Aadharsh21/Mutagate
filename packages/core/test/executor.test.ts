@@ -410,7 +410,6 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     try {
       const b = await baseline(work, "vitest", undefined, ["src/discount.js"]);
       expect(b.tests).toBe(0);
-      expect(b.pickedByImports).toBeUndefined();
     } finally {
       work.dispose();
       repo.dispose();
@@ -514,6 +513,7 @@ describe("baseline probes (real vitest runs)", () => {
       const b = await baseline(work, "vitest", undefined, ["src/cart.js"], probes);
       const c = b.coverage?.get("src/cart.js");
       expect(c?.probed.length).toBeGreaterThan(0);
+      expect(b.pickedByImports).toBeUndefined();
       expect(c?.hit).toEqual(c?.probed);
       expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(code);
     } finally {
