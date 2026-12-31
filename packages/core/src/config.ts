@@ -13,6 +13,11 @@ export const ConfigSchema = z
   .object({
     base: z.string().min(1).default("main"),
     runner: z.enum(["vitest", "jest"]).optional(),
+    /**
+     * The package.json script that runs the tests, `test` by default. Mutagate starts the runner
+     * itself, with the config, environment and flags this script gives it.
+     */
+    testScript: z.string().min(1).optional(),
     /** Shell command run once in the work directory before the baseline, e.g. a build. */
     setup: z.string().min(1).optional(),
     maxMutants: z.number().int().positive().default(60),

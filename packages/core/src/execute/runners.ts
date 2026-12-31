@@ -6,6 +6,8 @@
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { globToRegExp } from "../config.js";
+import { scrubEnv } from "./process.js";
 
 export type RunnerKind = "vitest" | "jest" | "command";
 
@@ -32,19 +34,21 @@ export type PackageJson = {
 };
 
 /**
- * Vitest or Jest from the package's dependencies, or, in a workspace where the runner is
- * installed once at the top (hoisted), from a `test` script that calls it directly while
- * `installed(kind)` says it is in node_modules.
+ * The runner that the package's test script starts, if it is a dependency or `installed(kind)` says
+ * it is in node_modules (in a workspace it is often installed once at the top). Otherwise Vitest
+ * or Jest from the package's dependencies.
  */
 export function detectRunner(
   pkgJson: PackageJson,
   installed: (kind: "vitest" | "jest") => boolean = () => false,
+  script = "test",
 ): RunnerKind {
   const deps = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
+  for (const kind of ["vitest", "jest"] as const)
+    if ((kind in deps || installed(kind)) && testSetups(pkgJson.scripts ?? {}, kind, script).length)
+      return kind;
   if ("vitest" in deps) return "vitest";
   if ("jest" in deps) return "jest";
-  for (const kind of ["vitest", "jest"] as const)
-    if (installed(kind) && scriptHints(pkgJson.scripts?.test, kind).found) return kind;
   return "command";
 }
 
@@ -76,55 +80,145 @@ export type ScriptHints = {
   /** True when the script calls the runner. */
   found: boolean;
   env: Record<string, string>;
+  /** Flags the script gives Node itself, as in `node --experimental-vm-modules .../jest.js`. */
+  nodeArgs: string[];
   args: string[];
 };
 
+/** Runner flags that decide which tests there are and how they load. Others are left out. */
+const KEPT_FLAGS = {
+  vitest: /^(?:--config|-c|--root|-r|--dir|--project|--environment|--mode)$/,
+  jest: /^(?:--config|-c|--rootDir|--projects|--selectProjects|--testEnvironment|--env|--preset)$/,
+};
+/** Jest flags that take every value up to the next flag. */
+const LIST_FLAGS = /^--(?:projects|selectProjects)$/;
+
+const words = (command: string): string[] => command.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
+const unquote = (t: string): string =>
+  t.replace(/^(["'])(.*)\1$/, "$2").replace(/=(["'])(.*)\1$/, "=$2");
+const commandsOf = (script: string): string[] => script.split(/&&|\|\||;/).map((p) => p.trim());
+
+/** `$NAME`, `${NAME}` and `%NAME%` as the shell would fill them in, never with a secret. */
+function expand(value: string): string {
+  const env = scrubEnv(process.env);
+  return value
+    .replace(
+      /\$\{(\w+)(?::?-([^}]*))?\}|\$(\w+)|%(\w+)%/g,
+      (_, braced?: string, fallback?: string, plain?: string, windows?: string) =>
+        env[braced ?? plain ?? windows ?? ""] ?? fallback ?? "",
+    )
+    .trim();
+}
+
 /**
- * What the repository's own `test` script adds to the runner, so Mutagate runs the tests
- * the way the project does: leading `NAME=value` settings (also after `cross-env`), such as
- * `NODE_OPTIONS=--experimental-vm-modules` for ESM Jest, and the config file flag. Other
- * flags (watch mode, coverage, reporters) are left out on purpose. Phase 4: michaellatman/
- * mcp-get could not load a test file without its NODE_OPTIONS.
+ * What the repository's own test script adds to the runner, so Mutagate runs the tests the way
+ * the project does: leading `NAME=value` settings (also after `cross-env`), such as
+ * `NODE_OPTIONS=--experimental-vm-modules` for ESM Jest, flags for Node, and the flags that pick
+ * the tests, such as the config file. Other flags (watch mode, coverage, reporters) are left out
+ * on purpose. Phase 4: michaellatman/mcp-get could not load a test file without its NODE_OPTIONS.
  */
 export function scriptHints(script: string | undefined, kind: "vitest" | "jest"): ScriptHints {
-  const hints: ScriptHints = { found: false, env: {}, args: [] };
+  const hints: ScriptHints = { found: false, env: {}, nodeArgs: [], args: [] };
   if (!script) return hints;
-  const runnerToken = (t: string): boolean => t === kind || t.endsWith(`/${kind}`);
-  const segment = script
-    .split(/&&|\|\||;/)
-    .map((p) => p.trim())
-    .find((p) => p.split(/\s+/).some(runnerToken));
+  const runnerToken = (t: string): boolean =>
+    t === kind ||
+    t.endsWith(`/${kind}`) ||
+    /(?:^|\/)(jest\.js|vitest\.mjs)$/.exec(t)?.[1]?.startsWith(`${kind}.`) === true;
+  const segment = commandsOf(script).find((p) => p.split(/\s+/).some(runnerToken));
   if (!segment) return hints;
   hints.found = true;
-  const tokens = segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
-  const unquote = (t: string): string =>
-    t.replace(/^(["'])(.*)\1$/, "$2").replace(/=(["'])(.*)\1$/, "=$2");
-  let i = 0;
-  for (; i < tokens.length && !runnerToken(tokens[i] ?? ""); i++) {
-    const m = /^([A-Z_][A-Z0-9_]*)=(.*)$/.exec(unquote(tokens[i] ?? ""));
-    if (m?.[1] && m[2] !== undefined) hints.env[m[1]] = m[2];
+  const tokens = words(segment).map(unquote);
+  const at = tokens.findIndex(runnerToken);
+  const node = tokens.slice(0, at).lastIndexOf("node");
+  if (node >= 0) hints.nodeArgs = tokens.slice(node + 1, at);
+  for (const t of tokens.slice(0, node >= 0 ? node : at)) {
+    const m = /^([A-Z_][A-Z0-9_]*)=(.*)$/.exec(t);
+    if (m?.[1] && m[2] !== undefined) hints.env[m[1]] = expand(m[2]);
   }
-  for (i++; i < tokens.length; i++) {
-    const t = unquote(tokens[i] ?? "");
-    if (t === "--config" || t === "-c") {
-      const v = tokens[i + 1];
-      if (v !== undefined) hints.args.push("--config", unquote(v));
-      i++;
-    } else if (t.startsWith("--config=")) hints.args.push(t);
+  for (let i = at + 1; i < tokens.length; i++) {
+    const t = tokens[i] ?? "";
+    const [name = "", value] = t.split(/=(.*)/s);
+    if (!KEPT_FLAGS[kind].test(name)) continue;
+    if (value !== undefined) {
+      hints.args.push(t);
+      continue;
+    }
+    const isValue = (v: string | undefined): v is string => v !== undefined && !v.startsWith("-");
+    if (!isValue(tokens[i + 1])) continue;
+    hints.args.push(name === "-c" ? "--config" : name === "-r" ? "--root" : name);
+    do hints.args.push(tokens[++i] ?? "");
+    while (LIST_FLAGS.test(name) && isValue(tokens[i + 1]));
   }
   return hints;
 }
 
-/** scriptHints for the package.json in `root`. */
-export function repoScriptHints(root: string, kind: "vitest" | "jest"): ScriptHints {
-  try {
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-      scripts?: Record<string, string>;
-    };
-    return scriptHints(pkg.scripts?.test, kind);
-  } catch {
-    return { found: false, env: {}, args: [] };
+export type Scripts = Record<string, string>;
+/** A package.json script that starts the runner itself, and how. */
+export type TestSetup = { script: string; hints: ScriptHints };
+
+/**
+ * Every way the script `name` starts the runner, following the scripts of the same package it
+ * calls (`npm run test:unit`, `pnpm test:unit`, `run-s test:*`). vercel/ai's `test` is `pnpm
+ * test:node && pnpm test:edge`, each with its own config, and Mutagate used to run Vitest with
+ * neither. Calls into other packages (`pnpm -r test`, `npm test -w a`) are not followed.
+ */
+export function testSetups(
+  scripts: Scripts,
+  kind: "vitest" | "jest",
+  name = "test",
+  extra = "",
+  seen: string[] = [],
+): TestSetup[] {
+  const script = Object.hasOwn(scripts, name) ? scripts[name] : undefined;
+  if (script === undefined || seen.includes(name)) return [];
+  const out: TestSetup[] = [];
+  for (const command of commandsOf(`${script} ${extra}`)) {
+    const hints = scriptHints(command, kind);
+    if (hints.found) out.push({ script: name, hints });
+    else if (/^cd\s/.test(command))
+      break; // what follows runs in another folder
+    else
+      for (const c of calledScripts(command, scripts))
+        out.push(...testSetups(scripts, kind, c.name, c.extra, [...seen, name]));
   }
+  return out;
+}
+
+/** The scripts of this package that one command calls, with the arguments it adds. */
+function calledScripts(command: string, scripts: Scripts): { name: string; extra: string }[] {
+  const all = words(command);
+  const start = all.findIndex((t) => /^(?:npm|pnpm|yarn|bun|run-s|run-p|npm-run-all\d?)$/.test(t));
+  if (start < 0) return [];
+  const tokens = all.slice(start + 1);
+  if (/^(?:run-|npm-run-all)/.test(all[start] ?? ""))
+    return tokens.map(unquote).flatMap((t) => {
+      // In these tools `*` stops at ":" and `**` does not.
+      const re = globToRegExp(t.replaceAll(":", "/"));
+      return Object.keys(scripts)
+        .filter((s) => re.test(s.replaceAll(":", "/")))
+        .map((name) => ({ name, extra: "" }));
+    });
+  while (/^(?:run|run-script|-s|--silent)$/.test(tokens[0] ?? "")) tokens.shift();
+  const name = tokens.shift() ?? "";
+  const toNpm = tokens.slice(0, tokens.includes("--") ? tokens.indexOf("--") : undefined);
+  const elsewhere =
+    all[start] === "npm" && toNpm.some((t) => /^(?:-w|-ws|--workspaces?)(?:=|$)/.test(t));
+  if (!Object.hasOwn(scripts, name) || elsewhere) return [];
+  return [{ name, extra: tokens.filter((t) => t !== "--").join(" ") }];
+}
+
+export function readScripts(root: string): Scripts {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as PackageJson;
+    return pkg.scripts ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** How the package in `root` starts the runner from its script `name`: the first way found. */
+export function repoScriptHints(root: string, kind: "vitest" | "jest", name?: string): ScriptHints {
+  return testSetups(readScripts(root), kind, name)[0]?.hints ?? scriptHints(undefined, kind);
 }
 
 /**
@@ -144,7 +238,11 @@ export function installedFolder(root: string, name: string): string | null {
  * script. Starting `node_modules/.bin/<name>` directly fails on Windows, where it is a
  * .cmd file that Node will not spawn without a shell.
  */
-export function runnerCommand(root: string, kind: Exclude<RunnerKind, "command">): Invocation {
+export function runnerCommand(
+  root: string,
+  kind: Exclude<RunnerKind, "command">,
+  nodeArgs: string[] = [],
+): Invocation {
   const pkgFile = join(
     installedFolder(root, kind) ?? join(root, "node_modules", kind),
     "package.json",
@@ -155,7 +253,7 @@ export function runnerCommand(root: string, kind: Exclude<RunnerKind, "command">
     };
     const entry = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[kind];
     if (entry !== undefined)
-      return { command: process.execPath, args: [join(dirname(pkgFile), entry)] };
+      return { command: process.execPath, args: [...nodeArgs, join(dirname(pkgFile), entry)] };
   } catch {
     // not installed where expected; fall through to the .bin link, which reports itself
   }
@@ -197,16 +295,23 @@ function workerFlags(kind: Exclude<RunnerKind, "command">, root: string, n: numb
 /**
  * Command for a run. `related` limits the run to tests related to that source file;
  * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`);
- * `maxWorkers` caps the runner's own workers when several runs share the machine.
+ * `maxWorkers` caps the runner's own workers when several runs share the machine;
+ * `script` is the package.json script whose setup to use, `test` by default.
  */
 export function invocation(
   kind: Exclude<RunnerKind, "command">,
   root: string,
   outFile: string,
-  opts: { related?: string | string[]; only?: string; bail: boolean; maxWorkers?: number },
+  opts: {
+    related?: string | string[];
+    only?: string;
+    bail: boolean;
+    maxWorkers?: number;
+    script?: string;
+  },
 ): Invocation {
-  const bin = runnerCommand(root, kind);
-  const hints = repoScriptHints(root, kind);
+  const hints = repoScriptHints(root, kind, opts.script);
+  const bin = runnerCommand(root, kind, hints.nodeArgs);
   if (kind === "vitest") {
     // Vitest reads these names from the `root` in its config, which can be a subfolder; a full
     // path means the same file from anywhere. The real path, because that is what Vite uses.

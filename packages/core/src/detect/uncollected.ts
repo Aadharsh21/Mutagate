@@ -12,11 +12,10 @@
  * `node --test` suite next to Vitest. A file such a script runs does run, only not here, so it
  * is reported as that and never as a test that never runs.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { globToRegExp } from "../config.js";
 import { runCommand, tempEnv } from "../execute/process.js";
 import {
+  readScripts,
   realRootOf,
   repoPath,
   repoScriptHints,
@@ -43,6 +42,11 @@ export function uncollectedLine(u: UncollectedTest): string {
   return u.runBy === undefined
     ? `Test file that never runs: ${u.file}. ${u.reason}`
     : `Test file Mutagate did not run: ${u.file}. The script "${u.runBy}" runs it, but with a different setup from the one Mutagate used. Planted bugs that file would catch are counted as missed here.`;
+}
+
+/** What the report says when the test script runs more tests than the ones Mutagate used. */
+export function otherScriptsLine(scripts: string[]): string {
+  return `Mutagate did not run the tests of: ${scripts.join(", ")}. The test script calls ${scripts.length === 1 ? "that script" : "those scripts"} too, and Mutagate uses one setup per run. Planted bugs only those tests would catch are counted as missed here. To use another setup, set "testScript" in mutagate.config.json.`;
 }
 
 /** A file named like a test, not a helper or fixture that sits in a test folder. */
@@ -144,24 +148,13 @@ export function unlistedSetup(scripts: Record<string, string>): string | undefin
   );
 }
 
-function packageScripts(root: string): Record<string, string> {
-  try {
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-      scripts?: Record<string, string>;
-    };
-    return pkg.scripts ?? {};
-  } catch {
-    return {};
-  }
-}
-
 /** The files a runner collects with these hints, or null when it could not list them. */
 async function collect(
   work: WorkDir,
   runner: Runner,
   hints: ScriptHints,
 ): Promise<{ files: Set<string> | null; exitCode: number | null }> {
-  const bin = runnerCommand(work.path, runner);
+  const bin = runnerCommand(work.path, runner, hints.nodeArgs);
   const listed = await runCommand(bin.command, [...bin.args, ...listArgs(runner), ...hints.args], {
     cwd: work.path,
     timeoutMs: 120_000,
@@ -181,15 +174,15 @@ export async function findUncollected(
 ): Promise<UncollectedTest[] | { off: string }> {
   const tests = files.filter((f) => TEST_FILE_NAME.test(f));
   if (tests.length === 0) return [];
-  const bin = runnerCommand(work.path, runner);
-  const hints = repoScriptHints(work.path, runner);
+  const hints = repoScriptHints(work.path, runner, work.testScript);
+  const bin = runnerCommand(work.path, runner, hints.nodeArgs);
   const env = { ...hints.env, ...tempEnv(work.tmp), FORCE_COLOR: "0", NO_COLOR: "1" };
   const { files: collected, exitCode } = await collect(work, runner, hints);
   if (!collected)
     return { off: `${runner} could not list its test files (exit ${String(exitCode)})` };
   const missed = tests.filter((f) => !collected.has(f)).sort();
   const runBy = new Map<string, string>();
-  const scripts = packageScripts(work.path);
+  const scripts = readScripts(work.path);
   for (const setup of otherSetups(scripts, runner, hints.args)) {
     const left = missed.filter((f) => !runBy.has(f));
     if (left.length === 0) break;

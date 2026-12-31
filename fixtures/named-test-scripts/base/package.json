@@ -1,0 +1,12 @@
+{
+  "name": "fixture-named-test-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "npm run lint && npm run test:low && npm run test:high",
+    "test:low": "vitest run --config vitest.low.config.js",
+    "test:high": "vitest run --root tests/b"
+  },
+  "devDependencies": { "vitest": "5.1.1" }
+}

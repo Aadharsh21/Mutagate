@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   detectRunner,
   invocation,
@@ -11,6 +11,7 @@ import {
   realRootOf,
   runnerCommand,
   scriptHints,
+  testSetups,
 } from "../src/execute/runners.js";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -146,14 +147,98 @@ describe("scriptHints", () => {
       "jest",
       { found: true, env: {}, args: ["--config=jest.json"] },
     ],
+    [
+      "node --experimental-vm-modules -r dotenv/config node_modules/jest/bin/jest.js -i",
+      "jest",
+      {
+        found: true,
+        env: {},
+        nodeArgs: ["--experimental-vm-modules", "-r", "dotenv/config"],
+        args: [],
+      },
+    ],
+    [
+      "vitest run -r tests/unit --dir=src --project a --project b --watch --config",
+      "vitest",
+      {
+        found: true,
+        env: {},
+        args: ["--root", "tests/unit", "--dir=src", "--project", "a", "--project", "b"],
+      },
+    ],
+    [
+      "jest --selectProjects web node --coverage --env jsdom",
+      "jest",
+      { found: true, env: {}, args: ["--selectProjects", "web", "node", "--env", "jsdom"] },
+    ],
+    ["node node_modules/vitest/vitest.mjs run", "jest", { found: false, env: {}, args: [] }],
     ["eslint . && mocha", "jest", { found: false, env: {}, args: [] }],
     [undefined, "vitest", { found: false, env: {}, args: [] }],
   ] as const)("%s", (script, kind, want) => {
-    expect(scriptHints(script, kind)).toEqual(want);
+    expect(scriptHints(script, kind)).toEqual({ nodeArgs: [], ...want });
+  });
+});
+
+describe("scriptHints with shell variables", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("fills them in as the shell does, and never with a secret", () => {
+    vi.stubEnv("NODE_OPTIONS", "--no-warnings");
+    vi.stubEnv("NPM_TOKEN", "s3cret");
+    const env = (script: string): unknown => scriptHints(script, "jest").env;
+    expect(env('NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules" jest')).toEqual({
+      NODE_OPTIONS: "--no-warnings --experimental-vm-modules",
+    });
+    expect(env("A=${NODE_OPTIONS} B=%NODE_OPTIONS% C=${NOT_SET:-x} D=$NOT_SET jest")).toEqual({
+      A: "--no-warnings",
+      B: "--no-warnings",
+      C: "x",
+      D: "",
+    });
+    expect(env("A=$NPM_TOKEN jest")).toEqual({ A: "" });
+  });
+});
+
+describe("testSetups", () => {
+  const find = (scripts: Record<string, string>, name?: string): string[] =>
+    testSetups(scripts, "vitest", name).map((s) => [s.script, ...s.hints.args].join(" "));
+  const own = { "test:a": "vitest run --config a.js", "test:b": "vitest run --config b.js" };
+
+  it.each([
+    ["npm run lint && npm run test:a", ["test:a --config a.js"]],
+    ["pnpm test:a && yarn test:b", ["test:a --config a.js", "test:b --config b.js"]],
+    ["npm run -s test:a -- --dir x", ["test:a --config a.js --dir x"]],
+    ["run-s lint test:*", ["test:a --config a.js", "test:b --config b.js"]],
+    ["npm-run-all --parallel test:b", ["test:b --config b.js"]],
+    ["vitest run && npm run test:b", ["test", "test:b --config b.js"]],
+    ["npm run test:a -w packages/x", []],
+    ["pnpm --filter x test:a", []],
+    ["pnpm -r test:a", []],
+    ["cd packages/x && npm run test:a", []],
+    ["npm test", []],
+    ["npm run missing", []],
+  ])("%s", (test, want) => {
+    expect(find({ lint: "eslint .", ...own, test })).toEqual(want);
+  });
+
+  it("starts from the named script, and stops when scripts call each other in a circle", () => {
+    expect(find(own, "test:b")).toEqual(["test:b --config b.js"]);
+    expect(find(own)).toEqual([]);
+    expect(find({ test: "npm run a", a: "npm run test && npm run test:a", ...own })).toEqual([
+      "test:a --config a.js",
+    ]);
   });
 });
 
 describe("detectRunner and noRunnerHelp", () => {
+  it("takes the runner the test script starts over another one in the dependencies", () => {
+    const both = {
+      devDependencies: { vitest: "5", jest: "30" },
+      scripts: { test: "npm run unit", unit: "jest", next: "vitest run" },
+    };
+    expect(detectRunner(both)).toBe("jest");
+    expect(detectRunner(both, undefined, "next")).toBe("vitest");
+  });
+
   it("takes the runner from dependencies, or from the test script when it is installed at the top", () => {
     expect(detectRunner({ devDependencies: { jest: "30" } })).toBe("jest");
     const hoisted = { scripts: { test: "vitest run" } };
