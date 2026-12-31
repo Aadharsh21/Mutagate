@@ -17,3 +17,5 @@ python3 collect.py                                          # results.json, revi
 
 `usb-system-test.py` runs one project's full system test on its missed bugs. The projects' own code is not included. It runs in
 `sandbox.sh`: no network, no keys, one writable folder. Engine files are copies from `../verilog-spike`; `protocol.md` lists what differs.
+
+`round2/` is the second run, on new changes and with tests that are easier to read. Its five tests go to the reviewers, not the ones drawn here.

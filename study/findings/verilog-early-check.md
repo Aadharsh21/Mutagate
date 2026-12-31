@@ -5,6 +5,9 @@ Date: 2026-12-31. Plan step V0b of `docs/plans/verilog.md`. Rules, written first
 
 **Status:** V0b.1 to V0b.3 are done. Nobody has judged the tests yet (V0b.4), so there is no decision on V1.
 
+**Later the same day:** the five tests of this round were set aside before any reviewer saw them, and the check was repeated on new changes with easier tests:
+[round two](verilog-early-check-round2.md). The results below stay as they were.
+
 ## Result
 
 The engine ran on 5 real commits from 5 projects. It planted 166 bugs on the changed lines. The projects' own testbenches missed 75, and the engine wrote
@@ -64,7 +67,7 @@ commit that fits, and 2 belong to an owner from the trial. So the first version,
 - Modules were tested alone, with inputs that their surrounding design might never send.
 - Proven means the test notices the change. It does not mean anyone wants the test. That is the question for the reviewers.
 
-## Next
+## Next (replaced by round two)
 
 Three people who write Verilog see the 5 tests in `review.json` and say if they would merge each one, and why not. The tests were chosen by the rule in the protocol. V1 starts
 only if all three say yes to all five.

@@ -1,0 +1,22 @@
+[
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "id": "ebd85e323ef6"
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "id": "7ade53bcd2f5"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "id": "ea8d058d8739"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "id": "1d6308ff153e"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "id": "1624d7df0ece"
+ }
+]

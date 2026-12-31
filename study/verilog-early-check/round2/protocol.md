@@ -51,4 +51,8 @@ As before, with `review2` in place of `review1` in the draw. The tests are not s
 
 ## Changes
 
-None yet.
+None to the rules. Notes on the run:
+
+- The engine was cut off by the machine after 8 bugs and started again. It went on with the ninth. No finished bug was run twice.
+- The projects' larger tests were run after the engine and before the draw, as section 2 and 3 say. `larger-tests.py` and `whole-pc.sh` were written after the
+  5 changes were known, because every project has its own.

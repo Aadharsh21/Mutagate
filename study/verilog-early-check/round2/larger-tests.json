@@ -1,0 +1,154 @@
+[
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "tests": {
+   "tb_cart_dump_gb_pair_timing": {
+    "on untouched code": "runs",
+    "seconds": 25.9
+   },
+   "tb_cart_identify_gb": {
+    "on untouched code": "runs",
+    "seconds": 0.2
+   },
+   "tb_cart_restore_gb": {
+    "on untouched code": "not usable: 1,        | FATAL: /c/tools/sim/tb_cart_restore_gb.sv:299: invalid start was not refused immediately |        |        Time: 138585600000  Scope: tb_cart_restore_gb.refuse_start |  | 1 run, 0 passed, 1 failed | failed: tb_cart_restore_gb | ",
+    "seconds": 102.5
+   },
+   "tb_gb_cart_bus": {
+    "on untouched code": "runs",
+    "seconds": 0.2
+   },
+   "tb_gb_save_write_protect": {
+    "on untouched code": "runs",
+    "seconds": 1.3
+   },
+   "tb_probe_pins": {
+    "on untouched code": "not usable: 1,        | FATAL: /c/tools/sim/tb_probe_pins.sv:213: bank1 driven in GB mode without the engine asking at 846000 |        |        Time: 846000  Scope: tb_probe_pins |  | 1 run, 0 passed, 1 failed | failed: tb_probe_pins | ",
+    "seconds": 0.2
+   },
+   "check_gb_precharge_release": {
+    "on untouched code": "runs",
+    "seconds": 0.3
+   },
+   "check_cart_reset_admission": {
+    "on untouched code": "not usable: 1,     + assignment(source, name) + \";\" for name in names] |       ~~~~~~~~~~^^^^^^^^^^^^^^ |   File \"/c/tools/sim/check_restore_integration.py\", line 31, in assignment |     raise AssertionError(f\"missing top-level assignment for {name}\") | AssertionError: missing top-level assignment for gb_mode_s | ",
+    "seconds": 0.3
+   }
+  },
+  "noticed": [],
+  "bugs tried": 7
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "tests": {
+   "whole-pc.sh, the disc menu test of the simulated PC": {
+    "on untouched code": "runs, 3 cards PASS",
+    "seconds": 871
+   }
+  },
+  "noticed": [],
+  "bugs tried": 3,
+  "note": "cd_menu.v lines 171 and 241 (proven) and 257 (undecided): all pass, so the test misses them"
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "tests": {
+   "2 lanes": {
+    "on untouched code": "runs",
+    "seconds": 4.3
+   },
+   "4 lanes, no skew": {
+    "on untouched code": "runs",
+    "seconds": 2.8
+   },
+   "4 lanes, other skew": {
+    "on untouched code": "runs",
+    "seconds": 3.4
+   },
+   "1 lane": {
+    "on untouched code": "runs",
+    "seconds": 4.1
+   },
+   "2 lanes, elastic": {
+    "on untouched code": "runs",
+    "seconds": 4.4
+   },
+   "4 lanes, elastic": {
+    "on untouched code": "runs",
+    "seconds": 3.2
+   },
+   "4 lanes, bad CRC": {
+    "on untouched code": "runs",
+    "seconds": 4.2
+   }
+  },
+  "noticed": [
+   {
+    "id": "3cc1d4eba5b4",
+    "file": "rtl/eerie_pl_rx_ml.v",
+    "line": 132,
+    "outcome": "proven",
+    "test": "4 lanes, bad CRC",
+    "exit": 0,
+    "says": [
+     "[1794000] ERR TLP 1 flagged bad=x null=0 exp_bad=1 (5 DW)",
+     "[2278000] ERR TLP 6 flagged bad=x null=0 exp_bad=1 (55 DW)",
+     "[2582000] ERR TLP 11 flagged bad=x null=0 exp_bad=1 (7 DW)"
+    ]
+   },
+   {
+    "id": "0c563081a37c",
+    "file": "rtl/eerie_pl_rx_ml.v",
+    "line": 167,
+    "outcome": "proven",
+    "test": "4 lanes, bad CRC",
+    "exit": 0,
+    "says": [
+     "[1794000] ERR TLP 1 flagged bad=x null=0 exp_bad=1 (5 DW)",
+     "[2278000] ERR TLP 6 flagged bad=x null=0 exp_bad=1 (55 DW)",
+     "[2582000] ERR TLP 11 flagged bad=x null=0 exp_bad=1 (7 DW)"
+    ]
+   },
+   {
+    "id": "6d450eaa60ed",
+    "file": "rtl/eerie_pl_rx_ml.v",
+    "line": 251,
+    "outcome": "proven",
+    "test": "4 lanes, bad CRC",
+    "exit": 0,
+    "says": [
+     "[1794000] ERR TLP 1 flagged bad=x null=0 exp_bad=1 (5 DW)",
+     "[2278000] ERR TLP 6 flagged bad=x null=0 exp_bad=1 (55 DW)",
+     "[2582000] ERR TLP 11 flagged bad=x null=0 exp_bad=1 (7 DW)"
+    ]
+   },
+   {
+    "id": "a2eae70a222b",
+    "file": "rtl/eerie_pl_rx_ml.v",
+    "line": 258,
+    "outcome": "proven",
+    "test": "4 lanes, bad CRC",
+    "exit": 0,
+    "says": [
+     "[1794000] ERR TLP 1 flagged bad=x null=0 exp_bad=1 (5 DW)",
+     "[2278000] ERR TLP 6 flagged bad=0 null=0 exp_bad=1 (55 DW)",
+     "[2582000] ERR TLP 11 flagged bad=0 null=0 exp_bad=1 (7 DW)"
+    ]
+   },
+   {
+    "id": "522c94f19361",
+    "file": "rtl/eerie_pl_rx_ml.v",
+    "line": 259,
+    "outcome": "proven",
+    "test": "4 lanes, bad CRC",
+    "exit": 0,
+    "says": [
+     "[1794000] ERR TLP 1 flagged bad=x null=0 exp_bad=1 (5 DW)",
+     "[2278000] ERR TLP 6 flagged bad=x null=0 exp_bad=1 (55 DW)",
+     "[2582000] ERR TLP 11 flagged bad=x null=0 exp_bad=1 (7 DW)"
+    ]
+   }
+  ],
+  "bugs tried": 23
+ }
+]

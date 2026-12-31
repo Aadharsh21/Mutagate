@@ -25,7 +25,10 @@ The builder updates this file at the end of every session. It is the project's m
   Research only: V0b is still next and V1 is not started.
 - **Verilog early check (2026-12-31):** the trial ran on 5 real commits (`study/findings/verilog-early-check.md`): 166 bugs planted,
   75 missed, 45 with a proven test, 2 of those false alarms that a test needing a RISC-V compiler catches.
-  Waiting for the owner to show 5 tests to 3 Verilog people (V0b.4). V1 is not started.
+- **Verilog early check, round two (2026-12-31):** round one's 5 tests were set aside before anyone reviewed them, because two were hard to read.
+  The engine now writes simpler tests, and ran once on 5 new commits (`study/findings/verilog-early-check-round2.md`): 159 bugs planted, 66 missed,
+  34 with a proven test, 5 of those false alarms that a project's larger tests catch. Waiting for the owner to show the 5 tests drawn from it
+  to 3 Verilog people (V0b.4). V1 is not started.
 - **0.1.4 (2026-12-31):** #39, #40, #41, #43 and #46, tagged by the owner once its release PR
   merges. The site is live on GitHub Pages since the same day, with the report at
   https://aadharsh21.github.io/Mutagate/ai-prs.html.
