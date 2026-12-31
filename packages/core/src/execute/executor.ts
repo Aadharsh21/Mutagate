@@ -18,11 +18,13 @@ import {
   scriptHints,
   type TestOutcome,
 } from "./runners.js";
+import { testsByImports } from "./related.js";
 import type { ResultCache } from "./result-cache.js";
 import { WorkDir } from "./workdir.js";
 import { readFileSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 export type MutantStatus =
   | "Killed"
@@ -54,6 +56,8 @@ export type Baseline = {
   flaky: string[];
   /** Per changed file, from probes placed during the second baseline run. */
   coverage?: Map<string, LineCoverage>;
+  /** Vitest could not name the related tests, so they come from the imports (related.ts). */
+  pickedByImports?: boolean;
 };
 
 /** A changed file with probes in it: see detect/unchecked.ts probeSource. */
@@ -137,7 +141,7 @@ export function testInvocation(
   out: string,
   opts: {
     related?: string | string[];
-    only?: string;
+    only?: string | string[];
     bail: boolean;
     maxWorkers?: number;
     script?: string | undefined;
@@ -152,21 +156,49 @@ export function testInvocation(
   });
 }
 
+const NOTHING_TO_RUN: RunResult = {
+  exitCode: 0,
+  signal: null,
+  timedOut: false,
+  stdout: "",
+  stderr: "",
+  durationMs: 0,
+};
+const NO_TESTS_RAN: TestOutcome = {
+  reported: true,
+  total: 0,
+  failed: [],
+  passed: [],
+  suiteErrors: 0,
+  brokenSuites: [],
+  messages: [],
+};
+
 export async function runTests(
   work: WorkDir,
   runner: ExecOptions["runner"],
   n: number,
   opts: {
     related?: string | string[];
-    only?: string;
+    only?: string | string[];
     bail: boolean;
     timeoutMs: number;
     maxWorkers?: number;
+    /** With `related`: test files written since the baseline, which must run too. */
+    also?: string[];
   },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
+  const { also = [], ...pass } = opts;
+  if (opts.related !== undefined && work.relatedTests) {
+    const picked = [opts.related].flat().flatMap((f) => work.relatedTests?.get(f) ?? []);
+    const only = [...new Set([...picked, ...also])];
+    if (only.length === 0) return { run: NOTHING_TO_RUN, outcome: NO_TESTS_RAN };
+    pass.only = only;
+    delete pass.related;
+  }
   const out = join(work.tmp, `report-${String(n)}.json`);
   rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
-  const inv = testInvocation(runner, work.path, out, { ...opts, script: work.testScript });
+  const inv = testInvocation(runner, work.path, out, { ...pass, script: work.testScript });
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
@@ -184,7 +216,10 @@ export async function runTests(
  * Vitest closes an unhandled error with a dump of the source file that caused it.
  */
 export function errorLines(output: string): string {
-  const lines = output.split("\n").map((l) => l.trim());
+  // Vitest colors its error lines even with FORCE_COLOR=0.
+  const lines = stripVTControlCharacters(output)
+    .split("\n")
+    .map((l) => l.trim());
   const named = lines.filter((l) => /^(?:[A-Za-z]*Error\b.*?:|error\b:?)\s*\S/.test(l));
   const picked =
     named.length > 0 ? [...new Set(named)].slice(0, 3) : lines.filter(Boolean).slice(-5);
@@ -218,7 +253,18 @@ export async function baseline(
 ): Promise<Baseline> {
   const scope = related && related.length > 0 ? { related } : {};
   const plain = (n: number) => runTests(work, runner, n, { bail: false, timeoutMs, ...scope });
-  const first = await plain(0);
+  let first = await plain(0);
+  let pickedByImports = false;
+  if (runner === "vitest" && related?.length && !first.outcome.reported && !first.run.timedOut) {
+    // `vitest related` stopped before any test ran. Pick the tests from the imports instead; if
+    // the runner is what is broken, this run stops too and its error is the one reported.
+    const tests = await testsByImports(work, related);
+    if (tests) {
+      work.relatedTests = tests;
+      pickedByImports = true;
+      first = await plain(0);
+    }
+  }
   // The second run carries the probes, so line coverage costs no extra run (Phase 4: a
   // separate probe run per file took 209 s on Mutagate's own repository). Probes only append
   // to a file through process.getBuiltinModule, which module mocks cannot reach.
@@ -310,6 +356,7 @@ export async function baseline(
     tests: Math.max(a.total, b.total),
     flaky,
     ...(coverage ? { coverage } : {}),
+    ...(pickedByImports ? { pickedByImports } : {}),
   };
 }
 

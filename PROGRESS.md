@@ -29,6 +29,8 @@ The builder updates this file at the end of every session. It is the project's m
 - **0.1.4 (2026-12-31):** #39, #40, #41, #43 and #46, tagged by the owner once its release PR
   merges. The site is live on GitHub Pages since the same day, with the report at
   https://aadharsh21.github.io/Mutagate/ai-prs.html.
+- **Test setups (2026-12-31):** Mutagate follows the test script to the script that starts the runner, has a
+  `testScript` option, and works around `vitest related` stopping. Not released yet.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
@@ -137,6 +139,21 @@ The builder updates this file at the end of every session. It is the project's m
 ## Session log
 
 Newest first. One entry per session.
+
+### 2026-12-31 (first test run on real projects)
+
+- **Done:** in the full run on pull requests, 32 of 113 attempts stopped at the first test run. Fixed the causes
+  that could be reproduced: a test script that calls other scripts, script flags that were dropped, Node
+  flags for ES-module Jest, and `vitest related` stopping on a file no related test needs.
+  Added `testScript`, and a note when other test scripts were not run.
+- **Verified:** the last one on real installs of Vitest 2.1.9, 3.2.7 and 4.0.18 (research log Q25): 0.1.4 stops
+  on all three, this version reports 2 of 3 caught.
+- **Not verified:** the 32 attempts were not run again, so how many work now is unknown. Some stopped
+  for other reasons, such as tests that need a database or a browser.
+- **Next:** release it as 0.1.5 before the launch. Then Phase 6, the real-bug number.
+- **Open questions:** test scripts that need `--runInBand` still run in parallel. Two setups inside one script
+  (`vitest run && vitest run --config b`) use the first, and the report does not say so. Yarn Plug'n'Play still
+  has no runner in `node_modules`.
 
 ### 2026-12-31 (site on GitHub Pages)
 

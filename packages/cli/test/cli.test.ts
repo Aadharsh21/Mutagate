@@ -289,6 +289,42 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     60_000,
   );
 
+  it("starts ESM Jest with the Node flags the test script gives it", async () => {
+    const r = await cliWith({}, "jest-esm", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts.test =
+        "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.json";
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.err).not.toContain("fails to load");
+    expect(r.code).toBe(0);
+    expect((r.report().results as R[]).some((x) => x.status === "Killed")).toBe(true);
+  }, 120_000);
+
+  it("picks the tests from the imports when `vitest related` stops", async () => {
+    // Vitest 2 to 4.0 do this when any test reaches a file Vite cannot parse. The Vitest used here
+    // does not, so the config stops it instead.
+    const r = await cliWith({}, "js-simple", (dir) => {
+      writeFileSync(
+        join(dir, "vitest.config.js"),
+        'if (process.argv.includes("related")) throw new Error("Parse failure");\nexport default {};\n',
+      );
+      // Not related to the change: the run would stop if this were run.
+      writeFileSync(
+        join(dir, "src/other.test.js"),
+        'import { test } from "vitest";\ntest("x", () => { throw new Error("must not run"); });\n',
+      );
+    });
+    expect(r.err).toContain("Mutagate picks them from the imports");
+    expect(r.code).toBe(0);
+    expect((r.report().results as R[]).map((x) => x.status)).toEqual([
+      "Survived",
+      "Killed",
+      "Killed",
+    ]);
+  }, 120_000);
+
   it("names the scripts that could be meant when the tests do not run", async () => {
     // Started as `test` says, the runner finds no test; the ones below are other scripts.
     const r = await cliWith({}, "named-test-scripts", (dir) => {

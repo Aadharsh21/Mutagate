@@ -395,6 +395,13 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     }
   }, 120_000);
 
+  it("finds the error in colored output", () => {
+    const red = "\u001b[31m\u001b[1mRollupError\u001b[22m: Parse failure\u001b[39m";
+    expect(errorLines(`one\n${red}\n1 | # doc\n2 |\n3 |\n4 |\n5 |`)).toBe(
+      "RollupError: Parse failure",
+    );
+  });
+
   it("returns zero related tests, not an error, when only other files have tests", async () => {
     const repo = fixtureRepo("untested-file");
     const work = WorkDir.create(repo.dir);

@@ -296,6 +296,7 @@ async function confirm(
             await opts.work.guarded([m.file, ...accepted.map((a) => a.testFile)], () =>
               runTests(opts.work, opts.runner, 5000 + i, {
                 related: m.file,
+                also: accepted.map((a) => a.testFile),
                 bail: false,
                 timeoutMs: Math.max(3 * opts.base.durationMs + 5000, 15000),
               }),

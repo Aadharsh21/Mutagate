@@ -593,7 +593,7 @@ Status: done 2026-11-22 (PR #3); every acceptance check below has a test.
 Tasks: DiffReader, Targeter with arid filter, the rule operators in 6.3, Validator steps 1 to 4, Planner, Executor with baseline and flaky detection, Classifier, native JSON report and a terminal table. Config loading with schema validation and clear errors.
 
 Lessons from Phase 0, built in from the start:
-- Config entries for `setup` and `test` commands. Six study repositories needed a build before their tests could run, and one test script was watch mode. Read the CI workflow as a hint for defaults; never guess from `package.json` alone, and refuse a test command that watches for changes.
+- Config entries for `setup` and `test` commands (`setup`, and since 2026-12-31 `testScript`, which names a package.json script). Six study repositories needed a build before their tests could run, and one test script was watch mode. Read the CI workflow as a hint for defaults; never guess from `package.json` alone, and refuse a test command that watches for changes.
 - Mutate only syntax nodes the diff changed. 84 study survivors sat on parts of changed lines that the pull request had only renamed or re-indented.
 - Apply one mutant at a time as a text edit (already the design). StrykerJS's in-place instrumentation broke a generated-file check and a lint step in the study.
 - Read the runner's structured results. A test script that runs a linter first must not turn a lint failure into a kill.

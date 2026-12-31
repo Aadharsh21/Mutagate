@@ -294,7 +294,7 @@ function workerFlags(kind: Exclude<RunnerKind, "command">, root: string, n: numb
 
 /**
  * Command for a run. `related` limits the run to tests related to that source file;
- * `only` runs just that test file (Vitest file filter, Jest `--runTestsByPath`);
+ * `only` runs just those test files (Vitest file filter, Jest `--runTestsByPath`);
  * `maxWorkers` caps the runner's own workers when several runs share the machine;
  * `script` is the package.json script whose setup to use, `test` by default.
  */
@@ -304,7 +304,7 @@ export function invocation(
   outFile: string,
   opts: {
     related?: string | string[];
-    only?: string;
+    only?: string | string[];
     bail: boolean;
     maxWorkers?: number;
     script?: string;
@@ -319,7 +319,7 @@ export function invocation(
     const args = opts.related
       ? ["related", ...[opts.related].flat().map(full), "--run"]
       : opts.only
-        ? ["run", full(opts.only)]
+        ? ["run", ...[opts.only].flat().map(full)]
         : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
@@ -328,7 +328,7 @@ export function invocation(
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
   if (opts.related) args.push("--findRelatedTests", ...[opts.related].flat());
-  else if (opts.only) args.push("--runTestsByPath", opts.only);
+  else if (opts.only) args.push("--runTestsByPath", ...[opts.only].flat());
   if (opts.maxWorkers !== undefined) args.push(...workerFlags(kind, root, opts.maxWorkers));
   // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
   // (docs/research-log.md Q12), and a missing report reads as a crash. The mutant still dies

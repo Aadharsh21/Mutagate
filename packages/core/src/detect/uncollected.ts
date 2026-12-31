@@ -149,7 +149,7 @@ export function unlistedSetup(scripts: Record<string, string>): string | undefin
 }
 
 /** The files a runner collects with these hints, or null when it could not list them. */
-async function collect(
+export async function collect(
   work: WorkDir,
   runner: Runner,
   hints: ScriptHints,

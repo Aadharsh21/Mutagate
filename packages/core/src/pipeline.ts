@@ -345,6 +345,10 @@ export async function runPipeline(
       probesFor(targets, work.tmp),
     );
     flaky = base.flaky;
+    if (base.pickedByImports)
+      log(
+        "Vitest stopped while looking for the related tests (it reads every file every test imports), so Mutagate picks them from the imports.",
+      );
     log(
       `Baseline: ${String(base.tests)} related tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
     );

@@ -80,6 +80,11 @@ export class WorkDir {
   readonly path: string;
   /** Private temp folder for this work dir's test runs (TMPDIR), so parallel runs never share one. */
   readonly tmp: string;
+  /**
+   * Test files per changed source file, set when Vitest's own `related` does not work here
+   * (related.ts); undefined means the runner picks them.
+   */
+  relatedTests: ReadonlyMap<string, string[]> | undefined;
   private readonly base: string;
   private readonly digests = new Map<string, string>();
   /** The folder this one was copied from, to undo writes model-written code makes. */
@@ -113,7 +118,9 @@ export class WorkDir {
 
   /** Another work directory like this one, with whatever setup made here. */
   copy(): WorkDir {
-    return WorkDir.create(this.path, this.top, this.testScript);
+    const w = WorkDir.create(this.path, this.top, this.testScript);
+    w.relatedTests = this.relatedTests;
+    return w;
   }
 
   private digest(file: string): string {
