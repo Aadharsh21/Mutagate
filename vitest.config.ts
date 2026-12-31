@@ -9,7 +9,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/*/test/**/*.test.ts", "site/test/**/*.test.ts"],
+    include: ["packages/*/test/**/*.test.ts", "site/test/**/*.test.{ts,tsx}"],
     environment: "node",
     // Automated tests never call a real AI provider (CLAUDE.md section 8). An empty key
     // turns the real provider off even on a machine that has ANTHROPIC_API_KEY set.
