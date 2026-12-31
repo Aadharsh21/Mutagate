@@ -1,0 +1,885 @@
+[
+ {
+  "repo": "kroy-the-rabbit/openfpga-carttools",
+  "commit": "63b9daa2b5e0fe9a202b60bf939dd408153fca8a",
+  "date": "2026-11-20",
+  "subject": "Flash ID probe: strobe pin 31 as WE# with Start and L",
+  "lines": {
+   "src/fpga/core/gb_cart_bus.sv": [
+    [
+     42,
+     45
+    ],
+    [
+     60,
+     61
+    ],
+    [
+     81,
+     81
+    ],
+    [
+     85,
+     85
+    ],
+    [
+     160,
+     162
+    ],
+    [
+     174,
+     174
+    ],
+    [
+     178,
+     178
+    ],
+    [
+     187,
+     187
+    ],
+    [
+     201,
+     201
+    ],
+    [
+     213,
+     214
+    ],
+    [
+     232,
+     232
+    ]
+   ]
+  },
+  "plantable": 9,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "gb_cart_bus",
+    "tbtop": "tb_cart_identify_gb",
+    "rtl": [
+     "src/fpga/core/gb_cart_bus.sv"
+    ],
+    "tb": [
+     "tools/sim/tb_cart_identify_gb.sv",
+     "tools/sim/gb_cart_model.sv",
+     "src/fpga/services/identify/cart_identify_gb.sv"
+    ],
+    "inc": [
+     "src/fpga/core",
+     "src/fpga/apf",
+     "src/fpga/core/mf_pllbase",
+     "src/fpga/ui",
+     "tools/font"
+    ],
+    "lines": 266,
+    "seconds": 0.15
+   },
+   {
+    "std": "2012",
+    "top": "gb_cart_bus",
+    "tbtop": "tb_gb_cart_bus",
+    "rtl": [
+     "src/fpga/core/gb_cart_bus.sv"
+    ],
+    "tb": [
+     "tools/sim/tb_gb_cart_bus.sv",
+     "tools/sim/gb_cart_model.sv"
+    ],
+    "inc": [
+     "src/fpga/core",
+     "src/fpga/apf",
+     "src/fpga/core/mf_pllbase",
+     "src/fpga/ui",
+     "tools/font"
+    ],
+    "lines": 266,
+    "seconds": 0.04
+   }
+  ],
+  "tried": 4,
+  "stars": 63,
+  "license": null
+ },
+ {
+  "repo": "OnyxRTL/CipherCore",
+  "commit": "a28f7e9cc26b67189baf600bdc451533fc957b1d",
+  "date": "2026-07-17",
+  "subject": "improved chacha20 directory",
+  "lines": {
+   "crypto/Chacha20/chacha20.v": [
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     6,
+     14
+    ],
+    [
+     17,
+     21
+    ],
+    [
+     23,
+     26
+    ],
+    [
+     28,
+     54
+    ],
+    [
+     59,
+     59
+    ],
+    [
+     68,
+     77
+    ],
+    [
+     79,
+     79
+    ],
+    [
+     81,
+     87
+    ],
+    [
+     91,
+     101
+    ],
+    [
+     103,
+     118
+    ],
+    [
+     120,
+     121
+    ],
+    [
+     125,
+     125
+    ],
+    [
+     127,
+     129
+    ],
+    [
+     131,
+     133
+    ],
+    [
+     137,
+     137
+    ],
+    [
+     139,
+     140
+    ],
+    [
+     143,
+     146
+    ],
+    [
+     150,
+     158
+    ],
+    [
+     161,
+     161
+    ],
+    [
+     167,
+     173
+    ],
+    [
+     175,
+     176
+    ],
+    [
+     178,
+     182
+    ],
+    [
+     187,
+     189
+    ],
+    [
+     197,
+     197
+    ],
+    [
+     202,
+     206
+    ],
+    [
+     209,
+     219
+    ],
+    [
+     232,
+     232
+    ],
+    [
+     240,
+     240
+    ],
+    [
+     242,
+     242
+    ],
+    [
+     244,
+     250
+    ]
+   ]
+  },
+  "plantable": 30,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha20_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha20_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha8_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha8_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   },
+   {
+    "std": "2012",
+    "top": "chacha20",
+    "tbtop": "chacha12_tb",
+    "rtl": [
+     "crypto/Chacha20/chacha20.v"
+    ],
+    "tb": [
+     "crypto/Chacha20/sim/chacha12_tb.v"
+    ],
+    "inc": [
+     "crypto/Chacha20",
+     "crypto/Chacha20/sim",
+     "crypto/trivium"
+    ],
+    "lines": 255,
+    "seconds": 0.01
+   }
+  ],
+  "tried": 4,
+  "stars": 53,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "open486/open486_fpga",
+  "commit": "2a984a2fc7af6a1cb03446d92623f93d942263c8",
+  "date": "2026-12-26",
+  "subject": "100 MHz, floppy drive and controller, bug fixes",
+  "lines": {
+   "hw/rtl/port/blt2d.v": [
+    [
+     105,
+     108
+    ],
+    [
+     150,
+     153
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     170,
+     170
+    ],
+    [
+     174,
+     183
+    ],
+    [
+     219,
+     225
+    ],
+    [
+     255,
+     257
+    ],
+    [
+     303,
+     303
+    ],
+    [
+     334,
+     335
+    ],
+    [
+     388,
+     392
+    ],
+    [
+     397,
+     397
+    ],
+    [
+     439,
+     450
+    ],
+    [
+     473,
+     473
+    ]
+   ],
+   "hw/rtl/port/cd_menu.v": [
+    [
+     24,
+     26
+    ],
+    [
+     39,
+     39
+    ],
+    [
+     44,
+     46
+    ],
+    [
+     52,
+     52
+    ],
+    [
+     58,
+     58
+    ],
+    [
+     67,
+     72
+    ],
+    [
+     75,
+     82
+    ],
+    [
+     101,
+     102
+    ],
+    [
+     131,
+     131
+    ],
+    [
+     139,
+     139
+    ],
+    [
+     143,
+     143
+    ],
+    [
+     151,
+     151
+    ],
+    [
+     153,
+     153
+    ],
+    [
+     157,
+     157
+    ],
+    [
+     166,
+     168
+    ],
+    [
+     171,
+     171
+    ],
+    [
+     173,
+     175
+    ],
+    [
+     189,
+     189
+    ],
+    [
+     213,
+     213
+    ],
+    [
+     224,
+     226
+    ],
+    [
+     241,
+     241
+    ],
+    [
+     243,
+     243
+    ],
+    [
+     245,
+     245
+    ],
+    [
+     249,
+     249
+    ],
+    [
+     257,
+     257
+    ]
+   ]
+  },
+  "plantable": 171,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "cd_menu",
+    "tbtop": "tb",
+    "rtl": [
+     "hw/rtl/port/cd_menu.v"
+    ],
+    "tb": [
+     "sim/cd_menu/tb_cd_menu.v"
+    ],
+    "inc": [
+     "hw/rtl/port",
+     "sim/cd_menu",
+     "bios/sys/inc",
+     "bios/vga/inc",
+     "bios/vga/test",
+     "drivers/win95/dd32",
+     "drivers/win95/src",
+     "drivers/winxp/display",
+     "drivers/winxp/include",
+     "hw/link_test",
+     "hw/rtl/cpu",
+     "hw/rtl/cpu/core",
+     "hw/rtl/cpu/core2",
+     "hw/rtl/cpu/core3",
+     "hw/rtl/fpu",
+     "hw/rtl/fpu3",
+     "hw/rtl/top",
+     "sim/async_fifo",
+     "sim/blt2d",
+     "sim/bridge_l2",
+     "sim/bridge_rst",
+     "sim/common"
+    ],
+    "lines": 271,
+    "seconds": 0.42
+   },
+   {
+    "std": "2012",
+    "top": "blt2d",
+    "tbtop": "tb_blt2d_slice",
+    "rtl": [
+     "hw/rtl/port/blt2d.v"
+    ],
+    "tb": [
+     "sim/blt2d/tb_blt2d_slice.v",
+     "hw/rtl/port/avm_slice2.v"
+    ],
+    "inc": [
+     "hw/rtl/port",
+     "sim/blt2d",
+     "bios/sys/inc",
+     "bios/vga/inc",
+     "bios/vga/test",
+     "drivers/win95/dd32",
+     "drivers/win95/src",
+     "drivers/winxp/display",
+     "drivers/winxp/include",
+     "hw/link_test",
+     "hw/rtl/cpu",
+     "hw/rtl/cpu/core",
+     "hw/rtl/cpu/core2",
+     "hw/rtl/cpu/core3",
+     "hw/rtl/fpu",
+     "hw/rtl/fpu3",
+     "hw/rtl/top",
+     "sim/async_fifo",
+     "sim/bridge_l2",
+     "sim/bridge_rst",
+     "sim/cd_menu",
+     "sim/common"
+    ],
+    "lines": 500,
+    "seconds": 0.61
+   }
+  ],
+  "tried": 1,
+  "stars": 46,
+  "license": "Apache-2.0"
+ },
+ {
+  "repo": "Haden-Min/CNN_YOLO_AI_accelerator",
+  "commit": "50f4a6155dd61b8d92200d14baef138d55fecb87",
+  "date": "2026-09-02",
+  "subject": "Add fused activation and INT8 requantization pipeline",
+  "lines": {
+   "rtl/active/datapath/activation.v": [
+    [
+     2,
+     14
+    ]
+   ],
+   "rtl/active/datapath/activation_requant_int8_stream.v": [
+    [
+     1,
+     217
+    ]
+   ]
+  },
+  "plantable": 187,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "activation_requant_int8_stream",
+    "tbtop": "tb_activation_requant_int8_stream",
+    "rtl": [
+     "rtl/active/datapath/activation_requant_int8_stream.v"
+    ],
+    "tb": [
+     "rtl/tb/tb_activation_requant_int8_stream.v"
+    ],
+    "inc": [
+     "rtl/active/datapath",
+     "rtl/tb",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/integration",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb/current",
+     "rtl/tb/legacy"
+    ],
+    "lines": 217,
+    "seconds": 0.04
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile",
+    "tbtop": "tb_single_conv_tile",
+    "rtl": [
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_single_conv_tile.v"
+    ],
+    "inc": [
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active",
+     "rtl/active/integration",
+     "rtl/active/interface",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1129,
+    "seconds": 0.08
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile_axi",
+    "tbtop": "tb_single_conv_tile_axi",
+    "rtl": [
+     "rtl/active/top_single_conv_tile_axi.v",
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v",
+     "rtl/active/memory/tile_psum_buffer.v",
+     "rtl/active/interface/axis_output_fifo.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_single_conv_tile_axi.v"
+    ],
+    "inc": [
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active/integration",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1859,
+    "seconds": 0.11
+   },
+   {
+    "std": "2012",
+    "top": "top_single_conv_tile_axi",
+    "tbtop": "tb_multi_ic_conv_tile_axi",
+    "rtl": [
+     "rtl/active/top_single_conv_tile_axi.v",
+     "rtl/active/core/top_single_conv_tile.v",
+     "rtl/active/memory/tile_window_generator_3x3.v",
+     "rtl/active/memory/tile_line_buffer_3row.v",
+     "rtl/active/memory/tile_input_loader.v",
+     "rtl/active/core/tile_conv_controller.v",
+     "rtl/active/memory/conv_weight_mem.v",
+     "rtl/active/datapath/conv_datapath.v",
+     "rtl/active/datapath/mlt.v",
+     "rtl/active/datapath/at.v",
+     "rtl/active/datapath/activation.v",
+     "rtl/active/datapath/acc.v",
+     "rtl/active/memory/conv_bias_mem.v",
+     "rtl/active/memory/tile_psum_buffer.v",
+     "rtl/active/interface/axis_output_fifo.v"
+    ],
+    "tb": [
+     "rtl/tb/current/tb_multi_ic_conv_tile_axi.v"
+    ],
+    "inc": [
+     "rtl/active",
+     "rtl/active/core",
+     "rtl/active/datapath",
+     "rtl/active/interface",
+     "rtl/active/memory",
+     "rtl/tb/current",
+     "legacy",
+     "legacy/batch_norm",
+     "legacy/conv_layer",
+     "legacy/maxpooling",
+     "legacy/padding_layer",
+     "rtl/active/integration",
+     "rtl/legacy/early_single_conv",
+     "rtl/legacy/full_frame_pipeline",
+     "rtl/legacy/reference_primitives",
+     "rtl/legacy/tile_16_variants",
+     "rtl/tb",
+     "rtl/tb/legacy"
+    ],
+    "lines": 1859,
+    "seconds": 0.03
+   }
+  ],
+  "tried": 1,
+  "stars": 45,
+  "license": null
+ },
+ {
+  "repo": "regymm/pci_eerie",
+  "commit": "b533fd1fd83ec635f61f67f376309d7bfafb2e10",
+  "date": "2026-11-10",
+  "subject": "Multi-lane hardware: Time Card x4 endpoint, K480T root port test design",
+  "lines": {
+   "rtl/eerie_pl_rx_ml.v": [
+    [
+     12,
+     14
+    ],
+    [
+     76,
+     84
+    ],
+    [
+     86,
+     143
+    ],
+    [
+     151,
+     153
+    ],
+    [
+     155,
+     173
+    ],
+    [
+     175,
+     177
+    ],
+    [
+     179,
+     180
+    ],
+    [
+     184,
+     191
+    ],
+    [
+     194,
+     196
+    ],
+    [
+     200,
+     200
+    ],
+    [
+     207,
+     207
+    ],
+    [
+     209,
+     209
+    ],
+    [
+     211,
+     211
+    ],
+    [
+     213,
+     213
+    ],
+    [
+     216,
+     218
+    ],
+    [
+     221,
+     221
+    ],
+    [
+     223,
+     223
+    ],
+    [
+     229,
+     229
+    ],
+    [
+     231,
+     233
+    ],
+    [
+     237,
+     238
+    ],
+    [
+     240,
+     245
+    ],
+    [
+     249,
+     249
+    ],
+    [
+     251,
+     251
+    ],
+    [
+     254,
+     254
+    ],
+    [
+     258,
+     262
+    ]
+   ]
+  },
+  "plantable": 125,
+  "testbenches": [
+   {
+    "std": "2012",
+    "top": "eerie_pl_rx_ml",
+    "tbtop": "ml_phy_tb",
+    "rtl": [
+     "rtl/eerie_pl_rx_ml.v"
+    ],
+    "tb": [
+     "tb/unit/ml_phy_tb.v",
+     "rtl/eerie_pl_tx_ml.v",
+     "rtl/eerie_pl_tx.v",
+     "rtl/eerie_pl_rx.v",
+     "rtl/eerie_pl_deskew.v"
+    ],
+    "inc": [
+     "rtl",
+     "tb/unit",
+     "integration",
+     "syn",
+     "tb"
+    ],
+    "lines": 265,
+    "seconds": 5.9
+   }
+  ],
+  "tried": 6,
+  "stars": 41,
+  "license": "CERN-OHL-P-2.0"
+ }
+]
