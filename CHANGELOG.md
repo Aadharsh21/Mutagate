@@ -29,6 +29,8 @@ versions follow semantic versioning.
   bug that never ends could keep a run going long past the budget: a 25-minute budget became a
   45-minute job that was cancelled without a report. A planted bug that is cut off counts as not
   run, like those the budget never reached.
+- Mutagate now finds the related tests when the Vitest config sets `root` to a subfolder. It used to
+  find none, say that no test file imports the changed file, and count every planted bug as missed.
 
 ## [0.1.3] - 2026-12-24
 

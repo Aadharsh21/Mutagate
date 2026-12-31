@@ -8,6 +8,7 @@ import {
   invocation,
   noRunnerHelp,
   readJsonReport,
+  realRootOf,
   runnerCommand,
   scriptHints,
 } from "../src/execute/runners.js";
@@ -69,6 +70,21 @@ describe("runnerCommand", () => {
     expect(
       workers(invocation("jest", ROOT, "o.json", { bail: false, maxWorkers: 3 }).args),
     ).toEqual(["--maxWorkers=3"]);
+  });
+
+  it("runs one Vitest file by its full path, and not in watch mode", () => {
+    const { args } = invocation("vitest", ROOT, "out.json", { bail: false, only: "src/a.test.ts" });
+    const run = args.indexOf("run");
+    expect(run).toBeGreaterThan(-1);
+    expect(args[run + 1]).toBe(join(realRootOf(ROOT), "src", "a.test.ts"));
+  });
+
+  it("runs the tests related to a file by its full path, and not in watch mode", () => {
+    const { args } = invocation("vitest", ROOT, "out.json", { bail: false, related: "src/a.ts" });
+    const related = args.indexOf("related");
+    expect(related).toBeGreaterThan(-1);
+    expect(args[related + 1]).toBe(join(realRootOf(ROOT), "src", "a.ts"));
+    expect(args).toContain("--run");
   });
 
   it("never passes --bail to Jest, which then skips writing its JSON report", () => {

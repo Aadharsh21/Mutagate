@@ -5,7 +5,7 @@
  * A "command" runner has only an exit code and says so in the report.
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 export type RunnerKind = "vitest" | "jest" | "command";
 
@@ -208,11 +208,13 @@ export function invocation(
   const bin = runnerCommand(root, kind);
   const hints = repoScriptHints(root, kind);
   if (kind === "vitest") {
-    const related = opts.related === undefined ? [] : [opts.related].flat();
+    // Vitest reads these names from the `root` in its config, which can be a subfolder; a full
+    // path means the same file from anywhere. The real path, because that is what Vite uses.
+    const full = (f: string): string => resolve(realRootOf(root), f);
     const args = opts.related
-      ? ["related", ...related, "--run"]
+      ? ["related", ...[opts.related].flat().map(full), "--run"]
       : opts.only
-        ? ["run", opts.only]
+        ? ["run", full(opts.only)]
         : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
