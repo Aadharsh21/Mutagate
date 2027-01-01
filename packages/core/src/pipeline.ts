@@ -26,6 +26,7 @@ import {
   detectRunner,
   installedFolder,
   noRunnerHelp,
+  onlySetup,
   repoScriptHints,
   runInPackage,
   sameSetup,
@@ -295,9 +296,7 @@ export async function runPipeline(
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
   const extra: WorkDir[] = [];
-  // Test files that cannot run side by side share something, so two copies of the suite cannot either.
-  const serial = runner !== null && repoScriptHints(root, runner, config.testScript).serial;
-  const workers = config.concurrency ?? (serial ? 1 : Math.min(4, availableParallelism()));
+  let workers = config.concurrency ?? Math.min(4, availableParallelism());
   /** The first work directory plus copies of it (made after setup), up to `workers`. */
   let fit: number | null = null;
   const pool = (first: WorkDir, mutants: number): WorkDir[] => {
@@ -345,19 +344,34 @@ export async function runPipeline(
           "Run the setup command yourself and fix it.",
         );
     }
-    if (serial && config.concurrency === undefined)
+    log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
+    lap("other");
+    const first = work;
+    const run = (): Promise<Baseline> =>
+      baseline(
+        first,
+        runner,
+        undefined,
+        targets.map((t) => t.path),
+        probesFor(targets, first.tmp),
+      );
+    const other = config.testScript ? undefined : onlySetup(pkg.scripts ?? {}, runner);
+    base = await run().catch((e: unknown) => {
+      if (!(e instanceof BaselineError) || other === undefined) throw e;
+      log(
+        `${e.message.split("\n")[0] ?? ""} The "test" script does not start ${runner}, so Mutagate runs the tests the way the script "${other}" does.`,
+      );
+      first.testScript = other;
+      first.relatedTests = undefined;
+      return run();
+    });
+    // Test files that cannot run side by side share something, and then copies of the suite cannot.
+    if (config.concurrency === undefined && repoScriptHints(root, runner, work.testScript).serial) {
+      workers = 1;
       log(
         'Running one planted bug at a time, because the test script runs one test file at a time. Set "concurrency" in mutagate.config.json to run more.',
       );
-    log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
-    lap("other");
-    base = await baseline(
-      work,
-      runner,
-      undefined,
-      targets.map((t) => t.path),
-      probesFor(targets, work.tmp),
-    );
+    }
     flaky = base.flaky;
     if (base.pickedByImports)
       log(
@@ -371,7 +385,7 @@ export async function runPipeline(
   };
   // Built once the runner is known; undefined when off or when it could not be set up.
   let cache = null as ResultCache | undefined | null; // "as": set inside closures
-  const cacheFor = (r: { runner: string }): ResultCache | undefined => {
+  const cacheFor = (r: { runner: string; work: WorkDir }): ResultCache | undefined => {
     if (cache !== null) return cache;
     cache = undefined;
     if (!config.cache) return cache;
@@ -383,7 +397,7 @@ export async function runPipeline(
           tool: TOOL_VERSION,
           runner: r.runner,
           setup: config.setup ?? null,
-          testScript: config.testScript ?? null,
+          testScript: r.work.testScript ?? null,
           passEnv: config.passEnv,
         },
       );

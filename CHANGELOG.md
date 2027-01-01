@@ -15,6 +15,8 @@ versions follow semantic versioning.
 b.js`), the report now names the command Mutagate did not run. It used to say nothing.
 - From the top of a monorepo, when the tests cannot run there, the message now names the packages
   that hold the changed code and have their own test script, and how to run Mutagate in one.
+- When the `test` script starts neither Vitest nor Jest (it may run `node --test`) and the tests fail
+  without a setup, Mutagate now tries the script that does start one, if there is only one way.
 - `pnpm "/^test:(unit|types)$/"` in the test script is followed to the scripts it matches.
 
 ## [0.1.5] - 2027-01-01

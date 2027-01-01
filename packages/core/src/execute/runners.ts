@@ -248,6 +248,17 @@ export function readScripts(root: string): Scripts {
   }
 }
 
+/**
+ * The script to try when the `test` script starts no runner we know (it may run `node --test` or
+ * Turborepo) and the runner fails without one: the script that starts it, if all such scripts
+ * start it the same way.
+ */
+export function onlySetup(scripts: Scripts, kind: "vitest" | "jest"): string | undefined {
+  if (testSetups(scripts, kind).length > 0) return undefined;
+  const [first, ...rest] = Object.keys(scripts).flatMap((s) => testSetups(scripts, kind, s));
+  return first && rest.every((s) => sameSetup(s.hints, first.hints)) ? first.script : undefined;
+}
+
 /** Whether two commands start the runner the same way, apart from how many files run at once. */
 export function sameSetup(a: ScriptHints, b: ScriptHints): boolean {
   return isDeepStrictEqual({ ...a, serial: false }, { ...b, serial: false });

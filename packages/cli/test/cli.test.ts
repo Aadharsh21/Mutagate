@@ -414,6 +414,22 @@ test("has the shared thing to itself", async () => {
     expect(missed.map((x) => [x.status, x.mutant.replacement])).toEqual([["Survived", ">="]]);
   }, 120_000);
 
+  it("tries the only script that starts the runner when the test script starts another one", async () => {
+    // As in nexu-io/openmotion: `test` is `node --test`, and Vitest needs the config of another script.
+    const r = await cliWith({}, "named-test-scripts", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts = { test: "node --test", unit: pkg.scripts["test:high"] ?? "" };
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.err).toContain('the way the script "unit" does');
+    expect(r.code).toBe(0);
+    const results = r.report().results as R[];
+    expect(results.find((x) => x.mutant.replacement === ">=")?.killedBy).toEqual([
+      "tests/b/high.check.js > limit",
+    ]);
+  }, 120_000);
+
   it("says which package to run in when it cannot run from the top of a monorepo", async () => {
     const r = await cliWith({}, "monorepo-package", (dir) => {
       // As in vercel/ai: the tests read files relative to their own package.

@@ -11,6 +11,7 @@ import {
   realRootOf,
   runnerCommand,
   scriptHints,
+  onlySetup,
   repoScriptHints,
   runInPackage,
   testSetups,
@@ -289,6 +290,19 @@ describe("testSetups", () => {
     expect(find({ test: "npm run a", a: "npm run test && npm run test:a", ...own })).toEqual([
       "test:a --config a.js",
     ]);
+  });
+});
+
+describe("onlySetup", () => {
+  it.each([
+    [{ test: "node --test", unit: "vitest run -r a", watch: "vitest -r a" }, "unit"],
+    [{ unit: "npm run go", go: "vitest run" }, "go"],
+    [{ test: "node --test", unit: "vitest run -r a", dom: "vitest run -r b" }, undefined],
+    [{ test: "vitest run", unit: "vitest run -r a" }, undefined],
+    [{ test: "turbo test", old: "jest" }, undefined],
+    [{}, undefined],
+  ])("%j: %s", (scripts, want) => {
+    expect(onlySetup(scripts as Record<string, string>, "vitest")).toBe(want);
   });
 });
 

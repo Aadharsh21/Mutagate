@@ -96,7 +96,7 @@ export class WorkDir {
     base: string,
     inside: string,
     /** The package.json script whose setup every test run here uses; undefined means `test`. */
-    readonly testScript: string | undefined,
+    public testScript: string | undefined,
   ) {
     this.base = base;
     this.top = join(base, "repo");
