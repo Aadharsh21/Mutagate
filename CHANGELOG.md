@@ -5,6 +5,8 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.5] - 2027-01-01
+
 ### Added
 
 - `testScript` in `mutagate.config.json`: the package.json script that runs the tests, `test` by
