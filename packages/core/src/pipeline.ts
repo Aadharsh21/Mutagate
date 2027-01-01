@@ -23,6 +23,7 @@ import {
 } from "./execute/executor.js";
 import { runShell, setPassEnv, tempEnv } from "./execute/process.js";
 import {
+  configuredRunner,
   detectRunner,
   installedFolder,
   noRunnerHelp,
@@ -133,7 +134,7 @@ function chooseRunner(
       `"testScript" names a script that is not in package.json: "${name}".\n  Why: Mutagate reads how to start the tests from it.\n  Fix: use one of these: ${Object.keys(scripts).join(", ") || "(package.json has no scripts)"}.`,
     );
   const detected = detectRunner(pkg, (kind) => installedFolder(root, kind) !== null, name);
-  const runner = config.runner ?? (detected === "command" ? null : detected);
+  const runner = config.runner ?? (detected === "command" ? configuredRunner(root) : detected);
   if (runner === null) return { runner, otherTestScripts: [] };
   const [used, ...rest] = testSetups(scripts, runner, name);
   if (name !== undefined && used === undefined)

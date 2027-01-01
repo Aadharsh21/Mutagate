@@ -4,7 +4,7 @@
  * kill is read from structured results, never from console text (CLAUDE.md section 7).
  * A "command" runner has only an exit code and says so in the report.
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { globToRegExp } from "../config.js";
@@ -51,6 +51,23 @@ export function detectRunner(
   if ("vitest" in deps) return "vitest";
   if ("jest" in deps) return "jest";
   return "command";
+}
+
+/**
+ * The runner whose config file is in `root`, if it is installed there or above. In an Nx
+ * workspace a package often has that file and no test script (microsoft/fluentui).
+ */
+export function configuredRunner(root: string): "vitest" | "jest" | null {
+  let files: string[];
+  try {
+    files = readdirSync(root);
+  } catch {
+    return null;
+  }
+  for (const kind of ["vitest", "jest"] as const)
+    if (files.some((f) => f.startsWith(`${kind}.config.`)) && installedFolder(root, kind))
+      return kind;
+  return null;
 }
 
 /**
@@ -275,7 +292,7 @@ export function repoScriptHints(root: string, kind: "vitest" | "jest", name?: st
 }
 
 /**
- * The folders below `root` that hold `files` and have a test script of their own.
+ * The folders below `root` that hold `files` and have a test script or a runner config of their own.
  * From the top of a monorepo the tests of a package often fail: they read files relative to it.
  */
 export function packagesWithTests(root: string, files: string[]): string[] {
@@ -283,7 +300,8 @@ export function packagesWithTests(root: string, files: string[]): string[] {
   for (const file of files)
     for (let d = dirname(file); d !== "." && d !== dirname(d); d = dirname(d)) {
       const scripts = readScripts(join(root, d));
-      if (testSetups(scripts, "vitest").length + testSetups(scripts, "jest").length === 0) continue;
+      const ways = testSetups(scripts, "vitest").length + testSetups(scripts, "jest").length;
+      if (ways === 0 && configuredRunner(join(root, d)) === null) continue;
       found.add(d);
       break;
     }
@@ -295,7 +313,7 @@ export function runInPackage(root: string, files: string[]): string {
   const [first, ...more] = packagesWithTests(root, files);
   if (first === undefined) return "";
   const where = more.length > 0 ? `${first}, ${more.join(", ")}` : first;
-  return `The changed code is in ${where}, which ${more.length > 0 ? "have their" : "has its"} own test script: run Mutagate there, with --cwd ${first} (working-directory in the GitHub Action). `;
+  return `The changed code is in ${where}, which ${more.length > 0 ? "have their" : "has its"} own test setup: run Mutagate there, with --cwd ${first} (working-directory in the GitHub Action). `;
 }
 
 /**

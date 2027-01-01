@@ -322,8 +322,14 @@ describe("runInPackage", () => {
     const say = (...files: string[]): string => runInPackage(dir, files);
     expect(say("src/x.ts", "packages/c/src/x.ts", "x.ts")).toBe("");
     expect(say("packages/a/src/x.ts", "packages/a/tools/src/y.ts")).toContain(
-      "is in packages/a, which has its own test script: run Mutagate there, with --cwd packages/a ",
+      "is in packages/a, which has its own test setup: run Mutagate there, with --cwd packages/a ",
     );
+    pkg("libs/d");
+    writeFileSync(join(dir, "libs/d/jest.config.ts"), "");
+    expect(say("libs/d/src/x.ts")).toBe(""); // Jest is not installed
+    mkdirSync(join(dir, "node_modules/jest"), { recursive: true });
+    writeFileSync(join(dir, "node_modules/jest/package.json"), "{}");
+    expect(say("libs/d/src/x.ts")).toContain("--cwd libs/d ");
     expect(say("packages/b/src/x.ts", "packages/a/src/x.ts")).toContain(
       "is in packages/a, packages/b, which have their own",
     );

@@ -472,6 +472,17 @@ test("runs in its package", () =>
     expect(r.err).toContain("run Mutagate there, with --cwd packages/cart ");
   }, 60_000);
 
+  it("runs in a package that has a runner config and no test script, as in an Nx workspace", async () => {
+    const repo = fixtureRepo("monorepo-package");
+    cleanups.push(repo.dispose);
+    const pkg = join(repo.dir, "packages/cart");
+    writeFileSync(join(pkg, "package.json"), '{ "name": "@fixture/cart", "type": "module" }');
+    writeFileSync(join(pkg, "vitest.config.js"), "export default {};");
+    const r = await runIn(pkg);
+    expect(r.err).not.toContain("No supported test runner");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
     const r = await cli("asserts-a-copy", "--quiet");
     expect(r.code).toBe(0);
