@@ -310,7 +310,9 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     async (fixture, test, other) => {
       // Two test files that fail when anything else holds the lock, as with one shared database.
       const shared = mkdtempSync(join(tmpdir(), "mutagate-shared-"));
-      cleanups.push(() => { rmSync(shared, { recursive: true, force: true }); });
+      cleanups.push(() => {
+        rmSync(shared, { recursive: true, force: true });
+      });
       const r = await cliWith({}, fixture, (dir) => {
         const file = join(dir, "package.json");
         const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts?: Record<string, string> };
