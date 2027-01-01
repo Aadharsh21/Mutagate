@@ -302,7 +302,7 @@ describe("onlySetup", () => {
     [{ test: "turbo test", old: "jest" }, undefined],
     [{}, undefined],
   ])("%j: %s", (scripts, want) => {
-    expect(onlySetup(scripts as Record<string, string>, "vitest")).toBe(want);
+    expect(onlySetup(scripts, "vitest")).toBe(want);
   });
 });
 
