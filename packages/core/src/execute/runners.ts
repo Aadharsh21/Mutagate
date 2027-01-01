@@ -385,6 +385,8 @@ export function invocation(
     bail: boolean;
     maxWorkers?: number;
     script?: string;
+    /** A second Vitest reporter, by path. */
+    reporter?: string;
   },
 ): Invocation {
   const hints = repoScriptHints(root, kind, opts.script);
@@ -399,7 +401,10 @@ export function invocation(
       : opts.only
         ? ["run", ...[opts.only].flat().map(full)]
         : ["run"];
-    args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
+    args.push("--reporter=json");
+    if (opts.reporter !== undefined && (runnerMajor(root, kind) ?? 0) >= 2)
+      args.push(`--reporter=${opts.reporter}`);
+    args.push(`--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
     if (maxWorkers !== undefined) args.push(...workerFlags(kind, root, maxWorkers));
     return { command: bin.command, args: [...bin.args, ...args, ...hints.args] };

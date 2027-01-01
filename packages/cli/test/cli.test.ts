@@ -430,6 +430,32 @@ test("has the shared thing to itself", async () => {
     ]);
   }, 120_000);
 
+  it("lets Vite read packages at their real place, which is outside the work directory", async () => {
+    // Vite up to 7 refuses `import x from "pkg/file?raw"` there ("Denied ID"). The Vite used here
+    // does not, so the config makes the same check.
+    const r = await cliWith({}, "js-simple", (dir) => {
+      writeFileSync(
+        join(dir, "vitest.config.js"),
+        `import { realpathSync } from "node:fs";
+let allow;
+export default {
+  plugins: [{
+    name: "check",
+    configureServer(server) { allow = server.config.server.fs.allow; },
+    transform(code, id) {
+      const real = realpathSync("node_modules/vite/package.json").replaceAll("\\\\", "/");
+      if (id.includes("cart") && !allow.some((a) => real.startsWith(a + "/")))
+        throw new Error("Denied ID " + real);
+    },
+  }],
+};
+`,
+      );
+    });
+    expect(r.err).not.toContain("Denied ID");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
   it("says which package to run in when it cannot run from the top of a monorepo", async () => {
     const r = await cliWith({}, "monorepo-package", (dir) => {
       // As in vercel/ai: the tests read files relative to their own package.
