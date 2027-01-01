@@ -70,6 +70,19 @@ also plants AI-written bugs that look like real mistakes, and it writes the prov
 `claude-haiku-5-5` by default. The spend is capped per run (`ai.maxCostUsd`, default $0.50) and
 reported in the summary.
 
+## Choosing which tests run
+
+Mutagate starts Vitest or Jest the way your `test` script does, with the same config, environment
+and project flags, and follows scripts it calls, such as `npm run test:unit`. It uses one setup per
+run. If your tests are in another script, name it in `mutagate.config.json`:
+
+```json
+{ "testScript": "test:unit" }
+```
+
+If the tests need a build or generated files first, add the command: `"setup": "npm run build"`. In a
+monorepo, run Mutagate in the package that holds the changed code: `mutagate run --cwd packages/cart`.
+
 ## Blocking merges (optional)
 
 Mutagate is advisory by default: it never fails the build. To make it a gate:

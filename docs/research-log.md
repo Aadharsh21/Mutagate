@@ -435,3 +435,14 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
 - `configure-pages` is not used: the site's links are relative, so it works under any path.
 - Sources: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages (read
   through a summarizer), the two actions' `action.yml` and tags. Confidence: high for inputs, first real deploy not seen yet.
+
+## Q25. Why did `vitest related` stop on projects whose tests pass? (2026-12-31)
+
+- Asked: in the full run on pull requests, vercel/ai (3 attempts), withastro/astro and others stopped with a parse error and no
+  report. What causes it?
+- Found: `vitest related` transforms every file every test imports to build its graph, and does not catch a failure. One
+  file Vite cannot parse, reached by any test, ends the run. `vitest run` passes when that file is mocked.
+- Checked by experiment with a two-test project: 2.1.9, 3.2.7 and 4.0.18 stop; 5.1.2 does not. The code is `getTestDependencies`
+  in 3.2.7's `cli-api` chunk.
+- Not checked: that this is the cause in those projects. Their errors match, but they were not run again.
+- Confidence: high for the behavior, medium for the link to those projects.

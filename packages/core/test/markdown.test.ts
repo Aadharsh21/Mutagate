@@ -114,6 +114,7 @@ function cartReport(over: Partial<Report> = {}): Report {
         changes: "`&&` became `||`",
       },
     ],
+    otherTestScripts: [],
     uncollectedTests: [],
     uncheckedFiles: [],
     detectors: { uncollectedTests: "on", uncheckedFiles: "on" },

@@ -11,6 +11,7 @@ import { availableParallelism } from "node:os";
 import { readFileSync, statfsSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
 import { readBaseFile, readDiff } from "./diff/git.js";
 import {
@@ -26,7 +27,9 @@ import {
   detectRunner,
   installedFolder,
   noRunnerHelp,
+  testSetups,
   type PackageJson,
+  type TestSetup,
 } from "./execute/runners.js";
 import { copiesThatFit, dirBytes, WorkDir } from "./execute/workdir.js";
 import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
@@ -108,6 +111,37 @@ function compileErrorResults(list: { mutant: Mutant; message: string }[]): Mutan
     durationMs: 0,
     detail: message,
   }));
+}
+
+/**
+ * Which runner to start and which script's setup to start it with. Says so when that is not simply
+ * `test`, and names the scripts `test` also calls whose tests will not run.
+ */
+function chooseRunner(
+  root: string,
+  pkg: PackageJson,
+  config: Config,
+  log: (line: string) => void,
+): { runner: "vitest" | "jest" | null; otherTestScripts: string[] } {
+  const scripts = pkg.scripts ?? {};
+  const name = config.testScript;
+  if (name !== undefined && !Object.hasOwn(scripts, name))
+    throw new ConfigError(
+      `"testScript" names a script that is not in package.json: "${name}".\n  Why: Mutagate reads how to start the tests from it.\n  Fix: use one of these: ${Object.keys(scripts).join(", ") || "(package.json has no scripts)"}.`,
+    );
+  const detected = detectRunner(pkg, (kind) => installedFolder(root, kind) !== null, name);
+  const runner = config.runner ?? (detected === "command" ? null : detected);
+  if (runner === null) return { runner, otherTestScripts: [] };
+  const [used, ...rest] = testSetups(scripts, runner, name);
+  if (name !== undefined && used === undefined)
+    throw new ConfigError(
+      `The script "${name}" does not start ${runner}.\n  Why: "testScript" must be a script that starts Vitest or Jest, itself or through another script here. It is "${scripts[name] ?? ""}".\n  Fix: name the script that starts it${config.runner ? `, or change "runner", which is set to "${config.runner}"` : ""}.`,
+    );
+  const same = (s: TestSetup): boolean =>
+    s.script === used?.script || isDeepStrictEqual(s.hints, used?.hints);
+  const otherTestScripts = [...new Set(rest.filter((s) => !same(s)).map((s) => s.script))];
+  if (used && used.script !== "test") log(`Tests: the way the script "${used.script}" runs them.`);
+  return { runner, otherTestScripts };
 }
 
 export async function runPipeline(
@@ -212,8 +246,7 @@ export async function runPipeline(
   } catch {
     pkg = {};
   }
-  const detected = detectRunner(pkg, (kind) => installedFolder(root, kind) !== null);
-  const runner = config.runner ?? (detected === "command" ? null : detected);
+  const { runner, otherTestScripts } = chooseRunner(root, pkg, config, log);
   // The time budget covers the whole run from here (plan rule 5). Rule mutants may start
   // until 70% of it is gone and AI mutants until 90%, so the later rounds and the kill tests
   // always get a share (Phase 4: on Mutagate's own repository the rule round used all of it).
@@ -287,7 +320,7 @@ export async function runPipeline(
         `No supported test runner found.\n  Why: ${noRunnerHelp(pkg).why}\n  Fix: ${noRunnerHelp(pkg).fix}`,
       );
     if (work && base) return { work, base, runner };
-    work = WorkDir.create(root);
+    work = WorkDir.create(root, undefined, config.testScript);
     if (config.setup) {
       log(`Setup: ${config.setup}`);
       const r = await runShell(config.setup, {
@@ -312,6 +345,10 @@ export async function runPipeline(
       probesFor(targets, work.tmp),
     );
     flaky = base.flaky;
+    if (base.pickedByImports)
+      log(
+        "Vitest stopped while looking for the related tests (it reads every file every test imports), so Mutagate picks them from the imports.",
+      );
     log(
       `Baseline: ${String(base.tests)} related tests, ${String(base.flaky.length)} flaky, ${String(base.durationMs)} ms.`,
     );
@@ -332,6 +369,7 @@ export async function runPipeline(
           tool: TOOL_VERSION,
           runner: r.runner,
           setup: config.setup ?? null,
+          testScript: config.testScript ?? null,
           passEnv: config.passEnv,
         },
       );
@@ -559,6 +597,7 @@ export async function runPipeline(
     killTests: kills,
     killTestStats: killStats,
     gaps: gapsOf(results, gapInfo),
+    otherTestScripts,
     uncollectedTests: uncollected,
     uncheckedFiles: unchecked,
     detectors,

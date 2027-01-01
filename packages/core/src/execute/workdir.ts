@@ -80,6 +80,11 @@ export class WorkDir {
   readonly path: string;
   /** Private temp folder for this work dir's test runs (TMPDIR), so parallel runs never share one. */
   readonly tmp: string;
+  /**
+   * Test files per changed source file, set when Vitest's own `related` does not work here
+   * (related.ts); undefined means the runner picks them.
+   */
+  relatedTests: ReadonlyMap<string, string[]> | undefined;
   private readonly base: string;
   private readonly digests = new Map<string, string>();
   /** The folder this one was copied from, to undo writes model-written code makes. */
@@ -87,7 +92,12 @@ export class WorkDir {
   /** This copy's stand-in for the checkout's root; the same as `path` outside a monorepo. */
   private readonly top: string;
 
-  private constructor(base: string, inside: string) {
+  private constructor(
+    base: string,
+    inside: string,
+    /** The package.json script whose setup every test run here uses; undefined means `test`. */
+    readonly testScript: string | undefined,
+  ) {
     this.base = base;
     this.top = join(base, "repo");
     this.path = join(this.top, inside);
@@ -95,9 +105,9 @@ export class WorkDir {
   }
 
   /** @param top the root of the checkout `repo` is in. */
-  static create(repo: string, top = checkoutRoot(repo)): WorkDir {
+  static create(repo: string, top = checkoutRoot(repo), testScript?: string): WorkDir {
     const inside = relative(top, repo);
-    const w = new WorkDir(mkdtempSync(join(tmpdir(), "mutagate-work-")), inside);
+    const w = new WorkDir(mkdtempSync(join(tmpdir(), "mutagate-work-")), inside, testScript);
     w.source = repo;
     if (inside !== "") placeSurroundings(top, inside, w.top);
     cpSync(repo, w.path, { recursive: true, filter: (s) => s === repo || !SKIP.has(basename(s)) });
@@ -108,7 +118,9 @@ export class WorkDir {
 
   /** Another work directory like this one, with whatever setup made here. */
   copy(): WorkDir {
-    return WorkDir.create(this.path, this.top);
+    const w = WorkDir.create(this.path, this.top, this.testScript);
+    w.relatedTests = this.relatedTests;
+    return w;
   }
 
   private digest(file: string): string {

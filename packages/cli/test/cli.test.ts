@@ -29,10 +29,26 @@ afterAll(() => {
 const cli = (fixture: string, ...args: string[]): Promise<Run> => cliIn(".", fixture, ...args);
 
 /** Run Mutagate in one folder of the fixture, as a user does in a monorepo's package. */
-async function cliIn(folder: string, fixture: string, ...args: string[]): Promise<Run> {
+function cliIn(folder: string, fixture: string, ...args: string[]): Promise<Run> {
   const repo = fixtureRepo(fixture);
   cleanups.push(repo.dispose);
-  const dir = join(repo.dir, folder);
+  return runIn(join(repo.dir, folder), ...args);
+}
+
+/** Run Mutagate on the fixture with this config, after an optional change to its files. */
+function cliWith(
+  config: Record<string, unknown>,
+  fixture: string,
+  change: (dir: string) => void = () => undefined,
+): Promise<Run> {
+  const repo = fixtureRepo(fixture);
+  cleanups.push(repo.dispose);
+  writeFileSync(join(repo.dir, "mutagate.config.json"), JSON.stringify(config));
+  change(repo.dir);
+  return runIn(repo.dir);
+}
+
+async function runIn(dir: string, ...args: string[]): Promise<Run> {
   const out: string[] = [];
   const err: string[] = [];
   const code = await main(["run", "--cwd", dir, "--base", "main", ...args], {
@@ -233,6 +249,96 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
       "Test file that never runs: tests/orphan.test.js.",
     ]);
   }, 120_000);
+
+  it("fixtures/named-test-scripts follows the test script to the scripts that run the tests", async () => {
+    const r = await cli("named-test-scripts");
+    expect(r.err).toContain('Tests: the way the script "test:low" runs them.');
+    expect(r.code).toBe(0);
+    // tests/a never tries a number near the limit, and nothing else ran.
+    expect((r.report().results as R[]).map((x) => x.mutant.replacement + x.status)).toContain(
+      ">=Survived",
+    );
+    expect(r.report().otherTestScripts).toEqual(["test:high"]);
+    expect(r.out).toContain("Mutagate did not run the tests of: test:high.");
+    expect(readFileSync(join(r.dir, ".mutagate", "comment.md"), "utf8")).toContain(
+      "Mutagate did not run the tests of: test:high.",
+    );
+  }, 120_000);
+
+  it('fixtures/named-test-scripts runs the script that "testScript" names', async () => {
+    const r = await cliWith({ testScript: "test:high" }, "named-test-scripts");
+    expect(r.code).toBe(0);
+    const results = r.report().results as R[];
+    const boundary = results.find((x) => x.mutant.replacement === ">=");
+    expect(boundary?.status).toBe("Killed");
+    expect(boundary?.killedBy).toEqual(["tests/b/high.check.js > limit"]);
+    expect(r.report().otherTestScripts).toEqual([]);
+  }, 120_000);
+
+  it.each([
+    [{ testScript: "nope" }, ["not in package.json", "lint, test, test:low, test:high"]],
+    [{ testScript: "lint" }, ['The script "lint" does not start vitest', "eslint ."]],
+    [{ testScript: "test:low", runner: "jest" }, ["does not start jest", 'change "runner"']],
+  ])(
+    "stops with the fix when the config is %j",
+    async (config, says) => {
+      const r = await cliWith(config, "named-test-scripts");
+      expect(r.code).toBe(2);
+      for (const part of says) expect(r.err).toContain(part);
+    },
+    60_000,
+  );
+
+  it("starts ESM Jest with the Node flags the test script gives it", async () => {
+    const r = await cliWith({}, "jest-esm", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts.test =
+        "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.json";
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.err).not.toContain("fails to load");
+    expect(r.code).toBe(0);
+    expect((r.report().results as R[]).some((x) => x.status === "Killed")).toBe(true);
+  }, 120_000);
+
+  it("picks the tests from the imports when `vitest related` stops", async () => {
+    // Vitest 2 to 4.0 do this when any test reaches a file Vite cannot parse. The Vitest used here
+    // does not, so the config stops it instead.
+    const r = await cliWith({}, "js-simple", (dir) => {
+      writeFileSync(
+        join(dir, "vitest.config.js"),
+        'if (process.argv.includes("related")) throw new Error("Parse failure");\nexport default {};\n',
+      );
+      // Not related to the change: the run would stop if this were run.
+      writeFileSync(
+        join(dir, "src/other.test.js"),
+        'import { test } from "vitest";\ntest("x", () => { throw new Error("must not run"); });\n',
+      );
+    });
+    expect(r.err).toContain("Mutagate picks them from the imports");
+    expect(r.code).toBe(0);
+    expect((r.report().results as R[]).map((x) => x.status)).toEqual([
+      "Survived",
+      "Killed",
+      "Killed",
+    ]);
+  }, 120_000);
+
+  it("names the scripts that could be meant when the tests do not run", async () => {
+    // Started as `test` says, the runner finds no test; the ones below are other scripts.
+    const r = await cliWith({}, "named-test-scripts", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts.test = "vitest run --dir src --config vitest.low.config.js";
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.code).toBe(3);
+    expect(r.err).toContain("No tests were found.");
+    expect(r.err).toContain(
+      'Or set "testScript" in mutagate.config.json to the package.json script that runs them (these start Vitest or Jest: test:low, test:high).',
+    );
+  }, 60_000);
 
   it("fixtures/browser-tests says which script may run a Playwright test", async () => {
     const r = await cli("browser-tests", "--quiet");

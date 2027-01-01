@@ -6,7 +6,7 @@
 import type { AiStats } from "../ai/mutants.js";
 import type { UncheckedFile } from "../detect/unchecked.js";
 import type { GapInfo, KillStats, KillTest } from "../killtest/loop.js";
-import { uncollectedLine, type UncollectedTest } from "../detect/uncollected.js";
+import { otherScriptsLine, uncollectedLine, type UncollectedTest } from "../detect/uncollected.js";
 import {
   NOT_RUN,
   OVER_MUTANT_CAP,
@@ -58,6 +58,8 @@ export type Report = {
   /** Kill-test loop health numbers: reachable, attempted, accepted, confirmed, calls. */
   killTestStats: KillStats;
   gaps: Gap[];
+  /** Scripts the test script also calls whose tests were not run: Mutagate uses one setup. */
+  otherTestScripts: string[];
   /** Test files this change added or changed that the runner never collects. */
   uncollectedTests: UncollectedTest[];
   /** Changed files with related tests where every planted bug survived. */
@@ -318,6 +320,7 @@ export function terminalSummary(report: Report): string {
     .map((s) => `${String(t[s])} ${s}`);
   if (other.length) lines.push("", `Not scored: ${other.join(", ")}.`);
   lines.push(...neverRanNotes(report.results));
+  if (report.otherTestScripts.length > 0) lines.push("", otherScriptsLine(report.otherTestScripts));
   for (const u of report.uncollectedTests) lines.push("", uncollectedLine(u));
   for (const u of report.uncheckedFiles) {
     if (u.linesRun.length === 0 && byFile.has(u.file)) continue; // said in the gap list

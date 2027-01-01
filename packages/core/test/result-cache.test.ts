@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { MutantResult } from "../src/execute/executor.js";
-import { DYNAMIC, ResultCache, specifiers } from "../src/execute/result-cache.js";
+import { DYNAMIC, specifiers } from "../src/execute/imports.js";
+import { ResultCache } from "../src/execute/result-cache.js";
 import { applyMutant, type Mutant } from "../src/mutants/types.js";
 import { GIT_ENV } from "./helpers/fixture-repo.js";
 

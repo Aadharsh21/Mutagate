@@ -389,11 +389,20 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     try {
       const what = baseline(work, "vitest");
       await expect(what).rejects.toThrow(/wrote no report[^]*Error: DB_URL is not set/);
+      // No other script here starts a runner, so none is listed.
+      await expect(what).rejects.toThrow(/package\.json script that runs them\.$/);
     } finally {
       work.dispose();
       repo.dispose();
     }
   }, 120_000);
+
+  it("finds the error in colored output", () => {
+    const red = "\u001b[31m\u001b[1mRollupError\u001b[22m: Parse failure\u001b[39m";
+    expect(errorLines(`one\n${red}\n1 | # doc\n2 |\n3 |\n4 |\n5 |`)).toBe(
+      "RollupError: Parse failure",
+    );
+  });
 
   it("returns zero related tests, not an error, when only other files have tests", async () => {
     const repo = fixtureRepo("untested-file");
@@ -504,6 +513,7 @@ describe("baseline probes (real vitest runs)", () => {
       const b = await baseline(work, "vitest", undefined, ["src/cart.js"], probes);
       const c = b.coverage?.get("src/cart.js");
       expect(c?.probed.length).toBeGreaterThan(0);
+      expect(b.pickedByImports).toBeUndefined();
       expect(c?.hit).toEqual(c?.probed);
       expect(readFileSync(join(work.path, "src/cart.js"), "utf8")).toBe(code);
     } finally {

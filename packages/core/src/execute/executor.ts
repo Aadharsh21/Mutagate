@@ -12,15 +12,19 @@ import {
   invocation,
   type Invocation,
   readJsonReport,
+  readScripts,
   repoScriptHints,
   type RunnerKind,
+  scriptHints,
   type TestOutcome,
 } from "./runners.js";
+import { testsByImports } from "./related.js";
 import type { ResultCache } from "./result-cache.js";
 import { WorkDir } from "./workdir.js";
 import { readFileSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 export type MutantStatus =
   | "Killed"
@@ -52,6 +56,8 @@ export type Baseline = {
   flaky: string[];
   /** Per changed file, from probes placed during the second baseline run. */
   coverage?: Map<string, LineCoverage>;
+  /** Vitest could not name the related tests, so they come from the imports (related.ts). */
+  pickedByImports?: boolean;
 };
 
 /** A changed file with probes in it: see detect/unchecked.ts probeSource. */
@@ -133,15 +139,40 @@ export function testInvocation(
   runner: ExecOptions["runner"],
   root: string,
   out: string,
-  opts: { related?: string | string[]; only?: string; bail: boolean; maxWorkers?: number },
+  opts: {
+    related?: string | string[];
+    only?: string | string[];
+    bail: boolean;
+    maxWorkers?: number;
+    script?: string | undefined;
+  },
 ): Invocation {
   return invocation(runner, root, out, {
     bail: opts.bail,
     ...(opts.related === undefined ? {} : { related: opts.related }),
     ...(opts.only === undefined ? {} : { only: opts.only }),
     ...(opts.maxWorkers === undefined ? {} : { maxWorkers: opts.maxWorkers }),
+    ...(opts.script === undefined ? {} : { script: opts.script }),
   });
 }
+
+const NOTHING_TO_RUN: RunResult = {
+  exitCode: 0,
+  signal: null,
+  timedOut: false,
+  stdout: "",
+  stderr: "",
+  durationMs: 0,
+};
+const NO_TESTS_RAN: TestOutcome = {
+  reported: true,
+  total: 0,
+  failed: [],
+  passed: [],
+  suiteErrors: 0,
+  brokenSuites: [],
+  messages: [],
+};
 
 export async function runTests(
   work: WorkDir,
@@ -149,19 +180,33 @@ export async function runTests(
   n: number,
   opts: {
     related?: string | string[];
-    only?: string;
+    only?: string | string[];
     bail: boolean;
     timeoutMs: number;
     maxWorkers?: number;
+    /** With `related`: test files written since the baseline, which must run too. */
+    also?: string[];
   },
 ): Promise<{ run: RunResult; outcome: TestOutcome }> {
+  const { also = [], ...pass } = opts;
+  if (opts.related !== undefined && work.relatedTests) {
+    const picked = [opts.related].flat().flatMap((f) => work.relatedTests?.get(f) ?? []);
+    const only = [...new Set([...picked, ...also])];
+    if (only.length === 0) return { run: NOTHING_TO_RUN, outcome: NO_TESTS_RAN };
+    pass.only = only;
+    delete pass.related;
+  }
   const out = join(work.tmp, `report-${String(n)}.json`);
   rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
-  const inv = testInvocation(runner, work.path, out, opts);
+  const inv = testInvocation(runner, work.path, out, { ...pass, script: work.testScript });
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
-    env: { ...repoScriptHints(work.path, runner).env, ...tempEnv(work.tmp), FORCE_COLOR: "0" },
+    env: {
+      ...repoScriptHints(work.path, runner, work.testScript).env,
+      ...tempEnv(work.tmp),
+      FORCE_COLOR: "0",
+    },
   });
   return { run, outcome: withoutReport(readJsonReport(out, work.path), run) };
 }
@@ -171,11 +216,25 @@ export async function runTests(
  * Vitest closes an unhandled error with a dump of the source file that caused it.
  */
 export function errorLines(output: string): string {
-  const lines = output.split("\n").map((l) => l.trim());
+  // Vitest colors its error lines even with FORCE_COLOR=0.
+  const lines = stripVTControlCharacters(output)
+    .split("\n")
+    .map((l) => l.trim());
   const named = lines.filter((l) => /^(?:[A-Za-z]*Error\b.*?:|error\b:?)\s*\S/.test(l));
   const picked =
     named.length > 0 ? [...new Set(named)].slice(0, 3) : lines.filter(Boolean).slice(-5);
   return picked.map((l) => (l.length > 300 ? `${l.slice(0, 300)}...` : l)).join("\n");
+}
+
+/** The last resort in every baseline message: name the script that runs the tests. */
+function orOtherScript(root: string, used = "test"): string {
+  const scripts = readScripts(root);
+  const others = Object.keys(scripts).filter(
+    (s) =>
+      s !== used && (["vitest", "jest"] as const).some((k) => scriptHints(scripts[s], k).found),
+  );
+  const which = others.length > 0 ? ` (these start Vitest or Jest: ${others.join(", ")})` : "";
+  return `Or set "testScript" in mutagate.config.json to the package.json script that runs them${which}.`;
 }
 
 /**
@@ -194,7 +253,18 @@ export async function baseline(
 ): Promise<Baseline> {
   const scope = related && related.length > 0 ? { related } : {};
   const plain = (n: number) => runTests(work, runner, n, { bail: false, timeoutMs, ...scope });
-  const first = await plain(0);
+  let first = await plain(0);
+  let pickedByImports = false;
+  if (runner === "vitest" && related?.length && !first.outcome.reported && !first.run.timedOut) {
+    // `vitest related` stopped before any test ran. Pick the tests from the imports instead; if
+    // the runner is what is broken, this run stops too and its error is the one reported.
+    const tests = await testsByImports(work, related);
+    if (tests) {
+      work.relatedTests = tests;
+      pickedByImports = true;
+      first = await plain(0);
+    }
+  }
   // The second run carries the probes, so line coverage costs no extra run (Phase 4: a
   // separate probe run per file took 209 s on Mutagate's own repository). Probes only append
   // to a file through process.getBuiltinModule, which module mocks cannot reach.
@@ -231,6 +301,7 @@ export async function baseline(
     }
   }
   const runs = [first, second];
+  const orScript = orOtherScript(work.path, work.testScript);
   if (
     "related" in scope &&
     runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
@@ -244,13 +315,13 @@ export async function baseline(
       throw new BaselineError(
         "The test suite did not finish on unchanged code.",
         `It ran longer than ${String(Math.round(timeoutMs / 1000))} seconds.`,
-        "Make the suite faster, or point Mutagate at a faster test command.",
+        `Make the suite faster. ${orScript}`,
       );
     if (!outcome.reported)
       throw new BaselineError(
         "The test runner wrote no report on unchanged code.",
         errorLines(run.stderr || run.stdout) || "It exited without output.",
-        `Run ${runner} yourself in the repository and fix what it reports.`,
+        `Run ${runner} yourself in the repository and fix what it reports. ${orScript}`,
       );
   }
   const [a, b] = runs.map((r) => r.outcome) as [TestOutcome, TestOutcome];
@@ -258,7 +329,7 @@ export async function baseline(
     throw new BaselineError(
       "No tests were found.",
       `${runner} ran but collected zero tests.`,
-      "Add tests, or tell Mutagate which test command to use in its config.",
+      `Add tests. ${orScript}`,
     );
   const failedA = new Set(a.failed);
   const failedB = new Set(b.failed);
@@ -274,7 +345,7 @@ export async function baseline(
     throw new BaselineError(
       "A test file fails to load on unchanged code.",
       "Mutation results mean nothing while part of the suite cannot run.",
-      `Run ${runner} yourself on the files below and fix them. If your test script sets options Mutagate does not copy, set them in the runner's config file.`,
+      `Run ${runner} yourself on the files below and fix them. If your test script sets options Mutagate does not copy, set them in the runner's config file. ${orScript}`,
       [...new Set([...a.brokenSuites, ...b.brokenSuites])].sort(),
     );
   const flaky = [...new Set([...failedA, ...failedB])]
@@ -285,6 +356,7 @@ export async function baseline(
     tests: Math.max(a.total, b.total),
     flaky,
     ...(coverage ? { coverage } : {}),
+    ...(pickedByImports ? { pickedByImports } : {}),
   };
 }
 
