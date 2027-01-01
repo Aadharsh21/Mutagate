@@ -33,7 +33,7 @@ The builder updates this file at the end of every session. It is the project's m
   merges. The site is live on GitHub Pages since the same day, with the report at
   https://aadharsh21.github.io/Mutagate/ai-prs.html.
 - **Test setups (2026-12-31):** Mutagate follows the test script to the script that starts the runner, has a
-  `testScript` option, and works around `vitest related` stopping. Not released yet.
+  `testScript` option, and works around `vitest related` stopping (#54). In 0.1.5, which the owner tags once its release PR merges.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
