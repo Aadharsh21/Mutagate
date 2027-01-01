@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { globToRegExp } from "../config.js";
 import { scrubEnv } from "./process.js";
 
@@ -83,6 +84,15 @@ export type ScriptHints = {
   /** Flags the script gives Node itself, as in `node --experimental-vm-modules .../jest.js`. */
   nodeArgs: string[];
   args: string[];
+  /** True when the script runs one test file at a time, often because the files share something. */
+  serial: boolean;
+};
+
+/** Flags that make each runner run one test file at a time, as `name` or `name=value`. */
+const SERIAL_FLAGS = {
+  vitest:
+    /^--(?:no-file-?parallelism|file-?parallelism=false|max-?workers=1|single-?thread|pool-?options\.\w+\.single-?(?:thread|fork))(?:=true)?$/i,
+  jest: /^(?:--run-?in-?band|-i|--detect-?open-?handles|--max-?workers=1|-w=1)(?:=true)?$/i,
 };
 
 /** Runner flags that decide which tests there are and how they load. Others are left out. */
@@ -118,7 +128,7 @@ function expand(value: string): string {
  * on purpose. Phase 4: michaellatman/mcp-get could not load a test file without its NODE_OPTIONS.
  */
 export function scriptHints(script: string | undefined, kind: "vitest" | "jest"): ScriptHints {
-  const hints: ScriptHints = { found: false, env: {}, nodeArgs: [], args: [] };
+  const hints: ScriptHints = { found: false, env: {}, nodeArgs: [], args: [], serial: false };
   if (!script) return hints;
   const runnerToken = (t: string): boolean =>
     t === kind ||
@@ -138,6 +148,7 @@ export function scriptHints(script: string | undefined, kind: "vitest" | "jest")
   for (let i = at + 1; i < tokens.length; i++) {
     const t = tokens[i] ?? "";
     const [name = "", value] = t.split(/=(.*)/s);
+    hints.serial ||= [t, `${t}=${tokens[i + 1] ?? ""}`].some((f) => SERIAL_FLAGS[kind].test(f));
     if (!KEPT_FLAGS[kind].test(name)) continue;
     if (value !== undefined) {
       hints.args.push(t);
@@ -153,8 +164,8 @@ export function scriptHints(script: string | undefined, kind: "vitest" | "jest")
 }
 
 export type Scripts = Record<string, string>;
-/** A package.json script that starts the runner itself, and how. */
-export type TestSetup = { script: string; hints: ScriptHints };
+/** A command of a package.json script that starts the runner itself, and how. */
+export type TestSetup = { script: string; command: string; hints: ScriptHints };
 
 /**
  * Every way the script `name` starts the runner, following the scripts of the same package it
@@ -174,7 +185,7 @@ export function testSetups(
   const out: TestSetup[] = [];
   for (const command of commandsOf(`${script} ${extra}`)) {
     const hints = scriptHints(command, kind);
-    if (hints.found) out.push({ script: name, hints });
+    if (hints.found) out.push({ script: name, command, hints });
     else if (/^cd\s/.test(command))
       break; // what follows runs in another folder
     else
@@ -198,6 +209,11 @@ function calledScripts(command: string, scripts: Scripts): { name: string; extra
         .filter((s) => re.test(s.replaceAll(":", "/")))
         .map((name) => ({ name, extra: "" }));
     });
+  const pattern = all[start] === "pnpm" ? scriptPattern(tokens) : null;
+  if (pattern)
+    return Object.keys(scripts)
+      .filter((s) => pattern.test(s))
+      .map((name) => ({ name, extra: "" }));
   while (/^(?:run|run-script|-s|--silent)$/.test(tokens[0] ?? "")) tokens.shift();
   const name = tokens.shift() ?? "";
   const toNpm = tokens.slice(0, tokens.includes("--") ? tokens.indexOf("--") : undefined);
@@ -205,6 +221,22 @@ function calledScripts(command: string, scripts: Scripts): { name: string; extra
     all[start] === "npm" && toNpm.some((t) => /^(?:-w|-ws|--workspaces?)(?:=|$)/.test(t));
   if (!Object.hasOwn(scripts, name) || elsewhere) return [];
   return [{ name, extra: tokens.filter((t) => t !== "--").join(" ") }];
+}
+
+/** The expression in `pnpm "/^test:(unit|types)$/"`, which runs every script it matches. */
+function scriptPattern(tokens: string[]): RegExp | null {
+  if (
+    tokens.some((t) =>
+      /^(?:-r|--recursive|-F|--filter|-C|--dir|-w|--workspace-root)(?:=|$)/.test(t),
+    )
+  )
+    return null; // in other packages
+  const source = tokens.map(unquote).flatMap((t) => /^\/(.+)\/$/.exec(t)?.[1] ?? [])[0];
+  try {
+    return source === undefined ? null : new RegExp(source);
+  } catch {
+    return null;
+  }
 }
 
 export function readScripts(root: string): Scripts {
@@ -216,9 +248,43 @@ export function readScripts(root: string): Scripts {
   }
 }
 
-/** How the package in `root` starts the runner from its script `name`: the first way found. */
+/** Whether two commands start the runner the same way, apart from how many files run at once. */
+export function sameSetup(a: ScriptHints, b: ScriptHints): boolean {
+  return isDeepStrictEqual({ ...a, serial: false }, { ...b, serial: false });
+}
+
+/**
+ * How the package in `root` starts the runner from its script `name`: the first way found. In
+ * `jest unit && jest -i integration` both commands are one setup here, which is then serial.
+ */
 export function repoScriptHints(root: string, kind: "vitest" | "jest", name?: string): ScriptHints {
-  return testSetups(readScripts(root), kind, name)[0]?.hints ?? scriptHints(undefined, kind);
+  const all = testSetups(readScripts(root), kind, name).map((s) => s.hints);
+  const first = all[0] ?? scriptHints(undefined, kind);
+  return { ...first, serial: all.some((h) => h.serial && sameSetup(h, first)) };
+}
+
+/**
+ * The folders below `root` that hold `files` and have a test script of their own.
+ * From the top of a monorepo the tests of a package often fail: they read files relative to it.
+ */
+export function packagesWithTests(root: string, files: string[]): string[] {
+  const found = new Set<string>();
+  for (const file of files)
+    for (let d = dirname(file); d !== "." && d !== dirname(d); d = dirname(d)) {
+      const scripts = readScripts(join(root, d));
+      if (testSetups(scripts, "vitest").length + testSetups(scripts, "jest").length === 0) continue;
+      found.add(d);
+      break;
+    }
+  return [...found].sort();
+}
+
+/** What to say when the changed code is in packages that run their own tests, or nothing. */
+export function runInPackage(root: string, files: string[]): string {
+  const [first, ...more] = packagesWithTests(root, files);
+  if (first === undefined) return "";
+  const where = more.length > 0 ? `${first}, ${more.join(", ")}` : first;
+  return `The changed code is in ${where}, which ${more.length > 0 ? "have their" : "has its"} own test script: run Mutagate there, with --cwd ${first} (working-directory in the GitHub Action). `;
 }
 
 /**
@@ -312,6 +378,7 @@ export function invocation(
 ): Invocation {
   const hints = repoScriptHints(root, kind, opts.script);
   const bin = runnerCommand(root, kind, hints.nodeArgs);
+  const maxWorkers = hints.serial ? 1 : opts.maxWorkers;
   if (kind === "vitest") {
     // Vitest reads these names from the `root` in its config, which can be a subfolder; a full
     // path means the same file from anywhere. The real path, because that is what Vite uses.
@@ -323,13 +390,13 @@ export function invocation(
         : ["run"];
     args.push("--reporter=json", `--outputFile=${outFile}`, "--passWithNoTests");
     if (opts.bail) args.push("--bail=1");
-    if (opts.maxWorkers !== undefined) args.push(...workerFlags(kind, root, opts.maxWorkers));
+    if (maxWorkers !== undefined) args.push(...workerFlags(kind, root, maxWorkers));
     return { command: bin.command, args: [...bin.args, ...args, ...hints.args] };
   }
   const args = ["--ci", "--json", `--outputFile=${outFile}`, "--passWithNoTests"];
   if (opts.related) args.push("--findRelatedTests", ...[opts.related].flat());
   else if (opts.only) args.push("--runTestsByPath", ...[opts.only].flat());
-  if (opts.maxWorkers !== undefined) args.push(...workerFlags(kind, root, opts.maxWorkers));
+  if (maxWorkers !== undefined) args.push(...workerFlags(kind, root, maxWorkers));
   // No --bail for Jest: Jest 30 with --bail exited without writing --outputFile in our runs
   // (docs/research-log.md Q12), and a missing report reads as a crash. The mutant still dies
   // on the first failure; the run just finishes the remaining files.

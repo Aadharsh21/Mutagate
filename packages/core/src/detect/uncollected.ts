@@ -46,7 +46,7 @@ export function uncollectedLine(u: UncollectedTest): string {
 
 /** What the report says when the test script runs more tests than the ones Mutagate used. */
 export function otherScriptsLine(scripts: string[]): string {
-  return `Mutagate did not run the tests of: ${scripts.join(", ")}. The test script calls ${scripts.length === 1 ? "that script" : "those scripts"} too, and Mutagate uses one setup per run. Planted bugs only those tests would catch are counted as missed here. To use another setup, set "testScript" in mutagate.config.json.`;
+  return `Mutagate did not run the tests of: ${scripts.join(", ")}. The test script runs them too, and Mutagate uses one setup per run. Planted bugs only those tests would catch are counted as missed here. To use another setup, set "testScript" in mutagate.config.json to a script that starts only that one.`;
 }
 
 /** A file named like a test, not a helper or fixture that sits in a test folder. */

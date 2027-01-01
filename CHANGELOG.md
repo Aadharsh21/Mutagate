@@ -5,6 +5,18 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- When the test script runs one test file at a time (`jest --runInBand`, `vitest run
+--no-file-parallelism`, one worker), Mutagate does too, and runs one planted bug at a time. Tests that
+  share a database or a port used to fail on unchanged code, or to clash with each other and make a
+  missed bug look caught. Set `concurrency` to run more planted bugs at once anyway.
+- When one script starts the runner twice with different setups (`vitest run && vitest run --config
+b.js`), the report now names the command Mutagate did not run. It used to say nothing.
+- From the top of a monorepo, when the tests cannot run there, the message now names the packages
+  that hold the changed code and have their own test script, and how to run Mutagate in one.
+- `pnpm "/^test:(unit|types)$/"` in the test script is followed to the scripts it matches.
+
 ## [0.1.5] - 2027-01-01
 
 ### Added

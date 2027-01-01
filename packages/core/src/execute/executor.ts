@@ -14,6 +14,7 @@ import {
   readJsonReport,
   readScripts,
   repoScriptHints,
+  runInPackage,
   type RunnerKind,
   scriptHints,
   type TestOutcome,
@@ -301,7 +302,8 @@ export async function baseline(
     }
   }
   const runs = [first, second];
-  const orScript = orOtherScript(work.path, work.testScript);
+  const there = runInPackage(work.path, related ?? []);
+  const orScript = `${there}${orOtherScript(work.path, work.testScript)}`;
   if (
     "related" in scope &&
     runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
@@ -338,7 +340,7 @@ export async function baseline(
     throw new BaselineError(
       "Tests fail on unchanged code.",
       "Mutation results mean nothing while the suite is already failing.",
-      "Fix or skip these tests, then run again.",
+      `${there}Fix or skip these tests, then run again.`,
       both,
     );
   if (a.suiteErrors > 0 && b.suiteErrors > 0)

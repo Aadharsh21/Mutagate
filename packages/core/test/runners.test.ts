@@ -11,6 +11,8 @@ import {
   realRootOf,
   runnerCommand,
   scriptHints,
+  repoScriptHints,
+  runInPackage,
   testSetups,
 } from "../src/execute/runners.js";
 
@@ -155,6 +157,7 @@ describe("scriptHints", () => {
         env: {},
         nodeArgs: ["--experimental-vm-modules", "-r", "dotenv/config"],
         args: [],
+        serial: true,
       },
     ],
     [
@@ -175,7 +178,59 @@ describe("scriptHints", () => {
     ["eslint . && mocha", "jest", { found: false, env: {}, args: [] }],
     [undefined, "vitest", { found: false, env: {}, args: [] }],
   ] as const)("%s", (script, kind, want) => {
-    expect(scriptHints(script, kind)).toEqual({ nodeArgs: [], ...want });
+    expect(scriptHints(script, kind)).toEqual({ nodeArgs: [], serial: false, ...want });
+  });
+});
+
+describe("suites that run one test file at a time", () => {
+  it.each([
+    ["jest --runInBand", true],
+    ["jest -i --config a.js", true],
+    ["jest --maxWorkers=1", true],
+    ["jest --maxWorkers 1", true],
+    ["jest -w 1", true],
+    ["jest --detectOpenHandles", true],
+    ["jest --runInBand=false", false],
+    ["jest -w 10", false],
+    ["jest --maxWorkers=50%", false],
+    ["jest", false],
+    ["vitest run --no-file-parallelism", true],
+    ["vitest run --fileParallelism=false", true],
+    ["vitest run --file-parallelism=false", true],
+    ["vitest run --maxWorkers=1", true],
+    ["vitest run --poolOptions.forks.singleFork", true],
+    ["vitest run --poolOptions.threads.singleThread=true", true],
+    ["vitest run --poolOptions.threads.singleThread=false", false],
+    ["vitest run --maxWorkers=12", false],
+    ["vitest run -i", false],
+  ])("%s: %s", (script, serial) => {
+    const kind = script.startsWith("jest") ? "jest" : "vitest";
+    expect(scriptHints(script, kind).serial).toBe(serial);
+  });
+
+  const inRepo = (test: string): string => {
+    const dir = mkdtempSync(join(tmpdir(), "mutagate-serial-"));
+    dirs.push(dir);
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test } }));
+    return dir;
+  };
+
+  it("caps the runner at one worker, whatever the run asks for", () => {
+    const workers = (test: string, maxWorkers?: number): string[] =>
+      invocation("jest", inRepo(test), "o.json", {
+        bail: false,
+        ...(maxWorkers === undefined ? {} : { maxWorkers }),
+      }).args.filter((a) => a.includes("Workers"));
+    expect(workers("jest -i")).toEqual(["--maxWorkers=1"]);
+    expect(workers("jest -i", 4)).toEqual(["--maxWorkers=1"]);
+    expect(workers("jest", 4)).toEqual(["--maxWorkers=4"]);
+    expect(workers("jest")).toEqual([]);
+  });
+
+  it("is serial when a second command with the same setup is, and not for another setup", () => {
+    const serial = (test: string): boolean => repoScriptHints(inRepo(test), "jest").serial;
+    expect(serial("jest unit && jest -i integration")).toBe(true);
+    expect(serial("jest && jest -i --config b.js")).toBe(false);
   });
 });
 
@@ -215,6 +270,14 @@ describe("testSetups", () => {
     ["pnpm -r test:a", []],
     ["cd packages/x && npm run test:a", []],
     ["npm test", []],
+    [
+      "pnpm --reporter=append-only '/^test:(a|b)$/'",
+      ["test:a --config a.js", "test:b --config b.js"],
+    ],
+    ['pnpm run "/b$/"', ["test:b --config b.js"]],
+    ["pnpm -r '/^test:/'", []],
+    ["pnpm '/(/'", []],
+    ["npm run '/^test:/'", []],
     ["npm run missing", []],
   ])("%s", (test, want) => {
     expect(find({ lint: "eslint .", ...own, test })).toEqual(want);
@@ -226,6 +289,30 @@ describe("testSetups", () => {
     expect(find({ test: "npm run a", a: "npm run test && npm run test:a", ...own })).toEqual([
       "test:a --config a.js",
     ]);
+  });
+});
+
+describe("runInPackage", () => {
+  it("names the nearest packages with their own test script, and nothing else", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mutagate-packages-"));
+    dirs.push(dir);
+    const pkg = (at: string, test?: string): void => {
+      mkdirSync(join(dir, at, "src"), { recursive: true });
+      writeFileSync(join(dir, at, "package.json"), JSON.stringify({ scripts: { test } }));
+    };
+    pkg(".", "vitest run");
+    pkg("packages/a", "vitest run");
+    pkg("packages/a/tools", "tsc");
+    pkg("packages/b", "jest");
+    pkg("packages/c");
+    const say = (...files: string[]): string => runInPackage(dir, files);
+    expect(say("src/x.ts", "packages/c/src/x.ts", "x.ts")).toBe("");
+    expect(say("packages/a/src/x.ts", "packages/a/tools/src/y.ts")).toContain(
+      "is in packages/a, which has its own test script: run Mutagate there, with --cwd packages/a ",
+    );
+    expect(say("packages/b/src/x.ts", "packages/a/src/x.ts")).toContain(
+      "is in packages/a, packages/b, which have their own",
+    );
   });
 });
 

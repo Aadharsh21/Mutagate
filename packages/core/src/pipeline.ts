@@ -11,7 +11,6 @@ import { availableParallelism } from "node:os";
 import { readFileSync, statfsSync } from "node:fs";
 import { platform, release } from "node:os";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { ConfigError, globToRegExp, type Config } from "./config.js";
 import { readBaseFile, readDiff } from "./diff/git.js";
 import {
@@ -27,6 +26,9 @@ import {
   detectRunner,
   installedFolder,
   noRunnerHelp,
+  repoScriptHints,
+  runInPackage,
+  sameSetup,
   testSetups,
   type PackageJson,
   type TestSetup,
@@ -137,9 +139,10 @@ function chooseRunner(
     throw new ConfigError(
       `The script "${name}" does not start ${runner}.\n  Why: "testScript" must be a script that starts Vitest or Jest, itself or through another script here. It is "${scripts[name] ?? ""}".\n  Fix: name the script that starts it${config.runner ? `, or change "runner", which is set to "${config.runner}"` : ""}.`,
     );
-  const same = (s: TestSetup): boolean =>
-    s.script === used?.script || isDeepStrictEqual(s.hints, used?.hints);
-  const otherTestScripts = [...new Set(rest.filter((s) => !same(s)).map((s) => s.script))];
+  const others = rest.filter((s) => used && !sameSetup(s.hints, used.hints));
+  const label = (s: TestSetup): string =>
+    s.script === used?.script ? `"${s.command}" in the script "${s.script}"` : s.script;
+  const otherTestScripts = [...new Set(others.map(label))];
   if (used && used.script !== "test") log(`Tests: the way the script "${used.script}" runs them.`);
   return { runner, otherTestScripts };
 }
@@ -292,7 +295,9 @@ export async function runPipeline(
   let work: WorkDir | null = null;
   let base: Baseline | null = null;
   const extra: WorkDir[] = [];
-  const workers = config.concurrency ?? Math.min(4, availableParallelism());
+  // Test files that cannot run side by side share something, so two copies of the suite cannot either.
+  const serial = runner !== null && repoScriptHints(root, runner, config.testScript).serial;
+  const workers = config.concurrency ?? (serial ? 1 : Math.min(4, availableParallelism()));
   /** The first work directory plus copies of it (made after setup), up to `workers`. */
   let fit: number | null = null;
   const pool = (first: WorkDir, mutants: number): WorkDir[] => {
@@ -317,7 +322,12 @@ export async function runPipeline(
   }> => {
     if (!runner)
       throw new ConfigError(
-        `No supported test runner found.\n  Why: ${noRunnerHelp(pkg).why}\n  Fix: ${noRunnerHelp(pkg).fix}`,
+        `No supported test runner found.\n  Why: ${noRunnerHelp(pkg).why}\n  Fix: ${
+          runInPackage(
+            root,
+            targets.map((t) => t.path),
+          ) || noRunnerHelp(pkg).fix
+        }`,
       );
     if (work && base) return { work, base, runner };
     work = WorkDir.create(root, undefined, config.testScript);
@@ -335,6 +345,10 @@ export async function runPipeline(
           "Run the setup command yourself and fix it.",
         );
     }
+    if (serial && config.concurrency === undefined)
+      log(
+        'Running one planted bug at a time, because the test script runs one test file at a time. Set "concurrency" in mutagate.config.json to run more.',
+      );
     log(`Baseline: running the tests related to the changed files twice, on unchanged code.`);
     lap("other");
     base = await baseline(
