@@ -35,7 +35,7 @@ The builder updates this file at the end of every session. It is the project's m
 - **Test setups (2026-12-31):** Mutagate follows the test script to the script that starts the runner, has a
   `testScript` option, and works around `vitest related` stopping (#54). In 0.1.5, live on npm since 2027-01-01.
 - **Stopped attempts rerun (2027-01-01):** of the study's 32 attempts that stopped at the first test run, 4 get past it
-  on 0.1.5 and 12 with the fixes under Unreleased (`study/findings/stopped-attempts-rerun.md`).
+  on 0.1.5 and 12 with the fixes of #57 (`study/findings/stopped-attempts-rerun.md`). In 0.1.6, which the owner tags once its release PR merges.
 - **Budget:** about $5 of API credit in total, about $0.60 spent (evals about $0.50, self-use
   runs a few cents each, capped at $0.10).
 - **Default model:** `claude-haiku-5-5` (ADR 0006).
@@ -154,7 +154,7 @@ Newest first. One entry per session.
   names. Each fix was broken on purpose and a test failed. Table: `study/findings/stopped-attempts-rerun.md`.
 - **Not verified:** the 4 that ran on 0.1.5 were not run again on this version. lerna and vercel/ai#17244 were not
   tried in their own package on 0.1.5.
-- **Next:** release as 0.1.6 before the launch. Then Phase 6, the real-bug number.
+- **Next:** the owner publishes 0.1.6 before the launch. Then Phase 6, the real-bug number.
 - **Open questions:** should a few tests that already fail be left out, and named, instead of stopping the run?
   Yarn Plug'n'Play is still not supported. Bugs are planted in `__fixtures__` files.
 
