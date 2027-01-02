@@ -5,6 +5,13 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `allowFailingTests` in `mutagate.config.json`, 0 by default: how many tests may already fail without
+  a planted bug. They are left out, never count as catching a bug, and are named at the top of the
+  report and the comment (`failingTests` in the JSON report). With more failing tests, or when none
+  passes, Mutagate stops as before, and the message now says how to turn this on.
+
 ## [0.1.6] - 2027-01-02
 
 ### Fixed

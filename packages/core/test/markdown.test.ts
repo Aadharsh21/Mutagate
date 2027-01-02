@@ -119,6 +119,7 @@ function cartReport(over: Partial<Report> = {}): Report {
     uncheckedFiles: [],
     detectors: { uncollectedTests: "on", uncheckedFiles: "on" },
     flakyTests: [],
+    failingTests: [],
     skipped: { files: [], lines: {} as never, rejected: {} as never },
     typecheck: "on",
     ai: {
@@ -297,6 +298,16 @@ describe("digest edges (survivors from running Mutagate on this file)", () => {
     expect(digestOf(report).notes).toEqual([]);
     report.gaps = cartReport().gaps.slice(0, 1);
     expect(digestOf(report).notes).toEqual(["Generated tests stopped early: no surviving mutants"]);
+  });
+  it("warns about tests left out, naming at most 10", () => {
+    const report = cartReport();
+    const names = (n: number): string[] => Array.from({ length: n }, (_, i) => `t${String(i + 1)}`);
+    report.failingTests = names(10);
+    expect(digestOf(report).warning).toMatch(/left out: t1; .*; t10\. Planted bugs/);
+    report.failingTests = names(12);
+    expect(digestOf(report).warning).toMatch(
+      /^12 tests already fail .*; t10; and 2 more\. Planted/,
+    );
   });
   it("notes flaky tests", () => {
     const report = cartReport();

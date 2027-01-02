@@ -11,6 +11,7 @@ import { otherScriptsLine, uncollectedLine } from "../detect/uncollected.js";
 import type { KillTestReject } from "../killtest/loop.js";
 import {
   headlineText,
+  leftOutLine,
   neverRan,
   neverRanNotes,
   type Report,
@@ -70,6 +71,8 @@ export const DigestSchema = z
     notRun: z.number().int().positive().optional(),
     findings: z.array(FindingSchema).max(500),
     notes: z.array(str(2000)).max(30),
+    /** What the reader must know before the counts mean anything; shown above the findings. */
+    warning: str(2000).optional(),
     gate: GateSchema,
     /** Set when the run stopped before planting anything; counts are then zero. */
     stopped: z
@@ -266,6 +269,9 @@ export function digestOf(
     ...(notRun > 0 ? { notRun } : {}),
     findings,
     notes: notes.slice(0, 30),
+    ...(report.failingTests.length > 0
+      ? { warning: cap(leftOutLine(report.failingTests), 2000) }
+      : {}),
     gate,
   };
 }
@@ -387,6 +393,10 @@ function noGaps(d: Digest): string {
   if (d.scored === 0)
     return "No planted bug was checked, so this run says nothing about the tests.";
   return `No gaps found among the ${plural(d.scored, "planted bug")} checked. The ${String(notRun)} that never ran could still show some.`;
+}
+
+function warningBlock(d: Digest): string[] {
+  return d.warning ? ["", `**Note:** ${plainText(d.warning)}`] : [];
 }
 
 function gateBlock(d: Digest): string[] {
@@ -516,7 +526,7 @@ export function renderComment(d: Digest, opts: CommentOptions = {}): string {
     "",
     counts(d),
   ];
-  head.push(...gateBlock(d));
+  head.push(...warningBlock(d), ...gateBlock(d));
   if (opts.previous !== undefined) {
     const now = new Set(ids);
     const gone = previousGapIds(opts.previous).filter((id) => !now.has(id)).length;
@@ -565,7 +575,7 @@ export function renderComment(d: Digest, opts: CommentOptions = {}): string {
 export function renderSummary(d: Digest): string {
   if (d.stopped)
     return [`## ${headline(d)}`, ...stoppedBody(d.stopped), "", footer(d)].join("\n") + "\n";
-  const out = [`## ${headline(d)}`, "", counts(d), ...gateBlock(d)];
+  const out = [`## ${headline(d)}`, "", counts(d), ...warningBlock(d), ...gateBlock(d)];
   if (d.findings.length === 0) out.push("", noGaps(d));
   else {
     out.push("");

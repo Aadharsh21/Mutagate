@@ -20,6 +20,11 @@ export const ConfigSchema = z
     testScript: z.string().min(1).optional(),
     /** Shell command run once in the work directory before the baseline, e.g. a build. */
     setup: z.string().min(1).optional(),
+    /**
+     * How many tests may already fail without a planted bug. They are left out, and the report names
+     * them. With more, or when no test passes, the run stops (ADR 0012).
+     */
+    allowFailingTests: z.number().int().nonnegative().default(0),
     maxMutants: z.number().int().positive().default(60),
     timeBudgetSeconds: z.number().positive().default(600),
     /** Mutants run at once, one work directory each. Default: one per core, at most 4. */

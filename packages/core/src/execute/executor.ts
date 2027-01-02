@@ -56,11 +56,17 @@ export type Baseline = {
   durationMs: number;
   tests: number;
   flaky: string[];
+  /** Tests that failed both times, when the config allows some (`allowFailingTests`). */
+  failing: string[];
   /** Per changed file, from probes placed during the second baseline run. */
   coverage?: Map<string, LineCoverage>;
   /** Vitest could not name the related tests, so they come from the imports (related.ts). */
   pickedByImports?: boolean;
 };
+
+/** Tests whose failure says nothing about a planted bug: flaky, or failing without one. */
+export const unreliableTests = (base: Baseline): Set<string> =>
+  new Set([...base.flaky, ...base.failing]);
 
 /** A changed file with probes in it: see detect/unchecked.ts probeSource. */
 export type Probe = {
@@ -122,17 +128,21 @@ export const OVER_MUTANT_CAP = "over the mutant cap";
 export function classify(
   run: Pick<RunResult, "timedOut" | "exitCode">,
   outcome: TestOutcome,
-  flaky: Set<string>,
+  unreliable: Set<string>,
 ): { status: MutantStatus; killedBy?: string[]; detail?: string } {
   if (run.timedOut) return { status: "Timeout" };
   if (!outcome.reported)
     return { status: "RuntimeError", detail: "the test runner crashed or wrote no report" };
-  const killers = outcome.failed.filter((t) => !flaky.has(t));
+  const killers = outcome.failed.filter((t) => !unreliable.has(t));
   if (killers.length > 0) return { status: "Killed", killedBy: killers };
   if (outcome.suiteErrors > 0)
     return { status: "RuntimeError", detail: "a test file failed to load" };
   if (outcome.total === 0) return { status: "NoCoverage" };
-  if (outcome.failed.length > 0) return { status: "Survived", detail: "only flaky tests failed" };
+  if (outcome.failed.length > 0)
+    return {
+      status: "Survived",
+      detail: "the only tests that failed are flaky or fail without it too",
+    };
   return { status: "Survived" };
 }
 
@@ -267,6 +277,7 @@ export async function baseline(
   timeoutMs = 10 * 60_000,
   related?: string[],
   probes: Probe[] = [],
+  allowFailing = 0,
 ): Promise<Baseline> {
   const scope = related && related.length > 0 ? { related } : {};
   const plain = (n: number) => runTests(work, runner, n, { bail: false, timeoutMs, ...scope });
@@ -326,7 +337,12 @@ export async function baseline(
   ) {
     const all = await runTests(work, runner, 999_999, { bail: false, timeoutMs });
     if (all.outcome.reported && all.outcome.total > 0)
-      return { durationMs: Math.max(...runs.map((r) => r.run.durationMs)), tests: 0, flaky: [] };
+      return {
+        durationMs: Math.max(...runs.map((r) => r.run.durationMs)),
+        tests: 0,
+        flaky: [],
+        failing: [],
+      };
   }
   for (const { run, outcome } of runs) {
     if (run.timedOut)
@@ -351,14 +367,24 @@ export async function baseline(
     );
   const failedA = new Set(a.failed);
   const failedB = new Set(b.failed);
-  const both = [...failedA].filter((t) => failedB.has(t));
-  if (both.length > 0)
+  const both = [...failedA].filter((t) => failedB.has(t)).sort();
+  const nonePasses = a.failed.length >= a.total;
+  if (both.length > allowFailing || (both.length > 0 && nonePasses)) {
+    const limit = nonePasses
+      ? "No test passes, so nothing could catch a planted bug."
+      : allowFailing > 0
+        ? `${String(both.length)} tests fail and the config allows ${String(allowFailing)}.`
+        : "Mutation results mean nothing while the suite is already failing.";
+    const orAllow = nonePasses
+      ? ""
+      : ` Or leave them out: set "allowFailingTests": ${String(both.length)} in mutagate.config.json. Planted bugs only they would catch then count as missed.`;
     throw new BaselineError(
       "Tests fail on unchanged code.",
-      `Mutation results mean nothing while the suite is already failing.${firstFailure(a)}`,
-      `${there}Fix or skip these tests, then run again.`,
+      `${limit}${firstFailure(a)}`,
+      `${there}Fix or skip these tests, then run again.${orAllow}`,
       both,
     );
+  }
   if (a.suiteErrors > 0 && b.suiteErrors > 0)
     throw new BaselineError(
       "A test file fails to load on unchanged code.",
@@ -373,6 +399,7 @@ export async function baseline(
     durationMs: Math.max(runs[0]?.run.durationMs ?? 0, runs[1]?.run.durationMs ?? 0),
     tests: Math.max(a.total, b.total),
     flaky,
+    failing: both,
     ...(coverage ? { coverage } : {}),
     ...(pickedByImports ? { pickedByImports } : {}),
   };
@@ -424,7 +451,7 @@ export async function execute(
   const works = Array.isArray(work) ? work : [work];
   const first = works[0];
   if (!first) throw new Error("execute needs at least one work directory");
-  const flaky = new Set(base.flaky);
+  const unreliable = unreliableTests(base);
   const shared = runLimits(base.durationMs, works.length, opts.cores ?? availableParallelism());
   const alone = runLimits(base.durationMs, 1, 1);
   const results: (MutantResult | undefined)[] = new Array<MutantResult | undefined>(mutants.length);
@@ -453,14 +480,14 @@ export async function execute(
     const { run, outcome } = await w.withFile(m.file, original, applyMutant(original, m), () =>
       runTests(w, opts.runner, n++, {
         related: m.file,
-        bail: flaky.size === 0,
+        bail: unreliable.size === 0,
         ...limits,
         timeoutMs,
       }),
     );
     // Cut short by the budget, not by its own limit: it might have ended in time.
     if (run.timedOut && timeoutMs < limits.timeoutMs) return outOfTime(m);
-    const c = classify(run, outcome, flaky);
+    const c = classify(run, outcome, unreliable);
     const result: MutantResult = { mutant: m, status: c.status, durationMs: run.durationMs };
     if (c.killedBy) result.killedBy = c.killedBy;
     if (c.detail) result.detail = c.detail;
@@ -474,7 +501,7 @@ export async function execute(
   const worker = async (w: WorkDir): Promise<void> => {
     for (let i = next++; i < mutants.length; i = next++) {
       const m = mutants[i] as Mutant;
-      const hit = opts.cache?.get(m, mutated(m), flaky);
+      const hit = opts.cache?.get(m, mutated(m), unreliable);
       const result: MutantResult = hit
         ? hit
         : timeLeft() <= 0

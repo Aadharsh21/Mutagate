@@ -143,6 +143,98 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(report.results.some((x) => x.status === "Killed")).toBe(true);
   }, 120_000);
 
+  describe("allowFailingTests", () => {
+    const BROKEN = "src/broken.test.js > already broken";
+    /** Adds a test of the changed code that fails before any bug is planted. */
+    const breakOne = (dir: string): void => {
+      writeFileSync(
+        join(dir, "src", "broken.test.js"),
+        `import { expect, test } from "vitest";
+import { canCheckout } from "./cart.js";
+test("already broken", () => expect(canCheckout(100, 100)).toBe("yes"));
+`,
+      );
+    };
+
+    it("is off by default, and the message says how to turn it on", async () => {
+      const r = await cliWith({}, "js-simple", breakOne);
+      expect(r.code).toBe(3);
+      expect(r.err).toContain('"allowFailingTests": 1 in mutagate.config.json');
+      expect(r.err).toContain(BROKEN);
+      // Someone who never set it is not told about "the config".
+      expect(r.err).toContain("the suite is already failing");
+    }, 120_000);
+
+    it("leaves the tests that already fail out, names them first, and never counts them as killers", async () => {
+      const r = await cliWith({ allowFailingTests: 1 }, "js-simple", breakOne);
+      const clean = await cliWith({}, "js-simple");
+      expect(r.code).toBe(0);
+      // Killers may differ: a run with tests left out cannot stop at the first failure.
+      const outcomes = (x: Run): string[] =>
+        (x.report().results as R[]).map((m) => `${m.mutant.replacement} ${m.status}`);
+      expect(outcomes(r)).toEqual(outcomes(clean));
+      for (const x of r.report().results as R[]) expect(x.killedBy ?? []).not.toContain(BROKEN);
+      expect(outcomes(clean).some((o) => o.includes("Survived"))).toBe(true);
+      expect(r.report().failingTests).toEqual([BROKEN]);
+      expect(r.report().flakyTests).toEqual([]);
+      const said = `1 test already fails without a planted bug and was left out: ${BROKEN}.`;
+      expect(r.out.split("\n")[1]).toContain(said);
+      const comment = readFileSync(join(r.dir, ".mutagate", "comment.md"), "utf8");
+      expect(comment).toContain("1 test already fails without a planted bug");
+      expect(comment.indexOf("already fails")).toBeLessThan(comment.indexOf("gap** at"));
+      // Without failing tests nothing mentions them: not the output, the log or the comment.
+      const cleanComment = readFileSync(join(clean.dir, ".mutagate", "comment.md"), "utf8");
+      expect(clean.out + clean.err + cleanComment).not.toContain("already fail");
+      const missed = (clean.report().results as (R & { detail?: string })[]).filter(
+        (x) => x.status === "Survived",
+      );
+      expect(missed.map((x) => x.detail)).toEqual([undefined]);
+    }, 240_000);
+
+    it("does not reuse a miss from a run with tests left out once those tests pass", async () => {
+      const limit = (x: Run): string | undefined =>
+        (x.report().results as R[]).find((m) => m.mutant.replacement === ">=")?.status;
+      const r = await cliWith({ allowFailingTests: 1 }, "js-simple", (dir) => {
+        breakOne(dir);
+        const file = join(dir, "src", "broken.test.js");
+        const code = readFileSync(file, "utf8");
+        writeFileSync(file, code.replace('"yes"', 'process.env.SERVICE_UP ? true : "yes"'));
+      });
+      expect(limit(r)).toBe("Survived");
+      process.env.SERVICE_UP = "1"; // what the test needs is there now, and no file changed
+      try {
+        const again = await runIn(r.dir);
+        expect(again.report().failingTests).toEqual([]);
+        expect(limit(again)).toBe("Killed");
+      } finally {
+        delete process.env.SERVICE_UP;
+      }
+    }, 240_000);
+
+    it("stops when more tests fail than allowed, or when every test fails", async () => {
+      const two = await cliWith({ allowFailingTests: 1 }, "js-simple", (dir) => {
+        breakOne(dir);
+        const file = join(dir, "src", "broken.test.js");
+        writeFileSync(file, `${readFileSync(file, "utf8")}test("two", () => expect(1).toBe(2));\n`);
+      });
+      expect(two.code).toBe(3);
+      expect(two.err).toContain("2 tests fail and the config allows 1");
+      const all = await cliWith({ allowFailingTests: 5 }, "js-simple", (dir) => {
+        breakOne(dir);
+        rmSync(join(dir, "src", "cart.test.js"));
+      });
+      expect(all.code).toBe(3);
+      expect(all.err).toContain("No test passes");
+      // A file that does not load holds no failing test: the message must say what is wrong.
+      const unloadable = await cliWith({ allowFailingTests: 5 }, "js-simple", (dir) => {
+        const file = join(dir, "src", "cart.test.js");
+        writeFileSync(file, `import "./missing.js";\n${readFileSync(file, "utf8")}`);
+      });
+      expect(unloadable.code).toBe(3);
+      expect(unloadable.err).toContain("A test file fails to load on unchanged code.");
+    }, 240_000);
+  });
+
   it("fixtures/no-tests exits with code 3 and a helpful message", async () => {
     const r = await cli("no-tests", "--quiet");
     expect(r.code).toBe(3);

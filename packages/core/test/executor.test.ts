@@ -279,7 +279,7 @@ describe("the time budget is a hard limit (real vitest runs)", () => {
         // One more than can start at once: the last one must not get a budget of its own.
         const planted = Array.from({ length: copies + 1 }, () => endless);
         // A suite of 60 s would let this planted bug run for 3 minutes, or 6 with two at once.
-        const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [] };
+        const base: Baseline = { durationMs: 60_000, tests: 2, flaky: [], failing: [] };
         const t0 = performance.now();
         const results = await execute(works, planted, new Map([[file.path, code]]), base, {
           runner: "vitest",
