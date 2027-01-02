@@ -161,6 +161,8 @@ test("already broken", () => expect(canCheckout(100, 100)).toBe("yes"));
       expect(r.code).toBe(3);
       expect(r.err).toContain('"allowFailingTests": 1 in mutagate.config.json');
       expect(r.err).toContain(BROKEN);
+      // Someone who never set it is not told about "the config".
+      expect(r.err).toContain("the suite is already failing");
     }, 120_000);
 
     it("leaves the tests that already fail out, names them first, and never counts them as killers", async () => {
