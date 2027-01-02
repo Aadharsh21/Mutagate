@@ -557,7 +557,7 @@ Emit three things from one run:
 
 Optional later: inline annotations on the changed lines through the GitHub Checks API.
 
-Exit codes: `0` ran and gate passed, `1` gate failed by policy, `2` usage or config error, `3` baseline tests failing, `4` internal error.
+Exit codes: `0` ran and gate passed, `1` gate failed by policy, `2` usage or config error, `3` baseline tests failing (more than `allowFailingTests`, ADR 0012), `4` internal error.
 
 ---
 

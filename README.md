@@ -86,6 +86,10 @@ one planted bug at a time. `"concurrency": 4` overrides that, for tests that sha
 If the tests need a build or generated files first, add the command: `"setup": "npm run build"`. In a
 monorepo, run Mutagate in the package that holds the changed code: `mutagate run --cwd packages/cart`.
 
+Mutagate stops when tests fail before any bug is planted. If you know about a few failing tests and
+cannot fix them now, say how many may fail: `"allowFailingTests": 2`. They are left out and named at the
+top of the report, and planted bugs only they would catch count as missed.
+
 ## Blocking merges (optional)
 
 Mutagate is advisory by default: it never fails the build. To make it a gate:

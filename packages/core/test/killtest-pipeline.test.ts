@@ -215,7 +215,7 @@ describe("kill tests and the time budget", () => {
         root: dir,
         work,
         runner: "vitest",
-        base: { durationMs: 1000, tests: 2, flaky: [] },
+        base: { durationMs: 1000, tests: 2, flaky: [], failing: [] },
         provider: p,
         maxSurvivors: 10,
         sources: new Map([["src/cart.js", code]]),

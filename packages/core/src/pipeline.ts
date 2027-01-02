@@ -40,7 +40,7 @@ import { TOOL_NAME, TOOL_VERSION } from "./tool.js";
 import { ruleMutants } from "./mutants/rule.js";
 import type { Mutant } from "./mutants/types.js";
 import { plan } from "./plan/planner.js";
-import { gapsOf, neverRan, score, totalsOf, type Report } from "./report/report.js";
+import { gapsOf, leftOutLine, neverRan, score, totalsOf, type Report } from "./report/report.js";
 import {
   isFileSkip,
   targetFile,
@@ -262,6 +262,7 @@ export async function runPipeline(
   const results: MutantResult[] = [];
   let coverage = new Map<string, LineCoverage>();
   let flaky: string[] = [];
+  let failing: string[] = [];
   let aiStats: AiStats;
   let aiRejected: Record<RejectReason, number> | undefined;
   let aiCompileErrors = 0;
@@ -355,6 +356,7 @@ export async function runPipeline(
         undefined,
         targets.map((t) => t.path),
         probesFor(targets, first.tmp),
+        config.allowFailingTests,
       );
     const other = config.testScript ? undefined : onlySetup(pkg.scripts ?? {}, runner);
     base = await run().catch((e: unknown) => {
@@ -374,6 +376,8 @@ export async function runPipeline(
       );
     }
     flaky = base.flaky;
+    failing = base.failing;
+    if (failing.length > 0) log(leftOutLine(failing));
     if (base.pickedByImports)
       log(
         "Vitest stopped while looking for the related tests (it reads every file every test imports), so Mutagate picks them from the imports.",
@@ -386,7 +390,11 @@ export async function runPipeline(
   };
   // Built once the runner is known; undefined when off or when it could not be set up.
   let cache = null as ResultCache | undefined | null; // "as": set inside closures
-  const cacheFor = (r: { runner: string; work: WorkDir }): ResultCache | undefined => {
+  const cacheFor = (r: {
+    runner: string;
+    work: WorkDir;
+    base: Baseline;
+  }): ResultCache | undefined => {
     if (cache !== null) return cache;
     cache = undefined;
     if (!config.cache) return cache;
@@ -400,6 +408,8 @@ export async function runPipeline(
           setup: config.setup ?? null,
           testScript: r.work.testScript ?? null,
           passEnv: config.passEnv,
+          // A bug these tests would catch is stored as missed, which ends once they pass.
+          ...(r.base.failing.length > 0 ? { failing: r.base.failing } : {}),
         },
       );
     } catch (e) {
@@ -631,6 +641,7 @@ export async function runPipeline(
     uncheckedFiles: unchecked,
     detectors,
     flakyTests: flaky,
+    failingTests: failing,
     skipped: { files: skippedFiles, lines, rejected: validated.counts },
     typecheck: typecheckState,
     ai: {

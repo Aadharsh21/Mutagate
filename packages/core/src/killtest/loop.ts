@@ -13,7 +13,13 @@ import { dirname, join } from "node:path";
 import { AiCache } from "../ai/cache.js";
 import { ProviderError, type Provider } from "../ai/provider.js";
 import type { Spend } from "../ai/spend.js";
-import { classify, runTests, type Baseline, type MutantResult } from "../execute/executor.js";
+import {
+  classify,
+  runTests,
+  unreliableTests,
+  type Baseline,
+  type MutantResult,
+} from "../execute/executor.js";
 import type { RunnerKind } from "../execute/runners.js";
 import type { WorkDir } from "../execute/workdir.js";
 import { applyMutant } from "../mutants/types.js";
@@ -303,7 +309,7 @@ async function confirm(
             )
           ).value,
       );
-      const c = classify(run, outcome, new Set(opts.base.flaky));
+      const c = classify(run, outcome, unreliableTests(opts.base));
       t.confirmedKilled =
         c.status === "Killed" && (c.killedBy ?? []).some((id) => id.startsWith(`${t.testFile} > `));
     }

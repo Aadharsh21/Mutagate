@@ -67,6 +67,8 @@ export type Report = {
   /** Whether each detector ran: "on", "off: <reason>" or "not needed (...)". */
   detectors: { uncollectedTests: string; uncheckedFiles: string };
   flakyTests: string[];
+  /** Tests that already fail without a planted bug, left out because the config allows them. */
+  failingTests: string[];
   skipped: {
     files: FileSkip[];
     lines: Record<LineSkipReason, number>;
@@ -232,10 +234,19 @@ export function toSchemaReport(report: Report, sources: Map<string, string>): ob
   };
 }
 
+/** Says which tests were left out because they fail without a planted bug. */
+export function leftOutLine(tests: string[]): string {
+  const shown = tests.slice(0, 10).join("; ");
+  const more = tests.length > 10 ? `; and ${String(tests.length - 10)} more` : "";
+  const one = tests.length === 1;
+  return `${String(tests.length)} test${one ? " already fails" : "s already fail"} without a planted bug and ${one ? "was" : "were"} left out: ${shown}${more}. Planted bugs only ${one ? "it" : "they"} would catch count as missed.`;
+}
+
 export function terminalSummary(report: Report): string {
   const t = report.totals;
   const scored = t.Killed + t.Timeout + t.Survived + t.NoCoverage;
   const lines = [`${headlineText(t.Killed + t.Timeout, scored, neverRan(report.results).total)}.`];
+  if (report.failingTests.length > 0) lines.push(leftOutLine(report.failingTests));
   const byId = new Map(report.results.map((r) => [r.mutant.id, r]));
   const where = (id: string): string => {
     const r = byId.get(id);

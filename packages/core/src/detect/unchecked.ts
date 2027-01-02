@@ -21,6 +21,7 @@ import {
   type Baseline,
   type LineCoverage,
   type Probe,
+  unreliableTests,
 } from "../execute/executor.js";
 
 export type { LineCoverage } from "../execute/executor.js";
@@ -105,7 +106,7 @@ export async function lineCoverage(
   targets: Target[],
 ): Promise<Map<string, LineCoverage>> {
   const out = new Map<string, LineCoverage>();
-  const flaky = new Set(base.flaky);
+  const unreliable = unreliableTests(base);
   for (const [i, target] of targets.entries()) {
     const marker = join(work.tmp, `probe-${String(i)}.log`);
     const probed = probeSource(target, marker);
@@ -121,7 +122,7 @@ export async function lineCoverage(
       !run.timedOut &&
       outcome.reported &&
       outcome.suiteErrors === 0 &&
-      outcome.failed.every((t) => flaky.has(t));
+      outcome.failed.every((t) => unreliable.has(t));
     if (!clean) continue;
     let hits: number[];
     try {

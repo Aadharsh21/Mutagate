@@ -85,7 +85,7 @@ export class ResultCache {
   }
 
   /** The cached result for a mutant, or null when there is none or it no longer holds. */
-  get(m: Mutant, mutatedSource: string, flaky: ReadonlySet<string>): MutantResult | null {
+  get(m: Mutant, mutatedSource: string, unreliable: ReadonlySet<string>): MutantResult | null {
     let e: Entry;
     try {
       e = EntrySchema.parse(
@@ -97,8 +97,8 @@ export class ResultCache {
     const holds =
       Object.entries(e.deps).every(([p, h]) => this.hash(p) === h) &&
       (e.allCode === undefined || e.allCode === this.allCode()) &&
-      // A test that is flaky now was a real failure then: its kill no longer counts.
-      !(e.killedBy ?? []).some((t) => flaky.has(t));
+      // A test that is flaky or fails anyway now was a real failure then: its kill no longer counts.
+      !(e.killedBy ?? []).some((t) => unreliable.has(t));
     if (!holds) return null;
     this.stats.hits++;
     const r: MutantResult = { mutant: m, status: e.status, durationMs: 0, cached: true };

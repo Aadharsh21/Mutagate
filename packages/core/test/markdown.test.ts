@@ -119,6 +119,7 @@ function cartReport(over: Partial<Report> = {}): Report {
     uncheckedFiles: [],
     detectors: { uncollectedTests: "on", uncheckedFiles: "on" },
     flakyTests: [],
+    failingTests: [],
     skipped: { files: [], lines: {} as never, rejected: {} as never },
     typecheck: "on",
     ai: {
