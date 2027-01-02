@@ -164,13 +164,10 @@ describe("unlistedSetup", () => {
 });
 
 describe("otherScriptsLine", () => {
-  it("speaks of one script or several", () => {
-    expect(otherScriptsLine(["test:b"])).toContain(
-      "tests of: test:b. The test script calls that script too",
-    );
-    expect(otherScriptsLine(["test:b", "test:c"])).toContain(
-      "tests of: test:b, test:c. The test script calls those scripts too",
-    );
+  it("lists what was not run and says how to run it", () => {
+    const line = otherScriptsLine(["test:b", "test:c"]);
+    expect(line).toContain("tests of: test:b, test:c. The test script runs them too");
+    expect(line).toContain('set "testScript" in mutagate.config.json to a script that starts only');
   });
 });
 

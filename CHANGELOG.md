@@ -5,6 +5,27 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- When the test script runs one test file at a time (`jest --runInBand`, `vitest run
+--no-file-parallelism`, one worker), Mutagate does too, and runs one planted bug at a time. Tests that
+  share a database or a port used to fail on unchanged code, or to clash with each other and make a
+  missed bug look caught. Set `concurrency` to run more planted bugs at once anyway.
+- When one script starts the runner twice with different setups (`vitest run && vitest run --config
+b.js`), the report now names the command Mutagate did not run. It used to say nothing.
+- From the top of a monorepo, when the tests cannot run there, the message now names the packages
+  that hold the changed code and have their own test setup, and how to run Mutagate in one.
+- Tests that import a package's file with `?raw`, `?url` or `?worker` in a browser-like environment no
+  longer stop the run with Vite 7 and older. Vite refused the file ("Denied ID") because the real
+  place of `node_modules` is outside Mutagate's work copy.
+- When tests fail or do not load on unchanged code, the message now quotes the first error. It used to
+  list only the files.
+- When the `test` script starts neither Vitest nor Jest (it may run `node --test`) and the tests fail
+  without a setup, Mutagate now tries the script that does start one, if there is only one way.
+- A package with a Vitest or Jest config file and no test script, as Nx workspaces have, now runs
+  without setting `runner`.
+- `pnpm "/^test:(unit|types)$/"` in the test script is followed to the scripts it matches.
+
 ## [0.1.5] - 2027-01-01
 
 ### Added

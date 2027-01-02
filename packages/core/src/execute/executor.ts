@@ -6,6 +6,7 @@
  * never counted as a killer. Then each mutant is applied to pristine source in a work
  * directory, the related tests run with a timeout, and the file is restored.
  */
+import { allowModulesReporter } from "./allow-modules.js";
 import { applyMutant, type Mutant } from "../mutants/types.js";
 import { runCommand, tempEnv, type RunResult } from "./process.js";
 import {
@@ -14,6 +15,7 @@ import {
   readJsonReport,
   readScripts,
   repoScriptHints,
+  runInPackage,
   type RunnerKind,
   scriptHints,
   type TestOutcome,
@@ -145,6 +147,7 @@ export function testInvocation(
     bail: boolean;
     maxWorkers?: number;
     script?: string | undefined;
+    reporter?: string;
   },
 ): Invocation {
   return invocation(runner, root, out, {
@@ -153,6 +156,7 @@ export function testInvocation(
     ...(opts.only === undefined ? {} : { only: opts.only }),
     ...(opts.maxWorkers === undefined ? {} : { maxWorkers: opts.maxWorkers }),
     ...(opts.script === undefined ? {} : { script: opts.script }),
+    ...(opts.reporter === undefined ? {} : { reporter: opts.reporter }),
   });
 }
 
@@ -198,7 +202,11 @@ export async function runTests(
   }
   const out = join(work.tmp, `report-${String(n)}.json`);
   rmSync(out, { force: true }); // a stale report must never stand in for a run that wrote none
-  const inv = testInvocation(runner, work.path, out, { ...pass, script: work.testScript });
+  const inv = testInvocation(runner, work.path, out, {
+    ...pass,
+    script: work.testScript,
+    ...(runner === "vitest" ? { reporter: allowModulesReporter(work.tmp) } : {}),
+  });
   const run = await runCommand(inv.command, inv.args, {
     cwd: work.path,
     timeoutMs: opts.timeoutMs,
@@ -224,6 +232,15 @@ export function errorLines(output: string): string {
   const picked =
     named.length > 0 ? [...new Set(named)].slice(0, 3) : lines.filter(Boolean).slice(-5);
   return picked.map((l) => (l.length > 300 ? `${l.slice(0, 300)}...` : l)).join("\n");
+}
+
+/** The first failure the runner reported, short, to add to a "Why:" line. */
+function firstFailure({ messages }: TestOutcome): string {
+  const lines = stripVTControlCharacters(messages[0] ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^at |^❯/.test(l));
+  return lines.length > 0 ? ` The first one: ${lines.slice(0, 4).join("\n").slice(0, 500)}` : "";
 }
 
 /** The last resort in every baseline message: name the script that runs the tests. */
@@ -301,7 +318,8 @@ export async function baseline(
     }
   }
   const runs = [first, second];
-  const orScript = orOtherScript(work.path, work.testScript);
+  const there = runInPackage(work.path, related ?? []);
+  const orScript = `${there}${orOtherScript(work.path, work.testScript)}`;
   if (
     "related" in scope &&
     runs.every((r) => r.outcome.reported && r.outcome.total === 0 && r.outcome.suiteErrors === 0)
@@ -337,14 +355,14 @@ export async function baseline(
   if (both.length > 0)
     throw new BaselineError(
       "Tests fail on unchanged code.",
-      "Mutation results mean nothing while the suite is already failing.",
-      "Fix or skip these tests, then run again.",
+      `Mutation results mean nothing while the suite is already failing.${firstFailure(a)}`,
+      `${there}Fix or skip these tests, then run again.`,
       both,
     );
   if (a.suiteErrors > 0 && b.suiteErrors > 0)
     throw new BaselineError(
       "A test file fails to load on unchanged code.",
-      "Mutation results mean nothing while part of the suite cannot run.",
+      `Mutation results mean nothing while part of the suite cannot run.${firstFailure(a)}`,
       `Run ${runner} yourself on the files below and fix them. If your test script sets options Mutagate does not copy, set them in the runner's config file. ${orScript}`,
       [...new Set([...a.brokenSuites, ...b.brokenSuites])].sort(),
     );

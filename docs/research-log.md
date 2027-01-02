@@ -446,3 +446,17 @@ https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-vers
   in 3.2.7's `cli-api` chunk.
 - Not checked: that this is the cause in those projects. Their errors match, but they were not run again.
 - Confidence: high for the behavior, medium for the link to those projects.
+
+## Q26. Why do the 32 study attempts still stop at the first test run? (2027-01-01)
+
+- Asked: 0.1.5 fixed the causes we could reproduce. How many of the real projects run now, and what stops the rest?
+- Found: 4 of 32 get past it on 0.1.5, 9 with this change, 12 when run in the package the message names. Most of the
+  rest need a database, a browser, the internet or a build. Every attempt: `study/findings/stopped-attempts-rerun.md`.
+- "Denied ID": Vite 7 and older refuse `?raw`, `?url` and `?worker` ids outside `server.fs.allow` in browser-like
+  environments. Work directories link `node_modules` to the original folder, so its real place is outside. A Vitest
+  reporter's `onInit(vitest)` can add to each project's `vite.config.server.fs.allow` without touching the
+  project's config. Tried by experiment on 2.1.9, 3.2.7, 4.0.18 and 5.1.2.
+- Serial flags, from `jest --help` and `vitest --help`: `--runInBand`/`-i`, `--maxWorkers 1`/`-w 1`,
+  `--no-file-parallelism`. Running planted bugs side by side made tests that share a port fail, and a missed bug
+  was counted as caught, so such suites also run one planted bug at a time.
+- Confidence: high for what was run. Reasons marked "inferred" in the table were read from files only.

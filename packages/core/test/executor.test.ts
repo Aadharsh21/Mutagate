@@ -352,7 +352,10 @@ describe("baseline scoped to the changed files (real vitest runs)", () => {
     );
     const work = WorkDir.create(repo.dir);
     try {
-      await expect(baseline(work, "vitest")).rejects.toThrow("Tests fail on unchanged code.");
+      // The message quotes the error itself, not only the name of the test.
+      await expect(baseline(work, "vitest")).rejects.toThrow(
+        /^Tests fail on unchanged code\.[^]*The first one: .*AssertionError: expected 1 to be 2/,
+      );
       const b = await baseline(work, "vitest", undefined, ["src/cart.js"]);
       expect(b.tests).toBe(2);
       expect(b.flaky).toEqual([]);

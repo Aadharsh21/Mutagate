@@ -80,6 +80,9 @@ run. If your tests are in another script, name it in `mutagate.config.json`:
 { "testScript": "test:unit" }
 ```
 
+If the script runs one test file at a time (`--runInBand`, `--no-file-parallelism`), Mutagate also runs
+one planted bug at a time. `"concurrency": 4` overrides that, for tests that share nothing.
+
 If the tests need a build or generated files first, add the command: `"setup": "npm run build"`. In a
 monorepo, run Mutagate in the package that holds the changed code: `mutagate run --cwd packages/cart`.
 

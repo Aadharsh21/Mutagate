@@ -302,6 +302,58 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect((r.report().results as R[]).some((x) => x.status === "Killed")).toBe(true);
   }, 120_000);
 
+  it.each([
+    ["js-simple", "vitest run --no-file-parallelism", "src/other.test.js"],
+    ["jest-cjs", "jest --runInBand", "src/other.test.js"],
+  ])(
+    "%s: runs one test file and one planted bug at a time when the script does (%s)",
+    async (fixture, test, other) => {
+      // Two test files that fail when anything else holds the lock, as with one shared database.
+      const shared = mkdtempSync(join(tmpdir(), "mutagate-shared-"));
+      cleanups.push(() => {
+        rmSync(shared, { recursive: true, force: true });
+      });
+      const r = await cliWith({}, fixture, (dir) => {
+        const file = join(dir, "package.json");
+        const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts?: Record<string, string> };
+        pkg.scripts = { ...pkg.scripts, test };
+        writeFileSync(file, JSON.stringify(pkg));
+        const own = readdirSync(join(dir, "src")).find((f) => f.includes(".test."));
+        if (own === undefined) throw new Error("the fixture has no test");
+        const lock = JSON.stringify(join(shared, "lock"));
+        const code = `${readFileSync(join(dir, "src", own), "utf8")}
+test("has the shared thing to itself", async () => {
+  const { mkdirSync, rmdirSync } = process.getBuiltinModule("node:fs");
+  mkdirSync(${lock});
+  await new Promise((done) => setTimeout(done, 1000));
+  rmdirSync(${lock});
+});
+`;
+        writeFileSync(join(dir, "src", own), code);
+        writeFileSync(join(dir, other), code);
+      });
+      expect(r.err).toContain("Running one planted bug at a time");
+      expect(r.code).toBe(0);
+      const results = r.report().results as R[];
+      expect(results.map((x) => x.status).sort()).toEqual(["Killed", "Killed", "Survived"]);
+      expect(results.flatMap((x) => x.killedBy).join()).not.toContain("shared thing");
+    },
+    120_000,
+  );
+
+  it("reports the second setup of a script that starts the runner twice", async () => {
+    const r = await cliWith({}, "named-test-scripts", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts.test = `${pkg.scripts["test:low"] ?? ""} && ${pkg.scripts["test:high"] ?? ""}`;
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(
+      'Mutagate did not run the tests of: "vitest run --root tests/b" in the script "test".',
+    );
+  }, 120_000);
+
   it("picks the tests from the imports when `vitest related` stops", async () => {
     // Vitest 2 to 4.0 do this when any test reaches a file Vite cannot parse. The Vitest used here
     // does not, so the config stops it instead.
@@ -361,6 +413,75 @@ describe("mutagate run, end to end on fixtures (real vitest runs)", () => {
     expect(results.length).toBeGreaterThan(2);
     expect(missed.map((x) => [x.status, x.mutant.replacement])).toEqual([["Survived", ">="]]);
   }, 120_000);
+
+  it("tries the only script that starts the runner when the test script starts another one", async () => {
+    // As in nexu-io/openmotion: `test` is `node --test`, and Vitest needs the config of another script.
+    const r = await cliWith({}, "named-test-scripts", (dir) => {
+      const file = join(dir, "package.json");
+      const pkg = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts = { test: "node --test", unit: pkg.scripts["test:high"] ?? "" };
+      writeFileSync(file, JSON.stringify(pkg));
+    });
+    expect(r.err).toContain('the way the script "unit" does');
+    expect(r.code).toBe(0);
+    const results = r.report().results as R[];
+    expect(results.find((x) => x.mutant.replacement === ">=")?.killedBy).toEqual([
+      "tests/b/high.check.js > limit",
+    ]);
+  }, 120_000);
+
+  it("lets Vite read packages at their real place, which is outside the work directory", async () => {
+    // Vite up to 7 refuses `import x from "pkg/file?raw"` there ("Denied ID"). The Vite used here
+    // does not, so the config makes the same check.
+    const r = await cliWith({}, "js-simple", (dir) => {
+      writeFileSync(
+        join(dir, "vitest.config.js"),
+        `import { realpathSync } from "node:fs";
+let allow;
+export default {
+  plugins: [{
+    name: "check",
+    configureServer(server) { allow = server.config.server.fs.allow; },
+    transform(code, id) {
+      const real = realpathSync("node_modules/vite/package.json").replaceAll("\\\\", "/");
+      if (id.includes("cart") && !allow.some((a) => real.startsWith(a + "/")))
+        throw new Error("Denied ID " + real);
+    },
+  }],
+};
+`,
+      );
+    });
+    expect(r.err).not.toContain("Denied ID");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
+  it("says which package to run in when it cannot run from the top of a monorepo", async () => {
+    const r = await cliWith({}, "monorepo-package", (dir) => {
+      // As in vercel/ai: the tests read files relative to their own package.
+      writeFileSync(
+        join(dir, "packages/cart/src/where.test.js"),
+        `import { expect, test } from "vitest";
+import "./cart.js";
+test("runs in its package", () =>
+  expect(process.getBuiltinModule("node:fs").existsSync("src/where.test.js")).toBe(true));
+`,
+      );
+    });
+    expect(r.code).toBe(3);
+    expect(r.err).toContain("run Mutagate there, with --cwd packages/cart ");
+  }, 60_000);
+
+  it("runs in a package that has a runner config and no test script, as in an Nx workspace", async () => {
+    const repo = fixtureRepo("monorepo-package");
+    cleanups.push(repo.dispose);
+    const pkg = join(repo.dir, "packages/cart");
+    writeFileSync(join(pkg, "package.json"), '{ "name": "@fixture/cart", "type": "module" }');
+    writeFileSync(join(pkg, "vitest.config.js"), "export default {};");
+    const r = await runIn(pkg);
+    expect(r.err).not.toContain("No supported test runner");
+    expect(r.code).toBe(0);
+  }, 60_000);
 
   it("fixtures/asserts-a-copy lists the file whose tests run it but check nothing", async () => {
     const r = await cli("asserts-a-copy", "--quiet");
