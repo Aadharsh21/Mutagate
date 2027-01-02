@@ -5,6 +5,8 @@ versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.6] - 2027-01-02
+
 ### Fixed
 
 - When the test script runs one test file at a time (`jest --runInBand`, `vitest run

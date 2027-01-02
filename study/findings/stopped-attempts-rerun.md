@@ -8,12 +8,12 @@ pairs were fixed before these fixes.
 
 ## Outcome
 
-| Version                                                      | Get past the first test run |
-| ------------------------------------------------------------ | --------------------------: |
-| 0.1.4, as in the study                                       |                     0 of 32 |
-| 0.1.5                                                        |                     4 of 32 |
-| This change, same folder                                     |                     9 of 32 |
-| This change, in the package its own message tells you to use |                    12 of 32 |
+| Version                                                | Get past the first test run |
+| ------------------------------------------------------ | --------------------------: |
+| 0.1.4, as in the study                                 |                     0 of 32 |
+| 0.1.5                                                  |                     4 of 32 |
+| 0.1.6, same folder                                     |                     9 of 32 |
+| 0.1.6, in the package its own message tells you to use |                    12 of 32 |
 
 "Get past" means the tests pass twice on unchanged code and Mutagate plants its bugs. It is not the same as
 a result worth counting. On 0.1.5 three attempts give one, and strapi's change is not reached by its unit tests.
