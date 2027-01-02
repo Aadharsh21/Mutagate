@@ -180,7 +180,13 @@ test("already broken", () => expect(canCheckout(100, 100)).toBe("yes"));
       const comment = readFileSync(join(r.dir, ".mutagate", "comment.md"), "utf8");
       expect(comment).toContain("1 test already fails without a planted bug");
       expect(comment.indexOf("already fails")).toBeLessThan(comment.indexOf("gap** at"));
-      expect(clean.out).not.toContain("already fail");
+      // Without failing tests nothing mentions them: not the output, the log or the comment.
+      const cleanComment = readFileSync(join(clean.dir, ".mutagate", "comment.md"), "utf8");
+      expect(clean.out + clean.err + cleanComment).not.toContain("already fail");
+      const missed = (clean.report().results as (R & { detail?: string })[]).filter(
+        (x) => x.status === "Survived",
+      );
+      expect(missed.map((x) => x.detail)).toEqual([undefined]);
     }, 240_000);
 
     it("does not reuse a miss from a run with tests left out once those tests pass", async () => {
@@ -217,6 +223,13 @@ test("already broken", () => expect(canCheckout(100, 100)).toBe("yes"));
       });
       expect(all.code).toBe(3);
       expect(all.err).toContain("No test passes");
+      // A file that does not load holds no failing test: the message must say what is wrong.
+      const unloadable = await cliWith({ allowFailingTests: 5 }, "js-simple", (dir) => {
+        const file = join(dir, "src", "cart.test.js");
+        writeFileSync(file, `import "./missing.js";\n${readFileSync(file, "utf8")}`);
+      });
+      expect(unloadable.code).toBe(3);
+      expect(unloadable.err).toContain("A test file fails to load on unchanged code.");
     }, 240_000);
   });
 
